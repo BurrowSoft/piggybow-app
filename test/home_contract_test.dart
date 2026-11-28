@@ -13,15 +13,25 @@ import 'helpers.dart';
 /// Every case of the mood contract (test/contracts/pig_mood_cases.json),
 /// written into the journal by the launch-fixture writer the on-device flows
 /// use, and read off Home: the pig's mood (its TalkBack label) and its line
-/// are what the pure function gives. This pins Home to the contract, ended
-/// goals included (decision 53). Each case's now is the app's clock; its
-/// today is that instant's day in Bangkok (helpers.dart).
+/// are what the pure function gives, with Home's night rule on top (22:00 to
+/// 03:59 on the phone: the sleepy pig saying it's late; C14 is at 00:00).
+/// This pins Home to the contract, ended goals included (decision 53). Each
+/// case's now is the app's clock; its today is that instant's day in Bangkok
+/// (helpers.dart).
 void main() {
   final casesJson = File(fixtureCasesAsset).readAsStringSync();
   final contract = jsonDecode(casesJson) as Map<String, dynamic>;
   final cases = (contract['cases'] as List).cast<Map<String, dynamic>>();
 
   for (final c in cases) {
+    // An entry a repeat added can't be written as the person would have
+    // (the launch fixture refuses those cases): they play in the mood
+    // function's tests, and repeat_ripples_test plays the rule on Home.
+    if ((c['entries'] as List).any(
+      (e) => (e as Map<String, dynamic>)['auto'] == true,
+    )) {
+      continue;
+    }
     final expected = c['expect'] as Map<String, dynamic>;
     testWidgets('${c['id']} on Home: ${c['why']}', (tester) async {
       tester.view.devicePixelRatio = 3;
@@ -51,20 +61,26 @@ void main() {
       expect(byId('goal-done-screen'), findsNothing);
 
       final l10n = AppLocalizations.of(tester.element(byId('home-screen')));
-      final mood = PigMood.values.byName(expected['mood'] as String);
+      final contractState = PigState(
+        PigMood.values.byName(expected['mood'] as String),
+        expected['line'] as String,
+        Map<String, Object>.from(expected['args'] as Map? ?? const {}),
+      );
+      final home = pigAtNight(
+        contractState,
+        night: isNight(app.clock.nowIn(app.localDay.zone).hour),
+        lastAdd: null,
+      );
+      final mood = home.mood;
       expect(
         tester.getSemantics(byId('home-pig')),
         isSemantics(label: pigA11yLabel(l10n, mood)),
       );
-      final line = pigLineText(
-        l10n,
-        expected['line'] as String,
-        Map<String, Object>.from(expected['args'] as Map? ?? const {}),
-      );
+      final line = pigLineText(l10n, home.lineKey, home.args);
       expect(
         find.descendant(of: byId('home-pig-line'), matching: find.text(line)),
         findsOneWidget,
-        reason: expected['line'] as String,
+        reason: home.lineKey,
       );
     });
   }

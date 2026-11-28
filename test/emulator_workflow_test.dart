@@ -53,7 +53,7 @@ void main() {
       r'[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]',
       r'[[ "$FLOWS_REF" =~ ^[A-Za-z0-9._/-]{1,100}$ && "$FLOWS_REF" != *..* ]]',
       r'[[ "$TAGS" =~ ^[a-z0-9_-]+(,[a-z0-9_-]+)*$ ]]',
-      r'[[ "$KIND" =~ ^(debug|reminder-now|release|prod-release)$ ]]',
+      r'[[ "$KIND" =~ ^(debug|reminder-now|release|prod-release|plus-rows|plus-owned|plus-probe|tips-mock)$ ]]',
       r'[[ -z "$ROWS" || "$ROWS" =~ ^[a-z0-9_-]{1,40}$ ]]',
       r'[[ "$ZONE" =~ ^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$ ]]',
     ]) {
@@ -140,7 +140,9 @@ steps:
   test('prod-release: the store build, with a throwaway key', () {
     expect(
       wf,
-      contains('options: [debug, reminder-now, release, prod-release]'),
+      contains(
+        'options: [debug, reminder-now, release, prod-release, plus-rows, plus-owned, plus-probe, tips-mock]',
+      ),
     );
     expect(wf, contains(r'[[ "$KIND" != prod-release || -z "$FAKE_NOW" ]]'));
     expect(
@@ -187,6 +189,196 @@ steps:
     expect(run.indexOf('maestro --device'), greaterThan(perms));
   });
 
+  // Pig tips from the tester's mock tips server (started by the rows script
+  // on the runner): only in tips-mock, a staging debug build, the one kind
+  // of build the app reads TIPS_TEST_URL in. Never the store's build.
+  test('tips-mock: the mock tips server only in its staging debug build', () {
+    final build = wf.substring(
+      wf.indexOf('- name: Build the APK under test'),
+      wf.indexOf('- name: Maestro'),
+    );
+    final prod = build.substring(
+      build.indexOf('if [ "\$KIND" = prod-release ]; then'),
+      build.indexOf('          else\n'),
+    );
+    expect(prod, isNot(contains('TIPS_TEST_URL')));
+    expect(prod, isNot(contains('AI_TIPS_ENABLED')));
+    // Each define on exactly two lines, matched literally: tips-mock's words
+    // in the kinds' description, and its one jq line. TIPS_TEST_URL's is the
+    // jq program's last line: its closing quote and the shell's line
+    // continuation.
+    for (final (define, line) in [
+      ('AI_TIPS_ENABLED', r'| if $kind == "tips-mock" then .AI_TIPS_ENABLED = "true" else . end'),
+      (
+        'TIPS_TEST_URL',
+        r'| if $kind == "tips-mock" then .TIPS_TEST_URL = "http://10.0.2.2:8787" else . end' "' \\",
+      ),
+    ]) {
+      final lines = [
+        for (final l in wf.split('\n'))
+          if (l.contains(define)) l.trim(),
+      ];
+      expect(lines, hasLength(2), reason: "$define: the kinds' description and its one jq line");
+      expect(lines.first, startsWith('description: "The APK:'), reason: define);
+      expect(
+        lines.first,
+        contains('tips-mock (staging debug + AI_TIPS_ENABLED + TIPS_TEST_URL=http://10.0.2.2:8787:'),
+        reason: define,
+      );
+      expect(lines.last, line, reason: define);
+    }
+    expect('AI_TIPS_ENABLED = '.allMatches(wf), hasLength(1));
+    expect('TIPS_TEST_URL = '.allMatches(wf), hasLength(1));
+    // No build case of its own: a staging debug build.
+    expect(build, isNot(contains('tips-mock)')));
+    expect(build, contains('*) mode=--debug; built=app-staging-debug.apk ;;'));
+  });
+
+  // Decision 79: Plus on the emulator, in its three staging kinds only. The
+  // tester's rows get the rows' fake store (debug builds), owning Plus in
+  // plus-owned; the probe gets
+  // the real Play Billing layer in a profile build without the network-state
+  // permission, as the store build will be, on a Play Store image.
+  test('plus-rows, plus-owned and plus-probe: Plus only in their staging builds; the '
+      "probe's manifest change in the runner only", () {
+    final build = wf.substring(
+      wf.indexOf('- name: Build the APK under test'),
+      wf.indexOf('- name: Maestro'),
+    );
+    final prod = build.substring(
+      build.indexOf('if [ "\$KIND" = prod-release ]; then'),
+      build.indexOf('          else\n'),
+    );
+    expect(prod, isNot(contains('PLUS')), reason: "the store's build never has Plus");
+    expect(
+      build,
+      contains(
+        r'| if $kind == "plus-rows" or $kind == "plus-owned" or $kind == "plus-probe" then .PLUS_ENABLED = "true" else . end',
+      ),
+    );
+    expect(
+      build,
+      contains(
+        r'| if $kind == "plus-rows" or $kind == "plus-owned" then .PLUS_FAKE_STORE = "true" else . end',
+      ),
+    );
+    expect(
+      build,
+      contains(r'| if $kind == "plus-owned" then .PLUS_ROWS_OWNED = "true" else . end'),
+    );
+    expect('PLUS_ENABLED = '.allMatches(wf), hasLength(1));
+    expect('PLUS_FAKE_STORE = '.allMatches(wf), hasLength(1));
+    expect('PLUS_ROWS_OWNED = '.allMatches(wf), hasLength(1));
+    // plus-owned is only ever picked by hand: it isn't the input's default,
+    // and a pull request's run is always debug (above). It has no build case
+    // of its own, so it stays a staging debug build.
+    expect(
+      wf,
+      contains(
+        '        options: [debug, reminder-now, release, prod-release, plus-rows, plus-owned, plus-probe, tips-mock]\n'
+        '        default: debug\n',
+      ),
+    );
+    expect(build, isNot(contains('plus-owned)')));
+    // plus-rows and plus-owned are debug builds (the fake store also needs
+    // kDebugMode).
+    expect(build, contains('*) mode=--debug; built=app-staging-debug.apk ;;'));
+    // The store build's permissions: the release overlay becomes this
+    // runner's profile overlay, checked byte for byte.
+    final probe = build.substring(build.indexOf('plus-probe)\n'));
+    expect(
+      probe,
+      contains(
+        'cp android/app/src/release/AndroidManifest.xml android/app/src/profile/AndroidManifest.xml\n'
+        '                cmp -s android/app/src/release/AndroidManifest.xml android/app/src/profile/AndroidManifest.xml\n'
+        '                mode=--profile; built=app-staging-profile.apk ;;',
+      ),
+    );
+    // Never committed: the repo's profile overlay keeps INTERNET for the
+    // Flutter tool, and removes nothing.
+    final profile = File('android/app/src/profile/AndroidManifest.xml').readAsStringSync();
+    expect(profile, contains('android.permission.INTERNET'));
+    expect(profile, isNot(contains('tools:node="remove"')));
+    // The probe reads the app's own expected permissions.
+    expect(wf, contains(r'APP_DIR: ${{ github.workspace }}/app' '\n'));
+    // The probe runs before run.sh's device set-up (adb root, which a Play
+    // Store image lacks), after the emulator check.
+    final branch = run.indexOf('if [ "\$KIND" = plus-probe ]; then');
+    expect(branch, greaterThan(run.indexOf('ro.boot.qemu')));
+    expect(branch, lessThan(run.indexOf('setprop persist.sys.timezone')));
+    expect(run, contains(r'bash "$(dirname "$0")/plus_probe.sh"'));
+  });
+
+  // The app's own network use, for the evidence: the store build sends
+  // nothing with pig tips off, and the Plus probe records what Play Billing
+  // sends. One uid's bytes, through the named emulator only.
+  test("net_bytes.sh: one uid's bytes from netstats, and the probe reads it around the wait", () {
+    final net = File('tool/emulator/net_bytes.sh').readAsStringSync();
+    expect(net, contains('set -Eeuo pipefail\n'));
+    final code = net
+        .split('\n')
+        .where((l) => !l.trimLeft().startsWith('#'))
+        .toList();
+    final adb = [
+      for (final l in code)
+        if (RegExp(r'(^|[^\w-])adb(\s|$)').hasMatch(l)) l.trim(),
+    ];
+    expect(adb, [r'A() { adb -s "$SERIAL" "$@"; }']);
+    expect(net, contains(r'A shell cmd package list packages -U "$APP_ID"'));
+    expect(net, contains('A shell dumpsys netstats --poll'));
+    expect(net, contains('A shell dumpsys netstats detail'));
+    // The app's own uid and its totals (tag 0x0) only: never another app's.
+    expect(net, contains(r'index($0, " uid=" uid " ") > 0 && index($0, " tag=0x0") > 0'));
+    final probe = File('tool/emulator/plus_probe.sh').readAsStringSync();
+    expect(probe, contains(r'NET="$(dirname "$0")/net_bytes.sh"'));
+    final before = probe.indexOf(r'net_before=$(bash "$NET"');
+    final after = probe.indexOf(r'net_after=$(bash "$NET"');
+    expect(before, greaterThan(0));
+    expect(before, lessThan(probe.indexOf('A shell monkey')));
+    expect(after, greaterThan(probe.indexOf(r'sleep "$WAIT"')));
+  });
+
+  test("plus_probe.sh: every adb call names the emulator; the app checked, "
+      'and only the lines that matter kept', () {
+    final probe = File('tool/emulator/plus_probe.sh').readAsStringSync();
+    expect(probe, contains('set -Eeuo pipefail\n'));
+    // A failed command never reads as "the app died": 8 while setting up,
+    // 9 while reading the result.
+    final setup = probe.indexOf(
+      '''trap 'echo "STOP: a set-up step failed (line \$LINENO)"; exit 8' ERR''',
+    );
+    final install = probe.indexOf(r'A install "$APK"');
+    final launch = probe.indexOf('A shell monkey');
+    final reading = probe.indexOf(
+      '''trap 'echo "STOP: reading the result failed (line \$LINENO)"; exit 9' ERR''',
+    );
+    expect(setup, greaterThan(0));
+    expect(install, greaterThan(setup));
+    expect(launch, greaterThan(install));
+    expect(reading, greaterThan(launch));
+    expect(probe.indexOf('A logcat -d'), greaterThan(reading));
+    // Exactly the store build's permissions, or no probe.
+    expect(probe, contains(r'"$APP_DIR/android/expected-permissions.txt"'));
+    expect(probe, contains(r'if ! diff -u "$RUNNER_TEMP/expected.txt" "$OUT/permissions.txt"; then'));
+    expect(probe, contains("STOP: the permissions aren't the store build's\"; exit 7"));
+    final code = probe
+        .split('\n')
+        .where((l) => !l.trimLeft().startsWith('#'))
+        .toList();
+    final adb = [
+      for (final l in code)
+        if (RegExp(r'(^|[^\w-])adb(\s|$)').hasMatch(l)) l.trim(),
+    ];
+    expect(adb, [r'A() { adb -s "$SERIAL" "$@"; }']);
+    expect(probe, contains(r'[ "$installed" != "$built" ]'));
+    expect(probe, contains('STOP: no Play Store app on this image'));
+    // The whole log stays on the runner; the evidence is its filtered lines.
+    expect(probe, contains(r'rm -f "$RUNNER_TEMP/logcat.txt"'));
+    expect(probe, contains(r'> "$OUT/probe-logcat.txt"'));
+    expect(probe, isNot(contains(r'> "$OUT/logcat')));
+    expect(probe, contains('PROBE: the app did not stay up"; exit 1'));
+  });
+
   test('no env value is printed', () {
     expect(wf, contains(r'rm -f "$RUNNER_TEMP/defines.json"'));
     expect(wf, isNot(contains('cat "\$RUNNER_TEMP/defines.json"')));
@@ -202,7 +394,17 @@ steps:
 
   test('Android 14 (API 34), the emulator action pinned by sha', () {
     expect(wf, contains('api-level: 34\n'));
-    expect(wf, contains('target: google_apis\n'));
+    // The image: google_apis, or the Play Store image for the Plus probe
+    // only, from the validated kind.
+    expect(wf, contains(r'target: ${{ steps.in.outputs.target }}' '\n'));
+    expect(
+      wf,
+      contains(
+        'if [ "\$KIND" = plus-probe ]; then TARGET=google_apis_playstore; '
+        'else TARGET=google_apis; fi',
+      ),
+    );
+    expect('google_apis_playstore'.allMatches(wf), hasLength(1));
     expect(
       wf,
       contains(
@@ -281,6 +483,15 @@ steps:
 
   test('run.sh: the zone, gesture navigation and en-US are checked', () {
     expect(run, contains('setprop persist.sys.timezone "\$ZONE"'));
+    // adbd can drop the first connection while it restarts as root: one
+    // more try once the device is back, and a second failure still stops.
+    expect(
+      run,
+      contains(
+        '  A root >/dev/null || { sleep 3; A wait-for-device; A root >/dev/null; }\n'
+        '  A wait-for-device\n',
+      ),
+    );
     expect(run, contains('STOP: the zone is'));
     expect(run, contains('navbar.gestural'));
     expect(run, contains('STOP: the locale is'));

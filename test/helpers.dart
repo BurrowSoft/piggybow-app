@@ -6,17 +6,21 @@ import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
 import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/core/device.dart';
+import 'package:piggybow/core/launch_actions.dart';
 import 'package:piggybow/core/local_day.dart';
 import 'package:piggybow/core/local_prefs.dart';
 import 'package:piggybow/core/policy.dart';
 import 'package:piggybow/core/services.dart';
 import 'package:piggybow/data/device_backend.dart';
 import 'package:piggybow/data/models.dart';
+import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/reminder/reminder_plan.dart';
 import 'package:piggybow/features/reminder/reminder_scheduler.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/router.dart';
 import 'package:piggybow/session/app_session.dart';
+import 'package:piggybow/tips/pig_tips.dart';
+import 'package:sembast/sembast.dart' show disableSembastCooperator;
 
 class FakeDevice implements DeviceContext {
   FakeDevice({
@@ -36,6 +40,28 @@ class FakeDevice implements DeviceContext {
 
   @override
   Future<String> timeZone() async => 'Asia/Bangkok';
+}
+
+/// The home-screen shortcut, as MainActivity would hand it over.
+class FakeLaunchActions implements LaunchActions {
+  /// "Add a spend" used and not yet answered; a test uses it with [use].
+  @override
+  final ValueNotifier<bool> addSpendPending = ValueNotifier<bool>(false);
+
+  /// "Add a spend" used (or the app started from it).
+  void use() {
+    addSpendPending.value = true;
+  }
+
+  @override
+  bool takeAddSpend() {
+    if (!addSpendPending.value) return false;
+    addSpendPending.value = false;
+    return true;
+  }
+
+  @override
+  Future<void> listen() async {}
 }
 
 /// The reminders as the phone would hold them.
@@ -120,6 +146,7 @@ class TestApp {
   TestApp({
     String deviceLanguage = 'en',
     String? deviceCountry = 'TH',
+    String deviceLocaleName = 'en_US',
     String? chosenLocale,
     String? deviceAccount,
     this.shippedLocales = const ['en'],
@@ -127,6 +154,9 @@ class TestApp {
     this.currency = 'THB',
     this.onboarded = true,
     this.config = const AppConfig(flavor: Flavor.staging),
+    this.plus,
+    this.pigTips,
+    this.letters = false,
     Clock? clock,
   }) : clock = clock ?? testClock,
        prefs = MemoryLocalPrefs(
@@ -136,6 +166,7 @@ class TestApp {
        device = FakeDevice(
          languageCode: deviceLanguage,
          countryCode: deviceCountry,
+         localeName: deviceLocaleName,
        );
 
   /// The app's clock (the session and services); [MovableClock] to move it.
@@ -144,6 +175,7 @@ class TestApp {
   final FakeDevice device;
   final reminders = FakeReminderScheduler();
   final notifications = FakeNotifications();
+  final launchActions = FakeLaunchActions();
   int stagingErrors = 0;
   final List<String> shippedLocales;
 
@@ -156,8 +188,20 @@ class TestApp {
   /// Whether onboarding is done: tests start on Home unless they say not.
   final bool onboarded;
 
+  /// Whether Home may show the pig's monthly letter. Only the letter's own
+  /// tests ask for it: for the rest, [pump] puts the letter of the month
+  /// before today away (as "Thanks!" does), so their screens stay as made.
+  final bool letters;
+
   /// The build's configuration (a Sentry DSN, the policy and help links).
   final AppConfig config;
+
+  /// Piggybow Plus; null = a build without it (PLUS_ENABLED off). [pump]
+  /// starts it, as main does.
+  final PlusEntitlement? plus;
+
+  /// Pig tips; null = a build without them.
+  final PigTips? pigTips;
 
   late final DeviceBackend backend;
   late final AppSession session;
@@ -176,7 +220,10 @@ class TestApp {
     journal: journal,
     reminders: reminders,
     notifications: notifications,
+    launchActions: launchActions,
     appLock: appLock,
+    plus: plus,
+    pigTips: pigTips,
     stagingTestError: () => stagingErrors++,
     onboarded: onboarded,
   );
@@ -186,6 +233,12 @@ class TestApp {
   Future<void> openJournal() async {
     if (_journalOpen) return;
     _journalOpen = true;
+    // sembast pauses a long read for 100 µs every 4 ms of real time, on a
+    // timer: in a widget test that timer only fires when a pump moves the
+    // fake clock, so a read the app starts by itself (the repeats' catch-up
+    // at start) could stall between frames and finish after the test is
+    // done with the journal. In memory, nothing needs the pause.
+    disableSembastCooperator();
     journal = await JournalStore.inMemory(
       clock: clock,
       newId: () => 'entry-${++_ids}',
@@ -202,6 +255,11 @@ class TestApp {
     await initializeDateFormatting();
     // The store works on real time (not the test's fake one).
     await tester.runAsync(openJournal);
+    if (!letters) {
+      final today = localDay.today;
+      final month = wireDate(DateTime(today.year, today.month - 1)).substring(0, 7);
+      await tester.runAsync(() => journal.dismissLetter(month));
+    }
     backend = await DeviceBackend.open(
       prefs: prefs,
       timeZone: await device.timeZone(),
@@ -214,7 +272,6 @@ class TestApp {
       account: backend,
       prefs: prefs,
       device: device,
-      aiEnabled: false,
       anonStart: true,
       // No periodic retry timer in tests (none may be left pending).
       reconnectEvery: null,
@@ -222,6 +279,7 @@ class TestApp {
       clock: clock,
     );
     await session.restore();
+    await plus?.start();
     await tester.pumpWidget(
       PiggybowApp(
         config: config,

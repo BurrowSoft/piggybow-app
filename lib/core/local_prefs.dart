@@ -28,15 +28,26 @@ abstract interface class LocalPrefs {
   /// account included.
   Future<void> clear();
 
-  /// Plus's extra theme, `dusk@until` (palettes.dart), on this device only;
-  /// null: the default.
+  /// The Plus theme chosen in Me → Theme, by name (palettes.dart), on this
+  /// device only; null: Strawberry, the default.
   String? get palette;
   Future<void> setPalette(String? value);
 
   /// The device account (DeviceBackend) as JSON: its id and settings. Null
   /// before the first start, and after Delete.
+  /// The pig's name (feature 1), kept in this device's prefs; null: none.
+  /// Not journal data, so never in the CSV export; a backup file carries it
+  /// (schema 2). Delete everything clears it with the rest.
+  String? get pigName;
+  Future<void> setPigName(String? value);
+
   String? get deviceAccount;
   Future<void> setDeviceAccount(String? json);
+
+  /// Summary's Plus teaser for Patterns (feature 20) was hidden with "Hide":
+  /// for good, on this device only.
+  bool get patternsTeaserHidden;
+  Future<void> hidePatternsTeaser();
 }
 
 class SharedLocalPrefs implements LocalPrefs {
@@ -53,9 +64,17 @@ class SharedLocalPrefs implements LocalPrefs {
   static const _welcomeKey = 'device.welcome_seen';
   static const _appearanceKey = 'device.appearance';
   static const _paletteKey = 'device.palette';
+  static const _pigNameKey = 'device.pig_name';
   static const _accountKey = 'device.account_on_device';
   static const _sessionEndedNoEmailKey = 'device.session_ended_no_email';
   static const _deviceAccountKey = 'device.account';
+  static const _patternsTeaserKey = 'device.patterns_teaser_hidden';
+
+  @override
+  bool get patternsTeaserHidden => _prefs.getBool(_patternsTeaserKey) ?? false;
+
+  @override
+  Future<void> hidePatternsTeaser() => _prefs.setBool(_patternsTeaserKey, true);
 
   @override
   bool get accountOnDevice => _prefs.getBool(_accountKey) ?? false;
@@ -100,6 +119,14 @@ class SharedLocalPrefs implements LocalPrefs {
       : _prefs.setString(_paletteKey, value);
 
   @override
+  String? get pigName => _prefs.getString(_pigNameKey);
+
+  @override
+  Future<void> setPigName(String? value) => value == null
+      ? _prefs.remove(_pigNameKey)
+      : _prefs.setString(_pigNameKey, value);
+
+  @override
   String? get deviceAccount => _prefs.getString(_deviceAccountKey);
 
   @override
@@ -117,7 +144,9 @@ class MemoryLocalPrefs implements LocalPrefs {
     sessionEndedNoEmail = false;
     appearance = null;
     palette = null;
+    pigName = null;
     deviceAccount = null;
+    patternsTeaserHidden = false;
   }
   MemoryLocalPrefs({
     this.localeCode,
@@ -152,6 +181,12 @@ class MemoryLocalPrefs implements LocalPrefs {
   Future<void> setPalette(String? value) async => palette = value;
 
   @override
+  String? pigName;
+
+  @override
+  Future<void> setPigName(String? value) async => pigName = value;
+
+  @override
   String? deviceAccount;
 
   @override
@@ -168,4 +203,10 @@ class MemoryLocalPrefs implements LocalPrefs {
 
   @override
   Future<void> setWelcomeSeen() async => welcomeSeen = true;
+
+  @override
+  bool patternsTeaserHidden = false;
+
+  @override
+  Future<void> hidePatternsTeaser() async => patternsTeaserHidden = true;
 }

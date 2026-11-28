@@ -19,12 +19,19 @@ import '../../reminder_rules/reminder_rules.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
 import '../../settings_rules/settings_rules.dart';
+import '../../theme/palettes.dart';
 import '../../theme/theme.dart';
+import '../../tips/pig_tips.dart';
 import '../currency/currency_picker.dart';
+import '../plus/plus_screen.dart';
 import '../shell/tab_top.dart';
+import '../tips/tips_ui.dart';
+import 'backup_screens.dart' show backupOffered, restoreOffered;
 import 'delete_dialogs.dart';
 import 'me_actions.dart';
 import 'me_app_lock_section.dart';
+import 'pig_name_dialog.dart';
+import 'theme_picker.dart';
 
 /// A pick's title, as O2 and Me's subtitle name it.
 String happyPickTitle(AppLocalizations l10n, HappyPick pick) => switch (pick) {
@@ -40,8 +47,8 @@ String lockRowText(AppLocalizations l10n, String key) => switch (key) {
   _ => l10n.meStateOff,
 };
 
-/// Me (plan §3.8): your pig, money, reminders, privacy & security,
-/// appearance, about.
+/// Me (plan §3.8): your pig, money, reminders, your data (feature 21),
+/// privacy & security, appearance, about.
 class MeScreen extends StatefulWidget {
   const MeScreen({super.key});
 
@@ -54,6 +61,11 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
   int? _plan;
   String? _currency;
   bool _granted = true;
+
+  /// How many goals were reached (Reached goals shows from the first).
+  int _reached = 0;
+  bool _yesterdayFeel = true;
+  bool _letters = true;
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -69,6 +81,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       final services = _services = context.services;
       services.journal.addListener(_load);
       services.appLock?.addListener(_lockChanged);
+      services.plus?.addListener(_lockChanged);
       // Notifications can be turned on or off outside the app.
       _lifecycle = AppLifecycleListener(onResume: _load);
       _load();
@@ -80,11 +93,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
   void dispose() {
     _services?.journal.removeListener(_load);
     _services?.appLock?.removeListener(_lockChanged);
+    _services?.plus?.removeListener(_lockChanged);
     _lifecycle?.dispose();
     super.dispose();
   }
 
-  /// The App lock row follows the lock: on, off, or off after a restore.
+  /// The App lock row follows the lock: on, off, or off after a restore;
+  /// the Plus rows follow Plus.
   void _lockChanged() {
     if (mounted) setState(() {});
   }
@@ -96,13 +111,19 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final picks = await store.picks();
     final plan = await store.planMinor();
     final currency = await store.currency() ?? 'USD';
+    final yesterdayFeel = await store.yesterdayFeelOn();
+    final letters = await store.lettersOn();
     final granted = await services.notifications.granted();
+    final reached = (await store.reachedGoals()).length;
     if (!mounted) return;
     setState(() {
       _picks = picks;
       _plan = plan;
       _currency = currency;
+      _yesterdayFeel = yesterdayFeel;
+      _letters = letters;
       _granted = granted;
+      _reached = reached;
     });
   }
 
@@ -122,6 +143,23 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     await _load();
   }
 
+  /// Me → Theme: Strawberry at once; a Plus theme through Plus (the
+  /// paywall when it isn't active), kept only if Plus is active after it.
+  Future<void> _pickTheme() async {
+    final session = context.readSession;
+    final plus = context.services.plus;
+    if (plus == null) return;
+    final picked = await pickTheme(
+      context,
+      shown: appliedPalette(session.chosenPalette, plusActive: plus.active),
+    );
+    if (picked == null || !mounted) return;
+    final theme = picked.theme;
+    if (theme != null && !await requirePlus(context)) return;
+    await session.setPalette(theme);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _pickTime(ReminderTime current) async {
     final session = context.readSession;
     final picked = await showTimePicker(
@@ -133,6 +171,15 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       on: true,
       time: ReminderTime(picked.hour, picked.minute),
     );
+  }
+
+  /// Me → Your pig → Name: kept as typed (trimmed, at most 20 characters);
+  /// emptied, the pig has no name.
+  Future<void> _editPigName() async {
+    final session = context.readSession;
+    final result = await editPigName(context, current: session.pigName);
+    if (result == null) return;
+    await session.setPigName(result.name);
   }
 
   Future<void> _editPlan(String currency, String locale) async {
@@ -166,10 +213,16 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final l10n = AppLocalizations.of(context);
     final services = context.services;
     final session = context.readSession;
+    final plus = services.plus;
     if (!await confirmDeleteEverything(
       context,
       body: l10n.deleteAllBody,
       idPrefix: 'me-delete',
+      // Erasing the app never cancels the store's subscription: it says so,
+      // with the way to the store's page.
+      note: plus != null && plus.active
+          ? PlusKeepsRunning(plus: plus, idPrefix: 'me-delete')
+          : null,
     )) {
       return;
     }
@@ -193,6 +246,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final reminderTime =
         session.accountState?.reminderTime ?? ReminderTime.defaultTime;
     final lock = services.appLock;
+    final plus = services.plus;
     return TestId.container(
       'me-screen',
       child: Scaffold(
@@ -203,7 +257,29 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                 primary: true,
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [
+                  // Only in builds with Plus (decision 79).
+                  if (plus != null) ...[
+                    _Section(l10n.meSecPlus),
+                    _Row(
+                      id: 'me-plus',
+                      title: l10n.mePlus,
+                      subtitle: plus.active ? l10n.mePlusOn : l10n.mePlusOff,
+                      onTap: () => context.push(PlusRoutes.paywall),
+                    ),
+                    if (plus.active)
+                      _Row(
+                        id: 'me-plus-manage',
+                        title: l10n.plusManage,
+                        onTap: plus.manage,
+                      ),
+                  ],
                   _Section(l10n.meSecPig),
+                  _Row(
+                    id: 'me-pig-name',
+                    title: l10n.mePigName,
+                    subtitle: session.pigName ?? l10n.mePigNameNone,
+                    onTap: _editPigName,
+                  ),
                   _Row(
                     id: 'me-happy',
                     title: l10n.meHappy,
@@ -221,6 +297,39 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                         : formatMoney(plan, currency, locale),
                     onTap: () => _editPlan(currency, locale),
                   ),
+                  // From the first goal reached (for everyone; decision 79).
+                  if (_reached > 0)
+                    _Row(
+                      id: 'me-reached',
+                      title: l10n.meReachedGoals,
+                      subtitle: l10n.meReachedGoalsCount(_reached),
+                      onTap: () => context.push(MeRoutes.reached),
+                    ),
+                  // Home's "How did yesterday feel?" (on unless switched off).
+                  TestId(
+                    'me-yesterday-feel',
+                    child: SwitchListTile(
+                      title: Text(l10n.meYesterdayFeel),
+                      value: _yesterdayFeel,
+                      onChanged: (on) =>
+                          context.services.journal.setYesterdayFeelOn(on),
+                    ),
+                  ),
+                  // Home's monthly letter from the pig (on unless switched off).
+                  TestId(
+                    'me-letters',
+                    child: SwitchListTile(
+                      title: Text(l10n.meLetters),
+                      value: _letters,
+                      onChanged: (on) =>
+                          context.services.journal.setLettersOn(on),
+                    ),
+                  ),
+                  // Pig tips (decision 90): only where they're offered. On
+                  // asks first (the consent sheet); off is at once.
+                  if (context.services.pigTips case final tips?
+                      when tips.offered)
+                    _PigTipsSwitch(tips: tips),
                   _Section(l10n.meSecMoney),
                   _Row(
                     id: 'me-currency',
@@ -233,6 +342,18 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       await changeCurrency(context);
                       await _load();
                     },
+                  ),
+                  // For everyone: hiding is free; your own are Plus's.
+                  _Row(
+                    id: 'me-categories',
+                    title: l10n.meCategories,
+                    subtitle: l10n.meCategoriesSub,
+                    onTap: () => context.push(MeRoutes.categories),
+                  ),
+                  _Row(
+                    id: 'me-repeats',
+                    title: l10n.meRepeats,
+                    onTap: () => context.push(MeRoutes.repeats),
                   ),
                   _Section(l10n.meSecReminders),
                   TestId(
@@ -280,6 +401,30 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                         ],
                       ),
                     ),
+                  // Your data (feature 21): a backup file to keep or move
+                  // with, its restore, and the spreadsheet export.
+                  _Section(l10n.meSecData),
+                  if (backupOffered(context))
+                    _Row(
+                      id: 'me-backup',
+                      title: l10n.meBackup,
+                      subtitle: l10n.meBackupHint,
+                      onTap: () => context.push(MeRoutes.backup),
+                    ),
+                  if (restoreOffered(context))
+                    _Row(
+                      id: 'me-restore',
+                      title: l10n.meRestore,
+                      subtitle: l10n.meRestoreHint,
+                      onTap: () => context.push(MeRoutes.restore),
+                    ),
+                  _Row(
+                    id: 'me-export',
+                    title: l10n.meExport,
+                    subtitle: l10n.meExportHint,
+                    onTapAt: (origin) =>
+                        exportJournal(services, l10n: l10n, origin: origin),
+                  ),
                   _Section(l10n.meSecPrivacy),
                   if (config.appLockEnabled && lock != null)
                     _Row(
@@ -297,13 +442,6 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                         context.push(MeRoutes.lock);
                       },
                     ),
-                  _Row(
-                    id: 'me-export',
-                    title: l10n.meExport,
-                    subtitle: l10n.meExportHint,
-                    onTapAt: (origin) =>
-                        exportJournal(services, origin: origin),
-                  ),
                   _Row(
                     id: 'me-delete',
                     title: l10n.meDeleteAll,
@@ -333,6 +471,17 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       ],
                     ),
                   ),
+                  if (plus != null)
+                    _Row(
+                      id: 'me-theme',
+                      title: l10n.meTheme,
+                      subtitle: themeRowSubtitle(
+                        l10n,
+                        chosen: session.chosenPalette,
+                        plusActive: plus.active,
+                      ),
+                      onTap: _pickTheme,
+                    ),
                   _Section(l10n.meSecAbout),
                   _Row(
                     id: 'me-privacy',
@@ -504,6 +653,8 @@ class _PlanDialogState extends State<_PlanDialog> {
       content: TestId(
         'me-plan-amount',
         child: TextField(
+          // Asks the keyboard not to learn from what is typed here (Android).
+          enableIMEPersonalizedLearning: false,
           controller: _amount,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -564,9 +715,34 @@ class MeLockPage extends StatelessWidget {
   }
 }
 
-/// Me → Your privacy (plan §3.8): in the app while the web policy isn't
-/// live. The crash-report line only in builds with a Sentry DSN; the full
-/// policy's link comes with PRIVACY_URL and its own copy.
+/// Me → Your pig → Pig tips: the switch follows the client's own state, so
+/// it shows on only once tips really are on.
+class _PigTipsSwitch extends StatelessWidget {
+  const _PigTipsSwitch({required this.tips});
+
+  final PigTips tips;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: tips.on,
+      builder: (context, on, _) => TestId(
+        'me-pig-tips',
+        child: SwitchListTile(
+          title: Text(l10n.mePigTips),
+          subtitle: Text(on ? l10n.mePigTipsOn : l10n.mePigTipsOff),
+          value: on,
+          onChanged: (value) => switchPigTips(context, tips, value),
+        ),
+      ),
+    );
+  }
+}
+
+/// Me → Your privacy (plan §3.8): the short version, in the app. The
+/// crash-report line only in builds with a Sentry DSN; after the lines, the
+/// full policy's link once PRIVACY_URL is set, opening in the browser.
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
@@ -578,9 +754,13 @@ class PrivacyScreen extends StatelessWidget {
     final lines = [
       privacyStorage(l10n, theme.platform),
       l10n.privacy2,
+      // Pig tips: only where they're offered (decision 90).
+      if (context.services.pigTips?.offered ?? false) l10n.privacyTips,
       if (config.sentryDsn.isNotEmpty) l10n.privacy3,
       l10n.privacy4,
       l10n.privacy5,
+      // Builds with Plus offer the home-screen widget (feature 16).
+      if (config.plusEnabled) l10n.mePrivacyWidget,
     ];
     return TestId.container(
       'me-privacy-screen',
@@ -596,6 +776,21 @@ class PrivacyScreen extends StatelessWidget {
                   line,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            if (config.privacyUrl.isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TestId(
+                  'privacy-policy',
+                  button: true,
+                  child: TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.parse(config.privacyUrl),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: Text(l10n.privacyPolicyLink),
                   ),
                 ),
               ),

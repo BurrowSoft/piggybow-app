@@ -1,18 +1,20 @@
 import 'package:flutter/widgets.dart';
 
-import '../data/plus.dart';
-import '../features/plus/plus_store.dart';
+import '../features/plus/plus_entitlement.dart';
 import '../features/reminder/reminder_scheduler.dart';
 import '../journal/journal_store.dart';
 import '../pig/pig_mood.dart' show PigReaction;
+import '../tips/pig_tips.dart';
 import 'app_lock.dart';
 import 'clock.dart';
 import 'device.dart';
+import 'launch_actions.dart';
 import 'local_day.dart';
 import 'staging_tools.dart';
 
 /// The app's dependencies beyond the session (which covers the device
-/// account). v0.1 runs on the phone only: nothing here talks to a server.
+/// account). Only [pigTips] talks to a server, and only once the person
+/// turns tips on.
 class AppServices {
   AppServices({
     required this.clock,
@@ -20,9 +22,10 @@ class AppServices {
     required this.journal,
     required this.reminders,
     required this.notifications,
+    required this.launchActions,
     this.appLock,
     this.plus,
-    this.plusStore,
+    this.pigTips,
     this.stagingTestError = stagingToolsEnabled ? throwStagingTestError : null,
     bool onboarded = true,
   }) : onboarded = ValueNotifier(onboarded);
@@ -41,6 +44,9 @@ class AppServices {
   /// Asking for, and reading, the permission to show notifications.
   final NotificationPermission notifications;
 
+  /// The home-screen shortcut, "Add a spend" (Android).
+  final LaunchActions launchActions;
+
   /// What was just added, for the pig's reaction (plan §4.4): set after an
   /// Add, cleared when the app goes to the background.
   final lastAdd = ValueNotifier<PigReaction?>(null);
@@ -52,9 +58,15 @@ class AppServices {
   /// App lock; null when APP_LOCK_ENABLED is off.
   final AppLock? appLock;
 
-  /// The Plus plumbing (no UI in v0.1): null while PLUS_ENABLED is off.
-  final PlusRepository? plus;
-  final PlusStore? plusStore;
+  /// Piggybow Plus: whether it's on, and its purchases (decision 79). null
+  /// while PLUS_ENABLED is off, and so in every release build (AppConfig):
+  /// then no Plus row, paywall or Plus feature shows anywhere.
+  final PlusEntitlement? plus;
+
+  /// Pig tips: the switch, the day's written tip and Report. Null where the
+  /// build has no tips (AI_TIPS_ENABLED off, or no tips project set); A3's
+  /// screens show only when it's set and [PigTips.offered].
+  final PigTips? pigTips;
 
   /// Staging and dev builds only: sends a test error to Sentry (if a DSN is set).
   final void Function()? stagingTestError;

@@ -11,14 +11,18 @@ import '../../money/locale.dart';
 import '../../money/money.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
+import '../../summary/compare.dart';
 import '../../summary/summary.dart';
 import '../shell/segmented.dart';
 import '../shell/tab_top.dart';
+import 'patterns_view.dart';
 
 /// The Summary tab (plan §3.7, decisions 29 and 52): a week or a month at a
 /// time, back as far as the oldest entry's period. Spent and saved, the plan
 /// bar (the current week only), spending by category, and how the spends
-/// felt. No comparison with another period: it would turn into a score.
+/// felt. In a week, each category says gently how it compares with the week
+/// before (feature 13), in words only: no number, arrow or colour, so it
+/// never turns into a score.
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({super.key});
 
@@ -32,11 +36,15 @@ class _SummaryData {
     required this.entries,
     required this.currency,
     required this.planMinor,
+    required this.customs,
   });
 
   final List<SummaryEntry> entries;
   final String currency;
   final int? planMinor;
+
+  /// Your own categories by id (Plus): their spends show under their names.
+  final Map<String, CustomCategory> customs;
 }
 
 class _SummaryScreenState extends State<SummaryScreen>
@@ -74,18 +82,10 @@ class _SummaryScreenState extends State<SummaryScreen>
     final store = context.services.journal;
     final entries = await store.entries();
     final data = _SummaryData(
-      entries: [
-        for (final e in entries)
-          SummaryEntry(
-            type: e.type.id,
-            amountMinor: e.amountMinor,
-            category: e.category?.id,
-            feeling: e.feeling?.id,
-            localDate: e.localDate,
-          ),
-      ],
+      entries: [for (final e in entries) SummaryEntry.of(e)],
       currency: await store.currency() ?? 'USD',
       planMinor: await store.planMinor(),
+      customs: {for (final c in await store.customCategories()) c.id: c},
     );
     if (!mounted) return;
     setState(() => _data = data);
@@ -141,12 +141,31 @@ class _SummaryScreenState extends State<SummaryScreen>
       entries: data.entries,
       planMinor: data.planMinor,
       locale: context.session.dateLocale,
-      categoryLabel: (id) => SpendCategory.fromId(id)?.label(l10n) ?? id,
+      categoryLabel: (id) => categoryName(l10n, id, data.customs),
     );
     final week = _kind == PeriodKind.week;
     final locale = context.session.device.localeName;
     String money(int minor) => formatMoney(minor, data.currency, locale);
     final plan = data.planMinor;
+    // Feature 13: weeks only. The current week says "this time last week".
+    final comparisons = week
+        ? compareCategories(
+            rows: s.categories,
+            entries: data.entries,
+            week: period,
+            today: today,
+          )
+        : const <String, Comparison>{};
+    final soFar = period.contains(today);
+    String? compared(String id) => switch ((comparisons[id], soFar)) {
+      (null, _) => null,
+      (Comparison.more, false) => l10n.sumCompareMore,
+      (Comparison.less, false) => l10n.sumCompareLess,
+      (Comparison.same, false) => l10n.sumCompareSame,
+      (Comparison.more, true) => l10n.sumCompareMoreSoFar,
+      (Comparison.less, true) => l10n.sumCompareLessSoFar,
+      (Comparison.same, true) => l10n.sumCompareSameSoFar,
+    };
 
     return ListView(
       primary: true,
@@ -185,6 +204,19 @@ class _SummaryScreenState extends State<SummaryScreen>
           )
         else ...[
           _Totals(spent: money(s.spentMinor), saved: money(s.savedMinor)),
+          // Taken out of savings: its own quiet line, never netted.
+          if (s.takenOutMinor > 0) ...[
+            const SizedBox(height: 8),
+            TestId.container(
+              'sum-taken-out',
+              child: WholeWordsText(
+                l10n.takeOutSummary(money(s.takenOutMinor)),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
           if (s.planPercent != null && plan != null) ...[
             const SizedBox(height: 12),
             _PlanCard(amount: money(plan), percent: s.planPercent!),
@@ -193,9 +225,10 @@ class _SummaryScreenState extends State<SummaryScreen>
             const SizedBox(height: 12),
             _CategoryCard(
               rows: s.categories,
-              label: (id) => SpendCategory.fromId(id)?.label(l10n) ?? id,
+              label: (id) => categoryName(l10n, id, data.customs),
               money: money,
               percent: NumberFormat.percentPattern(intlNumberLocale(locale)),
+              compared: compared,
             ),
           ],
           if (s.showWorth) ...[
@@ -205,6 +238,9 @@ class _SummaryScreenState extends State<SummaryScreen>
             ),
           ],
         ],
+        // Plus's Patterns (feature 20): the last 8 weeks, whatever period
+        // is shown; the teaser without Plus; nothing in a build without it.
+        PatternsCard(entries: data.entries, customs: data.customs),
       ],
     );
   }
@@ -458,12 +494,17 @@ class _CategoryCard extends StatelessWidget {
     required this.label,
     required this.money,
     required this.percent,
+    required this.compared,
   });
 
   final List<CategoryRow> rows;
   final String Function(String id) label;
   final String Function(int minor) money;
   final NumberFormat percent;
+
+  /// The category against the week before, in words (feature 13); null: no
+  /// line.
+  final String? Function(String id) compared;
 
   @override
   Widget build(BuildContext context) {
@@ -510,6 +551,18 @@ class _CategoryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
+                if (compared(row.id) case final line?) ...[
+                  const SizedBox(height: 4),
+                  TestId(
+                    'sum-cat-${row.id}-compare',
+                    child: WholeWordsText(
+                      line,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

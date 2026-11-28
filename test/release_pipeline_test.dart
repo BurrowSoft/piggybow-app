@@ -164,13 +164,14 @@ void main() {
       workflow,
       contains('diff <(sort android/expected-permissions.txt) permissions.txt'),
     );
-    // v0.1's release: only what the reminder (notifications, boot) and the
+    // The release: only what the reminder (notifications, boot) and the
     // app lock (biometrics; USE_FINGERPRINT is androidx.biometric's fallback
     // below API 28) need, exactly these, sorted; plus the Plus plumbing's
-    // BILLING. No network at all (src/release removes INTERNET and billing's
-    // ACCESS_NETWORK_STATE: release_no_network_test). No microphone,
-    // camera, health or location.
+    // BILLING; plus INTERNET, for pig tips only (src/release removes
+    // billing's ACCESS_NETWORK_STATE: release_no_network_test). No
+    // microphone, camera, health or location.
     expect(expected, [
+      'android.permission.INTERNET',
       'android.permission.POST_NOTIFICATIONS',
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.USE_BIOMETRIC',
@@ -203,6 +204,8 @@ void main() {
     expect(workflow, contains(r'-lt 16384'));
     expect(workflow, contains(r'"$ZIPALIGN" -c -P 16'));
     expect(workflow, contains('merged-manifest.xml'));
+    // Printed in the run, so a reviewer reads it without the AAB.
+    expect(workflow, contains('cat merged-manifest.xml'));
     expect(workflow, contains('native-libs.txt'));
     expect(
       gradle,
@@ -231,14 +234,21 @@ void main() {
   });
 
   test('one Flutter version everywhere', () {
-    final versions = {
-      for (final f in Directory(
-        '.github/workflows',
-      ).listSync().whereType<File>())
-        ...RegExp(r'flutter-version: (\S+)')
-            .allMatches(f.readAsStringSync())
-            .map((m) => m.group(1)),
-    };
-    expect(versions, hasLength(1));
+    // CI's Flutter is the one release its own action sets up; no workflow
+    // names another.
+    final action = File('.github/actions/flutter/action.yml').readAsStringSync();
+    expect(
+      RegExp(r'^\s*version=(\S+)$', multiLine: true).allMatches(action),
+      hasLength(1),
+    );
+    for (final f in Directory(
+      '.github/workflows',
+    ).listSync().whereType<File>()) {
+      expect(
+        f.readAsStringSync(),
+        isNot(contains('flutter-version:')),
+        reason: f.path,
+      );
+    }
   });
 }

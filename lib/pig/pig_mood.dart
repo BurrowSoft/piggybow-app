@@ -21,9 +21,10 @@ class MoodEntry {
     this.feeling,
     required this.localDate,
     required this.createdAt,
+    this.auto = false,
   });
 
-  /// "spent" or "saved".
+  /// "spent", "saved" or "withdraw" (a withdrawal never moves the pig).
   final String type;
   final int amountMinor;
 
@@ -35,6 +36,10 @@ class MoodEntry {
 
   /// When it was added (UTC).
   final DateTime createdAt;
+
+  /// True when a repeat added it, not the person: it counts in this week's
+  /// picks like any entry (it's money), but never wakes the pig.
+  final bool auto;
 }
 
 /// A goal's sticky timestamps. Pass every goal, ended ones included.
@@ -148,9 +153,15 @@ PigState pigMood({
   final milestone = _milestone(goals, now);
   if (milestone != null) return milestone;
 
+  // Money taken out of savings never moves the pig: it's still your money.
+  final noted = [
+    for (final e in entries)
+      if (e.type != 'withdraw') e,
+  ];
+
   // This week: Monday to today, by the day the person picked.
   final week = [
-    for (final e in entries)
+    for (final e in noted)
       if (e.localDate.compareTo(monday) >= 0 && e.localDate.compareTo(today) <= 0) e,
   ];
   final weekSpends = week.where((e) => e.type == 'spent');
@@ -186,10 +197,11 @@ PigState pigMood({
   }
 
   // 4. Nothing noted yet.
-  if (entries.isEmpty) return const PigState(PigMood.calm, 'pigFirstDay');
+  if (noted.isEmpty) return const PigState(PigMood.calm, 'pigFirstDay');
 
-  // 5. Something added in the last 72 hours (by when it was added, not the day it's dated).
-  if (entries.any((e) => _age(now, e.createdAt) < _recentWindow)) {
+  // 5. Something the person added in the last 72 hours (by when it was added, not the day it's
+  // dated); an entry a repeat added isn't the person's.
+  if (noted.any((e) => !e.auto && _age(now, e.createdAt) < _recentWindow)) {
     final line = todayDate.weekday == DateTime.monday ? 'pigCalmMonday' : rotatingLine(_calmLines, today);
     return PigState(PigMood.calm, line);
   }
@@ -212,3 +224,30 @@ String pigBubbleKey(PigState state, PigReaction? lastAdd) {
     PigReaction.save => 'pigAfterSave',
   };
 }
+
+/// Night's edges on the phone's clock: from [nightStartHour] to just before
+/// [nightEndHour]. Home reads again at both (they are among Clock.turnHours;
+/// a test holds the two together), so the pig turns on time even while Home
+/// stays open.
+const nightStartHour = 22;
+const nightEndHour = 4;
+
+/// Night on the phone: 22:00 to 03:59 by the clock in the phone's zone.
+/// From 04:00 an early riser gets the day's pig, never "it's getting late".
+bool isNight(int localHour) =>
+    localHour >= nightStartHour || localHour < nightEndHour;
+
+/// The pig at night: sleepy, saying it's late (never a word about spending).
+const nightPig = PigState(PigMood.sleepy, 'homeNightLine');
+
+/// What Home shows at [night]: the night pig, unless something was just added
+/// ([lastAdd]: the reaction wins for that visit, mood and line as by day, a
+/// milestone after a save included) or a goal was reached in the last 24
+/// hours ([day] is pigDelightedGoal: its celebration is never replaced).
+PigState pigAtNight(
+  PigState day, {
+  required bool night,
+  required PigReaction? lastAdd,
+}) => night && lastAdd == null && day.lineKey != 'pigDelightedGoal'
+    ? nightPig
+    : day;

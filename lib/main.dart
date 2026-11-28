@@ -12,6 +12,7 @@ import 'core/app_lock.dart';
 import 'core/backup.dart';
 import 'core/clock.dart';
 import 'core/device.dart';
+import 'core/launch_actions.dart';
 import 'core/local_day.dart';
 import 'core/local_prefs.dart';
 import 'core/sentry_setup.dart';
@@ -22,13 +23,21 @@ import 'data/device_backend.dart';
 import 'features/me/me_actions.dart';
 import 'features/onboarding/onboarding_screens.dart';
 import 'features/pig/pig_view.dart';
+import 'features/plus/iap_plus_store.dart';
+import 'features/plus/plus_entitlement.dart';
+import 'features/plus/rows_plus_store.dart';
 import 'features/reminder/reminder_scheduler.dart';
+import 'features/start/journal_too_new_app.dart';
 import 'fixtures/launch_fixture.dart';
 import 'journal/journal_store.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'money/currency.dart';
 import 'router.dart';
 import 'session/app_session.dart';
+import 'tips/pig_tips.dart';
+import 'tips/tip_request.dart';
+import 'tips/tips_endpoint.dart';
+import 'tips/tips_http.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,9 +87,17 @@ Future<void> main() async {
   final journalMissing = defaultTargetPlatform == TargetPlatform.iOS
       ? JournalStore.missingHere()
       : Future.value(false);
-  final journalLoad = journalMissing.then(
-    (_) => JournalStore.open(clock: clock),
-  );
+  // A journal written by a newer Piggybow, in a later format, is never
+  // opened (null): the app asks for an update instead. Handled from the
+  // start, so it never surfaces as an uncaught error while the rest loads.
+  final journalLoad = journalMissing
+      .then((_) => JournalStore.open(clock: clock))
+      .then<JournalStore?>(
+        (journal) => journal,
+        onError: (Object error, StackTrace stack) => error is JournalTooNew
+            ? null
+            : Error.throwWithStackTrace(error, stack),
+      );
   // "Today" follows the phone's own time zone, read now and on every resume.
   final localDay = LocalDay(clock: clock, device: device);
   final dayLoad = localDay.refresh();
@@ -109,7 +126,6 @@ Future<void> main() async {
     account: backend,
     prefs: prefs,
     device: device,
-    aiEnabled: false,
     anonStart: true,
     clock: clock,
     shippedLocales: config.shippedLocaleCodes(
@@ -127,6 +143,12 @@ Future<void> main() async {
   StartupTrace.mark('journal');
   await dayLoad;
   final journal = await journalLoad;
+  if (journal == null) {
+    runApp(
+      JournalTooNewApp(locale: session.locale, themeMode: session.themeMode),
+    );
+    return;
+  }
   if (fixture != null) {
     // Nothing is written unless the fixture's today is the phone's and the
     // journal is blank.
@@ -147,17 +169,62 @@ Future<void> main() async {
   }
 
   StartupTrace.mark('services');
+  // Piggybow Plus (decision 79), only where PLUS_ENABLED is on (never in a
+  // release build: AppConfig). The rows' fake store needs PLUS_FAKE_STORE
+  // too, on a debug build of staging; PLUS_ROWS_OWNED makes it own Plus.
+  final plusStore = !config.plusEnabled
+      ? null
+      : config.plusFakeStore
+      ? RowsPlusStore(ownsPlus: config.plusRowsOwned)
+      : platformPlusStore();
+  final plus = plusStore == null
+      ? null
+      : PlusEntitlement(store: plusStore, hint: FilePlusHint(), clock: clock);
+  // Pig tips, only where AI_TIPS_ENABLED is on and a tips project (or, in a
+  // staging debug build, the tester's mock) is set. Nothing is sent until
+  // the person turns them on.
+  final tipsEndpoint = config.aiTipsEnabled ? TipsEndpoint.fromConfig(config) : null;
+  final pigTips = tipsEndpoint == null
+      ? null
+      : PigTipsService(
+          enabled: config.aiTipsEnabled,
+          endpoint: tipsEndpoint,
+          http: IoTipsHttp(),
+          store: const KeystoreSecretStore(),
+          clock: clock,
+          language: () => session.locale.languageCode,
+          requestFor: (todayWire) => tipRequestFor(journal, todayWire),
+          recordConsents: session.account.recordConsents,
+        );
   final services = AppServices(
     clock: clock,
     localDay: localDay,
     journal: journal,
     reminders: PlatformReminderScheduler(),
     notifications: const PlatformNotificationPermission(),
+    // From the home-screen widget, the lock screen always comes first.
+    launchActions: PlatformLaunchActions(onFromWidget: () => appLock?.lockNow()),
     appLock: appLock,
+    plus: plus,
+    pigTips: pigTips,
     onboarded: await onboardedAtStart(journal),
   );
+  // Whether tips are on, and what's still to send: at launch and on every
+  // resume.
+  if (pigTips != null) {
+    unawaited(pigTips.load());
+    AppLifecycleListener(onResume: () => unawaited(pigTips.resumePending()));
+  }
+  // The store's answer at launch and on every resume (the launch hint
+  // shows Plus until it comes).
+  if (plus != null) {
+    unawaited(plus.start());
+    AppLifecycleListener(onResume: () => unawaited(plus.refresh()));
+  }
   // A reminder tapped, or the start it made, opens the Add sheet.
   unawaited(services.reminders.listen());
+  // So does the home-screen shortcut, "Add a spend" (on Home, on Spent).
+  unawaited(services.launchActions.listen());
   // The pig's reaction to an Add lasts until the app goes to the background.
   AppLifecycleListener(onHide: () => services.lastAdd.value = null);
 

@@ -21,6 +21,8 @@ Flows: `maestro test -e APP_ID=<id> <paths or --include-tags …>`
 History: <older sha7 ❌ reason> → <newer sha7 🟢>
 ```
 
+A run on master with no PR of its own (such as a smoke on the final master) takes `### master: <title>` in place of `### #<PR> <title>`; the other three fields stay.
+
 Rules for a row:
 - **Only what was observed.** Anything a debug build or an emulator can't prove is ⏳, with who checks it and on which build.
 - **A ❌ points at a flow step** ("step N: expected …, saw …") and at the failure's screenshot.
@@ -31,6 +33,91 @@ Rules for a row:
 ---
 
 <!-- rows start here -->
+
+### master: pig tips, the app's side (#93 the client, #94 the screens) — deba760c — 🟢 (one finding, F-TI-1: a second tip call after off → on the same day, fixed in #95 and checked after it lands; other languages ⏳) — 2026-11-28 16:53 UTC
+Build: staging debug with pig tips on, their server pointed at a mock on the runner (`kind=tips-mock`), built in the job from deba760c, APK sha256 1fa4dc48…; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, UTC, en-US; root moves the device clock for the following days
+Rows: `tool/device-rows/group-tips.sh` (emulator run 46166682735, flows `tests/retro` @ 1a06c8f): 5 pass, 1 INFO (TI-7b), 0 fail. The mock (`tool/device-rows/tips_mock.py`) checks every tip request against the contract (`pig-tip-request.json`) and logs every request (`tips-mock.jsonl` in the evidence)
+| Row / check | Result | Notes |
+|---|---|---|
+| Master's push CI, read per test (run 46166156562, this sha) | 🟢 | `+2786: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean; server tests (deno) 32 passed, 0 failed; the SQL asserts pass |
+| The commits since e80101ed | 🟢 | 11, every one authored and committed by the noreply identity |
+| Goldens at deba760c (render 46164465290 on 28ed141) | 🟢 | my own download: 361 PNGs = manifest = committed at deba760c, both ways, by sha256; against e80101ed: 353 identical, 8 new (the written tip, the report sheet, the tips sheet, Me with tips on; light and dark), all looked at |
+| TI-1a nothing leaves before Yes | 🟢 | flow 94a: the built-in tip first; Your privacy names pig tips; Me's switch asks first; "Not now" leaves it off; the mock heard nothing |
+| TI-1b Yes, and TI-6 the labels | 🟢 | flow 94b: one signup, one tip call with a contract-valid body; Home shows the written tip with "Written by AI", Report and Another idea |
+| What a tip request carries | 🟢 | every body: language, weekday, category shares, feelings, saves, active goals, picks; no notes, no amounts |
+| TI-4 Report | 🟢 | flow 94c: Report → Not helpful → thanks; one report with the tip, model and sig that were served; the built-in tip after it, also after a restart, with no new tip call |
+| TI-2 off and on | 🟢 | flow 94d: off at once (forget accepted); on asks again and signs up a new id |
+| TI-7b one written tip a day, whatever the toggles | ❌ seen | after off → on the same day, the new id made a second tip call (1 → 2): F-TI-1, fixed in #95; this row becomes a pass/fail check once #95 lands |
+| TI-3 no tip from the server's side | 🟢 | flow 94e on six days: a timeout, 429, 503, 204, a 200 without sig, a 200 without x-tip-model → the built-in tip, nothing left loading, exactly one tip call each day; the session refreshed each day |
+| ⏳ TI-5 other languages | | pig tips are in English only for now |
+| ⏳ the real tips server | | a build with tips on against the real server, on a phone, with the release that turns tips on |
+History: run 46164524390 on 28ed141 (#94's head) failed for the tests' own reasons: the mock didn't read chunked request bodies, and Me had grown past the flows' scroll (both fixed in the tests). Its APK was byte-identical to this one (1fa4dc48…)
+
+### master: group B — Home's turns, the pig's name, the night pig, days noted, yesterday, the monthly letter — c6940f6 — 🟢 (retroactive, on master after the landing; one finding, F-B1) — 2026-11-28 15:06 UTC
+Build: staging debug, built in the job from c6940f6, **no fake_now**: before each PR's rows, root sets the device's zone and clock to the moment those rows were written for, and each PR's rows script runs unchanged; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, en-US
+Rows: `tool/device-rows/group-b.sh` (emulator run 46155006260, flows `tests/retro` @ 523fe1f): 15 pass, 1 INFO, 0 fail
+| Row / check | Result | Notes |
+|---|---|---|
+| The commits since 10a2bc9 | 🟢 | 30, every one authored and committed by the noreply identity |
+| Goldens at c6940f6 (render 46151694713 on 3d2a069) | 🟢 | my own download: 229 PNGs = manifest = committed, both ways, by sha256; against 10a2bc9: 185 identical, 24 changed (Home's end and the themed Homes with the noted line; Me with the pig's name and the yesterday and letter switches), 20 new (the letter, the night pig, the named pig, days noted, yesterday), all looked at, light and dark |
+| #55 the pig's name (UTC, 28 Nov 12:00) | 🟢 | PN-light, PN-dark: named on Me and Home; Cancel keeps it; empty removes it; 24 pasted → 20 kept; kept after a relaunch |
+| #59 days noted (Bangkok, Wed 25 Nov 12:00) | 🟢 | DN-1, DN-2: one day no line; 2 days; a save counts; last Sunday doesn't; ×2 wraps |
+| #53 the night pig (Bangkok, 28 Nov 23:00) | 🟢 | NP1 (C14 sleepy with the night line; C3 happy with its day line), NP2 light and dark (a save's reaction across a tab switch; the night line after hide and reopen) |
+| #64 yesterday (UTC, 28 Nov 05:00) | 🟢 | YF-1 to YF-3: three rows at most, answers set the feelings, the fourth comes in; ×2; Me's switch; Not now for the day, also after a relaunch |
+| #67 the monthly letter (UTC, 2 Dec 05:00) | 🟢 | ML-1 to ML-3: none without last month; "Your November" with its three lines; ×2; Thanks! puts it away for the month |
+| #62 Home's turns (UTC, the clock moved by root) | 🟢 | TU-1: Home open across midnight reads the new day's idea with no tap; TU-2: back from the background days later, same process, the new day's idea; TU-3 INFO: 06:00 and 22:00 left to test/home_turns_test.dart |
+| Finding F-B1 (the night pig at 05:00) | ❌ seen | sets at 05:00 local show the sleepy pig saying "It's getting late. I'll be here tomorrow." (night is 22:00 to 05:59): logged as a finding, a narrower window to follow |
+| The C3 fixture's letter | ⚪ by design | the fixture freezes its own clock at 2 Dec, so its Home shows November's letter |
+History: each PR's own rows ran earlier on its head with fake_now (in its PR's comments); this is the first run of all six on master, in one build
+
+### master: groups A and A′ — the Plus line (yearly only), the Help and privacy links, themes, Patterns — 10a2bc9 — 🟢 (retroactive, on master after the landing; Plus is off in release builds; PO-1's run ❌ at the flow's own last check, its re-run ⏳; PA-3 ⏳) — 2026-11-28 14:30 UTC
+Build: staging debug, built in each job from 10a2bc9: `kind=plus-rows` (Plus enabled, the rows' fake store: Plus stays off) and `kind=plus-owned` (the same, reporting one active yearly purchase with nothing bought); installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, UTC, en-US
+Rows: `tool/device-rows/group-a.sh` (emulator run 46152479393, flows `tests/retro` @ ecda764): 4 pass, 1 fail (PA-3); `group-a-owned.sh` (run 46153951980, flows @ 2f0e48a): 0 pass, 1 fail (PO-1)
+| Row / check | Result | Notes |
+|---|---|---|
+| Master's push CI, read per test (run 46152426300, this sha) | 🟢 | `+2023: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean; all four jobs green |
+| The commits since 31d7ae3 | 🟢 | 89, every one authored and committed by the noreply identity |
+| Goldens at 10a2bc9 (render 46150795750 on 5195356) | 🟢 | my own download: 209 PNGs = manifest = committed, both ways, by sha256; against 6287372: 171 identical, 4 changed (Delete everything with Plus: the dialog the same, Me's list behind it longer), 34 new (Patterns, the four themes on Home, the picker, the swatches), all looked at, light and dark |
+| PA-1 the paywall (Plus off) | 🟢 | Me's Plus row opens it: "Everything you have now stays free", three benefits, **one plan, yearly** ("Free for 7 days, then … a year"; no monthly plan), Restore, the store's cancel line, the Privacy Policy link; Start and Restore buy nothing; Back closes it |
+| PA-2 the gates (Plus off) | 🟢 | a second goal and Add category each open the paywall and change nothing; hiding a built-in category is free (gone from Add, shown again) |
+| PA-5 the themes' gate (Plus off) | 🟢 | Me → Theme: Strawberry, Plum, Apricot, Blueberry; Plum opens the paywall; the theme stays |
+| ⏳ PA-3 the paywall at font scale 2.0 | | on the device with the next Plus run (two tries here stopped in the flow before the paywall); the yearly-only paywall at ×2 is in the goldens (320 × 2: offer, offer-end, pending), looked at |
+| PA-4 the smoke and the journal, Plus enabled | 🟢 | flows 00 and 10 |
+| PO-1 Plus on (with nothing bought) | ❌ | flow 90a's last step: `Assertion 'id: me-plus is visible' failed` after Cancel, with Me still scrolled down to Delete everything: a fault in the flow (it now waits for `me-delete`). Every assertion about the app before that step passed: Me "On. Thanks for your support!" with Manage subscription; the paywall "You have Piggybow Plus", Manage, no plans; a second goal opens the goal form with no paywall (two goals on Home); "Coffee runs" made in Categories and offered in Add; **Delete everything says "Your Plus subscription keeps running until you cancel it in Google Play." with Manage subscription**, and Cancel erases nothing |
+| ⏳ PO-1 re-run | | `group-a-owned.sh` with the fixed flow, on the next `plus-owned` run on master |
+| Patterns (#68, #69) | ⚪ device-free | the goldens above and the widget tests; Summary's teaser shows only once enough spends have a feeling |
+| ⏳ Plus bought for real | | Play Billing on a device with the store's product (the Plus probe), before Plus can ship |
+History: dry runs on #49 (Plus off, flows only) and an `adb root` flake (retried since, in #89)
+
+### master: the store's build, the smoke before internal testing (6c) — 31d7ae3 — 🟢 (a store install on a real phone ⏳) — 2026-11-28 09:12 UTC
+Build: prod release (R8, the workflow's throwaway signing key), built in the job from 31d7ae3; installed = built (APK sha256 `f84aa078…`) · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, UTC, the real clock, en-US
+Rows: `tool/device-rows/smoke6c.sh` (emulator run 46127091775, flows `tests/smoke-6c` @ c95d54f); 12 of 12 rows
+| Row / check | Result | Notes |
+|---|---|---|
+| Master's push CI, read per test (run 46126344816, this sha) | 🟢 | `+1720: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean; all four jobs green |
+| The installed package | 🟢 | `com.burrowsoft.piggybow`, versionName 0.1.0; not debuggable; no INTERNET and no ACCESS_NETWORK_STATE requested |
+| `00` smoke | 🟢 | every tab; alive after 60 s |
+| The journal: `10`, `11`, `13`, `14` | 🟢 | add, edit, delete; a save with no goal; a double tap on Add; Timeline's filters |
+| `30` onboarding | 🟢 | O1 to O3, the currency, the plan, Maybe later |
+| `21` a goal reached once | 🟢 | the celebration |
+| `42` the app lock | 🟢 | a PIN set; a cold start asks; a wrong PIN, then the right one. The lock screen's status bar: the clock, Wi-Fi, signal and battery all dark on the cream page |
+| `48` the reminder | 🟢 | set through Me for 9:06 AM, posted by 09:08:15 UTC; `color=0xffa8456a` |
+| ⏳ the store's build on a real phone (owner) | | the internal-testing install from Play |
+History: 817805b 🟢 (run 46122239068, 12 of 12 rows; push CI 46122088415 `+1715`, 0 failed, 0 skipped; its shots showed the lock screen's Wi-Fi and signal icons white while the clock and battery were dark, fixed by #65) → 31d7ae3 🟢
+
+### #65 Lock: dark status-bar icons from the first frame, on its own style — 31d7ae3 — 🟢 (Piggybow's own theme against the phone's mode ⏳) — 2026-11-28 08:32 UTC
+Build: staging debug, built in the job from 31d7ae3; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, UTC, en-US · light mode, then night mode; the app on its default (System) theme
+Rows: `tool/device-rows/pr65.sh` (emulator run 46125280256, flows `tests/pr-65` @ 6f25a6c); 14 frames looked at, with the window's appearance from `dumpsys window`
+| Row / check | Result | Notes |
+|---|---|---|
+| CI, read per test (run 46124822999, this head) | 🟢 | `+1720: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean |
+| LB1 light: a cold start with the lock on | 🟢 | three quick frames of the splash, the lock as it appears, and 3 s later: in all five the clock, Wi-Fi, signal and battery are dark; `LIGHT_STATUS_BARS` over the whole window at the lock and at +3 s |
+| LB2 light: unlock, background, come back | 🟢 | the cover, the lock and 3 s later: all four icons dark; the same appearance |
+| LB1 night: a cold start with the lock on | 🟢 | the splash on the dark background, the lock and 3 s later: all four icons white; no `LIGHT_STATUS_BARS` |
+| LB2 night: unlock, background, come back | 🟢 | the lock and 3 s later: all four icons white |
+| Before this PR | ❌ seen | the prod-release smoke on 817805b (run 46122239068): the lock's Wi-Fi and signal white while the clock and battery were dark; no frame on this head shows that mix |
+| ⏳ Piggybow's own theme against the phone's mode | | Piggybow Light on a dark phone and Piggybow Dark on a light phone: the tester, a CI-emulator run on 31d7ae3 (`pr65b`); this PR covers the default System theme |
+History: 31d7ae3 🟢 (landed as is, fast-forward)
 
 ### #52 Home and Timeline: each Add button has its own hero tag — dfd4452 — ⚪ (debug-only, UX waiver) — 2026-11-28 07:34 UTC
 | Check | Result | Notes |

@@ -1,11 +1,14 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter/widgets.dart';
 
+import 'policy.dart';
+
 /// Build-time configuration, read from `--dart-define-from-file=env/<flavor>.json`.
 ///
-/// Only public values belong here (the Sentry DSN, page links). v0.1 has no
-/// server: there is no backend URL or key at all.
+/// Only public values belong here (the Sentry DSN, page links, the pig tips
+/// project's URL, publishable key and region). The journal has no server:
+/// pig tips' project is the only backend, and it never sees the journal.
 class AppConfig {
   const AppConfig({
     required this.flavor,
@@ -21,8 +24,15 @@ class AppConfig {
     this.appLockEnabled = true,
     this.plusEnabled = false,
     this.plusFakeStore = false,
+    this.plusRowsOwned = false,
+    this.backupFileEnabled = true,
     this.privacyUrl = '',
     this.supportUrl = '',
+    this.termsUrl = '',
+    this.aiTipsEnabled = false,
+    this.tipsUrl = '',
+    this.tipsAnonKey = '',
+    this.tipsRegion = '',
   });
 
   factory AppConfig.fromEnvironment() {
@@ -49,15 +59,40 @@ class AppConfig {
         'APP_LOCK_ENABLED',
         defaultValue: true,
       ),
-      plusEnabled: const bool.fromEnvironment('PLUS_ENABLED'),
+      // Plus stays out of every release build, Android and iPhone alike,
+      // until its own release PR lifts this with its gates met (decision 79).
+      // kReleaseMode is a compile-time constant: true there, so this is
+      // false whatever the env file says.
+      plusEnabled: const bool.fromEnvironment('PLUS_ENABLED') && !kReleaseMode,
       // Rows only: a debug build of staging, never a release or prod build
       // (kDebugMode is a compile-time false there).
       plusFakeStore:
           kDebugMode &&
           flavor == Flavor.staging &&
           const bool.fromEnvironment('PLUS_FAKE_STORE'),
+      // Rows only, and only on top of the rows' store: the same guard, so
+      // never a release or prod build either.
+      plusRowsOwned:
+          kDebugMode &&
+          flavor == Flavor.staging &&
+          const bool.fromEnvironment('PLUS_FAKE_STORE') &&
+          const bool.fromEnvironment('PLUS_ROWS_OWNED'),
+      // Never in a release build until the privacy policy and Help describe
+      // the backup file (UX): kReleaseMode is a compile-time true there.
+      backupFileEnabled:
+          !kReleaseMode &&
+          const bool.fromEnvironment('BACKUP_FILE', defaultValue: true),
       privacyUrl: const String.fromEnvironment('PRIVACY_URL'),
       supportUrl: const String.fromEnvironment('SUPPORT_URL'),
+      termsUrl: const String.fromEnvironment('TERMS_URL'),
+      // Pig tips: only with AI_TIPS_ENABLED, and in a release build only once
+      // their texts are final too (PolicyVersions.aiTextsFinal, the consent
+      // sheet's versions). Both are compile-time constants, so a release
+      // build has no tips before then, whatever its env file says.
+      aiTipsEnabled: const bool.fromEnvironment('AI_TIPS_ENABLED') && (!kReleaseMode || PolicyVersions.aiTextsFinal),
+      tipsUrl: const String.fromEnvironment('TIPS_URL'),
+      tipsAnonKey: const String.fromEnvironment('TIPS_ANON_KEY'),
+      tipsRegion: const String.fromEnvironment('TIPS_REGION'),
       fakeNow: isProd
           ? null
           : DateTime.tryParse(const String.fromEnvironment('FAKE_NOW')),
@@ -108,19 +143,45 @@ class AppConfig {
   /// settings.
   final bool appLockEnabled;
 
-  /// Piggybow Plus: the store plumbing only (no Plus UI in v0.1). Off
-  /// everywhere.
+  /// Piggybow Plus (decision 79): its row in Me, the paywall and its
+  /// features. Never in a release build yet (fromEnvironment above), and off
+  /// in every env file (a test checks).
   final bool plusEnabled;
 
-  /// PLUS_FAKE_STORE: a store with a price that never buys, for the
+  /// PLUS_FAKE_STORE: a store with prices that never buys, for the
   /// tester's rows. Debug builds of staging only.
   final bool plusFakeStore;
 
-  /// The website's privacy policy and support pages, once each is live
-  /// (PRIVACY_URL, SUPPORT_URL). Empty = no link anywhere in the app, so a
-  /// link never opens a page that isn't there yet.
+  /// PLUS_ROWS_OWNED: that store reports an active yearly purchase, so the
+  /// tester's rows see Plus on with nothing bought. Debug builds of staging
+  /// only, and only with PLUS_FAKE_STORE.
+  final bool plusRowsOwned;
+
+  /// Feature 21, the backup file: Me's Back up and Restore, and O1's
+  /// "Moving from another phone?". Off in every release build until the
+  /// privacy policy and Help describe it; on in debug and profile builds
+  /// (BACKUP_FILE=false turns it off there too).
+  final bool backupFileEnabled;
+
+  /// The website's privacy policy, support and terms of use pages, once
+  /// each is live (PRIVACY_URL, SUPPORT_URL, TERMS_URL). Empty = no link
+  /// anywhere in the app, so a link never opens a page that isn't there
+  /// yet.
   final String privacyUrl;
   final String supportUrl;
+  final String termsUrl;
+
+  /// AI_TIPS_ENABLED: this build offers pig tips (in English, after the
+  /// consent sheet). Off in prod's env file until the release that ships
+  /// them.
+  final bool aiTipsEnabled;
+
+  /// The pig tips project (TIPS_URL, `https://<ref>.supabase.co`), its
+  /// publishable key (TIPS_ANON_KEY: the `apikey` header, not a secret) and
+  /// its region (TIPS_REGION, sent as `x-region`). Empty: no tips.
+  final String tipsUrl;
+  final String tipsAnonKey;
+  final String tipsRegion;
 }
 
 enum Flavor {
