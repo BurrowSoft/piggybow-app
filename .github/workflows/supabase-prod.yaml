@@ -17,7 +17,13 @@ name: Supabase prod
 #   region  names the one region tips are made in (region_value), then
 #           reads it back.
 #   enable  switches tips on, then reads it back. Refused while no region is
-#           named.
+#           named. It ends with the region guard checked live: a tip asked
+#           for pinned to the settings' region must get past the guard, one
+#           pinned elsewhere must get 204 "region", and the check's user is
+#           forgotten (204). Unless all of that holds, tips go off again in
+#           the same run, and it fails (supabase/scripts/live-guard.ts).
+#   disable switches tips off, with no precondition, then reads it back: the
+#           kill switch in one run.
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
 # token and the publishable key, and gives them to master runs only.
@@ -29,7 +35,7 @@ on:
         type: choice
         # check comes first and is the default: a run started without a
         # choice deploys nothing and switches nothing.
-        options: [check, deploy, region, enable]
+        options: [check, deploy, region, enable, disable]
         default: check
       region_value:
         description: "For region only: the region tips are made in, as the function's runtime reports it (SB_REGION)"
@@ -125,15 +131,28 @@ jobs:
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,REGION
           supabase/scripts/settings.ts region
       # Refused while tip_settings names no region: tips never go on before
-      # the region guard is set.
-      - name: Tips on
+      # the region guard is set. The live guard check after it signs one
+      # user up (the publishable key, in apikey only) and asks for a tip for
+      # a made-up week (supabase/fixtures), so it reads both.
+      - name: Tips on, then the guard checked live
         if: inputs.what == 'enable'
+        env:
+          SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
+          ANON_KEY: ${{ secrets.SUPABASE_PROD_ANON_KEY }}
+        run: >-
+          deno run --no-lock --allow-net=api.supabase.com,"$PROJECT_REF.supabase.co"
+          --allow-read=supabase/fixtures
+          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY
+          supabase/scripts/settings.ts enable
+      # The kill switch: no precondition, read back.
+      - name: Tips off
+        if: inputs.what == 'disable'
         env:
           SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
         run: >-
           deno run --no-lock --allow-net=api.supabase.com
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF
-          supabase/scripts/settings.ts enable
+          supabase/scripts/settings.ts disable
       # The publishable key isn't secret, but the environment keeps it as a
       # secret, with the token. It goes in the apikey header only, never in
       # Authorization, which carries the check's own user token.
