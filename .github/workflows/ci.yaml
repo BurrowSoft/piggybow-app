@@ -126,11 +126,13 @@ jobs:
       - name: The function as deployed type-checks
         working-directory: supabase/functions/pig-tip
         run: deno check --frozen index.ts
-      # The deploy's and the staging run's scripts run only against staging,
-      # so they're type-checked here first.
-      - name: The staging scripts type-check
+      # The Supabase workflows' scripts (staging's and prod's) only ever run
+      # against a live project, so they're type-checked here first.
+      - name: The Supabase scripts type-check
         working-directory: supabase/functions/pig-tip
-        run: deno check --frozen ../../scripts/sql.ts ../../scripts/smoke.ts ../../scripts/tips-run.ts
+        run: >-
+          deno check --frozen ../../scripts/sql.ts ../../scripts/smoke.ts ../../scripts/tips-run.ts
+          ../../scripts/settings.ts ../../scripts/auth-check.ts
 
   # The migrations without pg_cron on a bare Postgres (pinned by digest), run
   # twice, then their SQL asserts: the seed, what the API's roles can't
