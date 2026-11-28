@@ -448,6 +448,9 @@
   "categoryIconDrinks": "Bebidas",
   "categoryIconTakeout": "Delivery",
   "categoryIconPets": "Pets",
+  "@categoryIconPets": {
+    "x-same-as-en": true
+  },
   "categoryIconKids": "Crianças",
   "categoryIconSchool": "Escola",
   "categoryIconBooks": "Livros",

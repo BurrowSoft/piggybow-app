@@ -25,7 +25,13 @@
   "meLockAfter": "Verrouiller après",
   "lockImmediately": "Immédiatement",
   "lock1Min": "1 minute",
+  "@lock1Min": {
+    "x-same-as-en": true
+  },
   "lock5Min": "5 minutes",
+  "@lock5Min": {
+    "x-same-as-en": true
+  },
   "lockSetPin": "Choisis un code PIN de 4 à 6 chiffres",
   "lockConfirmPin": "Saisis-le à nouveau",
   "lockPinMismatch": "Les codes PIN ne correspondent pas",
@@ -71,6 +77,9 @@
   "catTransport": "Transports",
   "catHome": "Logement & factures",
   "catShopping": "Shopping",
+  "@catShopping": {
+    "x-same-as-en": true
+  },
   "catFun": "Loisirs & sorties",
   "catHealth": "Santé & soins",
   "catGifts": "Cadeaux & dons",
@@ -327,6 +336,9 @@
   "mePrivacy": "Ta vie privée",
   "meHelp": "Aide & contact",
   "meVersion": "Version {version} ({build})",
+  "@meVersion": {
+    "x-same-as-en": true
+  },
   "privacyTitle": "Ta vie privée",
   "privacy1": "Tes entrées, tes objectifs et tes réglages sont stockés sur ce téléphone, et dans la sauvegarde de ton téléphone (Google ou iCloud) si tu l'as activée ; sur Android, seulement si cette sauvegarde est chiffrée de bout en bout.",
   "privacy2": "Piggybow n'a ni compte ni serveur pour tes notes sur ton argent.",
@@ -455,6 +467,9 @@
   "categoryIconGames": "Jeux",
   "categoryIconSports": "Sport",
   "categoryIconFitness": "Fitness",
+  "@categoryIconFitness": {
+    "x-same-as-en": true
+  },
   "categoryIconBeauty": "Beauté",
   "categoryIconClothes": "Vêtements",
   "categoryIconTech": "High-tech",
