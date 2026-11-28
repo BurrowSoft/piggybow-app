@@ -511,5 +511,6 @@
   "repeatAddedMore": "{count, plural, other{y {count} más}}",
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "Se seguirá repitiendo. Para detenerlo: Yo → Registros recurrentes.",
-  "journalTooNew": "Actualiza Piggybow para abrir este diario."
+  "journalTooNew": "Actualiza Piggybow para abrir este diario.",
+  "entryDeleted": "Eliminado."
 }

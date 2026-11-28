@@ -715,7 +715,7 @@
   "entryRepeated": "Added again for today",
   "@entryRepeated": {"description": "The snackbar after Add again today, with Undo."},
   "undo": "Undo",
-  "@undo": {"description": "A snackbar action: takes back what was just added."},
+  "@undo": {"description": "A snackbar action: takes back what was just done. After Add again today, it removes the copy; after a delete (entryDeleted), it puts the entry back as it was."},
 
   "goalTakeOut": "Take out",
   "@goalTakeOut": {"description": "A goal's button: take money out of its savings (shown while it has some)."},
@@ -775,6 +775,9 @@
   "@repeatAddedMore": {"description": "Home, after a catch-up: how many more entries the repeats added, after the ones listed.", "placeholders": {"count": {"type": "int"}}},
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "It will still repeat. To stop it: Me → Repeating entries.",
+  "@repeatDeleteNote": {"description": "Under \"Deleted.\" (entryDeleted), after an entry of a repeat that still runs is deleted: deleting one entry doesn't stop its repeat. Me → Repeating entries is the path to the screen that stops it."},
   "journalTooNew": "Update Piggybow to open this journal.",
-  "@journalTooNew": {"description": "Shown instead of the app when the journal on the phone was written by a newer version of Piggybow (for example, restored from a backup of a newer install)."}
+  "@journalTooNew": {"description": "Shown instead of the app when the journal on the phone was written by a newer version of Piggybow (for example, restored from a backup of a newer install)."},
+  "entryDeleted": "Deleted.",
+  "@entryDeleted": {"description": "The snackbar right after an entry (a spend, a save, or money taken out of a goal) is deleted, with Undo (undo) for 5 seconds; Undo puts the entry back as it was. Nothing is asked before a delete. For an entry of a repeat that still runs, repeatDeleteNote shows under it."}
 }

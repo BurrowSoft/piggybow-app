@@ -166,7 +166,6 @@ void main() {
 
     await tester.tapId('tl-row-entry-10');
     await tester.tapId('edit-delete');
-    await tester.tapId('delete-confirm');
     expect((await tester.runAsync(app.journal.entries))!, hasLength(39));
     await tester.pumpAndSettle();
     expect(position.pixels, before);

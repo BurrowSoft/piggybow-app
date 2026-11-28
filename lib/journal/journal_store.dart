@@ -69,6 +69,12 @@ class JournalStore extends ChangeNotifier {
   final Clock _clock;
   final String Function() _newId;
 
+  /// The entries [deleteEntry] took out, by id, each record as it was: what
+  /// [restoreEntry] can put back (Undo). Only in memory, as Undo lasts only
+  /// as long as its message; a restore from a file and Delete everything
+  /// clear it, so Undo never brings an entry into another journal.
+  final _deleted = <String, Map<String, Object?>>{};
+
   static final _entries = stringMapStoreFactory.store('entries');
   static final _goals = stringMapStoreFactory.store('goals');
   static final _categories = stringMapStoreFactory.store('categories');
@@ -468,15 +474,54 @@ class JournalStore extends ChangeNotifier {
   }
 
   /// Deletes an entry; never a save its goal needs, because money was taken
-  /// out of it ([LockedByTakeOut]).
+  /// out of it ([LockedByTakeOut]). Its record is kept in memory, so Undo
+  /// can put it back exactly ([restoreEntry]).
   Future<void> deleteEntry(String id) async {
-    final old = await entry(id);
+    final record = await _entries.record(id).get(_db);
+    final old = record == null ? null : Entry.fromMap(id, record);
     if (old != null && await saveFloor(old) > 0) {
       throw LockedByTakeOut(old.goalId!);
     }
     await _entries.record(id).delete(_db);
+    if (old != null) _deleted[id] = _plain(record) as Map<String, Object?>;
     await _advance(old?.goalId);
     notifyListeners();
+  }
+
+  /// Puts back entry [id] after [deleteEntry] (Undo): the same record, so
+  /// its id, day, times, repeat, rate and all are as they were, and a repeat
+  /// never adds its day again (that day's entry is there, under its id).
+  /// Nothing is moved, converted or kept as the last rate. A save goes back
+  /// to its own goal, or to none, even if that goal was reached or ended
+  /// since; on a goal that's still active, a band or the goal it now fills
+  /// in is stamped, as for any save. Money taken out comes back only while
+  /// its goal still has that much ([TakeOutTooLarge]): a goal never holds
+  /// less than nothing. A [StateError] when there's nothing to put back:
+  /// never deleted here, back already, or the journal was replaced or wiped
+  /// since.
+  Future<Entry> restoreEntry(String id) async {
+    final record = _deleted[id];
+    final entry = record == null ? null : Entry.fromMap(id, record);
+    if (record == null || entry == null) {
+      throw StateError('no deleted entry $id to put back');
+    }
+    if (await _entries.record(id).exists(_db)) {
+      throw StateError('entry $id is in the journal');
+    }
+    _check(entry);
+    final custom = entry.customCategory;
+    if (custom != null) await _checkCustom(custom);
+    if (entry.type == EntryType.withdraw) {
+      final goalId = entry.goalId!;
+      if (entry.homeMinor > await takeOutLimit(goalId)) {
+        throw TakeOutTooLarge(goalId);
+      }
+    }
+    await _entries.record(id).put(_db, record);
+    _deleted.remove(id);
+    await _advance(entry.goalId);
+    notifyListeners();
+    return entry;
   }
 
   // --------------------------------------------------------------- goals
@@ -1065,6 +1110,7 @@ class JournalStore extends ChangeNotifier {
       // Still this format: an emptied journal isn't an older one.
       await _settings.record('format').put(txn, format);
     });
+    _deleted.clear();
     notifyListeners();
   }
 
@@ -1308,6 +1354,8 @@ class JournalStore extends ChangeNotifier {
         await _settings.record(key).put(txn, value);
       }
     });
+    // Undo of a delete from before belongs to the journal that was replaced.
+    _deleted.clear();
     notifyListeners();
   }
 
@@ -1406,6 +1454,18 @@ class LockedByTakeOut implements Exception {
 
   @override
   String toString() => 'LockedByTakeOut($goalId)';
+}
+
+/// Refused: money taken out of a goal can't come back (Undo after a delete)
+/// while the goal holds less than it now: the goal would hold less than
+/// nothing. The screens say so.
+class TakeOutTooLarge implements Exception {
+  const TakeOutTooLarge(this.goalId);
+
+  final String goalId;
+
+  @override
+  String toString() => 'TakeOutTooLarge($goalId)';
 }
 
 /// The journal was written by a newer Piggybow, in a later

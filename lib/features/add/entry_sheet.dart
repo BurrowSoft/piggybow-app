@@ -27,13 +27,15 @@ import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
 import 'add_again.dart';
+import 'undo_delete.dart';
 
 /// Opens the Add sheet on [start] (Spent unless said), or the Edit sheet for
 /// [editing], on the root navigator: full height over the tab bar, so no
 /// tab can be switched under a half-finished entry. True when something
 /// was saved, deleted or added again; after an add, "Added" shows (and is
 /// read out) on the caller's own Scaffold, under its + (each tab has its
-/// own messenger), and after Add again today, "Added again for today".
+/// own messenger), after Add again today, "Added again for today", and
+/// after a delete, "Deleted." with Undo.
 Future<bool> showEntrySheet(
   BuildContext context, {
   EntryType start = EntryType.spent,
@@ -54,6 +56,10 @@ Future<bool> showEntrySheet(
   // change not saved is left, as when the sheet is closed).
   if (result is _AddAgain && editing != null) {
     await addAgainAndSay(services, editing, messenger: messenger, l10n: l10n);
+    return true;
+  }
+  if (result is EntryDeleted) {
+    sayDeleted(services, result, messenger: messenger, l10n: l10n);
     return true;
   }
   final saved = result == true;
@@ -510,8 +516,9 @@ class _EntrySheetState extends State<EntrySheet> {
     });
   }
 
+  /// Delete, at once: nothing is asked, as "Deleted." offers Undo on the
+  /// screen the sheet was opened from (showEntrySheet).
   Future<void> _delete() async {
-    final l10n = AppLocalizations.of(context);
     // A save its goal needs can't go (money was taken out): said at once.
     if (_saveFloor > 0) {
       setState(() {
@@ -520,58 +527,23 @@ class _EntrySheetState extends State<EntrySheet> {
       });
       return;
     }
-    // An entry of a running repeat: deleting it doesn't stop the repeat.
+    final id = widget.editing!.id;
+    // An entry of a running repeat: deleting it doesn't stop the repeat, and
+    // "Deleted." says so.
     final stillRepeats = _repeatOf?.running ?? false;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.deleteEntryTitle),
-        content: stillRepeats
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.deleteEntryBody),
-                  const SizedBox(height: 8),
-                  TestId(
-                    'delete-repeat-note',
-                    child: Text(l10n.repeatDeleteNote),
-                  ),
-                ],
-              )
-            : Text(l10n.deleteEntryBody),
-        actions: [
-          TestId(
-            'delete-cancel',
-            button: true,
-            child: TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: ButtonLabel(l10n.cancel),
-            ),
-          ),
-          TestId(
-            'delete-confirm',
-            button: true,
-            child: TextButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: ButtonLabel(l10n.deleteEntryConfirm),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
     setState(() {
       _busy = true;
       _failed = false;
     });
     try {
-      await context.services.journal.deleteEntry(widget.editing!.id);
+      await context.services.journal.deleteEntry(id);
     } on Object catch (error, stack) {
       _storeFailed(error, stack);
       return;
     }
-    if (mounted) Navigator.of(context).pop(true);
+    if (mounted) {
+      Navigator.of(context).pop(EntryDeleted(id, stillRepeats: stillRepeats));
+    }
   }
 
   Future<void> _pickDate() async {
