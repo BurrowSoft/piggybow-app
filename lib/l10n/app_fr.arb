@@ -512,5 +512,6 @@
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "Ça continuera de se répéter. Pour arrêter : Moi → Entrées récurrentes.",
   "journalTooNew": "Mets Piggybow à jour pour ouvrir ce journal.",
-  "entryDeleted": "C'est supprimé."
+  "entryDeleted": "C'est supprimé.",
+  "noteSuggestionUse": "Utiliser la note {note}"
 }

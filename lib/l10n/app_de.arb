@@ -512,5 +512,6 @@
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
   "journalTooNew": "Aktualisiere Piggybow, um dieses Tagebuch zu öffnen.",
-  "entryDeleted": "Gelöscht."
+  "entryDeleted": "Gelöscht.",
+  "noteSuggestionUse": "Notiz {note} verwenden"
 }

@@ -512,5 +512,6 @@
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "Se seguirá repitiendo. Para detenerlo: Yo → Registros recurrentes.",
   "journalTooNew": "Actualiza Piggybow para abrir este diario.",
-  "entryDeleted": "Eliminado."
+  "entryDeleted": "Eliminado.",
+  "noteSuggestionUse": "Usar la nota {note}"
 }

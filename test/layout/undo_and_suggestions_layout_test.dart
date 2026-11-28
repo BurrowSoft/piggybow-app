@@ -1,10 +1,11 @@
 // Goldens at 320 dp ×2, light and dark: "Deleted." with Undo (UD1), with
-// its repeat line (UD2).
+// its repeat line (UD2), and the suggestions under the note (NS1).
 @Tags(['golden'])
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/features/add/entry_sheet.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/repeat/repeat.dart';
@@ -16,9 +17,41 @@ import 'stress.dart';
 
 /// In every layout case: Timeline right after a delete, "Deleted." with
 /// Undo, and for an entry of a repeat that still runs, the line under it
-/// saying the repeat goes on.
+/// saying the repeat goes on; and the Add sheet's note with earlier notes
+/// suggested under it, the longest note there is among them.
 void main() {
   setUpAll(loadAppFonts);
+
+  Finder sheetList() => find
+      .descendant(of: find.byType(EntrySheet), matching: find.byType(Scrollable))
+      .first;
+
+  /// Scrolls the sheet until [id] is on screen, then lets the frame settle.
+  Future<void> reveal(WidgetTester tester, String id) async {
+    await tester.scrollUntilVisible(byId(id), 120, scrollable: sheetList());
+    await tester.pumpAndSettle();
+  }
+
+  /// The checks on every part of the sheet, scrolled through top to bottom.
+  Future<void> checkSheet(WidgetTester tester, String state) async {
+    final position = tester.state<ScrollableState>(sheetList()).position;
+    position.jumpTo(0);
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await expectSoundLayout(
+        tester,
+        reason: '$state at ${position.pixels.round()}',
+      );
+      if (position.pixels >= position.maxScrollExtent) break;
+      position.jumpTo(
+        (position.pixels + position.viewportDimension * 0.7).clamp(
+          0.0,
+          position.maxScrollExtent,
+        ),
+      );
+      await tester.pump();
+    }
+  }
 
   /// Timeline over three entries: a spend with the longest note (entry-1),
   /// a repeat's first entry, rent every month on the 1st (entry-3, its
@@ -109,6 +142,73 @@ void main() {
           screen: 'timeline',
           state: 'deleted-repeat',
           stateId: 'UD2',
+        );
+      }
+    });
+
+    testWidgets('NS1 the note, with earlier notes suggested under it ($c)', (
+      tester,
+    ) async {
+      setLayout(tester, c);
+      final clock = MovableClock(DateTime.utc(2026, 10, 1, 1));
+      final app = TestApp(currency: 'USD', clock: clock)
+        ..prefs.appearance = c.appearance;
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() async {
+        // Oldest first: the longest note there is, in Food; one in Fun; the
+        // newest in Food.
+        for (final (i, (note, category)) in [
+          (note80, SpendCategory.food),
+          ('Lucky draw at the fair', SpendCategory.fun),
+          ('Lunch at the market', SpendCategory.food),
+        ].indexed) {
+          clock.now = DateTime.utc(2026, 10, 1, 1, i);
+          await app.journal.addEntry(
+            type: EntryType.spent,
+            amountMinor: 1250,
+            currency: 'USD',
+            localDate: '2026-10-01',
+            category: category,
+            note: note,
+          );
+        }
+      });
+      await app.pump(tester);
+      await tester.tapId('home-add');
+      await reveal(tester, 'add-cat-food');
+      await tester.tap(byId('add-cat-food'));
+      await tester.pump();
+      await reveal(tester, 'add-note');
+      await tester.enterId('add-note', 'Lu');
+      // Food's first, the newest first; then Fun's.
+      for (final (i, note) in [
+        'Lunch at the market',
+        note80,
+        'Lucky draw at the fair',
+      ].indexed) {
+        expect(
+          find.descendant(
+            of: byId('add-note-suggestion-$i'),
+            matching: find.text(note),
+          ),
+          findsOneWidget,
+          reason: 'NS1 chip $i',
+        );
+      }
+      await checkSheet(tester, 'NS1');
+      if (c.takesGolden) {
+        // The keyboard down, and the note at the sheet's top, its
+        // suggestions under it.
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(byId('add-note'));
+        await tester.pumpAndSettle();
+        await expectLayoutGolden(
+          tester,
+          c,
+          screen: 'add-sheet',
+          state: 'note-suggestions',
+          stateId: 'NS1',
         );
       }
     });
