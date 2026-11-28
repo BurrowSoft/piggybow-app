@@ -72,6 +72,8 @@ void main() {
     await s.setYesterdayFeelOn(false);
     await s.setLettersOn(false);
     await s.dismissLetter('2026-10');
+    // Home's year in review card put away for a year (feature 45).
+    await s.hideYearReview(2025);
     await s.putCustomCategory(
       CustomCategory(
         id: 'c:bubble',
@@ -419,6 +421,8 @@ void main() {
           'letter_dismissed',
           '2026-13',
         ),
+        'a review year as text': withSetting('year_review_hidden', '2025'),
+        'a review year that isn\'t one': withSetting('year_review_hidden', 0),
         // Schema 2: repeats (E) and money in another currency (#74), as the
         // store writes them.
         'an unreadable repeat': withRepeat((m) => m['kind'] = 'yearly'),

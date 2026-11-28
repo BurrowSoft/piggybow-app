@@ -186,6 +186,18 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The year whose review (feature 45) "Not now" put away from Home; its
+  /// row in Me still opens it. Null: none.
+  Future<int?> yearReviewHidden() async {
+    final v = await _settings.record('year_review_hidden').get(_db);
+    return v is int ? v : null;
+  }
+
+  Future<void> hideYearReview(int year) async {
+    await _settings.record('year_review_hidden').put(_db, year);
+    notifyListeners();
+  }
+
   /// When Home's "Added from your repeats" was last put away with OK (UTC),
   /// or null: the card shows what repeats added after it.
   Future<DateTime?> repeatsSeenAt() async {
@@ -1086,6 +1098,9 @@ class JournalStore extends ChangeNotifier {
     'yesterday_feel_off',
     'letters_off',
     'letter_dismissed',
+    // The year whose review Home's card was put away for, the way the
+    // letter's month is: a restore that season doesn't show it again.
+    'year_review_hidden',
     // Home's "Added from your repeats" put away (E), so a restore doesn't
     // show those entries again; and the last rate per currency (#74), to
     // fill in the next one (UX, 28 Nov).
@@ -1320,6 +1335,8 @@ class JournalStore extends ChangeNotifier {
     // whose letter was put away.
     'yesterday_feel_off' || 'letters_off' => value is bool,
     'letter_dismissed' => value is String && _wireMonth.hasMatch(value),
+    // The year (an int, as stored) whose review Home's card was put away.
+    'year_review_hidden' => value is int && value >= 1 && value <= 9999,
     // Home's repeats card put away (E): when (UTC), and the entries it
     // showed ahead of a clock set forward.
     'repeats_seen_at' => value is String && DateTime.tryParse(value) != null,
