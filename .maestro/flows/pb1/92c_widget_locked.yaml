@@ -43,8 +43,14 @@ tags: [widget, risk]
 - runFlow:
     file: ../../subflows/pin.yaml
     env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+# After the PIN: the app as it was left. The body's tap opens the app, it
+# doesn't navigate (PiggybowWidget.openApp: "a running app hears it and the
+# lock, if on, comes back first"); set_lock_1357 left it on Me. The "+", when
+# shown, opens the Add sheet. Either way: the lock gone, the app's tabs up.
 - extendedWaitUntil:
     visible:
-      id: "add-amount|home-add"
+      id: "add-amount|tab-home"
     timeout: 15000
+- assertNotVisible:
+    id: lock-screen
 - takeScreenshot: 92-after-unlock

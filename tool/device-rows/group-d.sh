@@ -24,7 +24,7 @@ case "$KIND" in
   *)          EXPECT="(?s).*Part of Plus.*" ; face="Part of Plus" ;;
 esac
 # Widgets bound to Piggybow's provider. Android 14 prints a bound widget's
-# provider as "provider=ProviderId{user:0, app:<uid>, cname:ComponentInfo{<pkg>/…}}"
+# provider as "provider=ProviderId{user:0, app:<uid>, cmp:ComponentInfo{<pkg>/…}}"
 # (the first version of this row grepped "provider=ComponentInfo{" and read 0
 # with the widget on screen). The control: the dump lists Piggybow's provider
 # from the install on, bound or not, so a dump that doesn't name its
@@ -92,7 +92,7 @@ fi
 
 # RK-4 (the captain's risk 4): the widget with the app lock on
 if mf flows/pb1/92c_widget_locked.yaml; then
-  row WD-2 PASS "flow 92c: lock on → the widget shows only the pig and 'Tap to open' (no amount); its '+' (or body) shows the lock first; after the PIN, the app"
+  row WD-2 PASS "flow 92c: lock on → the widget shows only the pig and 'Tap to open' (no amount, no '+'); a tap shows the lock first, nothing past it; after the PIN, the app as it was left"
 else
   row WD-2 FAIL "flow 92c (the widget with the lock on)"
 fi
