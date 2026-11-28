@@ -27,13 +27,15 @@ import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
 import 'add_again.dart';
+import 'added_snack.dart';
 
 /// Opens the Add sheet on [start] (Spent unless said), or the Edit sheet for
 /// [editing], on the root navigator: full height over the tab bar, so no
 /// tab can be switched under a half-finished entry. True when something
 /// was saved, deleted or added again; after an add, "Added" shows (and is
 /// read out) on the caller's own Scaffold, under its + (each tab has its
-/// own messenger), and after Add again today, "Added again for today".
+/// own messenger), after a spend with the round-up offer when there's one
+/// (sayAdded, feature 28); after Add again today, "Added again for today".
 Future<bool> showEntrySheet(
   BuildContext context, {
   EntryType start = EntryType.spent,
@@ -43,6 +45,9 @@ Future<bool> showEntrySheet(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final services = context.services;
+  final locale = context.readSession.device.localeName;
+  // A screen reader on: the offer waits for the person (sayAdded).
+  final readAloud = MediaQuery.accessibleNavigationOf(context);
   final result = await showModalBottomSheet<Object>(
     context: context,
     useRootNavigator: true,
@@ -56,16 +61,30 @@ Future<bool> showEntrySheet(
     await addAgainAndSay(services, editing, messenger: messenger, l10n: l10n);
     return true;
   }
-  final saved = result == true;
-  if (saved && editing == null) {
-    messenger?.showSnackBar(SnackBar(content: Text(l10n.addedSnack)));
+  if (result is _Added && editing == null) {
+    await sayAdded(
+      services,
+      result.entry,
+      messenger: messenger,
+      l10n: l10n,
+      locale: locale,
+      readAloud: readAloud,
+    );
+    return true;
   }
-  return saved;
+  return result == true;
 }
 
 /// What the edit sheet answers when its menu's "Add again today" is chosen.
 class _AddAgain {
   const _AddAgain();
+}
+
+/// What the Add sheet answers after an add: the entry, as stored.
+class _Added {
+  const _Added(this.entry);
+
+  final Entry entry;
 }
 
 /// Entry sheets up now: a reminder tapped while one is opens no other.
@@ -428,13 +447,14 @@ class _EntrySheetState extends State<EntrySheet> {
     final services = context.services;
     final store = services.journal;
     final editing = widget.editing;
+    Entry? added;
     try {
       if (editing == null) {
         // A repeat stays in the home currency and the built-in categories for
         // now: in another currency, or in a category of your own, Add makes
         // none.
         final repeat = abroad || _ownCategory ? null : scheduleFor(_repeat, date);
-        await store.addEntry(
+        added = await store.addEntry(
           type: _type,
           amountMinor: parsed.minor!,
           currency: currency,
@@ -485,7 +505,9 @@ class _EntrySheetState extends State<EntrySheet> {
       _storeFailed(error, stack);
       return;
     }
-    if (mounted) Navigator.of(context).pop(true);
+    // An add hands back what it added: "Added" (and, after a spend, the
+    // round-up offer) shows once the sheet is down.
+    if (mounted) Navigator.of(context).pop(added == null ? true : _Added(added));
   }
 
   /// The store refused or failed: the sheet stays usable and says so once,
