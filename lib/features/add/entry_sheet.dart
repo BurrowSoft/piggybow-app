@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
-import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -27,6 +26,7 @@ import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
 import 'add_again.dart';
+import 'category_grid.dart';
 
 /// Opens the Add sheet on [start] (Spent unless said), or the Edit sheet for
 /// [editing], on the root navigator: full height over the tab bar, so no
@@ -1295,8 +1295,10 @@ class _Tile {
   final VoidCallback onTap;
 }
 
-/// The tiles, three to a row (a short last row keeps the same cell width);
-/// each row as tall as its tallest label (large text wraps, never cuts).
+/// The tiles, as many to a row as their words allow whole at the person's
+/// text size (categoryGridColumns: 3, 2 or 1; a short last row keeps the
+/// same cell width); each row as tall as its tallest label (large text
+/// wraps, never cuts, and is never made smaller).
 class _CategoryGrid extends StatelessWidget {
   const _CategoryGrid({required this.tiles});
 
@@ -1306,15 +1308,13 @@ class _CategoryGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    // One size for every label: each word whole in its cell (a third of the
-    // row, less the gaps and padding), smaller only when it must.
     return LayoutBuilder(
       builder: (context, box) {
-        final scaler = wholeWordsScaler(
+        final columns = categoryGridColumns(
           context,
-          texts: [for (final t in tiles) t.label],
+          labels: [for (final t in tiles) t.label],
           style: theme.textTheme.bodySmall,
-          available: (box.maxWidth - 16) / 3 - 16,
+          width: box.maxWidth,
         );
         Widget cell(_Tile t) {
           final on = t.selected ?? false;
@@ -1349,7 +1349,6 @@ class _CategoryGrid extends StatelessWidget {
                           t.label,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall,
-                          textScaler: scaler,
                         ),
                       ],
                     ),
@@ -1362,14 +1361,14 @@ class _CategoryGrid extends StatelessWidget {
 
         return Column(
           children: [
-            for (var row = 0; row < tiles.length; row += 3)
+            for (var row = 0; row < tiles.length; row += columns)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var i = 0; i < 3; i++) ...[
+                      for (var i = 0; i < columns; i++) ...[
                         if (i > 0) const SizedBox(width: 8),
                         Expanded(
                           child: row + i < tiles.length
