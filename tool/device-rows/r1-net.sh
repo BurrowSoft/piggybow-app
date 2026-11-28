@@ -3,7 +3,9 @@
 # Plus off, pig tips off) sends NOTHING. The app's own network bytes, read by
 # ci/tool/emulator/net_bytes.sh (that uid's netstats lines only), before and
 # after a session that touches every screen: expected rx 0 and tx 0 both
-# times. Dispatch with --ref feat/tips-in-release (net_bytes.sh lives there).
+# times. Dispatch with --ref master (net_bytes.sh landed with #95).
+# r1-net-backup.sh: the same with flow 95b (Back up, Restore's screen) once
+# the store build ships backup.
 #   R1-1 flow 95a: cold start, a spend and a save, Timeline, Summary, Me, an
 #        export to the share sheet and back, background and resume
 #   R1-2 the bytes: 0 before, 0 after (a minute's wait for anything deferred)
@@ -92,6 +94,15 @@ read -r rx0 tx0 < <(bytes "$OUT/net-before.line")
 
 if mf flows/pb1/95a_r1_quiet_session.yaml; then
   row R1-1 PASS "flow 95a: cold start; a spend and a save; Timeline, Summary, Me; an export to the share sheet and back; background and resume"
+  # Store builds with Back up and Restore (r1-net-backup.sh sets R1_BACKUP=1):
+  # a backup and Restore's screen inside the same reading
+  if [ "${R1_BACKUP:-0}" = 1 ]; then
+    if mf flows/pb1/95b_r1_backup.yaml; then
+      row R1-1b PASS "flow 95b: Me → Back up with a password, the share sheet and back, no error; Restore's screen opened and closed"
+    else
+      row R1-1b FAIL "flow 95b"
+    fi
+  fi
 else
   row R1-1 FAIL "flow 95a"
 fi

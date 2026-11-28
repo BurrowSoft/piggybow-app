@@ -1,0 +1,67 @@
+appId: ${APP_ID}
+name: R1 with backup in the store build - from Me, Back up to a file with a password, the share sheet and back; Restore's screen opened and closed with no file chosen - inside the same bytes reading as 95a
+tags: [r1]
+# Run by r1-net-backup.sh (r1-net.sh with R1_BACKUP=1) right after 95a, which
+# ends on Me. For store builds that ship Back up and Restore; before that,
+# r1-net.sh runs 95a alone.
+---
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-backup }
+- tapOn:
+    id: me-backup
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- assertVisible:
+    id: backup-no-recovery
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-again, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: backup-go }
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: backup-go
+    retryTapIfNoChange: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 95-backup-share-sheet
+- back                                             # dismiss the share sheet
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- assertNotVisible:
+    id: backup-error
+- back                                             # as 91b: Me again
+- extendedWaitUntil:
+    visible:
+      id: me-backup
+    timeout: 10000
+# Restore's screen: opened, looked at, closed; no file chosen
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-restore }
+- tapOn:
+    id: me-restore
+- extendedWaitUntil:
+    visible:
+      id: restore-screen
+    timeout: 10000
+- takeScreenshot: 95-restore-screen
+- back
+- extendedWaitUntil:
+    visible:
+      id: me-restore
+    timeout: 10000
