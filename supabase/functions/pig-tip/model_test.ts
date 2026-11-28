@@ -1,6 +1,7 @@
 import fixtures from "../../fixtures/tips-run.json" with { type: "json" };
 import { validRequest } from "./contract.ts";
 import { askModel, isTipModel, MAX_TOKENS, type Reply, tipParams } from "./model.ts";
+import { MAX_TIP_CHARS } from "./filter.ts";
 import { SYSTEM_PROMPT, TIP_SCHEMA, userTurn } from "./prompt.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
@@ -22,6 +23,14 @@ Deno.test("the request: the prompt, the week, effort and {tip}, and nothing else
     effort: "low",
     format: { type: "json_schema", schema: TIP_SCHEMA },
   });
+});
+
+Deno.test("the prompt gives the length in words, which a model keeps to better than characters", () => {
+  assert(SYSTEM_PROMPT.includes("- One or two sentences, at most 25 words in all, in plain, warm English."));
+  assert(!/characters?/.test(SYSTEM_PROMPT));
+  // 25 words fit the filter's cap with room: about 6 characters a word,
+  // the space included.
+  assert(25 * 6 <= MAX_TIP_CHARS);
 });
 
 Deno.test("the user's turn is the week exactly as the app sent it", () => {
