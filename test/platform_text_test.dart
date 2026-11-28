@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/features/plus/plus_store.dart' show PlusSource;
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/l10n/platform_text.dart';
 
@@ -11,14 +12,29 @@ import 'helpers.dart';
 /// Apple guideline 2.3.10, deny by default: an iPhone never shows another
 /// platform's names. Every string is scanned. Only the keys listed here,
 /// each with its reason, may name one; each has an iPhone twin (its key +
-/// "Ios") that names none; and each is read in lib/ only through its chooser
-/// in lib/l10n/platform_text.dart. The App Store page and piggybow.com's
+/// "Ios", or a store line's App Store twin: [storeTwins]) that names none;
+/// and each is read in lib/ only through its chooser in
+/// lib/l10n/platform_text.dart. The App Store page and piggybow.com's
 /// linked pages are checked by hand.
 const androidOnly = {
   'privacy1': "names Google's backup and Android's end-to-end rule",
   'meAppLockHint': "a fingerprint: Android's general words for its lock",
   'lockUseBiometrics': "a fingerprint: Android's general words for its lock",
+  'plusCancelPlay':
+      'names Google Play, where Plus bought on Android is cancelled',
+  'deleteAllPlusPlay':
+      'names Google Play, where Plus bought on Android is cancelled',
 };
+
+/// Plus's lines are chosen by the store the phone buys from (PlusSource),
+/// so their twin is the App Store's line: "Apple" for "Play", as
+/// test/ios_store_names_test.dart names the iPhone-only keys.
+const storeTwins = {
+  'plusCancelPlay': 'plusCancelApple',
+  'deleteAllPlusPlay': 'deleteAllPlusApple',
+};
+
+String twinOf(String key) => storeTwins[key] ?? '${key}Ios';
 
 /// Chosen by platform too, for the iPhone's own word (passcode, not screen
 /// lock), though they name nothing banned.
@@ -82,9 +98,9 @@ void main() {
 
   test("each has an iPhone twin that names no other platform", () {
     for (final key in [...androidOnly.keys, ...platformWorded]) {
-      final twin = messages['${key}Ios'];
-      expect(twin, isNotNull, reason: '${key}Ios');
-      expect(namesAnotherPlatform(twin!), isFalse, reason: '${key}Ios');
+      final twin = messages[twinOf(key)];
+      expect(twin, isNotNull, reason: twinOf(key));
+      expect(namesAnotherPlatform(twin!), isFalse, reason: twinOf(key));
     }
   });
 
@@ -115,6 +131,12 @@ void main() {
       isNot(contains('if you')),
       reason: 'not in any iPhone backup: no condition (decision 72, I-1(b))',
     );
+    // Plus's lines follow the store the phone buys from: the App Store's on
+    // an iPhone.
+    expect(plusCancelLine(en, PlusSource.apple), en.plusCancelApple);
+    expect(plusCancelLine(en, PlusSource.play), en.plusCancelPlay);
+    expect(deleteAllPlusLine(en, PlusSource.apple), en.deleteAllPlusApple);
+    expect(deleteAllPlusLine(en, PlusSource.play), en.deleteAllPlusPlay);
   });
 
   testWidgets("an iPhone's Privacy screen names no other platform", (

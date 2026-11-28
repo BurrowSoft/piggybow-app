@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart' show TargetPlatform;
 
 import '../core/app_lock.dart' show BiometricKind;
+import '../features/plus/plus_store.dart' show PlusSource;
 import 'gen/app_localizations.dart';
 
 // Text that differs by platform. An iPhone never shows another platform's
 // names (Apple guideline 2.3.10): no Google, Android or Play, no fingerprint
 // where it has Face ID or Touch ID, and its passcode, not a "screen lock".
 // Each Android-only key is read here and nowhere else; each has an iPhone
-// twin (test/platform_text_test.dart scans the ARB and lib/ for both).
+// twin: its key + "Ios", or for a store's line the App Store's ("Apple" for
+// "Play"). test/platform_text_test.dart scans the ARB and lib/ for both.
 
 bool _iPhone(TargetPlatform platform) => platform == TargetPlatform.iOS;
 
@@ -54,3 +56,15 @@ String lockForgotBodyEraseOnly(AppLocalizations l10n, TargetPlatform platform) =
 /// out of every backup (decision 72), so it names no cloud but iCloud's.
 String privacyStorage(AppLocalizations l10n, TargetPlatform platform) =>
     _iPhone(platform) ? l10n.privacy1Ios : l10n.privacy1;
+
+/// Plus: where to cancel, in the store this phone buys from ([source]: the
+/// App Store on an iPhone, Google Play on Android).
+String plusCancelLine(AppLocalizations l10n, PlusSource source) =>
+    source == PlusSource.apple ? l10n.plusCancelApple : l10n.plusCancelPlay;
+
+/// Delete everything while Plus is on: the subscription keeps running until
+/// it's cancelled in that store.
+String deleteAllPlusLine(AppLocalizations l10n, PlusSource source) =>
+    source == PlusSource.apple
+    ? l10n.deleteAllPlusApple
+    : l10n.deleteAllPlusPlay;
