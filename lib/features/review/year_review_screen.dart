@@ -22,6 +22,7 @@ import '../../theme/theme.dart';
 import '../goal/rainbow.dart';
 import '../pig/pig_view.dart';
 import '../summary/patterns_view.dart' show sentenceStart;
+import 'year_share.dart';
 
 /// What [card] says: its title and its line, in [l10n]'s words. Money and
 /// percents as the phone's region writes them ([locale]), years and months
@@ -212,6 +213,16 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     }
   }
 
+  /// The share preview, over the review: back to the last card after.
+  void _share(_ReviewData data) => unawaited(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            YearShareScreen(review: data.review, currency: data.currency),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -248,6 +259,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
                           data: data,
                           onBack: _back,
                           onNext: _next,
+                          onShare: () => _share(data),
                           onDone: _close,
                         ),
                     ],
@@ -270,13 +282,15 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
 
 /// One card: its picture, its title and its line, centred, scrolling when
 /// large text needs it. A tap on its first third (by reading direction) goes
-/// back, anywhere else forward; a button on it is its own.
+/// back, anywhere else forward; a button on it is its own. The last card
+/// has "Share my year" and Done.
 class _ReviewPage extends StatelessWidget {
   const _ReviewPage({
     required this.card,
     required this.data,
     required this.onBack,
     required this.onNext,
+    required this.onShare,
     required this.onDone,
   });
 
@@ -284,6 +298,7 @@ class _ReviewPage extends StatelessWidget {
   final _ReviewData data;
   final VoidCallback onBack;
   final VoidCallback onNext;
+  final VoidCallback onShare;
   final VoidCallback onDone;
 
   @override
@@ -349,6 +364,15 @@ class _ReviewPage extends StatelessWidget {
                     ),
                     if (card == ReviewCard.thanks) ...[
                       const SizedBox(height: 24),
+                      TestId(
+                        'yir-share',
+                        button: true,
+                        child: FilledButton(
+                          onPressed: onShare,
+                          child: ButtonLabel(l10n.yirShare),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       TestId(
                         'yir-done',
                         button: true,
