@@ -434,7 +434,7 @@ class _EntrySheetState extends State<EntrySheet> {
         // now: in another currency, or in a category of your own, Add makes
         // none.
         final repeat = abroad || _ownCategory ? null : scheduleFor(_repeat, date);
-        await store.addEntry(
+        final added = await store.addEntry(
           type: _type,
           amountMinor: parsed.minor!,
           currency: currency,
@@ -450,7 +450,7 @@ class _EntrySheetState extends State<EntrySheet> {
           rate: abroad ? rate : null,
         );
         // The pig answers what was just added (plan §4.4).
-        services.lastAdd.value = !spend
+        final reaction = !spend
             ? PigReaction.save
             : switch (_feeling) {
                 Feeling.worthIt => PigReaction.worth,
@@ -458,6 +458,13 @@ class _EntrySheetState extends State<EntrySheet> {
                 Feeling.notReally => PigReaction.notReally,
                 null => PigReaction.spend,
               };
+        // First, while lastAdd is still the last Add's: Home works out the
+        // face it showed just before this one (feature 7).
+        services.justAdded.value = JustAdded(
+          entryId: added.id,
+          reaction: reaction,
+        );
+        services.lastAdd.value = reaction;
       } else {
         await store.updateEntry(
           editing.copyWith(

@@ -20,6 +20,7 @@ import '../../journal/goal.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/money.dart';
 import '../../pig/monthly_letter.dart';
+import '../../pig/pig_face.dart';
 import '../../pig/pig_mood.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
@@ -113,6 +114,17 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   Timer? _turn;
   AppLifecycleListener? _lifecycle;
 
+  /// Feature 7: the face Home showed just before this visit's Adds onto it.
+  /// The pig's face never shows lower until the visit ends (lastAdd
+  /// cleared), so a spend that leaves a pick unmet never drops it there and
+  /// then.
+  PigMood? _hold;
+
+  /// Feature 7: the [worthMoment] after a "Worth it" spend closed onto Home,
+  /// when the pig shows its delighted face.
+  bool _moment = false;
+  Timer? _momentEnd;
+
   @override
   AppTab get tab => AppTab.home;
 
@@ -124,7 +136,8 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       final services = _services = context.services;
       services.journal.addListener(_load);
       services.localDay.addListener(_load);
-      services.lastAdd.addListener(_rebuild);
+      services.lastAdd.addListener(_lastAddChanged);
+      services.justAdded.addListener(_added);
       services.pigTips?.on.addListener(_loadTip);
       _lifecycle = AppLifecycleListener(onResume: _load);
       _load();
@@ -135,10 +148,12 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   void dispose() {
     _services?.journal.removeListener(_load);
     _services?.localDay.removeListener(_load);
-    _services?.lastAdd.removeListener(_rebuild);
+    _services?.lastAdd.removeListener(_lastAddChanged);
+    _services?.justAdded.removeListener(_added);
     _services?.pigTips?.on.removeListener(_loadTip);
     _lifecycle?.dispose();
     _turn?.cancel();
+    _momentEnd?.cancel();
     super.dispose();
   }
 
@@ -151,8 +166,97 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     _turn = Timer(services.clock.untilNextTurn(services.localDay.zone), _load);
   }
 
-  void _rebuild() {
-    if (mounted) setState(() {});
+  /// lastAdd changed: the pig answers an Add, or the app went to the
+  /// background (main.dart clears it) and the visit is over, its hold and
+  /// moment with it.
+  void _lastAddChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (_services?.lastAdd.value == null) {
+        _hold = null;
+        _moment = false;
+        _momentEnd?.cancel();
+      }
+    });
+  }
+
+  /// Whether Home is the tab on screen: an Add sheet closing now closes onto
+  /// it (Home's +, or the shortcut's sheet, which opens over Home). A sheet
+  /// over another tab doesn't.
+  bool get _onScreen {
+    final shell = context
+        .findAncestorWidgetOfExactType<StatefulNavigationShell>();
+    return shell == null || shell.currentIndex == AppTab.home.index;
+  }
+
+  /// An Add from the Add sheet, as it closes (feature 7), over Home only:
+  /// the face Home showed just before it holds for the rest of the visit,
+  /// and "Worth it" brings the delighted face for [worthMoment]. Home's read
+  /// of the new entry and this news come in either order, so the face
+  /// before is worked out from what Home read without that entry (lastAdd
+  /// is still the last Add's here).
+  void _added() {
+    final added = _services?.justAdded.value;
+    final data = _data;
+    if (added == null || !mounted || !_onScreen) return;
+    setState(() {
+      if (data != null) _hold = _shown(data, without: added.entryId).face;
+      if (added.reaction == PigReaction.worth) {
+        _moment = true;
+        _momentEnd?.cancel();
+        _momentEnd = Timer(worthMoment, _momentOver);
+      }
+    });
+  }
+
+  /// The moment's end: the week's face again, in one swap.
+  void _momentOver() {
+    if (mounted) setState(() => _moment = false);
+  }
+
+  /// What the pig shows over [data]: its mood from the week (plan §4.2), the
+  /// night pig from 22:00, the reaction to what was just added (§4.4), and
+  /// feature 7's face, never lower than [_hold], delighted during [moment].
+  /// [without] leaves one entry out: the pig as it was before its Add.
+  PigShown _shown(_HomeData data, {String? without, bool moment = false}) {
+    final services = context.services;
+    final day = pigMood(
+      picks: data.picks,
+      planMinor: data.plan,
+      entries: [
+        for (final e in data.entries)
+          if (e.id != without)
+            MoodEntry(
+              type: e.type.id,
+              // In the home currency (an amount in another one, converted).
+              amountMinor: e.homeMinor,
+              feeling: e.feeling?.id,
+              localDate: e.localDate,
+              createdAt: e.createdAt,
+              auto: e.auto,
+            ),
+      ],
+      // Every goal's stamps, ended ones too (the contract's rule 1, decision
+      // 53): a band or reach from the last 24 h keeps its line after End.
+      goals: [
+        for (final g in data.goals)
+          GoalMarks(
+            name: g.name,
+            bandReachedAt: g.bandReachedAt,
+            reachedAt: g.reachedAt,
+          ),
+      ],
+      now: services.clock.nowUtc(),
+      today: services.localDay.todayWire,
+    );
+    return homePig(
+      day,
+      // 22:00 to 03:59 on the phone's clock, in its zone: the sleepy pig.
+      night: isNight(services.clock.nowIn(services.localDay.zone).hour),
+      lastAdd: services.lastAdd.value,
+      hold: _hold,
+      moment: moment,
+    );
   }
 
   Future<void> _load() async {
@@ -283,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                 primary: true,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
-                  _Pig(data: data),
+                  _Pig(shown: _shown(data, moment: _moment)),
                   // Right under the pig's bubble: the pig hands it over.
                   if (data.letter case final letter?) ...[
                     const SizedBox(height: 16),
@@ -361,62 +465,26 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   }
 }
 
-/// The pig, its mood from the week (plan §4.2) and its line: the reaction
-/// to what was just added, if any (§4.4).
+/// The pig as Home [shown] it: its face (plan §4.2, feature 7) and its
+/// line, the reaction to what was just added, if any (§4.4).
 class _Pig extends StatelessWidget {
-  const _Pig({required this.data});
+  const _Pig({required this.shown});
 
-  final _HomeData data;
+  final PigShown shown;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final services = context.services;
-    final day = pigMood(
-      picks: data.picks,
-      planMinor: data.plan,
-      entries: [
-        for (final e in data.entries)
-          MoodEntry(
-            type: e.type.id,
-            // In the home currency (an amount in another one, converted).
-            amountMinor: e.homeMinor,
-            feeling: e.feeling?.id,
-            localDate: e.localDate,
-            createdAt: e.createdAt,
-            auto: e.auto,
-          ),
-      ],
-      // Every goal's stamps, ended ones too (the contract's rule 1, decision
-      // 53): a band or reach from the last 24 h keeps its line after End.
-      goals: [
-        for (final g in data.goals)
-          GoalMarks(
-            name: g.name,
-            bandReachedAt: g.bandReachedAt,
-            reachedAt: g.reachedAt,
-          ),
-      ],
-      now: services.clock.nowUtc(),
-      today: services.localDay.todayWire,
-    );
-    // 22:00 to 03:59 on the phone's clock, in its zone: the sleepy pig.
-    final lastAdd = services.lastAdd.value;
-    final state = pigAtNight(
-      day,
-      night: isNight(services.clock.nowIn(services.localDay.zone).hour),
-      lastAdd: lastAdd,
-    );
-    final key = pigBubbleKey(state, lastAdd);
     final name = context.session.pigName;
     return Column(
       children: [
-        // Its own node, read before the line: "Your pig looks calm." (R2).
+        // Its own node, read before the line, named by the face it shows:
+        // "Your pig looks calm." (R2).
         Semantics(
           container: true,
           identifier: 'home-pig',
-          label: pigA11yLabel(l10n, state.mood),
-          child: PigView(mood: state.mood),
+          label: pigA11yLabel(l10n, shown.face),
+          child: PigView(mood: shown.face),
         ),
         // Its name, if it has one (feature 1): small and muted, above the
         // speech box.
@@ -438,7 +506,9 @@ class _Pig extends StatelessWidget {
           'home-pig-line',
           child: Semantics(
             liveRegion: true,
-            child: PigBubble(text: pigLineText(l10n, key, state.args)),
+            child: PigBubble(
+              text: pigLineText(l10n, shown.lineKey, shown.args),
+            ),
           ),
         ),
       ],
