@@ -186,6 +186,17 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether a spend offers to round it up and save the difference toward
+  /// the goal (Me → Money → Round-up saves, feature 28): off until it's
+  /// switched on. Delete everything clears it with the journal.
+  Future<bool> roundUpOn() async =>
+      await _settings.record('round_up_on').get(_db) == true;
+
+  Future<void> setRoundUpOn(bool on) async {
+    await _settings.record('round_up_on').put(_db, on);
+    notifyListeners();
+  }
+
   /// When Home's "Added from your repeats" was last put away with OK (UTC),
   /// or null: the card shows what repeats added after it.
   Future<DateTime?> repeatsSeenAt() async {
@@ -1092,6 +1103,8 @@ class JournalStore extends ChangeNotifier {
     'repeats_seen_at',
     'repeats_seen_ids',
     'rates',
+    // Me → Money's Round-up saves (feature 28): a restore keeps the choice.
+    'round_up_on',
   };
 
   static const _travelsPrefix = 'celebrated.';
@@ -1336,6 +1349,8 @@ class JournalStore extends ChangeNotifier {
           ),
     'hidden_categories' =>
       value is List && value.every((id) => SpendCategory.fromId(id) != null),
+    // Me → Money's Round-up saves (feature 28), kept as "on".
+    'round_up_on' => value is bool,
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&

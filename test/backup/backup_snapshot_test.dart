@@ -72,6 +72,8 @@ void main() {
     await s.setYesterdayFeelOn(false);
     await s.setLettersOn(false);
     await s.dismissLetter('2026-10');
+    // Me → Money's Round-up saves (feature 28), on.
+    await s.setRoundUpOn(true);
     await s.putCustomCategory(
       CustomCategory(
         id: 'c:bubble',
@@ -419,6 +421,7 @@ void main() {
           'letter_dismissed',
           '2026-13',
         ),
+        'a round-up switch that isn\'t a flag': withSetting('round_up_on', 1),
         // Schema 2: repeats (E) and money in another currency (#74), as the
         // store writes them.
         'an unreadable repeat': withRepeat((m) => m['kind'] = 'yearly'),
