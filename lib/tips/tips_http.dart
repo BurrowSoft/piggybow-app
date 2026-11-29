@@ -1,6 +1,7 @@
-// The only network the app opens: POSTs to the pig tips project,
-// with dart:io's client and no package. release_no_network_test keeps every
-// other file free of it.
+// The only network the app opens: POSTs to the pig tips project, with
+// dart:io's client (here) and, on iPhone, Apple's URLSession
+// (tips_http_ios.dart). release_no_network_test keeps every other file free
+// of both.
 
 import 'dart:async';
 import 'dart:convert';
@@ -21,6 +22,9 @@ class TipsResponse {
 
 /// A POST to the tips project. Faked in tests.
 abstract interface class TipsHttp {
+  /// A tip, a token or a short error, never more: a longer body is no answer.
+  static const maxBody = 64 * 1024;
+
   /// Any status is an answer. Throws when there's no answer: no connection,
   /// or none within [timeout].
   Future<TipsResponse> post(
@@ -31,13 +35,11 @@ abstract interface class TipsHttp {
   });
 }
 
+/// The tips client on Android: dart:io's own.
 class IoTipsHttp implements TipsHttp {
   IoTipsHttp() : _client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
 
   final HttpClient _client;
-
-  /// A tip, a token or a short error, never more: a longer body is no answer.
-  static const maxBody = 64 * 1024;
 
   @override
   Future<TipsResponse> post(
@@ -65,7 +67,7 @@ class IoTipsHttp implements TipsHttp {
       final bytes = <int>[];
       await for (final chunk in response) {
         bytes.addAll(chunk);
-        if (bytes.length > maxBody) throw const HttpException('the answer is too long');
+        if (bytes.length > TipsHttp.maxBody) throw const HttpException('the answer is too long');
       }
       final read = <String, String>{};
       response.headers.forEach((name, values) => read[name.toLowerCase()] = values.join(','));
