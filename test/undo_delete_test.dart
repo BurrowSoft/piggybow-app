@@ -5,6 +5,7 @@ import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/journal/goal.dart';
 import 'package:piggybow/money/rate.dart';
+import 'package:piggybow/repeat/repeat.dart';
 import 'package:piggybow/router.dart';
 
 import 'helpers.dart';
@@ -123,6 +124,78 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect((await entries(tester, app)).single.note, 'Coffee');
+  });
+
+  testWidgets("with the repeat's line, Undo is still a real button: named, "
+      'focusable, 48 dp, and it stays while a screen reader is on', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final semantics = tester.ensureSemantics();
+    // Rent every month on the 1st since September: October's is the
+    // repeat's own entry, and the repeat still runs.
+    final app = await open(
+      tester,
+      seed: (app) => app.journal.addEntry(
+        type: EntryType.spent,
+        amountMinor: 1200000,
+        currency: 'THB',
+        localDate: '2026-09-01',
+        category: SpendCategory.home,
+        note: 'Rent',
+        repeat: const RepeatSchedule.monthly(1),
+        today: '2026-09-01',
+      ),
+    );
+    const id = 'repeat-entry-1-2026-10-01';
+    for (var i = 0; i < 60 && byId('tl-row-$id').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.revealId('tl-row-$id');
+    await delete(tester, 'tl-row-$id');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('It will still repeat. To stop it: Me → Repeating entries.'),
+      findsOneWidget,
+    );
+
+    final undo = find.ancestor(
+      of: find.text('Undo'),
+      matching: find.byType(TextButton),
+    );
+    expect(undo, findsOneWidget);
+    expect(
+      tester.getSemantics(undo),
+      isSemantics(
+        label: 'Undo',
+        isButton: true,
+        hasTapAction: true,
+        isFocusable: true,
+        hasEnabledState: true,
+        isEnabled: true,
+      ),
+    );
+    final size = tester.getSize(undo);
+    expect(size.height, greaterThanOrEqualTo(48), reason: 'a 48 dp target');
+    expect(size.width, greaterThanOrEqualTo(48), reason: 'a 48 dp target');
+
+    // No time limit with a screen reader on.
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'no time limit');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
+    expect(
+      [for (final e in await entries(tester, app)) e.id],
+      contains(id),
+    );
+    semantics.dispose();
   });
 
   testWidgets('"Deleted." is read out: the snack is a live region', (
