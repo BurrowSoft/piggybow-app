@@ -201,6 +201,9 @@ void main() {
         // suggestions under it.
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
+        // checkSheet ended at the bottom; the note is above, so from the top.
+        tester.state<ScrollableState>(sheetList()).position.jumpTo(0);
+        await tester.pump();
         await reveal(tester, 'add-note');
         await tester.pumpAndSettle();
         await expectLayoutGolden(
