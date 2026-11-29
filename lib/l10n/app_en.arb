@@ -20,6 +20,8 @@
   "notifBody3": "Spent or saved something today? Jot it down.",
   "reminderChannelName": "Daily reminder",
   "reminderChannelDesc": "A gentle evening nudge to note your day.",
+  "reminderAddSpend": "Add a spend",
+  "@reminderAddSpend": {"description": "The daily reminder notification's action button: opens the Add sheet. Same words as the home-screen shortcut."},
   "navBackTo": "Back to {screen}",
   "@navBackTo": {
     "description": "Spoken name of the Back chevron (decision 152): the screen it returns to, e.g. Back to Timeline.",

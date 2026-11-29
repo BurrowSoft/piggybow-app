@@ -60,6 +60,10 @@ class FakeLaunchActions implements LaunchActions {
     return true;
   }
 
+  /// The reminder's "Add a spend": the same as the shortcut's.
+  @override
+  void askAddSpend() => use();
+
   @override
   Future<void> listen() async {}
 }

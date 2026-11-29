@@ -180,14 +180,16 @@ Future<void> main() async {
           requestFor: (todayWire) => tipRequestFor(journal, todayWire),
           recordConsents: session.account.recordConsents,
         );
+  // From the home-screen widget, the lock screen always comes first.
+  final launchActions = PlatformLaunchActions(onFromWidget: () => appLock?.lockNow());
   final services = AppServices(
     clock: clock,
     localDay: localDay,
     journal: journal,
-    reminders: PlatformReminderScheduler(),
+    // The reminder's "Add a spend" goes the shortcut's way.
+    reminders: PlatformReminderScheduler(onAddSpend: launchActions.askAddSpend),
     notifications: const PlatformNotificationPermission(),
-    // From the home-screen widget, the lock screen always comes first.
-    launchActions: PlatformLaunchActions(onFromWidget: () => appLock?.lockNow()),
+    launchActions: launchActions,
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
@@ -207,7 +209,8 @@ Future<void> main() async {
   }
   // A reminder tapped, or the start it made, opens the Add sheet.
   unawaited(services.reminders.listen());
-  // So does the home-screen shortcut, "Add a spend" (on Home, on Spent).
+  // So does the home-screen shortcut, "Add a spend" (on Home, on Spent),
+  // and the reminder's own "Add a spend".
   unawaited(services.launchActions.listen());
   // The pig's reaction to an Add lasts until the app goes to the background.
   AppLifecycleListener(onHide: () => services.lastAdd.value = null);
