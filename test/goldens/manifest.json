@@ -1,7 +1,7 @@
 {
-  "source_sha": "8c47c67db6df01400c01d2a3d0642256871c775d",
-  "ref": "8c47c67db6df01400c01d2a3d0642256871c775d",
-  "run_id": "46185289988",
+  "source_sha": "fae28348a8c531aa61ef13c327636e4dc770c73b",
+  "ref": "fae28348a8c531aa61ef13c327636e4dc770c73b",
+  "run_id": "46296350563",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1518,6 +1518,15 @@
       "height": 2340
     },
     {
+      "file": "home_year-review-card_light_320x2.png",
+      "state": "YR11",
+      "test": "YR11 Home's year in review card (320 dp, text ×2, light)",
+      "sha256": "63167b5dae1b8dd16a1f6237c0d6cafba59830ded4fd1ae34fd07a6869aa9740",
+      "bytes": 21967,
+      "width": 288,
+      "height": 412
+    },
+    {
       "file": "home_yesterday-end_dark_320x2.png",
       "state": "H12",
       "test": "H12 Home asks how yesterday felt (320 dp, text ×2, dark)",
@@ -2126,6 +2135,15 @@
       "test": "TP1 the consent sheet (320 dp, text ×2, light)",
       "sha256": "395695ea7e181bfd9f3d385692415cd0d307c98940bdeae6dcde108d3f9cbf08",
       "bytes": 200939,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_year-review-row_light_320x2.png",
+      "state": "YR12",
+      "test": "YR12 the row in Me → Your pig (320 dp, text ×2, light)",
+      "sha256": "e8e8ecdcd8eaefec0d5b18beb7b43d0d24ccc50e04ba598409b752d0b06f87b7",
+      "bytes": 168255,
       "width": 960,
       "height": 2340
     },
@@ -3325,6 +3343,123 @@
       "bytes": 175077,
       "width": 960,
       "height": 2340
+    },
+    {
+      "file": "year-review_calm-end_light_320x2.png",
+      "state": "YR7",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "d045a8fffc11acdcc000fef3f2786987792b09d3f5c483b4fa6d26d5ad0a5c52",
+      "bytes": 148824,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_calm_light_320x2.png",
+      "state": "YR7",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "cc89dc1e87d25be4f73b85d70ee275d4aa23b7025c8d5c3a3d2afe45b8046506",
+      "bytes": 144714,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_goal-progress_light_320x2.png",
+      "state": "YR6",
+      "test": "YR6 a goal on its way, with none reached (320 dp, text ×2, light)",
+      "sha256": "4f7e0b63c0903ffaf96f5ece440ee37a04b0d0e6beae5fd218f0efbe88df03a2",
+      "bytes": 105698,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_goals_light_320x2.png",
+      "state": "YR5",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "8d5199d654163912e9eef224191e8ac14f1168bd08bae892c5763450c52c8b8a",
+      "bytes": 159757,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_intro_light_320x2.png",
+      "state": "YR1",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "edc49a2f3e3d2460b18fa256f6e26e5faef3168cebdbd188a0cf8b1978aa5a36",
+      "bytes": 128338,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_noted_light_320x2.png",
+      "state": "YR2",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "022b6cdfa5a4feb62e90de30792938874ac250037a3a1cb921e2cac6997a58dd",
+      "bytes": 108415,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_saved_light_320x2.png",
+      "state": "YR3",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "f6116aaf2cf5ed58e887311cad1df9a28d6395bb74a3057dab825a8e4121b1f6",
+      "bytes": 87777,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_thanks-end_light_320x2.png",
+      "state": "YR8",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "779bfa6d99946cf15ac46eb1e07758ff23e0428f83d7a773289ddc20ca90d8ab",
+      "bytes": 120319,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_thanks_light_320x2.png",
+      "state": "YR8",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "caa80f8799db746638e4b27f8e9a5b397ee71cc34838adde491f04710ab48f2b",
+      "bytes": 120354,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_worth_light_320x2.png",
+      "state": "YR4",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "a3843f17c35b6855ebea853dbdba841dc34b00265279419d70e457fc6a1346bd",
+      "bytes": 129100,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-share_hidden_dark_320x2.png",
+      "state": "YR9",
+      "test": "YR9–YR10 the share card, amounts hidden then shown (320 dp, text ×2, dark)",
+      "sha256": "72c74e05f04ccfa0eb7065e1470bc8f0ede94d6247d5cb4732178a59b55aa729",
+      "bytes": 35658,
+      "width": 296,
+      "height": 619
+    },
+    {
+      "file": "year-share_hidden_light_320x2.png",
+      "state": "YR9",
+      "test": "YR9–YR10 the share card, amounts hidden then shown (320 dp, text ×2, light)",
+      "sha256": "63eef5055eb4d0ddebb69aad78336abaa082c41878c218e25e16210812a29e0c",
+      "bytes": 35410,
+      "width": 296,
+      "height": 619
+    },
+    {
+      "file": "year-share_shown_light_320x2.png",
+      "state": "YR10",
+      "test": "YR9–YR10 the share card, amounts hidden then shown (320 dp, text ×2, light)",
+      "sha256": "25e75431ba31e2777821e15021c6d775fa4d662e75f17149eaa19ea0721457e0",
+      "bytes": 44841,
+      "width": 296,
+      "height": 733
     }
   ]
 }
