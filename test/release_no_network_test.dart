@@ -93,10 +93,10 @@ void main() {
   });
 
   test('only the pig tips client opens a connection', () {
-    // No network package; the fonts are bundled assets.
+    // No network package but the iPhone tips client's two, each pinned
+    // exactly; the fonts are bundled assets.
     final pubspec = File('pubspec.yaml').readAsStringSync();
     for (final package in [
-      'http',
       'dio',
       'google_fonts',
       'cached_network_image',
@@ -111,12 +111,17 @@ void main() {
         reason: package,
       );
     }
+    // Apple's URLSession (cupertino_http), and http for its request types.
+    expect(RegExp(r'^\s+http:', multiLine: true).allMatches(pubspec), hasLength(1));
+    expect(RegExp(r'^  http: 1\.6\.0$', multiLine: true).hasMatch(pubspec), isTrue);
+    expect(RegExp(r'^\s+cupertino_http:', multiLine: true).allMatches(pubspec), hasLength(1));
+    expect(RegExp(r'^  cupertino_http: 3\.1\.1$', multiLine: true).hasMatch(pubspec), isTrue);
     expect(pubspec, contains('asset: assets/fonts/Poppins-Regular.ttf'));
     // No network call or socket in the app's own code...
     final calls = RegExp(
       r'Image\.network|NetworkImage|SvgPicture\.network|HttpClient\(|'
-      r'package:http/|package:dio/|WebView|WebSocket|RawSocket|'
-      r'SecureSocket|Socket\.connect|ServerSocket|RawDatagramSocket',
+      r'package:http/|package:cupertino_http/|package:dio/|WebView|WebSocket|'
+      r'RawSocket|SecureSocket|Socket\.connect|ServerSocket|RawDatagramSocket',
     );
     final sources = Directory('lib')
         .listSync(recursive: true)
@@ -128,18 +133,70 @@ void main() {
         )
         .toList();
     expect(sources, isNotEmpty);
-    // ...but the pig tips client's own file: dart:io's client, no package, no
-    // socket of its own.
-    const tipsClient = 'lib/tips/tips_http.dart';
+    // ...but the pig tips clients' own files: dart:io's client on Android,
+    // Apple's URLSession on iPhone, and no socket of their own.
+    const ioClient = 'lib/tips/tips_http.dart';
+    const appleClient = 'lib/tips/tips_http_ios.dart';
     for (final f in sources) {
-      if (f.path.replaceAll('\\', '/') == tipsClient) continue;
+      final path = f.path.replaceAll('\\', '/');
+      if (path == ioClient || path == appleClient) continue;
       expect(calls.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
     }
-    final client = File(tipsClient).readAsStringSync();
-    expect(RegExp(r'HttpClient\(').allMatches(client), hasLength(1));
-    for (final other in ['package:http/', 'package:dio/', 'Socket', 'WebView']) {
-      expect(client, isNot(contains(other)), reason: other);
+    final io = File(ioClient).readAsStringSync();
+    expect(RegExp(r'HttpClient\(').allMatches(io), hasLength(1));
+    for (final other in [
+      'package:http/',
+      'package:cupertino_http/',
+      'package:dio/',
+      'Socket',
+      'WebView',
+    ]) {
+      expect(io, isNot(contains(other)), reason: other);
     }
+    final apple = File(appleClient).readAsStringSync();
+    expect(apple, contains("import 'package:cupertino_http/cupertino_http.dart';"));
+    // http only for the request's types.
+    expect('package:http/'.allMatches(apple), hasLength(1));
+    expect(
+      apple,
+      contains(
+        "import 'package:http/http.dart' as http show AbortableRequest, Client, ClientException;",
+      ),
+    );
+    // A session in memory only: no cache, cookie or credential on the phone.
+    expect(apple, contains('URLSessionConfiguration.ephemeralSessionConfiguration()'));
+    expect(apple, contains('..cache = null'));
+    expect(apple, contains('..httpShouldSetCookies = false'));
+    for (final other in ['dart:io', 'HttpClient', 'package:dio/', 'Socket', 'WebView']) {
+      expect(apple, isNot(contains(other)), reason: other);
+    }
+  });
+
+  test('main picks the client with Platform.isIOS, so a phone builds only '
+      'its own; neither is made anywhere else', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(main, contains("import 'dart:io' show Platform;"));
+    expect(
+      'http: Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp(),'.allMatches(main),
+      hasLength(1),
+    );
+    final made = <String, int>{};
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      final path = f.path.replaceAll('\\', '/');
+      if (!path.endsWith('.dart')) continue;
+      final source = f.readAsStringSync();
+      for (final call in ['IoTipsHttp(', 'CupertinoTipsHttp(']) {
+        final n = call.allMatches(source).length;
+        if (n > 0) made['$path $call'] = n;
+      }
+    }
+    // main's one choice, and each class's own constructor.
+    expect(made, {
+      'lib/main.dart IoTipsHttp(': 1,
+      'lib/main.dart CupertinoTipsHttp(': 1,
+      'lib/tips/tips_http.dart IoTipsHttp(': 1,
+      'lib/tips/tips_http_ios.dart CupertinoTipsHttp(': 1,
+    });
   });
 
   test('the signing secrets: line endings stripped, whitespace fails', () {
