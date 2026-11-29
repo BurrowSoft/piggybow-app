@@ -502,8 +502,8 @@ class _ReviewNav extends StatelessWidget {
   }
 }
 
-/// One dot per card, the current one larger and in one of the rainbow's
-/// colours.
+/// One dot per card, the current one larger and in the rainbow's colour for
+/// its place, so the colour moves along the rainbow card by card.
 class _Dots extends StatelessWidget {
   const _Dots({required this.index, required this.count});
 
