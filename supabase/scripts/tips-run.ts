@@ -5,7 +5,11 @@
 // 1. Notes tip_settings, then sets the run's model, switches tips on, lifts
 //    the per-person limit and names no region (Management API, the scoped
 //    token).
-// 2. Signs in one anonymous user (the anon key).
+// 2. Signs in one anonymous user (the anon key). Around it, counts only,
+//    never a value: Auth's sessions, those that keep an IP address (what
+//    the idle users' deletion takes away), and Auth's audit log rows in the
+//    database, which a sign-up must not add to ("Write audit logs to the
+//    database" off).
 // 3. Asks for a tip per week: the status, the tip or why there's none, the
 //    model that answered and its tokens.
 // 4. Reports one tip as given (kept), and with one character changed
@@ -15,7 +19,12 @@
 // 6. Whatever happened: tip_settings back as they were, and the run's user
 //    forgotten.
 // 7. Prints a table for the job's log, with an estimated cost, the reports'
-//    two answers and the guard's.
+//    two answers, the guard's, the forget's and the retention counts. Then
+//    it fails (exit 1) unless every check held: at least 16 of the 20 weeks
+//    got a tip and none a 5xx, each week 200 or 204; the reports 204 then
+//    400; the guard 204 "region" away, and at home a tip or a 204 for a
+//    reason other than the region (the model's or the filter's); the
+//    run's user forgotten (204); and no Auth audit log row added.
 //
 //   SUPABASE_DEPLOY_TOKEN=… PROJECT_REF=… ANON_KEY=… MODEL=… deno run \
 //     --allow-net --allow-read=supabase/fixtures \
@@ -70,7 +79,26 @@ await runSql(
 const rows: Row[] = [];
 const guard: string[] = [];
 const reports: string[] = [];
+const retention: string[] = [];
+/** What didn't hold: any of these fails the run, after it's printed. */
+const failures: string[] = [];
+/** A confirmation needs most weeks to get a tip: 16 of the 20. */
+const MIN_TIPS = 16;
+let auditGrew = false;
+let forgotten: number | null = null;
 let access = "";
+/** Counts only, never a value: Auth's sessions, those that keep an IP
+ * address, and Auth's audit log rows in the database. */
+const authCounts = async () => {
+  const [c] = (await runSql(
+    ref,
+    token,
+    "select (select count(*) from auth.sessions) as sessions, " +
+      "(select count(ip) from auth.sessions) as with_ip, " +
+      "(select count(*) from auth.audit_log_entries) as audit",
+  )) as Array<Record<string, unknown>>;
+  return { sessions: Number(c?.sessions), withIp: Number(c?.with_ip), audit: Number(c?.audit) };
+};
 const askTip = (request: unknown, extra: Record<string, string> = {}) =>
   fetch(`${base}/functions/v1/pig-tip`, {
     method: "POST",
@@ -83,6 +111,7 @@ const askTip = (request: unknown, extra: Record<string, string> = {}) =>
     body: JSON.stringify(request),
   });
 try {
+  const auth0 = await authCounts();
   const signup = await fetch(`${base}/auth/v1/signup`, {
     method: "POST",
     headers: { apikey: anon, "Content-Type": "application/json" },
@@ -91,6 +120,32 @@ try {
   if (!signup.ok) throw new Error(`anonymous sign-in: HTTP ${signup.status}`);
   access = String((await signup.json()).access_token ?? "");
   if (!access) throw new Error("anonymous sign-in: no access token");
+  const auth1 = await authCounts();
+  // Unreadable counts fail too: never "none added" unless counted.
+  auditGrew = !(auth1.audit <= auth0.audit);
+  const auditSaid = !auditGrew
+    ? "none added, as it should be"
+    : Number.isNaN(auth0.audit) || Number.isNaN(auth1.audit)
+    ? "couldn't be counted"
+    : 'grew: "Write audit logs to the database" is on';
+  retention.push(
+    `- Auth sessions: ${auth0.sessions} → ${auth1.sessions}; keeping an IP address: ` +
+      `${auth0.withIp} → ${auth1.withIp} (what the idle users' deletion takes away).`,
+    `- Auth audit log rows in the database: ${auth0.audit} → ${auth1.audit} (${auditSaid}).`,
+  );
+  // The daily jobs' runs so far, by status: counts only.
+  const runs = (await runSql(
+    ref,
+    token,
+    "select j.jobname, d.status, count(*) as runs from cron.job_run_details d " +
+      "join cron.job j using (jobid) where j.jobname in ('pig-tips-clean-up', 'pig-tips-forget-idle') " +
+      "group by j.jobname, d.status order by 1, 2",
+  )) as Array<Record<string, unknown>>;
+  retention.push(
+    `- The daily jobs' runs: ${
+      runs.map((r) => `${r.jobname} ${r.status} ${Number(r.runs)}`).join("; ") || "none yet"
+    }.`,
+  );
 
   for (const week of fixtures.weeks) {
     const res = await askTip(week.request);
@@ -122,6 +177,15 @@ try {
     });
   }
 
+  const tipsGiven = rows.filter((r) => r.status === 200).length;
+  const fiveHundreds = rows.filter((r) => r.status >= 500).length;
+  const neither = rows.filter((r) => r.status !== 200 && r.status !== 204).map((r) => r.status);
+  if (fiveHundreds > 0) failures.push(`${fiveHundreds} of the ${rows.length} weeks got a 5xx`);
+  if (neither.length > 0) failures.push(`weeks answered neither 200 nor 204: ${neither.join(", ")}`);
+  if (tipsGiven < MIN_TIPS) {
+    failures.push(`${tipsGiven} tips out of ${rows.length}, fewer than ${MIN_TIPS}`);
+  }
+
   // Reports, end to end: a tip as given, with its signature, is kept (204);
   // the same tip with one character changed is refused (400). The kept one
   // is the model's words for a made-up week, gone after 90 days.
@@ -137,8 +201,14 @@ try {
       return res.status;
     };
     const changed = shown.text.endsWith(".") ? `${shown.text.slice(0, -1)}!` : `${shown.text}.`;
-    reports.push(`- Its own tip, as given: ${await send(shown.text)} (204 expected).`);
-    reports.push(`- One character changed: ${await send(changed)} (400 expected).`);
+    const kept = await send(shown.text);
+    const refused = await send(changed);
+    reports.push(`- Its own tip, as given: ${kept} (204 expected).`);
+    reports.push(`- One character changed: ${refused} (400 expected).`);
+    if (kept !== 204) failures.push(`a report of a tip as given: ${kept}, not 204`);
+    if (refused !== 400) failures.push(`a report of a changed tip: ${refused}, not 400`);
+  } else {
+    failures.push("no tip to report, so the reports weren't checked");
   }
 
   // The region guard, end to end. A region the function can't be in gets no
@@ -148,19 +218,31 @@ try {
   const away = await askTip(fixtures.weeks[0].request);
   await away.body?.cancel();
   const ranIn = away.headers.get("x-tip-region") ?? "";
+  const awayWhy = away.headers.get("x-tip-why") ?? "none";
   guard.push(
-    `- A region it can't be in: ${away.status}, why ${away.headers.get("x-tip-why") ?? "none"}; ` +
+    `- A region it can't be in: ${away.status}, why ${awayWhy}; ` +
       `it ran in ${ranIn || "?"} (the platform's x-sb-edge-region: ` +
       `${away.headers.get("x-sb-edge-region") ?? "?"}).`,
   );
+  if (away.status !== 204 || awayWhy !== "region") {
+    failures.push(`the guard, away: ${away.status} why ${awayWhy}, not 204 region`);
+  }
   if (REGION.test(ranIn) && ranIn !== "unknown") {
     await runSql(ref, token, `update public.tip_settings set region = '${ranIn}' where id = 1`);
     const home = await askTip(fixtures.weeks[0].request, { "x-region": ranIn });
     await home.body?.cancel();
+    const homeWhy = home.headers.get("x-tip-why") ?? "none";
     guard.push(
       `- Its own region, pinned with x-region: ${home.status}, why ` +
-        `${home.headers.get("x-tip-why") ?? "none"} (ran in ${home.headers.get("x-sb-edge-region") ?? "?"}).`,
+        `${homeWhy} (ran in ${home.headers.get("x-sb-edge-region") ?? "?"}).`,
     );
+    // Past the guard is what's checked: a tip, or no tip for a reason after
+    // the guard (the model's or the filter's), never the region.
+    if (home.status !== 200 && !(home.status === 204 && homeWhy !== "region")) {
+      failures.push(`the guard, at home: ${home.status} why ${homeWhy}, not a tip or a 204 past the guard`);
+    }
+  } else {
+    failures.push(`the guard didn't say where it ran (${ranIn || "nothing"}), so home wasn't checked`);
   }
 } finally {
   // Back as it was, whatever happened above.
@@ -176,6 +258,7 @@ try {
       headers: { apikey: anon, Authorization: `Bearer ${access}` },
     });
     await forget.body?.cancel();
+    forgotten = forget.status;
   }
 }
 
@@ -202,3 +285,15 @@ console.log(
   `\ntip_settings put back: model ${wasModel}, enabled ${wasEnabled}, per person ${wasPerPerson}, ` +
     `region ${wasRegion}.`,
 );
+console.log(`\nRetention (counts only):\n${retention.join("\n") || "- not reached"}`);
+console.log(`\nThe run's user forgotten: ${forgotten ?? "not asked"} (204 expected).`);
+if (forgotten !== 204) failures.push(`the run's user forgotten: ${forgotten ?? "not asked"}, not 204`);
+if (auditGrew) {
+  failures.push(
+    "Auth's audit log in the database grew with the sign-up, or couldn't be counted: turn off " +
+      '"Write audit logs to the database" in the project\'s Auth settings',
+  );
+}
+console.log(`\nChecks: ${failures.length === 0 ? "all held" : `${failures.length} failed`}`);
+for (const f of failures) console.log(`- ${f}`);
+if (failures.length > 0) Deno.exit(1);
