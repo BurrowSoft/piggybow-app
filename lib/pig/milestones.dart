@@ -100,48 +100,13 @@ Set<Milestone> milestonesReached(Iterable<MilestoneEntry> own, DateTime today) {
   };
 }
 
-/// One check (feature 31): the milestones celebrated after it, and the one
-/// Home's pig shows now, if any. [celebrated] is what the journal holds:
-/// null when nothing was ever checked (a journal from before milestones, or
-/// one restored from such a backup), and then what was already reached
-/// passes quietly, never shown.
-///
-/// - After the Add of [added] (an entry id): what that Add reached shows
-///   (the count it made, the first save). What was reached otherwise (Add
-///   again, money taken out) is marked quietly. The month is left to Home's
-///   read.
-/// - Without one (Home's read): the month since the first entry shows, on
-///   the first read once it has come.
-({Set<Milestone> celebrated, Milestone? show}) checkMilestones({
-  required List<MilestoneEntry> own,
-  required Set<Milestone>? celebrated,
-  required DateTime today,
-  String? added,
-}) {
-  final after = milestonesReached(own, today);
-  if (added == null) {
-    if (celebrated == null) return (celebrated: after, show: null);
-    final month =
-        after.contains(Milestone.oneMonth) &&
-        !celebrated.contains(Milestone.oneMonth);
-    return (
-      celebrated: {...celebrated, if (month) Milestone.oneMonth},
-      show: month ? Milestone.oneMonth : null,
-    );
-  }
-  final before = milestonesReached([
-    for (final e in own)
-      if (e.id != added) e,
-  ], today);
-  final known = celebrated ?? before;
-  final fresh = after.difference(before).difference(known)
-    ..remove(Milestone.oneMonth);
-  return (
-    celebrated: {
-      ...known,
-      for (final m in after)
-        if (m != Milestone.oneMonth || celebrated == null) m,
-    },
-    show: _shownFirst.where(fresh.contains).firstOrNull,
-  );
-}
+/// The milestone Home's pig shows next (feature 31): one [reached] and not
+/// yet [celebrated], the highest count first, then the first save, then the
+/// month. It waits, however it was reached (the Add sheet over Home or over
+/// another tab, Add again, a goal's screen, the days passing), until Home is
+/// on screen; shown, it's celebrated, and never shows again. Several at once
+/// show one visit each. Null when none waits.
+Milestone? dueMilestone(Set<Milestone> reached, Set<Milestone> celebrated) =>
+    _shownFirst
+        .where((m) => reached.contains(m) && !celebrated.contains(m))
+        .firstOrNull;

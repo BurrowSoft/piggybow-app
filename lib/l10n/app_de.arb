@@ -515,11 +515,11 @@
   "nothingTodayButton": "Heute nichts",
   "nothingTodaySnack": "Notiert: ein Tag ohne Ausgaben.",
   "pigNothingToday": "Ein Tag ohne Ausgaben. Schön ruhig.",
-  "pigMilestone10": "Deine 10. Notiz! Du hast den Dreh bald raus.",
-  "pigMilestone50": "Deine 50. Notiz! Wie toll du das machst!",
+  "pigMilestone10": "Deine 10. Notiz. Ein schöner Anfang.",
+  "pigMilestone50": "Schon 50 Notizen. Du hast den Dreh langsam raus.",
   "pigMilestone100": "Deine 100. Notiz. Das ist schon eine Gewohnheit.",
-  "pigMilestone250": "Deine 250. Notiz! Was für ein Team wir sind!",
-  "pigMilestone500": "Deine 500. Notiz! Zeit für ein Freudentänzchen.",
-  "pigMilestoneFirstSave": "Deine erste Einzahlung! Ein schöner Anfang.",
-  "pigMilestoneMonth": "Ein Monat seit deiner ersten Notiz. Danke, dass du mir Gesellschaft leistest!"
+  "pigMilestone250": "250 Notizen. Schau, wie weit du gekommen bist.",
+  "pigMilestone500": "500 Notizen! Ich bin so stolz auf dich.",
+  "pigMilestoneFirstSave": "Deine erste Einzahlung. Dein Regenbogen hat begonnen.",
+  "pigMilestoneMonth": "Ein ganzer Monat voller Notizen. Danke dir."
 }

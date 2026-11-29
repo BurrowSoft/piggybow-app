@@ -287,22 +287,25 @@ class JournalStore extends ChangeNotifier {
   static Set<Milestone>? _milestonesIn(Object? v) =>
       v is List ? {for (final id in v) ?Milestone.fromId(id)} : null;
 
-  /// Feature 31's check, in one transaction (checkMilestones): after the Add
-  /// of the entry [added], or without one at Home's read. Marks what's
-  /// celebrated, and returns the milestone Home's pig shows now, if any. The
-  /// person's own entries count, never a repeat's; [today] and [zone] are
-  /// the phone's (LocalDay), the month counting from the day the first
-  /// entry was added there.
+  /// Feature 31, in one transaction: the milestone Home's pig shows now, if
+  /// any, celebrated as it's returned. Only with [show] (Home on screen):
+  /// otherwise a milestone reached waits, however it was reached. A journal
+  /// never checked before (a new one, one from before milestones, or one
+  /// restored from such a backup) celebrates what it has already reached
+  /// quietly, shown or not, and shows nothing. The person's own entries
+  /// count, never a repeat's; [today] and [zone] are the phone's (LocalDay),
+  /// the month counting from the day the first entry was added there.
   Future<Milestone?> celebrateMilestones({
-    String? added,
+    required bool show,
     required DateTime today,
     required String zone,
   }) async {
     var changed = false;
-    final show = await _db.transaction((txn) async {
+    final shown = await _db.transaction<Milestone?>((txn) async {
       final celebrated = _milestonesIn(
         await _settings.record('milestones').get(txn),
       );
+      if (celebrated != null && !show) return null;
       final own = [
         for (final s in await _entries.find(txn))
           if (Entry.fromMap(s.key, s.value) case final e? when !e.auto)
@@ -312,23 +315,19 @@ class JournalStore extends ChangeNotifier {
               addedOn: Clock.localDateOf(e.createdAt, zone),
             ),
       ];
-      final check = checkMilestones(
-        own: own,
-        celebrated: celebrated,
-        today: today,
-        added: added,
-      );
-      if (celebrated == null || !celebrated.containsAll(check.celebrated)) {
-        await _settings.record('milestones').put(txn, [
-          for (final m in Milestone.values)
-            if (check.celebrated.contains(m)) m.id,
-        ]);
-        changed = true;
-      }
-      return check.show;
+      final reached = milestonesReached(own, today);
+      final due = celebrated == null ? null : dueMilestone(reached, celebrated);
+      if (celebrated != null && due == null) return null;
+      final now = celebrated == null ? reached : {...celebrated, due!};
+      await _settings.record('milestones').put(txn, [
+        for (final m in Milestone.values)
+          if (now.contains(m)) m.id,
+      ]);
+      changed = true;
+      return due;
     });
     if (changed) notifyListeners();
-    return show;
+    return shown;
   }
 
   // ------------------------------------------------------------- entries

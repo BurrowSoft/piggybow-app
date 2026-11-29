@@ -68,7 +68,7 @@ void main() {
           .jumpTo(0);
       await tester.pumpAndSettle();
       expect(
-        find.text("Your 10th note! You're getting the hang of it."),
+        find.text('Your 10th note. A lovely start.'),
         findsOneWidget,
       );
       expect(

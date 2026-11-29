@@ -5,8 +5,8 @@ import 'package:piggybow/pig/pig_mood.dart';
 
 /// Feature 31, gentle milestones, as a rule: the 10th, 50th, 100th, 250th
 /// and 500th of the person's own entries, the first save and a month since
-/// the first entry, each celebrated once; what passed before they were ever
-/// checked passes quietly.
+/// the first entry, each celebrated once; the one Home shows next waits
+/// until it does, however it was reached.
 void main() {
   final day = DateTime(2026, 10, 2);
 
@@ -64,148 +64,43 @@ void main() {
     });
   });
 
-  group('after an Add', () {
-    test('the Add that makes 10 shows the 10th note, once', () {
-      final first = checkMilestones(
-        own: notes(10),
-        celebrated: const {},
-        today: day,
-        added: 'e10',
-      );
-      expect(first.show, Milestone.notes10);
-      expect(first.celebrated, {Milestone.notes10});
-      // The 11th: nothing more.
-      final next = checkMilestones(
-        own: notes(11),
-        celebrated: first.celebrated,
-        today: day,
-        added: 'e11',
-      );
-      expect(next.show, isNull);
-      // Deleted back to 9, then a 10th again: never twice.
-      final again = checkMilestones(
-        own: notes(10),
-        celebrated: next.celebrated,
-        today: day,
-        added: 'e10',
-      );
-      expect(again.show, isNull);
+  group('the one Home shows next', () {
+    test('a milestone reached and not celebrated waits, however it came', () {
+      expect(dueMilestone({Milestone.notes10}, const {}), Milestone.notes10);
+      expect(dueMilestone({Milestone.notes10}, {Milestone.notes10}), isNull);
+      expect(dueMilestone(const {}, const {}), isNull);
     });
 
-    test('the first save shows; a second save does not', () {
-      final first = checkMilestones(
-        own: notes(3, saves: 1).reversed.toList(),
-        celebrated: const {},
-        today: day,
-        added: 'e1',
-      );
-      expect(first.show, Milestone.firstSave);
-      final second = checkMilestones(
-        own: notes(4, saves: 2),
-        celebrated: first.celebrated,
-        today: day,
-        added: 'e2',
-      );
-      expect(second.show, isNull);
+    test('never twice: a celebrated one stays so, even reached again', () {
+      // 10 notes, one deleted, a 10th again: still celebrated.
+      final celebrated = {Milestone.notes10};
+      expect(dueMilestone(milestonesReached(notes(10), day), celebrated), isNull);
     });
 
-    test('one Add, two milestones: the count shows, both are celebrated', () {
-      final both = checkMilestones(
-        own: [
-          ...notes(9),
-          MilestoneEntry(id: 's', saved: true, addedOn: day),
-        ],
-        celebrated: const {},
-        today: day,
-        added: 's',
+    test('several waiting: the highest count first, then the first save, '
+        'then the month, one at a time', () {
+      final reached = milestonesReached(
+        notes(50, saves: 1, on: DateTime(2026, 8, 1)),
+        day,
       );
-      expect(both.show, Milestone.notes10);
-      expect(both.celebrated, {Milestone.notes10, Milestone.firstSave});
-    });
-
-    test('reached some other way (Add again, money taken out): marked '
-        'quietly at the next Add', () {
-      final quiet = checkMilestones(
-        own: notes(11),
-        celebrated: const {},
-        today: day,
-        added: 'e11',
-      );
-      expect(quiet.show, isNull);
-      expect(quiet.celebrated, {Milestone.notes10});
-    });
-
-    test('never checked before (a journal from before milestones): what was '
-        'there passes quietly, what this Add reaches shows', () {
-      final upgrade = checkMilestones(
-        own: notes(50, saves: 3, on: DateTime(2026, 6, 1)),
-        celebrated: null,
-        today: day,
-        added: 'e50',
-      );
-      expect(upgrade.show, Milestone.notes50);
-      expect(upgrade.celebrated, {
-        Milestone.notes10,
+      final celebrated = <Milestone>{};
+      final order = <Milestone>[];
+      for (var m = dueMilestone(reached, celebrated);
+          m != null;
+          m = dueMilestone(reached, celebrated)) {
+        order.add(m);
+        celebrated.add(m);
+      }
+      expect(order, [
         Milestone.notes50,
+        Milestone.notes10,
         Milestone.firstSave,
         Milestone.oneMonth,
-      });
+      ]);
     });
 
-    test("the month is Home's read's to show, never an Add's", () {
-      final add = checkMilestones(
-        own: notes(3, on: DateTime(2026, 8, 1)),
-        celebrated: const {},
-        today: day,
-        added: 'e3',
-      );
-      expect(add.show, isNull);
-      expect(add.celebrated, isEmpty, reason: 'left for the read');
-    });
-  });
-
-  group("at Home's read", () {
-    test('a month since the first entry shows, once', () {
-      final read = checkMilestones(
-        own: notes(3, on: DateTime(2026, 9, 1)),
-        celebrated: const {},
-        today: day,
-      );
-      expect(read.show, Milestone.oneMonth);
-      expect(read.celebrated, {Milestone.oneMonth});
-      final later = checkMilestones(
-        own: notes(3, on: DateTime(2026, 9, 1)),
-        celebrated: read.celebrated,
-        today: day,
-      );
-      expect(later.show, isNull);
-    });
-
-    test('the first check of a journal (or of one restored from a backup '
-        'from before milestones): everything reached passes quietly', () {
-      final first = checkMilestones(
-        own: notes(120, saves: 1, on: DateTime(2026, 5, 1)),
-        celebrated: null,
-        today: day,
-      );
-      expect(first.show, isNull);
-      expect(first.celebrated, {
-        Milestone.notes10,
-        Milestone.notes50,
-        Milestone.notes100,
-        Milestone.firstSave,
-        Milestone.oneMonth,
-      });
-    });
-
-    test('a count never shows at a read', () {
-      final read = checkMilestones(
-        own: notes(10),
-        celebrated: const {},
-        today: day,
-      );
-      expect(read.show, isNull);
-      expect(read.celebrated, isEmpty, reason: "an Add's to show");
+    test("one no longer reached (entries deleted) doesn't wait", () {
+      expect(dueMilestone(milestonesReached(notes(9), day), const {}), isNull);
     });
   });
 

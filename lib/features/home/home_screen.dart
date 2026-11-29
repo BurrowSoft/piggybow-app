@@ -19,7 +19,6 @@ import '../../journal/entry.dart';
 import '../../journal/goal.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/money.dart';
-import '../../pig/milestones.dart' show Milestone;
 import '../../pig/monthly_letter.dart';
 import '../../pig/pig_face.dart';
 import '../../pig/pig_mood.dart';
@@ -36,6 +35,7 @@ import '../goal/rainbow.dart';
 import '../pig/pig_view.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
+import '../shell/home_shell.dart' show homeIsOnScreen, homeOnScreen;
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
 
@@ -148,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       services.lastAdd.addListener(_lastAddChanged);
       services.justAdded.addListener(_added);
       services.lastMilestone.addListener(_rebuild);
+      homeOnScreen.addListener(_onScreenChanged);
       services.pigTips?.on.addListener(_loadTip);
       _lifecycle = AppLifecycleListener(onResume: _load);
       _load();
@@ -161,6 +162,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     _services?.lastAdd.removeListener(_lastAddChanged);
     _services?.justAdded.removeListener(_added);
     _services?.lastMilestone.removeListener(_rebuild);
+    homeOnScreen.removeListener(_onScreenChanged);
     _services?.pigTips?.on.removeListener(_loadTip);
     _lifecycle?.dispose();
     _turn?.cancel();
@@ -186,6 +188,8 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   /// moment with it.
   void _lastAddChanged() {
     if (!mounted) return;
+    // An Add: once its sheet has closed, a milestone it reached shows.
+    _milestonesAfterFrame();
     setState(() {
       if (_services?.lastAdd.value == null) {
         _hold = null;
@@ -369,21 +373,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
         break;
       }
     }
-    // Feature 31: a month since the first entry, the first read once it has
-    // come (and a journal's first check, quietly). Never in Home's way.
-    Milestone? month;
-    try {
-      month = await store.celebrateMilestones(
-        today: localDay.today,
-        zone: localDay.zone,
-      );
-    } on Object catch (error, stack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(exception: error, stack: stack, library: 'home'),
-      );
-    }
     if (!mounted) return;
-    if (month != null) _services?.lastMilestone.value = month;
     final day = localDay.todayWire;
     setState(() {
       _data = data;
@@ -392,6 +382,55 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     });
     _armTurn();
     unawaited(_loadTip());
+    unawaited(_milestones());
+  }
+
+  /// A check of the gentle milestones (feature 31) is running; another was
+  /// asked for meanwhile.
+  bool _checking = false;
+  bool _checkAgain = false;
+
+  /// Feature 31: a milestone that waits (however it was reached: an Add
+  /// over Home or another tab, Add again, a goal's screen, a month passing)
+  /// shows once Home is on screen, one a visit, and is celebrated as it
+  /// shows. A journal's first check is quiet. Never in Home's way.
+  Future<void> _milestones() async {
+    final services = _services;
+    if (services == null || !mounted) return;
+    if (_checking) {
+      _checkAgain = true;
+      return;
+    }
+    _checking = true;
+    try {
+      do {
+        _checkAgain = false;
+        final shown = await services.journal.celebrateMilestones(
+          show: homeIsOnScreen && services.lastMilestone.value == null,
+          today: services.localDay.today,
+          zone: services.localDay.zone,
+        );
+        if (shown != null && mounted) services.lastMilestone.value = shown;
+      } while (_checkAgain && mounted);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'home'),
+      );
+    } finally {
+      _checking = false;
+    }
+  }
+
+  /// Home came on screen, or went off it: a milestone that waits shows
+  /// after this frame.
+  void _onScreenChanged() {
+    if (homeOnScreen.value) _milestonesAfterFrame();
+  }
+
+  void _milestonesAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_milestones());
+    });
   }
 
   /// Today's written tip, while pig tips are on. It never holds the rest of

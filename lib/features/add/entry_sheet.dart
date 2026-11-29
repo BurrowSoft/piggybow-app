@@ -18,7 +18,6 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/money.dart';
 import '../../money/rate.dart';
-import '../../pig/milestones.dart' show Milestone;
 import '../../pig/pig_mood.dart' show PigReaction;
 import '../../repeat/repeat.dart';
 import '../../router.dart';
@@ -459,16 +458,15 @@ class _EntrySheetState extends State<EntrySheet> {
                 Feeling.notReally => PigReaction.notReally,
                 null => PigReaction.spend,
               };
-        // A gentle milestone this Add reached (feature 31), if any.
-        final milestone = await _milestoneOf(added, services);
         // First, while lastAdd is still the last Add's: Home works out the
         // face it showed just before this one (feature 7).
         services.justAdded.value = JustAdded(
           entryId: added.id,
           reaction: reaction,
         );
-        // The milestone is this Add's answer; none: the reaction's alone.
-        services.lastMilestone.value = milestone;
+        // A new Add's reaction takes over from a milestone shown this visit
+        // (feature 31); one this Add reaches shows once the sheet has closed.
+        services.lastMilestone.value = null;
         services.lastAdd.value = reaction;
       } else {
         await store.updateEntry(
@@ -498,27 +496,6 @@ class _EntrySheetState extends State<EntrySheet> {
       return;
     }
     if (mounted) Navigator.of(context).pop(true);
-  }
-
-  /// The gentle milestone [added] reached (feature 31), if any. A failure
-  /// here is reported, and never fails the Add, which is already in.
-  Future<Milestone?> _milestoneOf(Entry added, AppServices services) async {
-    try {
-      return await services.journal.celebrateMilestones(
-        added: added.id,
-        today: services.localDay.today,
-        zone: services.localDay.zone,
-      );
-    } on Object catch (error, stack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'entry sheet',
-        ),
-      );
-      return null;
-    }
   }
 
   /// The store refused or failed: the sheet stays usable and says so once,

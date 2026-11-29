@@ -140,7 +140,11 @@ void main() {
     // A day noted "Nothing today" (feature 27): no spend on it.
     await s.markNothingDay('2026-11-26');
     // The gentle milestones checked (feature 31): the first save is in.
-    await s.celebrateMilestones(today: DateTime(2026, 11, 28), zone: 'Asia/Bangkok');
+    await s.celebrateMilestones(
+      show: false,
+      today: DateTime(2026, 11, 28),
+      zone: 'Asia/Bangkok',
+    );
   }
 
   /// Another journal, so a restore has something to replace.

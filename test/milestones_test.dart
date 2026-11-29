@@ -13,9 +13,12 @@ import 'package:piggybow/repeat/repeat.dart' show RepeatSchedule;
 
 import 'helpers.dart';
 
-/// Feature 31, gentle milestones, in the journal and on Home: each fires
-/// once, for the person's own entries only, never again after a restore;
-/// Home's pig is delighted and says so for the visit.
+/// Feature 31, gentle milestones, in the journal and on Home: each shows
+/// once, the first time Home is on screen after it's reached (from Home's
+/// +, another tab, Add again or a goal's screen), for the person's own
+/// entries only; a journal's first check (an upgrade, a new install, a
+/// restore from an older backup) is quiet, and a restore never shows one
+/// again.
 void main() {
   const zone = 'Asia/Bangkok';
   final today = DateTime(2026, 10, 2);
@@ -52,37 +55,41 @@ void main() {
       category: SpendCategory.food,
     );
 
-    /// An Add as the Add sheet makes it: the entry, then the check.
-    Future<Milestone?> add() async {
-      final e = await spend();
-      return store.celebrateMilestones(added: e.id, today: today, zone: zone);
-    }
+    Future<Milestone?> check({bool show = true, DateTime? on}) =>
+        store.celebrateMilestones(show: show, today: on ?? today, zone: zone);
 
-    test('nothing checked yet: null; the first read checks quietly', () async {
+    test('nothing checked yet: null; the first check is quiet, Home on '
+        'screen or not', () async {
+      for (var i = 0; i < 12; i++) {
+        await spend();
+      }
       expect(await store.milestones(), isNull);
-      expect(await store.celebrateMilestones(today: today, zone: zone), isNull);
-      expect(await store.milestones(), isEmpty);
+      expect(await check(show: false), isNull);
+      expect(await store.milestones(), {Milestone.notes10});
     });
 
-    test('the 10th Add fires, once', () async {
-      await store.celebrateMilestones(today: today, zone: zone);
-      for (var i = 1; i < 10; i++) {
-        expect(await add(), isNull, reason: 'entry $i');
+    test('the 10th note waits while Home is away, shows once when it is on '
+        'screen, and never again', () async {
+      await check();
+      for (var i = 0; i < 10; i++) {
+        await spend();
       }
-      expect(await add(), Milestone.notes10);
+      expect(await check(show: false), isNull, reason: 'Home not on screen');
+      expect(await store.milestones(), isEmpty, reason: 'still waiting');
+      expect(await check(), Milestone.notes10);
       expect(await store.milestones(), {Milestone.notes10});
-      expect(await add(), isNull);
+      expect(await check(), isNull);
       // Back to 9, then 10 again: never twice.
-      await store.deleteEntry('e11');
       await store.deleteEntry('e10');
-      expect(await add(), isNull);
+      await spend();
+      expect(await check(), isNull);
     });
 
     test("a repeat's entries don't count: only the person's own", () async {
       // A monthly spend made on 1 January: by October, its repeat added nine
       // more, on their own.
       clock.now = DateTime.utc(2026, 1, 1, 5);
-      await store.celebrateMilestones(today: DateTime(2026, 1, 1), zone: zone);
+      await check(on: DateTime(2026, 1, 1));
       await store.addEntry(
         type: EntryType.spent,
         amountMinor: 500,
@@ -93,20 +100,24 @@ void main() {
         today: '2026-01-01',
       );
       clock.now = DateTime.utc(2026, 10, 2, 5);
-      final made = await store.catchUpRepeats(today: '2026-10-02');
-      expect(made, hasLength(9));
-      // The person's own 2nd to 9th: no milestone; their 10th: one.
+      expect(await store.catchUpRepeats(today: '2026-10-02'), hasLength(9));
+      // A month has passed since the first entry: that one shows first.
+      expect(await check(), Milestone.oneMonth);
+      // The person's own 2nd to 9th: no count yet; their 10th: one.
       for (var i = 2; i < 10; i++) {
-        expect(await add(), isNull, reason: 'own entry $i');
+        await spend();
+        expect(await check(), isNull, reason: 'own entry $i');
       }
-      expect(await add(), Milestone.notes10);
+      await spend();
+      expect(await check(), Milestone.notes10);
     });
 
-    test('a restore brings the celebrated ones back: none fires again', () async {
-      await store.celebrateMilestones(today: today, zone: zone);
+    test('a restore brings the celebrated ones back: none shows again', () async {
+      await check();
       for (var i = 0; i < 10; i++) {
-        await add();
+        await spend();
       }
+      expect(await check(), Milestone.notes10);
       final backup = await store.snapshot();
       expect(backup.settings['milestones'], ['notes_10']);
       final other = await JournalStore.inMemory(
@@ -117,7 +128,7 @@ void main() {
       await other.replaceWith(backup);
       expect(await other.milestones(), {Milestone.notes10});
       await other.deleteEntry('e10');
-      final e = await other.addEntry(
+      await other.addEntry(
         type: EntryType.spent,
         amountMinor: 500,
         currency: 'THB',
@@ -125,7 +136,7 @@ void main() {
         category: SpendCategory.food,
       );
       expect(
-        await other.celebrateMilestones(added: e.id, today: today, zone: zone),
+        await other.celebrateMilestones(show: true, today: today, zone: zone),
         isNull,
       );
     });
@@ -139,7 +150,7 @@ void main() {
       final settings = {...old.settings}..remove('milestones');
       final other = await JournalStore.inMemory(clock: clock);
       addTearDown(other.close);
-      await other.celebrateMilestones(today: today, zone: zone);
+      await other.celebrateMilestones(show: true, today: today, zone: zone);
       await other.replaceWith(
         JournalSnapshot(
           entries: old.entries,
@@ -150,26 +161,20 @@ void main() {
         ),
       );
       expect(await other.milestones(), isNull, reason: 'it travels: replaced');
-      expect(await other.celebrateMilestones(today: today, zone: zone), isNull);
+      expect(
+        await other.celebrateMilestones(show: true, today: today, zone: zone),
+        isNull,
+      );
       expect(await other.milestones(), {Milestone.notes10});
     });
 
-    test("a month since the first entry, at a read once it's come", () async {
+    test("a month since the first entry, once it's come", () async {
       clock.now = DateTime.utc(2026, 9, 1, 5);
-      await store.celebrateMilestones(today: DateTime(2026, 9, 1), zone: zone);
+      await check(on: DateTime(2026, 9, 1));
       await spend(day: '2026-09-01');
-      expect(
-        await store.celebrateMilestones(today: DateTime(2026, 9, 30), zone: zone),
-        isNull,
-      );
-      expect(
-        await store.celebrateMilestones(today: DateTime(2026, 10, 1), zone: zone),
-        Milestone.oneMonth,
-      );
-      expect(
-        await store.celebrateMilestones(today: DateTime(2026, 10, 2), zone: zone),
-        isNull,
-      );
+      expect(await check(on: DateTime(2026, 9, 30)), isNull);
+      expect(await check(on: DateTime(2026, 10, 1)), Milestone.oneMonth);
+      expect(await check(on: DateTime(2026, 10, 2)), isNull);
     });
   });
 
@@ -178,7 +183,7 @@ void main() {
         tester.widget<PigView>(find.byType(PigView)).mood;
     Finder line(String text) =>
         find.descendant(of: byId('home-pig-line'), matching: find.text(text));
-    const tenth = "Your 10th note! You're getting the hang of it.";
+    const tenth = 'Your 10th note. A lovely start.';
 
     Future<TestApp> openHome(
       WidgetTester tester, {
@@ -192,10 +197,7 @@ void main() {
       await tester.runAsync(app.openJournal);
       if (seed != null) await tester.runAsync(() => seed(app));
       await app.pump(tester);
-      for (var i = 0; i < 40 && byId('home-pig-line').evaluate().isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await tester.pumpAndSettle();
+      await settle(tester);
       return app;
     }
 
@@ -208,19 +210,17 @@ void main() {
           localDate: '2026-09-01',
           category: SpendCategory.food,
           feeling: Feeling.worthIt,
+          note: 'Lunch $i',
         );
       }
     }
 
-    Future<void> addSpend(WidgetTester tester) async {
-      await tester.tapId('home-add');
+    Future<void> addSpend(WidgetTester tester, {String from = 'home-add'}) async {
+      await tester.tapId(from);
       await tester.enterId('add-amount', '50');
       await tester.tapId('add-cat-food');
       await tester.tapId('add-submit');
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await tester.pumpAndSettle();
+      await settle(tester);
     }
 
     /// What main.dart does when the app goes to the background.
@@ -231,8 +231,8 @@ void main() {
     }
 
     testWidgets(
-      'the 10th note: the delighted pig and its line, for the visit; never '
-      'again',
+      "the 10th note from Home's +: the delighted pig and its line once the "
+      'sheet closes, for the visit; never again',
       (tester) async {
         final app = await openHome(tester, seed: (app) => spends(app, 9));
         expect(line(tenth), findsNothing, reason: 'the 9 before passed quietly');
@@ -255,14 +255,62 @@ void main() {
       },
     );
 
+    testWidgets(
+      'Add again crossing the 10th note, on Timeline: the line on the next '
+      'Home visit, once',
+      (tester) async {
+        final app = await openHome(tester, seed: (app) => spends(app, 9));
+        await tester.tapId('tab-timeline');
+        final row = (await tester.runAsync(app.journal.entries))!.first.id;
+        await tester.revealId('tl-row-$row');
+        await tester.longPress(byId('tl-row-$row'));
+        await tester.pumpAndSettle();
+        await tester.tapId('tl-repeat');
+        await settle(tester);
+        expect(find.text('Added again for today'), findsOneWidget);
+        expect(
+          await tester.runAsync(app.journal.milestones),
+          isEmpty,
+          reason: 'it waits for Home',
+        );
+
+        await tester.tapId('tab-home');
+        await settle(tester);
+        expect(line(tenth), findsOneWidget);
+        expect(face(tester), PigMood.delighted);
+        expect(
+          await tester.runAsync(app.journal.milestones),
+          {Milestone.notes10},
+        );
+
+        // The next visit: gone, and it never comes back.
+        await hide(tester, app);
+        await tester.tapId('tab-timeline');
+        await tester.tapId('tab-home');
+        await settle(tester);
+        expect(line(tenth), findsNothing);
+      },
+    );
+
+    testWidgets('an Add from Timeline crossing the 10th note: on Home after', (
+      tester,
+    ) async {
+      await openHome(tester, seed: (app) => spends(app, 9));
+      await tester.tapId('tab-timeline');
+      await addSpend(tester, from: 'tl-add');
+      await tester.tapId('tab-home');
+      await settle(tester);
+      expect(line(tenth), findsOneWidget);
+    });
+
     testWidgets('the first save: its own line', (tester) async {
       await openHome(tester);
       await tester.tapId('home-add');
       await tester.tapId('add-seg-saved');
       await tester.enterId('add-amount', '20');
       await tester.tapId('add-submit');
-      await tester.pumpAndSettle();
-      expect(line("Your first save! That's a lovely start."), findsOneWidget);
+      await settle(tester);
+      expect(line('Your first save. Your rainbow has begun.'), findsOneWidget);
       expect(face(tester), PigMood.delighted);
     });
 
@@ -276,6 +324,7 @@ void main() {
         seed: (app) async {
           // Checked on 1 September, when the first entry was added.
           await app.journal.celebrateMilestones(
+            show: true,
             today: DateTime(2026, 9, 1),
             zone: zone,
           );
@@ -283,14 +332,11 @@ void main() {
           clock.now = DateTime.utc(2026, 10, 2, 1, 30);
         },
       );
-      expect(
-        line('One month since your first note. Thanks for keeping me company!'),
-        findsOneWidget,
-      );
+      expect(line('A whole month of noting. Thank you.'), findsOneWidget);
       expect(face(tester), PigMood.delighted);
     });
 
-    testWidgets('never after a restore', (tester) async {
+    testWidgets('a restore never shows one', (tester) async {
       await openHome(
         tester,
         seed: (app) async {
@@ -301,17 +347,17 @@ void main() {
             newId: () => 'there-${++n}',
           );
           await there.setCurrency('THB');
-          await there.celebrateMilestones(today: today, zone: zone);
+          await there.celebrateMilestones(show: true, today: today, zone: zone);
           for (var i = 0; i < 10; i++) {
-            final e = await there.addEntry(
+            await there.addEntry(
               type: EntryType.spent,
               amountMinor: 500,
               currency: 'THB',
               localDate: '2026-09-01',
               category: SpendCategory.food,
             );
-            await there.celebrateMilestones(added: e.id, today: today, zone: zone);
           }
+          await there.celebrateMilestones(show: true, today: today, zone: zone);
           final backup = await there.snapshot();
           await there.close();
           await app.journal.replaceWith(backup);
@@ -319,9 +365,18 @@ void main() {
           await app.journal.deleteEntry((await app.journal.entries()).first.id);
         },
       );
+      expect(line(tenth), findsNothing);
       await addSpend(tester);
       expect(line(tenth), findsNothing);
       expect(line('Noted. Thanks for writing it down.'), findsOneWidget);
     });
   });
+}
+
+/// A few frames for the journal to answer and Home to read again.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pumpAndSettle();
 }
