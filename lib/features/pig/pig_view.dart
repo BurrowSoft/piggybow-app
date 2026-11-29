@@ -127,6 +127,7 @@ String pigLineText(
     'pigAfterNotSure' => l10n.pigAfterNotSure,
     'pigAfterNotReally' => l10n.pigAfterNotReally,
     'pigAfterSave' => l10n.pigAfterSave,
+    'pigNothingToday' => l10n.pigNothingToday,
     _ => null,
   };
   assert(text != null, 'no text for the pig line "$key"');

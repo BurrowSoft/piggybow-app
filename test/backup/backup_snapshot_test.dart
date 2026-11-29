@@ -137,6 +137,8 @@ void main() {
       category: SpendCategory.food,
       rate: const Rate(units: 3912, scale: 2, direction: RateDirection.toHome),
     );
+    // A day noted "Nothing today" (feature 27): no spend on it.
+    await s.markNothingDay('2026-11-26');
   }
 
   /// Another journal, so a restore has something to replace.
@@ -461,6 +463,23 @@ void main() {
           'soon',
         ),
         'seen ids that aren\'t ids': withSetting('repeats_seen_ids', [1]),
+        // Feature 27: the days noted "Nothing today", as the store writes
+        // them.
+        'a Nothing today day that isn\'t a real day': withSetting(
+          'nothing_days',
+          ['2026-02-30'],
+        ),
+        'a Nothing today day that isn\'t a date': withSetting('nothing_days', [
+          20261126,
+        ]),
+        'a Nothing today day noted twice': withSetting('nothing_days', [
+          '2026-11-26',
+          '2026-11-26',
+        ]),
+        'Nothing today days that aren\'t a list': withSetting(
+          'nothing_days',
+          '2026-11-26',
+        ),
       };
       for (final MapEntry(key: what, value: snapshot) in bad.entries) {
         await expectLater(

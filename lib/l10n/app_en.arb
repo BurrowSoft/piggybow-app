@@ -715,7 +715,7 @@
   "entryRepeated": "Added again for today",
   "@entryRepeated": {"description": "The snackbar after Add again today, with Undo."},
   "undo": "Undo",
-  "@undo": {"description": "A snackbar action: takes back what was just added."},
+  "@undo": {"description": "A snackbar action: takes back what was just done (an entry added again, a day noted with Nothing today)."},
 
   "goalTakeOut": "Take out",
   "@goalTakeOut": {"description": "A goal's button: take money out of its savings (shown while it has some)."},
@@ -776,5 +776,11 @@
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "It will still repeat. To stop it: Me → Repeating entries.",
   "journalTooNew": "Update Piggybow to open this journal.",
-  "@journalTooNew": {"description": "Shown instead of the app when the journal on the phone was written by a newer version of Piggybow (for example, restored from a backup of a newer install)."}
+  "@journalTooNew": {"description": "Shown instead of the app when the journal on the phone was written by a newer version of Piggybow (for example, restored from a backup of a newer install)."},
+  "nothingTodayButton": "Nothing today",
+  "@nothingTodayButton": {"description": "A button on Home's This week card, from 18:00 on a day with nothing noted yet: it notes today as a day with nothing spent (feature 27). Short, a label more than a sentence."},
+  "nothingTodaySnack": "Noted: a no-spend day.",
+  "@nothingTodaySnack": {"description": "The snackbar after Nothing today, with Undo: today is noted, with no money. \"Noted\" as in the pig's other lines (Noted. Thanks for writing it down.)."},
+  "pigNothingToday": "A no-spend day. Nice and calm.",
+  "@pigNothingToday": {"description": "Home, what the pig says on a day noted with Nothing today (nothing was spent). Warm and light, in the pig's voice; never a reward, a rule or a comparison."}
 }

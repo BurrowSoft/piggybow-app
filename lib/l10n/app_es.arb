@@ -511,5 +511,8 @@
   "repeatAddedMore": "{count, plural, other{y {count} más}}",
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "Se seguirá repitiendo. Para detenerlo: Yo → Registros recurrentes.",
-  "journalTooNew": "Actualiza Piggybow para abrir este diario."
+  "journalTooNew": "Actualiza Piggybow para abrir este diario.",
+  "nothingTodayButton": "Nada hoy",
+  "nothingTodaySnack": "Anotado: un día sin gastar.",
+  "pigNothingToday": "Un día sin gastar. Todo tranquilo."
 }

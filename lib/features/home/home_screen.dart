@@ -6,7 +6,7 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
-import '../../core/clock.dart' show wireDate;
+import '../../core/clock.dart' show Clock, wireDate;
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
 import '../../core/plan_bar.dart';
@@ -38,6 +38,10 @@ import '../repeat/repeat_choice.dart';
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
 
+/// The local hours at which Home reads again: the day's and the pig's night's
+/// turns, and the hour the week card starts offering "Nothing today".
+const _turnHours = [...Clock.turnHours, nothingTodayFrom];
+
 /// Home (plan §3.2): the pig and its line, the reminder offer after the first
 /// entry, the goal card, this week, today's idea, and Add.
 class HomeScreen extends StatefulWidget {
@@ -62,11 +66,15 @@ class _HomeData {
     required this.customs,
     required this.letter,
     required this.addedByRepeats,
+    required this.nothingDays,
   });
 
   /// What repeats added since "Added from your repeats" was last put away,
   /// newest first.
   final List<Entry> addedByRepeats;
+
+  /// The days noted "Nothing today" (feature 27), YYYY-MM-DD.
+  final Set<String> nothingDays;
 
   final List<Entry> entries;
 
@@ -158,12 +166,16 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   }
 
   /// One timer to the next turn of the day in the phone's zone, set again
-  /// after every read.
+  /// after every read: Clock.turnHours, and 18:00, when the week card
+  /// starts offering "Nothing today" (feature 27).
   void _armTurn() {
     final services = _services;
     if (services == null || !mounted) return;
     _turn?.cancel();
-    _turn = Timer(services.clock.untilNextTurn(services.localDay.zone), _load);
+    _turn = Timer(
+      services.clock.untilNextTurn(services.localDay.zone, hours: _turnHours),
+      _load,
+    );
   }
 
   /// lastAdd changed: the pig answers an Add, or the app went to the
@@ -254,9 +266,44 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       // 22:00 to 03:59 on the phone's clock, in its zone: the sleepy pig.
       night: isNight(services.clock.nowIn(services.localDay.zone).hour),
       lastAdd: services.lastAdd.value,
+      nothingToday: data.nothingDays.contains(services.localDay.todayWire),
       hold: _hold,
       moment: moment,
     );
+  }
+
+  /// Nothing today (feature 27): today noted, with no money; the snackbar's
+  /// Undo takes it back.
+  Future<void> _nothingToday() async {
+    final services = context.services;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final store = services.journal;
+    final day = services.localDay.todayWire;
+    try {
+      await store.markNothingDay(day);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'nothing today',
+        ),
+      );
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.errGeneric)));
+      return;
+    }
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.nothingTodaySnack),
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () => store.unmarkNothingDay(day),
+          ),
+        ),
+      );
   }
 
   Future<void> _load() async {
@@ -301,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
         on: await store.lettersOn(),
         dismissed: await store.letterDismissed(),
       ),
+      nothingDays: await store.nothingDays(),
     );
     // A goal just reached is celebrated once (plan §3.4); an ended goal
     // never is.
@@ -430,7 +478,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                     ],
                   ],
                   const SizedBox(height: 16),
-                  _WeekCard(data: data),
+                  _WeekCard(data: data, onNothingToday: _nothingToday),
                   if (data.unfeltYesterday.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     _YesterdayCard(
@@ -869,18 +917,23 @@ class _GoalCard extends StatelessWidget {
 }
 
 /// This week (Monday to today): spent, saved, the plan bar, the spends that
-/// felt worth it, and from 2 days on, how many days had an entry (feature 6).
+/// felt worth it, from 2 days on, how many days were noted (feature 6), and
+/// from 18:00 on a day with nothing noted yet, "Nothing today" (feature 27).
 class _WeekCard extends StatelessWidget {
-  const _WeekCard({required this.data});
+  const _WeekCard({required this.data, required this.onNothingToday});
 
   final _HomeData data;
+
+  /// Notes today with no money (feature 27).
+  final VoidCallback onNothingToday;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = context.session.device.localeName;
-    final today = context.services.localDay.todayWire;
+    final services = context.services;
+    final today = services.localDay.todayWire;
     final period = periodContaining(PeriodKind.week, today);
     final week = summarize(
       period: period,
@@ -895,8 +948,19 @@ class _WeekCard extends StatelessWidget {
       color: theme.colorScheme.onSurface,
     );
     final percent = week.planPercent;
-    // The days the person noted something: a repeat's entries don't count.
-    final noted = ownNotedDays(data.entries, period);
+    // The days the person noted something: a repeat's entries don't count,
+    // a day noted "Nothing today" does.
+    final noted = ownNotedDays(
+      data.entries,
+      period,
+      nothingDays: data.nothingDays,
+    );
+    final offerNothing = offersNothingToday(
+      localHour: services.clock.nowIn(services.localDay.zone).hour,
+      today: today,
+      entries: data.entries,
+      nothingDays: data.nothingDays,
+    );
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -933,6 +997,20 @@ class _WeekCard extends StatelessWidget {
                 TestId(
                   'home-week-noted',
                   child: Text(l10n.weekNotedDays(noted), style: muted),
+                ),
+              ],
+              if (offerNothing) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TestId(
+                    'home-week-nothing',
+                    button: true,
+                    child: TextButton(
+                      onPressed: onNothingToday,
+                      child: ButtonLabel(l10n.nothingTodayButton),
+                    ),
+                  ),
                 ),
               ],
             ],

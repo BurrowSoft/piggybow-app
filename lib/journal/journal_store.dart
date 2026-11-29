@@ -231,6 +231,51 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ------------------------------------------------------- nothing today
+
+  /// The days (YYYY-MM-DD) noted with "Nothing today" (feature 27): noted,
+  /// with no money. A spend on one of them takes its mark away; the spend
+  /// keeps the day noted.
+  Future<Set<String>> nothingDays() => _nothingDaysIn(_db);
+
+  Future<Set<String>> _nothingDaysIn(DatabaseClient client) async {
+    final v = await _settings.record('nothing_days').get(client);
+    return {
+      if (v is List)
+        for (final day in v) ?(day is String ? day : null),
+    };
+  }
+
+  /// "Nothing today": [day] (YYYY-MM-DD) noted, with no money.
+  Future<void> markNothingDay(String day) async {
+    if (parseWireDate(day) == null) throw ArgumentError.value(day, 'day');
+    await _db.transaction((txn) async {
+      final days = await _nothingDaysIn(txn);
+      if (days.add(day)) await _putNothingDays(txn, days);
+    });
+    notifyListeners();
+  }
+
+  /// Its Undo: [day] is no longer noted that way.
+  Future<void> unmarkNothingDay(String day) async {
+    await _db.transaction((txn) async {
+      final days = await _nothingDaysIn(txn);
+      if (days.remove(day)) await _putNothingDays(txn, days);
+    });
+    notifyListeners();
+  }
+
+  /// A spend on a day noted "Nothing today" takes its mark away: the day had
+  /// a spend after all, and stays noted by it.
+  Future<void> _spendClearsNothingDay(DatabaseClient client, Entry e) async {
+    if (e.type != EntryType.spent) return;
+    final days = await _nothingDaysIn(client);
+    if (days.remove(e.localDate)) await _putNothingDays(client, days);
+  }
+
+  Future<void> _putNothingDays(DatabaseClient client, Set<String> days) =>
+      _settings.record('nothing_days').put(client, [...days]..sort());
+
   // ------------------------------------------------------------- entries
 
   /// Every entry, newest day first; within a day, the newest added first.
@@ -317,7 +362,10 @@ class JournalStore extends ChangeNotifier {
     );
     _check(entry);
     if (repeat == null) {
-      await _entries.record(entry.id).put(_db, entry.toMap());
+      await _db.transaction((txn) async {
+        await _entries.record(entry.id).put(txn, entry.toMap());
+        await _spendClearsNothingDay(txn, entry);
+      });
     } else {
       final day = parseWireDate(today);
       if (day == null) throw ArgumentError.value(today, 'today');
@@ -341,6 +389,7 @@ class JournalStore extends ChangeNotifier {
       await _db.transaction((txn) async {
         await _repeats.record(r.id).put(txn, r.toMap());
         await _entries.record(entry.id).put(txn, entry.toMap());
+        await _spendClearsNothingDay(txn, entry);
       });
     }
     if (entry.rate != null) await _keepRate(currency, entry.rate!);
@@ -417,7 +466,11 @@ class JournalStore extends ChangeNotifier {
       convertedMinor: converted,
     );
     _check(updated);
-    await _entries.record(updated.id).put(_db, updated.toMap());
+    await _db.transaction((txn) async {
+      await _entries.record(updated.id).put(txn, updated.toMap());
+      // A spend now on a day noted "Nothing today" (feature 27).
+      await _spendClearsNothingDay(txn, updated);
+    });
     if (updated.rate != null) await _keepRate(updated.currency, updated.rate!);
     await _advance(old.goalId);
     if (updated.goalId != old.goalId) await _advance(updated.goalId);
@@ -1092,6 +1145,9 @@ class JournalStore extends ChangeNotifier {
     'repeats_seen_at',
     'repeats_seen_ids',
     'rates',
+    // The days noted "Nothing today" (feature 27): they're noted days, and
+    // count in "You noted N days" after a restore as before it.
+    'nothing_days',
   };
 
   static const _travelsPrefix = 'celebrated.';
@@ -1336,6 +1392,11 @@ class JournalStore extends ChangeNotifier {
           ),
     'hidden_categories' =>
       value is List && value.every((id) => SpendCategory.fromId(id) != null),
+    // The days noted "Nothing today" (feature 27): real days, each once.
+    'nothing_days' =>
+      value is List &&
+          value.every((day) => day is String && parseWireDate(day) != null) &&
+          value.toSet().length == value.length,
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&
