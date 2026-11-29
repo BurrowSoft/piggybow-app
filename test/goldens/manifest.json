@@ -1,7 +1,7 @@
 {
-  "source_sha": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "ref": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "run_id": "46295677555",
+  "source_sha": "d815183a6690df97a95d893586fe3dcbb9a2a372",
+  "ref": "d815183a6690df97a95d893586fe3dcbb9a2a372",
+  "run_id": "46321682235",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1230,6 +1230,24 @@
       "height": 2340
     },
     {
+      "file": "home_milestone_dark_320x2.png",
+      "state": "GM1",
+      "test": "GM1 Home after the 10th note (320 dp, text ×2, dark)",
+      "sha256": "c443d2d8161d2b0eb5e1e68edaca95e978e5f6241ab13f53e8ea3b363f8b21d7",
+      "bytes": 169941,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_milestone_light_320x2.png",
+      "state": "GM1",
+      "test": "GM1 Home after the 10th note (320 dp, text ×2, light)",
+      "sha256": "6f9175fd7e39e3fa5ad7dceab4b5e3355a39e092460416f42228e8b6a99a5cfd",
+      "bytes": 169443,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_new-goal_dark_320x2.png",
       "state": "PG1",
       "test": "PG1 Home: two goals and New goal (320 dp, text ×2, dark)",
@@ -1263,6 +1281,24 @@
       "sha256": "d9865ae553d21cc213db977a099e89d876c7746cef568f5262e25820fd9f8a22",
       "bytes": 180487,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_nothing-today_dark_320x2.png",
+      "state": "NT1",
+      "test": "NT1 the week card with Nothing today (320 dp, text ×2, dark)",
+      "sha256": "de8e0d3ab8d82cd2dcd99c8b0f2c1e49ee376fe7fb5ed5fbd9778fb8a866902c",
+      "bytes": 169793,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_nothing-today_light_320x2.png",
+      "state": "NT1",
+      "test": "NT1 the week card with Nothing today (320 dp, text ×2, light)",
+      "sha256": "0a3b1acd9a565c8a9a9bd1b4de7fb848bd4ea10ccaa739993cc1bfa0d2872fed",
+      "bytes": 171295,
+      "width": 960,
       "height": 2340
     },
     {
@@ -1496,6 +1532,24 @@
       "test": "W1 the week card with the days noted (360 dp, text ×1, light)",
       "sha256": "224e318bb9e19a4993d08287ea399a62699fa358d6d9225df3bc61ad795b6f73",
       "bytes": 181950,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_worth-moment_dark_360x1.png",
+      "state": "FW1",
+      "test": "FW1 Home at the delighted moment after \"Worth it\", dark",
+      "sha256": "26a0c326716de588abbc7077a06ab2630a947441cd4a2102505aa4a00412e3d6",
+      "bytes": 173426,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_worth-moment_light_360x1.png",
+      "state": "FW1",
+      "test": "FW1 Home at the delighted moment after \"Worth it\", light",
+      "sha256": "11d4d1a23c17e9a47cc0dddf39c6762ea964c616c5b343a306be803a5aa1c0a5",
+      "bytes": 173558,
       "width": 1080,
       "height": 2340
     },
