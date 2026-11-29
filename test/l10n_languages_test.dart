@@ -78,8 +78,8 @@ void main() {
     }
   });
 
-  test("French's no-break spaces sit before ? ! : ; % and inside « », and "
-      'no other language has one', () {
+  test("French's no-break spaces sit before ? ! : ; % and inside « », "
+      "German's only inside \"Z. B.\", and no other language has one", () {
     for (final MapEntry(:key, :value) in messages('fr').entries) {
       for (var i = 0; i < value.length; i++) {
         if (value[i] != nbsp) continue;
@@ -94,9 +94,20 @@ void main() {
       // A plain space there would let the line break before the sign.
       expect(RegExp(r' [?!:;]').hasMatch(value), isFalse, reason: 'fr $key');
     }
+    for (final MapEntry(:key, :value) in messages('de').entries) {
+      // The abbreviation kept on one line: "Z." and "B." never split.
+      expect(
+        value.replaceAll('Z.${nbsp}B.', '').contains(nbsp),
+        isFalse,
+        reason: 'de $key: "$value"',
+      );
+      expect(value.contains('Z. B.'), isFalse, reason: 'de $key');
+    }
     for (final lang in ['de', 'pt', 'es']) {
       for (final MapEntry(:key, :value) in messages(lang).entries) {
-        expect(value.contains(nbsp), isFalse, reason: '$lang $key');
+        if (lang != 'de') {
+          expect(value.contains(nbsp), isFalse, reason: '$lang $key');
+        }
         expect(value.contains(String.fromCharCode(0x202F)), isFalse, reason: '$lang $key');
       }
     }

@@ -37,6 +37,9 @@ export type Deps = {
   userId(authorization: string | null): Promise<string | null>;
   /** The settings when tips are on, else null (the kill switch). */
   settings(): Promise<TipSettings | null>;
+  /** Whether the function holds an admin key (keys.ts): without one nothing
+   * can be checked, counted or deleted, and every route answers 503. */
+  admin: boolean;
   /** The region this function runs in, as the runtime says (null: unsaid). */
   region: string | null;
   /** Signs the tips given and checks the reports' (null: no key). */
@@ -92,6 +95,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     log({ status: 405 });
     return new Response(null, { status: 405 });
   }
+  if (!deps.admin) {
+    log({ status: 503, why: "no_admin_key" });
+    return new Response(null, { status: 503 });
+  }
   try {
     const uid = await deps.userId(req.headers.get("Authorization"));
     if (uid === null) {
@@ -106,9 +113,18 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (route === "report") return await report(req, uid, deps, log);
     return await tip(req, uid, deps, log);
   } catch (error) {
-    log({ status: 503, why: error instanceof Error ? error.name : "error" });
+    log({ status: 503, why: whyOf(error) });
     return new Response(null, { status: 503 });
   }
+}
+
+/** Why something failed, for the log: the error's name and, when it has a
+ * short code (Postgres' 42501, PostgREST's PGRST301…), that code. Never its
+ * message, which can quote data. */
+function whyOf(error: unknown): string {
+  const name = error instanceof Error ? error.name : "error";
+  const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
+  return typeof code === "string" && /^[A-Za-z0-9_]{1,16}$/.test(code) ? `${name}:${code}` : name;
 }
 
 /** No signing key: the server can't give a tip a report could prove. */
