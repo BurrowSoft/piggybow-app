@@ -103,7 +103,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     Expanded(
                       child: TestId(
                         'onb-currency',
-                        child: Text(
+                        child: WholeWordsText(
                           l10n.onbCurrencyLine(
                             l10n.currencyName(currency),
                             currencySymbolOf(currency, locale),
@@ -261,7 +261,7 @@ class _HappyScreenState extends State<HappyScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             children: [
-              Text(
+              WholeWordsText(
                 inMe ? l10n.meHappy : l10n.onbHappyTitle,
                 style: theme.textTheme.headlineSmall,
               ),

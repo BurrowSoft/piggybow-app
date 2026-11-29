@@ -221,7 +221,7 @@
   "reminderOfferNo": "Non merci",
   "goalTitle": "Objectif d'épargne",
   "goalNameLabel": "C'est pour quoi ?",
-  "goalNameHint": "Un voyage, un vélo, les imprévus…",
+  "goalNameHint": "Ex. : un voyage",
   "goalAmountLabel": "Montant",
   "goalStartLabel": "Déjà épargné (facultatif)",
   "goalTargetDate": "Date cible (facultative)",
