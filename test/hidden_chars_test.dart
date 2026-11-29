@@ -68,9 +68,14 @@ void main() {
     expect(scanText('lib/l10n/app_fr.arb', 'a${c(0x202F)}!'), [
       'lib/l10n/app_fr.arb:1:2 U+202F',
     ]);
-    for (final lang in ['de', 'pt', 'es']) {
+    for (final lang in ['pt', 'es']) {
       expect(scanText('lib/l10n/app_$lang.arb', fr), hasLength(2), reason: lang);
     }
+    // German: the no-break space inside "Z. B.", so it never splits.
+    expect(scanText('lib/l10n/app_de.arb', 'Z.${c(0x00A0)}B. eine Reise'), isEmpty);
+    expect(scanText('lib/l10n/app_de.arb', 'a${c(0x202F)}b'), [
+      'lib/l10n/app_de.arb:1:2 U+202F',
+    ]);
     // The zero-width space only in Thai.
     final th = 'ab${c(0x200B)}cd';
     expect(scanText('lib/l10n/app_th.arb', th), isEmpty);

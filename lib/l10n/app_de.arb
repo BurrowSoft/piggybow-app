@@ -69,11 +69,14 @@
   "catFood": "Essen & Trinken",
   "catGroceries": "Lebensmittel",
   "catTransport": "Mobilität",
-  "catHome": "Wohnen & Rechnungen",
+  "catHome": "Wohnen",
   "catShopping": "Shopping",
+  "@catShopping": {
+    "x-same-as-en": true
+  },
   "catFun": "Freizeit & Ausgehen",
-  "catHealth": "Gesundheit & Pflege",
-  "catGifts": "Geschenke & Spenden",
+  "catHealth": "Gesundheit",
+  "catGifts": "Geschenke",
   "catOther": "Sonstiges",
   "addSheetLabel": "Neuer Eintrag",
   "editSheetLabel": "Eintrag bearbeiten",
@@ -212,7 +215,7 @@
   "reminderOfferNo": "Nein, danke",
   "goalTitle": "Sparziel",
   "goalNameLabel": "Wofür?",
-  "goalNameHint": "Eine Reise, ein Fahrrad, ein Notgroschen…",
+  "goalNameHint": "Z. B. eine Reise",
   "goalAmountLabel": "Zielbetrag",
   "goalStartLabel": "Bereits gespart (optional)",
   "goalTargetDate": "Zieldatum (optional)",
@@ -310,6 +313,9 @@
   "deleteAllRetry": "Erneut versuchen",
   "meSecAppearance": "Darstellung",
   "mePigName": "Name",
+  "@mePigName": {
+    "x-same-as-en": true
+  },
   "mePigNameNone": "Gib deinem Schweinchen einen Namen",
   "pigNameTitle": "Der Name deines Schweinchens",
   "pigNameHint": "Zum Beispiel Mochi",
@@ -327,6 +333,9 @@
   "mePrivacy": "Deine Privatsphäre",
   "meHelp": "Hilfe & Kontakt",
   "meVersion": "Version {version} ({build})",
+  "@meVersion": {
+    "x-same-as-en": true
+  },
   "privacyTitle": "Deine Privatsphäre",
   "privacy1": "Deine Einträge, Ziele und Einstellungen werden auf diesem Telefon gespeichert und in der eigenen Sicherung deines Telefons (Google oder iCloud), falls du sie eingeschaltet hast; unter Android nur, wenn diese Sicherung Ende-zu-Ende-verschlüsselt ist.",
   "privacy2": "Piggybow hat kein Benutzerkonto und keinen Server für deine Geldnotizen.",
@@ -434,10 +443,13 @@
   "categoryHide": "Ausblenden",
   "categoryShow": "Einblenden",
   "categoryHidden": "Ausgeblendet",
-  "categoryAdd": "Kategorie hinzufügen",
+  "categoryAdd": "Neue Kategorie",
   "categoryNewTitle": "Neue Kategorie",
   "categoryEditTitle": "Kategorie bearbeiten",
   "categoryNameLabel": "Name",
+  "@categoryNameLabel": {
+    "x-same-as-en": true
+  },
   "categoryIconLabel": "Symbol",
   "categoryNameEmpty": "Gib ihr einen Namen",
   "categoryNameTaken": "Du hast schon eine Kategorie mit diesem Namen",
@@ -455,6 +467,9 @@
   "categoryIconGames": "Spiele",
   "categoryIconSports": "Sport",
   "categoryIconFitness": "Fitness",
+  "@categoryIconFitness": {
+    "x-same-as-en": true
+  },
   "categoryIconBeauty": "Kosmetik",
   "categoryIconClothes": "Kleidung",
   "categoryIconTech": "Technik",
