@@ -420,6 +420,7 @@ void main() {
       await tester.tapId('tl-row-repeat-entry-1-2026-10-01');
       await tester.scrollUntilVisible(byId('edit-repeat'), 100, scrollable: sheetList());
       expect(textIn('edit-repeat', 'Added by your repeat: Every month on day 1'), findsOneWidget);
+      await tester.pumpAndSettle();
       await tester.tap(byId('edit-repeat-manage'));
       await waitFor(tester, byId('repeat-amount'));
       tester.expectScreen('repeat-screen');
