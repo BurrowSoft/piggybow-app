@@ -14,11 +14,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_lock_test.dart' show FakeBiometrics;
 import 'helpers.dart';
 
-/// On an iPhone the journal is never in a backup (decision 72, I-1(b)): its
+/// On an iPhone the journal is never in a backup: its
 /// folder is flagged out of every backup at each start, before the journal
 /// file opens, through AppDelegate.swift on the settings channel. That the
-/// flag is really set on a device is a VITOR_TEST row (iCloud's backup size
-/// for Piggybow), and a Quick Start transfer is a two-iPhone row.
+/// flag is really set on a device is checked by hand (iCloud's backup size
+/// for Piggybow), and so is a Quick Start transfer, on two iPhones.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel(settingsChannel);
@@ -122,7 +122,7 @@ void main() {
     expect(await JournalStore.missingIn(dir), isFalse);
   });
 
-  group('prefs a backup brought back, with no journal (the Reviewer, #79)', () {
+  group('prefs a backup brought back, with no journal', () {
     MemoryLocalPrefs restored() => MemoryLocalPrefs(
       localeCode: 'en',
       welcomeSeen: true,

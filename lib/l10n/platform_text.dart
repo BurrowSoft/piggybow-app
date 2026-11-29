@@ -53,7 +53,7 @@ String lockForgotBodyEraseOnly(AppLocalizations l10n, TargetPlatform platform) =
     : l10n.lockForgotBodyEraseOnly;
 
 /// Privacy's first line: where the entries are. On an iPhone they're kept
-/// out of every backup (decision 72), so it names no cloud but iCloud's.
+/// out of every backup, so it names no cloud but iCloud's.
 String privacyStorage(AppLocalizations l10n, TargetPlatform platform) =>
     _iPhone(platform) ? l10n.privacy1Ios : l10n.privacy1;
 

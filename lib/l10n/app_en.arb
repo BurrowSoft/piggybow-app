@@ -428,7 +428,7 @@
   "privacyTitle": "Your privacy",
   "privacy1": "Your entries, goals and settings are stored on this phone, and in your phone's own backup (Google or iCloud) if you've turned it on; on Android, only when that backup is end-to-end encrypted.",
   "privacy1Ios": "Your entries, goals and plan stay on this iPhone only: Piggybow keeps them out of your iCloud backup.",
-  "@privacy1Ios": {"description": "iPhone only, in place of privacy1 (no other platform's names on an iPhone). The journal is excluded from every iPhone backup (decision 72). Interim copy until the backup file reaches iPhone."},
+  "@privacy1Ios": {"description": "iPhone only, in place of privacy1 (no other platform's names on an iPhone). The journal is excluded from every iPhone backup. Interim copy until the backup file reaches iPhone."},
   "privacy2": "Piggybow has no account and no server for your money notes.",
   "privacy3": "If the app crashes, it can send a crash report with technical details only, never your entries.",
   "privacy4": "Delete all my data, in Me, erases everything Piggybow stored on this phone. You can export a copy first.",

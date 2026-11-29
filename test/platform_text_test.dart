@@ -129,7 +129,7 @@ void main() {
     expect(
       en.privacy1Ios,
       isNot(contains('if you')),
-      reason: 'not in any iPhone backup: no condition (decision 72, I-1(b))',
+      reason: 'not in any iPhone backup: no condition',
     );
     // Plus's lines follow the store the phone buys from: the App Store's on
     // an iPhone.

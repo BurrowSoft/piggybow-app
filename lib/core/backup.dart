@@ -7,9 +7,9 @@ import 'local_prefs.dart';
 /// iPhone: its argument, a folder, is kept out of every backup.
 const excludeFromBackupMethod = 'excludeFromBackup';
 
-/// iPhone (decision 72, I-1(b)): keeps [folder] and everything in it out of
+/// iPhone: keeps [folder] and everything in it out of
 /// the iPhone's backups: iCloud Backup and a Mac's. Whether a Quick Start
-/// transfer skips it too is checked on two iPhones (a tester row).
+/// transfer skips it too is checked by hand on two iPhones.
 /// AppDelegate.swift sets the flag (`isExcludedFromBackup`) on the folder
 /// itself, so a file in it that's rewritten or replaced stays out too. True
 /// once the flag is set; false when it couldn't be (no such method: Android,
@@ -26,7 +26,7 @@ Future<bool> excludeFromBackup(String folder) async {
   }
 }
 
-/// iPhone (decision 72, I-1(b)): the journal is in no backup, but the prefs
+/// iPhone: the journal is in no backup, but the prefs
 /// are. So a start with no journal file (a first start, or one after a
 /// restore or a transfer) forgets whatever prefs came back with it, before
 /// anything reads them. Otherwise Piggybow would open "set up already" over

@@ -43,7 +43,7 @@ import UserNotifications
         }
         result(nil)
       case AppDelegate.excludeFromBackup:
-        // The journal's folder, out of every backup (decision 72, I-1(b)):
+        // The journal's folder, out of every backup:
         // set on the folder, so a file in it that's replaced stays out too.
         guard let path = call.arguments as? String else {
           result(FlutterError(code: "no-folder", message: nil, details: nil))

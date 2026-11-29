@@ -57,7 +57,7 @@ class JournalStore extends ChangeNotifier {
   /// The journal file in [dir] ([open]'s folder, or a test's). On an iPhone,
   /// [dir] is first kept out of every backup, at every start and before the
   /// file opens: the journal is never in a cloud backup someone else could
-  /// read (decision 72, I-1(b)). [dir] holds only the journal. On Android the
+  /// read. [dir] holds only the journal. On Android the
   /// backup rules decide (res/xml-v28).
   @visibleForTesting
   static Future<JournalStore> openIn(Directory dir, {required Clock clock}) async {

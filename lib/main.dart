@@ -81,7 +81,7 @@ Future<void> main() async {
   }
   // FAKE_NOW pins the time in staging test builds (ignored in prod).
   final clock = fixture?.clock ?? Clock(fixed: config.fakeNow);
-  // iPhone (decision 72): the journal is in no backup, but the prefs are.
+  // iPhone: the journal is in no backup, but the prefs are.
   // Whether its file is there is read before the journal opens and makes
   // it; a start without it forgets the prefs a backup brought back (below).
   final journalMissing = defaultTargetPlatform == TargetPlatform.iOS
