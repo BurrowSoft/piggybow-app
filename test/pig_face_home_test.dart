@@ -218,9 +218,13 @@ void main() {
         reaction: PigReaction.notReally,
       );
       app.services.lastAdd.value = PigReaction.notReally;
-      await tester.runAsync(
-        () => spend(app, '2026-10-02', feeling: Feeling.notReally),
-      );
+      await tester.runAsync(() async {
+        await spend(app, '2026-10-02', feeling: Feeling.notReally);
+        // Home's read of it starts here, in real time: it has to finish here
+        // too (work runAsync starts and leaves behind waits until the next
+        // runAsync, and none comes).
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
