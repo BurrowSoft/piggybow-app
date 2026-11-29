@@ -538,8 +538,8 @@ void main() {
     test("the year review's put-away year: a season on this phone", () async {
       await fill(store);
       await store.hideYearReview(2026);
-      final json = jsonEncode(await store.snapshot());
-      expect(json.contains('year_review_hidden'), isFalse);
+      final snapshot = await store.snapshot();
+      expect(snapshot.settings.containsKey('year_review_hidden'), isFalse);
       expect(JournalStore.staysOnPhone, contains('year_review_hidden'));
     });
 

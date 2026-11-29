@@ -83,6 +83,9 @@ void main() {
       expect(find.text('Your 2026 with your pig'), findsOneWidget);
       expect(find.text('Take a look back'), findsOneWidget);
       expect(find.text('Not now'), findsOneWidget);
+      // Home builds what's near the screen: Today's idea, right below, is
+      // revealed too, and the card stays built above it.
+      await tester.revealId('home-idea');
       expect(
         tester.getTopLeft(byId('home-year-review')).dy,
         lessThan(tester.getTopLeft(byId('home-idea')).dy),
