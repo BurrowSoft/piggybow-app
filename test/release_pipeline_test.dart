@@ -49,14 +49,14 @@ void main() {
     );
   });
 
-  // The Reviewer, round 3 B3: the R8 mapping is checked and kept with the AAB.
-  // The repo is public: an artifact is downloadable by anyone signed in to
-  // GitHub. Decision 31: three uploads only, each kept 3 days: the release
-  // AAB, the emulator job's evidence (never a build: emulator_workflow_test),
-  // and the golden baselines (PNGs and their manifest only, decision 44:
-  // goldens_workflow_test). No workflow uploads an APK, the mapping or a
-  // report.
-  test('three artifacts only, the AAB, the emulator evidence and the golden baselines, 3 days each; R8 mapping checked first', () {
+  // The R8 mapping is checked and kept with the AAB. The repo is public: an
+  // artifact is downloadable by anyone signed in to GitHub. Four uploads
+  // only, each kept 3 days: the release AAB, the emulator job's evidence
+  // (never a build: emulator_workflow_test), the golden baselines (PNGs and
+  // their manifest only: goldens_workflow_test) and the App Store
+  // screenshots (PNGs only: store_shots_workflow_test). No workflow uploads
+  // an APK, the mapping or a report.
+  test('four artifacts only, the AAB, the emulator evidence, the golden baselines and the App Store screenshots, 3 days each; R8 mapping checked first', () {
     const mapping = 'build/app/outputs/mapping/prodRelease/mapping.txt';
     final check = workflow.indexOf('M=$mapping');
     expect(check, greaterThan(workflow.indexOf('flutter build appbundle')));
@@ -85,6 +85,7 @@ void main() {
       'release-aab.yaml': 1,
       'emulator.yaml': 1,
       'goldens.yaml': 1,
+      'store-shots.yaml': 1,
     });
     // Each upload step keeps its artifact 3 days.
     for (final name in uploads.keys) {
