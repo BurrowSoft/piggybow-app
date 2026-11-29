@@ -34,7 +34,15 @@ Future<bool> showTakeOutSheet(
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => TakeOutSheet(goal: goal, editing: editing),
+    // A semantics boundary of its own, as the Add sheet's (entry_sheet.dart
+    // says why): the Delete dialog can open while the keyboard is closing,
+    // and the buttons under the form must keep their nodes where they're
+    // drawn.
+    builder: (_) => Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: TakeOutSheet(goal: goal, editing: editing),
+    ),
   );
   if (result is EntryDeleted) {
     sayDeleted(services, result, messenger: messenger, l10n: l10n);

@@ -55,7 +55,18 @@ Future<bool> showEntrySheet(
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => EntrySheet(start: start, editing: editing, goalId: goalId),
+    // The sheet is a semantics boundary of its own. A dialog or menu over it
+    // (Repeat, the date, Delete) hides it from TalkBack, and the keyboard can
+    // finish closing meanwhile, which moves Add down. Flutter still updates
+    // the nodes under a boundary while they're hidden; with none between the
+    // sheet and its route, it drops that move, and Add's node stays where
+    // Add was above the keyboard.
+    builder: (_) => Semantics(
+      container: true,
+      // Each control keeps a node of its own: nothing merges into this one.
+      explicitChildNodes: true,
+      child: EntrySheet(start: start, editing: editing, goalId: goalId),
+    ),
   );
   // The edit sheet's menu: the entry as saved, added again today (any
   // change not saved is left, as when the sheet is closed).
