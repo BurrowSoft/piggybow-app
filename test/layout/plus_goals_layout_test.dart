@@ -129,6 +129,14 @@ void main() {
       await tester.revealId('home-new-goal');
       await tester.pumpAndSettle();
       expect(byId('home-new-goal'), findsOneWidget);
+      // At the cards' start, under the last one, away from the floating Add
+      // at the screen's end.
+      final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(
+        tester.getRect(byId('home-new-goal')).center.dx,
+        lessThan(width / 2),
+        reason: 'G1 start',
+      );
       await checkScrolled(tester, 'home-screen', 'G1');
     });
 
