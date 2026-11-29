@@ -336,7 +336,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                   TestId(
                     'me-letters',
                     child: SwitchListTile(
-                      title: Text(l10n.meLetters),
+                      title: WholeWordsText(l10n.meLetters),
                       value: _letters,
                       onChanged: (on) =>
                           context.services.journal.setLettersOn(on),
@@ -376,7 +376,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                   TestId(
                     'me-reminder',
                     child: SwitchListTile(
-                      title: Text(l10n.meReminder),
+                      title: WholeWordsText(l10n.meReminder),
                       value: reminderOn,
                       onChanged: (on) => _setReminder(on, reminderTime),
                     ),
@@ -579,8 +579,8 @@ class _Row extends StatelessWidget {
       id,
       button: true,
       child: ListTile(
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle),
+        title: WholeWordsText(title),
+        subtitle: subtitle == null ? null : WholeWordsText(subtitle),
         onTap: onTap,
       ),
     );

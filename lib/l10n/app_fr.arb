@@ -25,7 +25,13 @@
   "meLockAfter": "Verrouiller après",
   "lockImmediately": "Immédiatement",
   "lock1Min": "1 minute",
+  "@lock1Min": {
+    "x-same-as-en": true
+  },
   "lock5Min": "5 minutes",
+  "@lock5Min": {
+    "x-same-as-en": true
+  },
   "lockSetPin": "Choisis un code PIN de 4 à 6 chiffres",
   "lockConfirmPin": "Saisis-le à nouveau",
   "lockPinMismatch": "Les codes PIN ne correspondent pas",
@@ -71,6 +77,9 @@
   "catTransport": "Transports",
   "catHome": "Logement & factures",
   "catShopping": "Shopping",
+  "@catShopping": {
+    "x-same-as-en": true
+  },
   "catFun": "Loisirs & sorties",
   "catHealth": "Santé & soins",
   "catGifts": "Cadeaux & dons",
@@ -96,7 +105,7 @@
   "rateTooSmall": "À ce taux, ça fait moins de {amount}.",
   "addCategoryLabel": "Catégorie",
   "addCategoryError": "Choisis une catégorie.",
-  "addNoteLabel": "Note (facultative)",
+  "addNoteLabel": "Note",
   "addNoteHintSpent": "C'était quoi ?",
   "addNoteHintSaved": "Taxi évité, argent d'anniversaire…",
   "addFeelingLabel": "Ça valait le coup ?",
@@ -212,8 +221,8 @@
   "reminderOfferNo": "Non merci",
   "goalTitle": "Objectif d'épargne",
   "goalNameLabel": "C'est pour quoi ?",
-  "goalNameHint": "Un voyage, un vélo, les imprévus…",
-  "goalAmountLabel": "Montant de l'objectif",
+  "goalNameHint": "Ex. : un voyage",
+  "goalAmountLabel": "Montant",
   "goalStartLabel": "Déjà épargné (facultatif)",
   "goalTargetDate": "Date cible (facultative)",
   "goalTargetDateRemove": "Supprimer la date cible",
@@ -222,7 +231,7 @@
   "onbWelcomeTitle": "Voici ton petit cochon tirelire",
   "onbWelcomeBody": "Note ce que tu dépenses et ce que tu épargnes. J'applaudirai chaque pas vers tes objectifs.",
   "onbWelcomePrivacy": "Pas de connexion à ta banque, pas de compte. Tes entrées restent chez toi.",
-  "onbCurrencyLine": "Devise des montants : {currencyName} ({currencySymbol})",
+  "onbCurrencyLine": "Devise : {currencyName} ({currencySymbol})",
   "onbCurrencyChange": "Modifier",
   "onbStart": "Commencer",
   "onbHappyTitle": "Qu'est-ce qui rend ton petit cochon heureux ?",
@@ -327,6 +336,9 @@
   "mePrivacy": "Ta vie privée",
   "meHelp": "Aide & contact",
   "meVersion": "Version {version} ({build})",
+  "@meVersion": {
+    "x-same-as-en": true
+  },
   "privacyTitle": "Ta vie privée",
   "privacy1": "Tes entrées, tes objectifs et tes réglages sont stockés sur ce téléphone, et dans la sauvegarde de ton téléphone (Google ou iCloud) si tu l'as activée ; sur Android, seulement si cette sauvegarde est chiffrée de bout en bout.",
   "privacy2": "Piggybow n'a ni compte ni serveur pour tes notes sur ton argent.",
@@ -455,6 +467,9 @@
   "categoryIconGames": "Jeux",
   "categoryIconSports": "Sport",
   "categoryIconFitness": "Fitness",
+  "@categoryIconFitness": {
+    "x-same-as-en": true
+  },
   "categoryIconBeauty": "Beauté",
   "categoryIconClothes": "Vêtements",
   "categoryIconTech": "High-tech",
