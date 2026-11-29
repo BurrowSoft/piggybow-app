@@ -26,8 +26,12 @@ if [ "$P" = com.burrowsoft.piggybow ]; then row 6C-pkg PASS "package $P, $(grep 
 if grep -q DEBUGGABLE "$T/pkg.txt"; then row 6C-debug FAIL "the package is DEBUGGABLE"; else row 6C-debug PASS "not debuggable"; fi
 # Since #95 the store build asks for INTERNET (pig tips only, behind their
 # switch; R1 reads the bytes); never ACCESS_NETWORK_STATE
-inet=$(grep -A60 "requested permissions" "$T/pkg.txt" | grep -c "android\.permission\.INTERNET")
-nstate=$(grep -A60 "requested permissions" "$T/pkg.txt" | grep -c "android\.permission\.ACCESS_NETWORK_STATE")
+# Only the "requested permissions:" list (the next "…permissions:" header, such
+# as "install permissions:", lists INTERNET again as granted). The list is
+# kept in the evidence.
+awk '/requested permissions:/{f=1;next} f&&/permissions:/{exit} f' "$T/pkg.txt" > "$OUT/6c-requested-permissions.txt"
+inet=$(grep -cE "android\.permission\.INTERNET( |:|$)" "$OUT/6c-requested-permissions.txt")
+nstate=$(grep -cE "android\.permission\.ACCESS_NETWORK_STATE( |:|$)" "$OUT/6c-requested-permissions.txt")
 if [ "$inet" = 1 ] && [ "$nstate" = 0 ]; then row 6C-net PASS "INTERNET requested (pig tips, #95), no ACCESS_NETWORK_STATE"; else row 6C-net FAIL "INTERNET ×$inet, ACCESS_NETWORK_STATE ×$nstate (expected 1 and 0)"; fi
 
 for f in 00_smoke_launch 10_journal_loop 11_add_save_no_goal 13_double_tap_add 14_timeline_filters 30_onboarding_paths 21_goal_reached_once 42_lock_pin; do
