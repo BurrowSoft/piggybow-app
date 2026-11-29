@@ -35,34 +35,66 @@ void sayDeleted(
   final shown = messenger;
   if (shown == null || !shown.mounted) return;
   final title = Text(l10n.entryDeleted);
+  void undo() => _putBack(services, deleted.id, shown, l10n);
   shown
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         duration: undoDeleteFor,
         persist: MediaQuery.accessibleNavigationOf(shown.context),
-        // With the repeat's line, Undo takes its own row under the words,
-        // so they get the full width at any text size.
-        actionOverflowThreshold: deleted.stillRepeats ? 0 : 0.25,
+        // With the repeat's line, Undo is part of the message, on its own
+        // row under the words: a snack bar's own action, once it moves under
+        // the message, still keeps 40% of the row beside it empty, and the
+        // words would wrap at 60% of the width.
         content: deleted.stillRepeats
             ? Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   title,
                   const SizedBox(height: 4),
-                  // Plain text: with Undo on its own row it has the full
-                  // width, and every word fits whole at any size.
                   Text(l10n.repeatDeleteNote),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: _UndoButton(
+                      label: l10n.undo,
+                      onPressed: () {
+                        shown.hideCurrentSnackBar();
+                        undo();
+                      },
+                    ),
+                  ),
                 ],
               )
             : title,
-        action: SnackBarAction(
-          label: l10n.undo,
-          onPressed: () => _putBack(services, deleted.id, shown, l10n),
-        ),
+        action: deleted.stillRepeats
+            ? null
+            : SnackBarAction(label: l10n.undo, onPressed: undo),
       ),
     );
+}
+
+/// Undo inside a snack bar's message, in the colour a snack bar gives its
+/// own action.
+class _UndoButton extends StatelessWidget {
+  const _UndoButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor:
+            theme.snackBarTheme.actionTextColor ??
+            theme.colorScheme.inversePrimary,
+      ),
+      onPressed: onPressed,
+      child: Text(label),
+    );
+  }
 }
 
 /// Undo: the entry back as it was. Money taken out of a goal that holds
