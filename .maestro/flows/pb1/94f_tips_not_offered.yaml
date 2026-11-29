@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+name: Pig tips offered in English only (part 1) - in another app language, Me has no pig tips switch anywhere down the list, and Home's tip has no AI label
+tags: [tips, lang]
+# Run by tips-lang.sh after `cmd locale set-app-locales` (de, pt-BR, es, fr).
+# Its control is 94g in English: the switch is there.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- assertNotVisible:
+    id: home-idea-ai
+- tapOn:
+    id: tab-me
+- waitForAnimationToEnd:
+    timeout: 3000
+# Down the whole list, a screen at a time: never the switch
+- assertNotVisible:
+    id: me-pig-tips
+- swipe:
+    direction: UP
+- assertNotVisible:
+    id: me-pig-tips
+- swipe:
+    direction: UP
+- assertNotVisible:
+    id: me-pig-tips
+- swipe:
+    direction: UP
+- assertNotVisible:
+    id: me-pig-tips
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }                         # the list's end was reached
+- assertNotVisible:
+    id: me-pig-tips
+- takeScreenshot: 94f-me-${LANG_TAG}

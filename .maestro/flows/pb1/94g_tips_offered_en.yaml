@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: Pig tips offered in English only (part 2, the control) - in English, Me has the pig tips switch, off
+tags: [tips, lang]
+# Run by tips-lang.sh with the app's language set to en-US, after 94f.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-pig-tips }
+- assertVisible:
+    id: me-pig-tips
+- assertVisible: ".*Off: your pig's built-in tips.*"
+- takeScreenshot: 94g-me-en
