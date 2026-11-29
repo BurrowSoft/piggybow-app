@@ -212,7 +212,7 @@
   "reminderOfferNo": "Prefiro não",
   "goalTitle": "Meta de economia",
   "goalNameLabel": "Para quê?",
-  "goalNameHint": "Uma viagem, uma bicicleta, um imprevisto…",
+  "goalNameHint": "Ex.: uma viagem",
   "goalAmountLabel": "Valor da meta",
   "goalStartLabel": "Já guardado (opcional)",
   "goalTargetDate": "Data desejada (opcional)",

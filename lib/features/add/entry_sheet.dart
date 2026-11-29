@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
+import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -745,7 +746,7 @@ class _EntrySheetState extends State<EntrySheet> {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(
+                      child: WholeWordsText(
                         _editing ? l10n.editSheetLabel : l10n.addSheetLabel,
                         style: theme.textTheme.titleLarge,
                       ),

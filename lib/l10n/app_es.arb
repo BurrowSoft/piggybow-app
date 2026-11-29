@@ -213,7 +213,7 @@
   "goalTitle": "Meta de ahorro",
   "goalNameLabel": "¿Para qué?",
   "goalNameHint": "Un viaje, una bici, imprevistos…",
-  "goalAmountLabel": "Cantidad de la meta",
+  "goalAmountLabel": "Cantidad",
   "goalStartLabel": "Ya ahorrado (opcional)",
   "goalTargetDate": "Fecha objetivo (opcional)",
   "goalTargetDateRemove": "Quitar fecha objetivo",
