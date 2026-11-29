@@ -1,6 +1,6 @@
 {
   "contract": "admin-suggestions",
-  "version": 2.2,
+  "version": 2.3,
   "about": "The API of an app's suggestions inbox. Each app's Supabase project runs an `admin-suggestions` edge function with this API; an admin site calls it from its own server code only, never from a browser. Every project that implements or calls this API keeps a byte-equal copy of this file.",
   "transport": {
     "method": "POST",
@@ -9,9 +9,9 @@
     "verify_jwt": false,
     "server_to_server": "A request with an `Origin` header or a `Sec-Fetch-Site` header (both set by browsers, which page scripts cannot remove) gets 403 forbidden before the key is checked (a preflight OPTIONS included). `Sec-Fetch-Mode` is ignored: server-side fetch implementations (Node's, for one) send `sec-fetch-mode: cors` on every request. No CORS headers are ever sent, on any response.",
     "auth_header": "x-admin-key",
-    "auth": "The app's own secret ADMIN_SUGGESTIONS_KEY (at least 32 random bytes; a different value per app), compared in constant time. A missing, empty or wrong key gets the same 401 with the same body, every time.",
-    "rate_limit": "401s are rate limited per client address: after 10 in 10 minutes, 429 until the window passes (the same body each time). The address is the first hop of `x-forwarded-for` as the Supabase Edge gateway sets it. The address is stored only as a keyed hash (HMAC-SHA-256 under a server secret, never the address or a plain hash), for this count only, and each stored entry is deleted at most 20 minutes after it was made. The caller's own server address can be limited by its own bad keys; a correct key from a limited address still gets 429 until the window passes.",
-    "check_order": "403 forbidden, then 429 rate_limited, then 401 unauthorized, then 405 method_not_allowed, then 400 invalid_value, then 404 not_found.",
+    "auth": "The app's own secret ADMIN_SUGGESTIONS_KEY (a different value per app), compared in constant time. During a rotation a second value, ADMIN_SUGGESTIONS_KEY_NEXT, is accepted too (both compared every time). Every configured value must be at least 32 bytes long, counted as stored (e.g. `openssl rand -base64 48` gives 64 characters): a missing key, or any configured value shorter than that, makes every request 503 not_configured. A missing, empty or wrong key in a request gets the same 401 with the same body, every time.",
+    "rate_limit": "Bad keys are rate limited per client address: after 10 in 10 minutes, a bad key gets 429 until the window passes (the same body each time). A correct key is never limited: it is checked first, so bad keys sent from a shared address (the caller's own egress) can't lock the inbox. The address is the first hop of `x-forwarded-for` as the Supabase Edge gateway sets it. The address is stored only as a keyed hash (HMAC-SHA-256 under a server secret, never the address or a plain hash), for this count only, and each stored entry is deleted at most 20 minutes after it was made.",
+    "check_order": "403 forbidden; 503 not_configured; then the key: a correct one goes on to 405 method_not_allowed, then 400 invalid_value, then 404 not_found; a missing, empty or wrong one gets 429 rate_limited when its address is limited, else 401 unauthorized (and is counted).",
     "scope": "The three actions below, on the app's suggestions table only: no user lookups, no other tables, no writes beyond a status and a reply.",
     "logs": "Counts, ids and codes only; never a suggestion's or a reply's text, never a key, never an address."
   },
@@ -110,13 +110,14 @@
       },
       "error": {
         "type": "object", "required": ["error"], "additionalProperties": false,
-        "properties": { "error": { "enum": ["forbidden", "unauthorized", "rate_limited", "invalid_value", "not_found", "method_not_allowed", "failed"] } }
+        "properties": { "error": { "enum": ["forbidden", "unauthorized", "rate_limited", "invalid_value", "not_found", "method_not_allowed", "failed", "not_configured"] } }
       }
     }
   },
   "errors": [
     { "status": 403, "body": { "error": "forbidden" }, "when": "an Origin or a Sec-Fetch-Site header (see transport.server_to_server)" },
-    { "status": 429, "body": { "error": "rate_limited" }, "when": "too many 401s from this address (see transport.rate_limit)" },
+    { "status": 503, "body": { "error": "not_configured" }, "when": "the function's own key is missing, or a configured value is shorter than 32 bytes (see transport.auth)" },
+    { "status": 429, "body": { "error": "rate_limited" }, "when": "a bad key from an address with 10 bad keys in 10 minutes (see transport.rate_limit)" },
     { "status": 401, "body": { "error": "unauthorized" }, "when": "the key is missing, empty or wrong (one body for all three)" },
     { "status": 405, "body": { "error": "method_not_allowed" }, "when": "not a POST" },
     { "status": 400, "body": { "error": "invalid_value" }, "when": "a bad body: unknown action or field, a wrong type or time format, a length outside the limits, before_id without before" },
@@ -282,6 +283,25 @@
           "status": 200,
           "body": { "items": ["#items/0", "#items/1", "#items/2", "#items/3", "#items/4", "#items/5"] }
         }
+      },
+      {
+        "name": "a correct key from an address that is limited (10 bad keys in the last 10 minutes) is never limited",
+        "given": { "bad_keys_from_this_address": 10 },
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "read", "id": "5a000000-0000-4000-8000-000000000001" } },
+        "response": { "status": 200, "body": { "ok": true } }
+      },
+      {
+        "name": "a bad key from that limited address: 429",
+        "given": { "bad_keys_from_this_address": 10 },
+        "request": { "headers": { "x-admin-key": "wrong" }, "body": { "action": "list" } },
+        "response": { "status": 429, "body": { "error": "rate_limited" } }
+      },
+      {
+        "name": "the function's key configured shorter than 32 bytes (or missing, or a short second value during a rotation): 503 for every request",
+        "given": { "configured_key": "<31 bytes>" },
+        "request": { "headers": { "x-admin-key": "<31 bytes>" }, "body": { "action": "list" } },
+        "also": { "headers": { "x-admin-key": "wrong" }, "body": { "action": "list" } },
+        "response": { "status": 503, "body": { "error": "not_configured" } }
       },
       {
         "name": "a wrong key and a missing key: the same 401",
