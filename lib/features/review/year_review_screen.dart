@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../core/app_dates.dart';
 import '../../core/button_label.dart';
 import '../../core/fit_text.dart';
+import '../../core/percent.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
