@@ -23,6 +23,12 @@ tags: [repeat]
       ID: add-cat-food
 - tapOn:
     id: add-cat-food
+# The amount's keyboard can still be up and cover Repeat (e-risk on 03bfe9b:
+# the taps reported done, the row never changed): close it, let the sheet
+# settle, then reveal Repeat
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     file: ../../subflows/reveal.yaml
     env:
@@ -32,11 +38,20 @@ tags: [repeat]
     text: "(?s).*Doesn't repeat.*"
 - tapOn:
     id: add-repeat
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: repeat-choice-weekly
+    timeout: 5000
 - tapOn:
     id: repeat-choice-weekly
-- assertVisible:
-    id: add-repeat
-    text: "(?s).*Every week on .*"
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: add-repeat
+      text: "(?s).*Every week on .*"
+    timeout: 5000
 - takeScreenshot: 88-add-repeat
 - runFlow:
     file: ../../subflows/reveal.yaml
