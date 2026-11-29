@@ -7,7 +7,7 @@ import '../tool/check_l10n.dart';
 
 void main() {
   test('every ARB file has the same keys and placeholders', () {
-    expect(shippedLocales(), ['en']);
+    expect(shippedLocales(), ['en', 'de', 'es', 'fr', 'pt']);
     expect(l10nProblems(), isEmpty);
   });
 
