@@ -6,3 +6,6 @@
 # The art is copied byte for byte from the design files (pure LF).
 *.svg text eol=lf
 *.keystore binary
+# The shared admin contract is kept byte for byte as its owners wrote it
+# (pinned by sha256 in test/admin_suggestions_contract_test.dart).
+supabase/contracts/admin-suggestions.json -text
