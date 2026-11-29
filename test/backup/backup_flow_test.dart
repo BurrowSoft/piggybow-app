@@ -135,7 +135,9 @@ void main() {
     final entries = (await tester.runAsync(app.journal.entries))!;
     expect([for (final e in entries) e.note], ['Bus']);
     expect(await tester.runAsync(app.journal.currency), 'EUR');
-    expect(app.session.locale.languageCode, 'th');
+    // The file's Thai is never applied: the app follows this phone (English).
+    expect(app.session.locale.languageCode, 'en');
+    expect(app.prefs.localeCode, isNot('th'));
     expect(app.session.themeMode, ThemeMode.dark);
     expect(app.session.chosenPalette, PlusPalette.plum);
     expect(app.session.pigName, 'Oink');
@@ -143,8 +145,8 @@ void main() {
     expect(app.session.accountState!.reminderTime.wire, '21:30');
   });
 
-  testWidgets('a language this build doesn\'t offer, a look it doesn\'t '
-      'know, or no pig\'s name, is left as it is', (tester) async {
+  testWidgets('a look it doesn\'t know, or no pig\'s name, is left as it is '
+      '(and a file\'s language never applies)', (tester) async {
     final app = await start(tester);
     await tester.runAsync(() => app.session.setPigName('Piggy'));
     final backup = await fromAnotherPhone(

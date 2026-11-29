@@ -38,13 +38,24 @@ String patternText(
     PatternKind.categoryMixed => l10n.patternsCategoryMixed(
       category(pattern.category!),
     ),
-    PatternKind.weekdayWorth => l10n.patternsWeekdayWorth(
-      // 1–7 January 2024 is Monday to Sunday.
-      DateFormat.EEEE(
-        intlDateLocale(dateLocale),
-      ).format(DateTime.utc(2024, 1, pattern.weekday!)),
+    // Spanish and Portuguese write weekdays in lowercase ("sábado"), and the
+    // line can start with one: its first letter is a capital, as a line's is.
+    PatternKind.weekdayWorth => sentenceStart(
+      l10n.patternsWeekdayWorth(
+        // 1–7 January 2024 is Monday to Sunday.
+        DateFormat.EEEE(
+          intlDateLocale(dateLocale),
+        ).format(DateTime.utc(2024, 1, pattern.weekday!)),
+      ),
     ),
   };
+}
+
+/// [text] with its first letter as a capital; the rest as it is.
+String sentenceStart(String text) {
+  if (text.isEmpty) return text;
+  final first = text.characters.first;
+  return first.toUpperCase() + text.substring(first.length);
 }
 
 FeelingPatterns _patterns(

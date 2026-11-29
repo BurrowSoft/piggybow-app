@@ -9,6 +9,7 @@ import '../../core/button_pair.dart';
 import '../../core/clock.dart' show wireDate;
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
+import '../../core/percent.dart';
 import '../../core/plan_bar.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -683,7 +684,8 @@ class _NoGoalCard extends StatelessWidget {
 /// beside the ones there needs Plus (decision 79), so without it the
 /// paywall opens first. Quiet, so Add stays Home's main action: "+ New
 /// goal" as a text button in the accent, sized to its words, at the cards'
-/// end.
+/// start, so it never sits under or next to the floating Add button at the
+/// screen's end, at any scroll position.
 class _NewGoal extends StatelessWidget {
   const _NewGoal();
 
@@ -691,7 +693,7 @@ class _NewGoal extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Align(
-      alignment: AlignmentDirectional.centerEnd,
+      alignment: AlignmentDirectional.centerStart,
       child: TestId(
         'home-new-goal',
         button: true,
@@ -758,7 +760,7 @@ class _GoalCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      l10n.goalCardPercent(percent),
+                      l10n.goalCardPercent(formatPercent(percent, locale)),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

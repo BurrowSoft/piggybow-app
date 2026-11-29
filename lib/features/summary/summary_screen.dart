@@ -370,6 +370,28 @@ class _Totals extends StatelessWidget {
     return fits;
   }
 
+  /// Whether every word of [title] fits [width] whole at the person's own
+  /// text size. A title is never shrunk: a long word (German's "Ausgegeben"
+  /// at large text) stacks the cards instead.
+  static bool _titleFits(BuildContext context, String title, double width) {
+    final style = DefaultTextStyle.of(
+      context,
+    ).style.merge(_TotalCard.titleStyle(Theme.of(context)));
+    for (final word in title.split(RegExp(r'\s+'))) {
+      if (word.isEmpty) continue;
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = painter.width <= width;
+      painter.dispose();
+      if (!fits) return false;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -387,7 +409,10 @@ class _Totals extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final half = (constraints.maxWidth - _gap) / 2 - _padding;
-        if (_fits(context, spent, half) && _fits(context, saved, half)) {
+        if (_fits(context, spent, half) &&
+            _fits(context, saved, half) &&
+            _titleFits(context, l10n.sumSpent, half) &&
+            _titleFits(context, l10n.sumSaved, half)) {
           return IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -422,6 +447,10 @@ class _TotalCard extends StatelessWidget {
   final String amount;
   final bool accent;
 
+  /// The title's style; [_Totals] measures with it.
+  static TextStyle? titleStyle(ThemeData theme) => theme.textTheme.bodyMedium
+      ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+
   /// The total's style; [_Totals] measures with it (its colour aside).
   static TextStyle? amountStyle(ThemeData theme, {bool accent = false}) =>
       theme.textTheme.titleLarge?.copyWith(
@@ -437,12 +466,7 @@ class _TotalCard extends StatelessWidget {
       children: [
         // Plain Text (one word): the row sizes both cards to the taller one,
         // and a LayoutBuilder-based text can't report its height ahead.
-        Text(
-          title,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        Text(title, style: titleStyle(theme)),
         const SizedBox(height: 2),
         _Amount(amount, style: amountStyle(theme, accent: accent)),
       ],

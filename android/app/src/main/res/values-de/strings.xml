@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words Android itself shows, in de: the home-screen shortcut's
+     labels and the widget's (values/strings.xml and values/widget.xml have
+     the English). Each but shortcut_add_long equals its twin in
+     lib/l10n/app_de.arb (test/l10n_languages_test.dart). -->
+<resources>
+    <string name="shortcut_add_long">Ausgabe hinzufügen</string>
+    <string name="shortcut_add_short">Hinzufügen</string>
+    <string name="widget_description">Heutige Ausgaben und dein Ziel</string>
+    <string name="widget_tap_to_open">Zum Öffnen tippen</string>
+</resources>

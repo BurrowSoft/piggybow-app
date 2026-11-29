@@ -82,10 +82,15 @@ void main() {
       expect(text, isNot(contains('sb_secret_')), reason: flavor);
       expect(text, isNot(contains('service_role')), reason: flavor);
       expect(text, isNot(contains('sentry.io')), reason: flavor);
-      // Pig tips: off in every env file until the release that ships them
-      // (the emulator's tips-mock kind turns them on in its debug build),
-      // and only their own project.
-      expect(e['AI_TIPS_ENABLED'], 'false', reason: flavor);
+      // Pig tips: off in dev's and staging's env files (the emulator's
+      // tips-mock kind turns them on in its debug build); on in prod's only
+      // with their texts and its key (tips_hook_test), and only their own
+      // project.
+      expect(
+        e['AI_TIPS_ENABLED'],
+        flavor == 'prod' ? anyOf('false', 'true') : 'false',
+        reason: flavor,
+      );
       final url = e['TIPS_URL'] as String;
       final key = e['TIPS_ANON_KEY'] as String;
       expect(url, tipsUrls[flavor], reason: flavor);
@@ -121,13 +126,35 @@ void main() {
     );
   });
 
-  test('English only in v0.1: no other language is offered anywhere', () {
+  test('five languages ship in every build (decision 97); Thai and Italian '
+      'stay drafts, off everywhere', () {
     for (final flavor in ['dev', 'staging', 'prod']) {
       final e = env(flavor);
-      for (final key in e.keys.where((k) => k.endsWith('_OFFERED'))) {
+      expect(
+        e.keys.where((k) => k.endsWith('_OFFERED')).toSet(),
+        {'THAI_OFFERED', 'IT_OFFERED'},
+        reason: flavor,
+      );
+      for (final key in ['THAI_OFFERED', 'IT_OFFERED']) {
         expect(e[key], 'false', reason: '$flavor: $key');
       }
     }
+    expect(AppConfig.shippedLanguages, ['en', 'de', 'pt', 'es', 'fr']);
+    const bundled = ['de', 'en', 'es', 'fr', 'it', 'pt', 'th'];
+    for (final flavor in Flavor.values) {
+      expect(
+        AppConfig(flavor: flavor).shippedLocaleCodes(bundled),
+        ['en', 'de', 'pt', 'es', 'fr'],
+        reason: flavor.name,
+      );
+    }
+    // A draft shows only once its switch is on; a language that isn't
+    // bundled never does.
+    expect(
+      const AppConfig(flavor: Flavor.staging, thaiOffered: true)
+          .shippedLocaleCodes(bundled),
+      ['en', 'de', 'pt', 'es', 'fr', 'th'],
+    );
     expect(
       const AppConfig(flavor: Flavor.prod).shippedLocaleCodes(['en', 'th']),
       ['en'],
