@@ -2,5 +2,10 @@
 #   golden: the PNG goldens (decision 44). .github/workflows/goldens.yaml
 #   renders them on Linux with --update-goldens; every other run, CI's
 #   included, compares against the baselines in test/goldens/.
+#   store-shots: the App Store screenshots (test/store/). Skipped in every
+#   run, CI's and the goldens' included; .github/workflows/store-shots.yaml
+#   renders them with --run-skipped.
 tags:
   golden: {}
+  store-shots:
+    skip: "App Store screenshots: rendered on demand by store-shots.yaml"
