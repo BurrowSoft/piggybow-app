@@ -135,6 +135,9 @@ Future<void> main() async {
     ),
   );
   unawaited(session.restore());
+  // The phone's language can change while the app runs (Android's per-app
+  // setting too): the app's follows it (decision 97).
+  WidgetsBinding.instance.addObserver(_LocaleFollower(session));
 
   StartupTrace.mark('dates');
   await dates;
@@ -257,4 +260,14 @@ Future<void> main() async {
     appRunner: () => runApp(app([piggybowNavigatorObserver()])),
   );
   StartupTrace.mark('running');
+}
+
+/// Tells the session when the phone's language changes.
+class _LocaleFollower with WidgetsBindingObserver {
+  _LocaleFollower(this.session);
+
+  final AppSession session;
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => session.deviceLocaleChanged();
 }

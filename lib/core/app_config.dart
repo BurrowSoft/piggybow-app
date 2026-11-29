@@ -16,10 +16,6 @@ class AppConfig {
     this.disableAnimations = false,
     this.fakeNow,
     this.thaiOffered = false,
-    this.frOffered = false,
-    this.esOffered = false,
-    this.ptBrOffered = false,
-    this.deOffered = false,
     this.itOffered = false,
     this.appLockEnabled = true,
     this.plusEnabled = false,
@@ -48,10 +44,6 @@ class AppConfig {
       disableAnimations:
           !isProd && const bool.fromEnvironment('DISABLE_ANIMATIONS'),
       thaiOffered: const bool.fromEnvironment('THAI_OFFERED'),
-      frOffered: const bool.fromEnvironment('FR_OFFERED'),
-      esOffered: const bool.fromEnvironment('ES_OFFERED'),
-      ptBrOffered: const bool.fromEnvironment('PT_BR_OFFERED'),
-      deOffered: const bool.fromEnvironment('DE_OFFERED'),
       itOffered: const bool.fromEnvironment('IT_OFFERED'),
       // The app lock is in v0.1 (plan P12): on in every build unless an env
       // file says otherwise, and none does (a test checks).
@@ -110,32 +102,26 @@ class AppConfig {
   /// Staging flavor: a fixed "now" (ISO-8601 with offset) for deterministic dates.
   final DateTime? fakeNow;
 
-  /// Languages besides English: each one is off until its translation is
-  /// reviewed (v0.1 ships English only).
+  /// The languages every build ships (decision 97), English first: German,
+  /// Portuguese (Brazilian, for every pt phone), Spanish and French.
+  static const shippedLanguages = ['en', 'de', 'pt', 'es', 'fr'];
+
+  /// Draft languages: each one is off until its translation has had a
+  /// native read (Thai and Italian).
   final bool thaiOffered;
-  final bool frOffered;
-  final bool esOffered;
-  final bool ptBrOffered;
-  final bool deOffered;
   final bool itOffered;
 
   /// The draft languages and whether each is offered yet.
-  Map<String, bool> get _drafts => {
-    'th': thaiOffered,
-    'fr': frOffered,
-    'es': esOffered,
-    'pt': ptBrOffered,
-    'de': deOffered,
-    'it': itOffered,
-  };
+  Map<String, bool> get _drafts => {'th': thaiOffered, 'it': itOffered};
 
-  /// The UI languages the pickers offer, English first: every bundled one,
-  /// minus each draft language until it's reviewed. A bundled language with
-  /// no switch here is never offered.
+  /// The UI languages the app can show, English first: [shippedLanguages]
+  /// that are bundled, then each draft language once its switch is on. A
+  /// bundled language that's neither never shows.
   List<String> shippedLocaleCodes(Iterable<String> bundled) => [
-    'en',
+    for (final code in shippedLanguages)
+      if (code == 'en' || bundled.contains(code)) code,
     for (final code in bundled)
-      if (code != 'en' && (_drafts[code] ?? false)) code,
+      if (!shippedLanguages.contains(code) && (_drafts[code] ?? false)) code,
   ];
 
   /// App lock (PIN or the phone's biometrics): the lock screen and its
