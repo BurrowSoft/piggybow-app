@@ -605,6 +605,24 @@ class _Row extends StatelessWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: amount,
                 );
+                // With the amount on its own line, the note and its line
+                // below take the row less the icon: a word too long for it
+                // (Spanish "Supermercado" at large text) gets just smaller
+                // enough to stay whole, as titles do.
+                final titleStyle = theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                );
+                final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                );
+                TextScaler? whole(String text, TextStyle? style) => stacked
+                    ? wholeWordsScaler(
+                        context,
+                        texts: [text],
+                        style: style,
+                        available: box.maxWidth - 44,
+                      )
+                    : null;
                 return Row(
                   children: [
                     SizedBox(width: 32, child: Center(child: icon)),
@@ -641,16 +659,14 @@ class _Row extends StatelessWidget {
                                   ),
                               ],
                             ),
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                            ),
+                            style: titleStyle,
+                            textScaler: whole(title, titleStyle),
                           ),
                           if (subtitle != null)
                             Text(
                               subtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                              style: subtitleStyle,
+                              textScaler: whole(subtitle, subtitleStyle),
                             ),
                           if (stacked)
                             Align(

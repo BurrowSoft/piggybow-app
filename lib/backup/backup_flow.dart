@@ -187,9 +187,11 @@ Future<BackupSnapshot> readBackup(
 }
 
 /// Replaces the journal with [backup]'s (one transaction: all of it or none)
-/// and applies the settings that travel: a language this build offers, a
-/// known appearance and theme, the pig's name when the file has one, and
-/// the reminder's time, with the reminder off. The app lock stays as it is. Onboarding is the screen's to settle.
+/// and applies the settings that travel: a known appearance and theme, the
+/// pig's name when the file has one, and the reminder's time, with the
+/// reminder off. The language stays this phone's (decision 97: the app
+/// follows the phone, so a file's language is never applied). The app lock
+/// stays as it is. Onboarding is the screen's to settle.
 Future<void> restoreBackup(
   AppServices services,
   AppSession session,
@@ -208,10 +210,6 @@ Future<void> restoreBackup(
     }
   }
 
-  final locale = prefs.localeCode;
-  if (locale != null && session.shippedLocales.contains(locale)) {
-    await step(() => session.updateRegion(locale: locale));
-  }
   final mode = switch (prefs.appearance) {
     'system' => ThemeMode.system,
     'light' => ThemeMode.light,

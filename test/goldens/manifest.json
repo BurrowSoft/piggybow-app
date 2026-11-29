@@ -1,7 +1,7 @@
 {
-  "source_sha": "256757d1d37c4e8b41ff395e175ef0db150152bf",
-  "ref": "256757d1d37c4e8b41ff395e175ef0db150152bf",
-  "run_id": "46183811913",
+  "source_sha": "8c47c67db6df01400c01d2a3d0642256871c775d",
+  "ref": "8c47c67db6df01400c01d2a3d0642256871c775d",
+  "run_id": "46185289988",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -45,8 +45,8 @@
       "file": "add-sheet_quick-amounts_dark_320x2.png",
       "state": "Q1",
       "test": "the Add sheet with 3 quick amounts, 320 dp ×2, dark",
-      "sha256": "e84db8f8828e554674b6d6973c8cf030a9f185a7eed7a8d9b7ef4fb7a95f8408",
-      "bytes": 152354,
+      "sha256": "b311162962feee8b27133dfa3c9c20f828137c6f2416a9232245ef54ff9ee0cd",
+      "bytes": 138417,
       "width": 960,
       "height": 2340
     },
@@ -63,8 +63,8 @@
       "file": "add-sheet_quick-amounts_light_320x2.png",
       "state": "Q1",
       "test": "the Add sheet with 3 quick amounts, 320 dp ×2, light",
-      "sha256": "69c7acd1c1f8f696c1d3c036cf5eea6298c8b8c8a6cf51d50f0f108dcc61c73f",
-      "bytes": 153066,
+      "sha256": "672b8dc3de6a5c9fd3a0e6e91b59e530c3314778b006148b22a49d1f11a45067",
+      "bytes": 138769,
       "width": 960,
       "height": 2340
     },
@@ -117,8 +117,8 @@
       "file": "add-sheet_repeat_dark_320x2.png",
       "state": "RP1",
       "test": "RP1 the Add sheet: rent every month on day 30, and the hint (320 dp, text ×2, dark)",
-      "sha256": "94e23e2979743a5f518dc5423e26ec78abeafcecdecb53ffdd7d3d8627d175cc",
-      "bytes": 167597,
+      "sha256": "f5ff766d4b48ae2555e2e1826985ad48d092ee1afabc50a0b32dc8e45ebd7b18",
+      "bytes": 141892,
       "width": 960,
       "height": 2340
     },
@@ -126,8 +126,8 @@
       "file": "add-sheet_repeat_light_320x2.png",
       "state": "RP1",
       "test": "RP1 the Add sheet: rent every month on day 30, and the hint (320 dp, text ×2, light)",
-      "sha256": "495faa0a68bc685564e7c60d5719bc0a6b1bd1d48bb67b1bc7b877541bd9b6cf",
-      "bytes": 168030,
+      "sha256": "2cf4c03f22a54a91cfc02d56096d4f8502625fa898376e8f4321d8fb3c366201",
+      "bytes": 141839,
       "width": 960,
       "height": 2340
     },
@@ -171,8 +171,8 @@
       "file": "add-sheet_spent-full-end_dark_320x2.png",
       "state": "A2",
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, dark)",
-      "sha256": "0f397faa370fc9fda4e45d67c406c21ab406bfa4fbb1be9739c7c04e50aa2d41",
-      "bytes": 141719,
+      "sha256": "646d840ab2aee135555b1ba600ce268e91108141c0f42e3ba9acc362b856552f",
+      "bytes": 145562,
       "width": 960,
       "height": 2340
     },
@@ -180,8 +180,8 @@
       "file": "add-sheet_spent-full-end_light_320x2.png",
       "state": "A2",
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, light)",
-      "sha256": "a39c200e4e96c1f740403f29f1908ac2270ef222456e3c85b2c883a82c29a712",
-      "bytes": 142024,
+      "sha256": "38f44876b47c289700fca31e45901966c8db969b3f97c0acef22ba48e4e9ead1",
+      "bytes": 145963,
       "width": 960,
       "height": 2340
     },
@@ -189,8 +189,8 @@
       "file": "add-sheet_spent-full_dark_320x2.png",
       "state": "A2",
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, dark)",
-      "sha256": "64c8ceee27c4af345671f52165ee8e946128231f69b16fbafef785de4e732971",
-      "bytes": 189120,
+      "sha256": "9da0f5dc343281014a7d06b1f71a4fee9f300e0e267455523001cee3d87cea2b",
+      "bytes": 162880,
       "width": 960,
       "height": 2340
     },
@@ -198,8 +198,8 @@
       "file": "add-sheet_spent-full_light_320x2.png",
       "state": "A2",
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, light)",
-      "sha256": "734cc942a3cead39041f05dc0b6e4e5989134aa4ce2823f937e81cb79b2341e7",
-      "bytes": 189617,
+      "sha256": "ce21202d953227ca1a1835c2ac9bb4debd3271b546bca1bf4ba948a77397b1fd",
+      "bytes": 162914,
       "width": 960,
       "height": 2340
     },
@@ -225,8 +225,8 @@
       "file": "add-sheet_travel-rate-error_dark_320x2.png",
       "state": "MC2",
       "test": "MC2 a rate with a grouping mark: its line at once (320 dp, text ×2, dark)",
-      "sha256": "7f735968098f6c8e6ccb9314d55e43625325f33e6225f26fc25e12bf3ed00f04",
-      "bytes": 172964,
+      "sha256": "dd5e285d82c3a89cb80454358c6da8bdcab8f322134c335a915d893a80168af6",
+      "bytes": 143676,
       "width": 960,
       "height": 2340
     },
@@ -234,8 +234,8 @@
       "file": "add-sheet_travel-rate-error_light_320x2.png",
       "state": "MC2",
       "test": "MC2 a rate with a grouping mark: its line at once (320 dp, text ×2, light)",
-      "sha256": "36ef893df993c5fee96841f62c4b3a1c04c252e7664533159027fdcd86984933",
-      "bytes": 173071,
+      "sha256": "31757596cce3f93afdb338dba0d1a483426237afc5e3737750911cc2617f745d",
+      "bytes": 143819,
       "width": 960,
       "height": 2340
     },
@@ -243,8 +243,8 @@
       "file": "add-sheet_travel_dark_320x2.png",
       "state": "MC1",
       "test": "MC1 a spend in euros: its rate and the amount at home (320 dp, text ×2, dark)",
-      "sha256": "838ddea1963d70cf0729c9e4fd3687aae8d4399889c874d0b4454106a6c29cf4",
-      "bytes": 142995,
+      "sha256": "ef7bc38dcc95e839e4a3763ca170588515667da3a694902a235f68114a98d0e8",
+      "bytes": 138953,
       "width": 960,
       "height": 2340
     },
@@ -252,8 +252,26 @@
       "file": "add-sheet_travel_light_320x2.png",
       "state": "MC1",
       "test": "MC1 a spend in euros: its rate and the amount at home (320 dp, text ×2, light)",
-      "sha256": "1fd08436f1bef53eacf180399ed1600b80ebb0923b978113005896910d9adac5",
-      "bytes": 143590,
+      "sha256": "e039839f6c5e9a9eb0c607e111c21ad1457759299986aeb48ff7dddcf23fa64a",
+      "bytes": 139521,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add_de_dark_320x2.png",
+      "state": "LG2",
+      "test": "LG2 the Add sheet in German: a spend, its grid in view (320 dp, text ×2, dark)",
+      "sha256": "5f19ccdd104bbee771413251e05964e7d6b0630cd52e1dfdee7a199fd3d34025",
+      "bytes": 134297,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add_de_light_320x2.png",
+      "state": "LG2",
+      "test": "LG2 the Add sheet in German: a spend, its grid in view (320 dp, text ×2, light)",
+      "sha256": "3e62d1a2d8c6d9a00ab90dcacb3cd090831b1e402f970df02b32227448c96b20",
+      "bytes": 133926,
       "width": 960,
       "height": 2340
     },
@@ -261,8 +279,8 @@
       "file": "add_own-categories_dark_320x2.png",
       "state": "PC4",
       "test": "PC4 the Add sheet's grid: your own and Add category (320 dp, text ×2, dark)",
-      "sha256": "ff3adccb438b618334e8a943fab808cc209337b475d79118de786c317ab34c86",
-      "bytes": 160092,
+      "sha256": "8e55f6b34d8abeb8ac62eca8bbe3bdaf0adfedd559938a4dbc2b2b5fc13807cf",
+      "bytes": 142315,
       "width": 960,
       "height": 2340
     },
@@ -270,8 +288,8 @@
       "file": "add_own-categories_light_320x2.png",
       "state": "PC4",
       "test": "PC4 the Add sheet's grid: your own and Add category (320 dp, text ×2, light)",
-      "sha256": "9ef417dd9d194c254b527b27a24e76e4db8b6897331e910abef9f35b487ed318",
-      "bytes": 160350,
+      "sha256": "89f548a998f84c16111c27bda0b322fb9ee0975bd8ca98811ce2ba306b0d7a6d",
+      "bytes": 141463,
       "width": 960,
       "height": 2340
     },
@@ -279,8 +297,8 @@
       "file": "add_own-long-word_dark_320x2.png",
       "state": "PC5",
       "test": "PC5 the Add sheet's grid: one long word of your own (320 dp, text ×2, dark)",
-      "sha256": "fcec4527d8ec6cc06c416089fc447be11f883f7c29842f8ac80e639b58f588a4",
-      "bytes": 159546,
+      "sha256": "8e55f6b34d8abeb8ac62eca8bbe3bdaf0adfedd559938a4dbc2b2b5fc13807cf",
+      "bytes": 142315,
       "width": 960,
       "height": 2340
     },
@@ -288,8 +306,8 @@
       "file": "add_own-long-word_light_320x2.png",
       "state": "PC5",
       "test": "PC5 the Add sheet's grid: one long word of your own (320 dp, text ×2, light)",
-      "sha256": "452c5e14208ee7e7be136cb8a3495ed18cbd83806e15af1d6d8931165ac4ac5f",
-      "bytes": 160716,
+      "sha256": "89f548a998f84c16111c27bda0b322fb9ee0975bd8ca98811ce2ba306b0d7a6d",
+      "bytes": 141463,
       "width": 960,
       "height": 2340
     },
@@ -531,8 +549,8 @@
       "file": "edit-sheet_menu_dark_320x2.png",
       "state": "RG2",
       "test": "RG2 the edit sheet's menu, open (320 dp, text ×2, dark)",
-      "sha256": "e0d10043fa9c972859544346d2d0ef0159e2d9b6e71858d70e43ea8bdda9ae2a",
-      "bytes": 143144,
+      "sha256": "3e0d5b9afe42a036b7c55a04857eb73e75ee92097158b218713e8c40979a11e4",
+      "bytes": 129825,
       "width": 960,
       "height": 2340
     },
@@ -540,8 +558,8 @@
       "file": "edit-sheet_menu_light_320x2.png",
       "state": "RG2",
       "test": "RG2 the edit sheet's menu, open (320 dp, text ×2, light)",
-      "sha256": "76a68bcf08930808549108abf0a02429fbf9e09c63838f098e2165aab70cb31a",
-      "bytes": 143610,
+      "sha256": "54a63af1b8c1579496c5c138dd60069b6104817efb18d736a890e2d9985d1fcd",
+      "bytes": 129896,
       "width": 960,
       "height": 2340
     },
@@ -567,8 +585,8 @@
       "file": "edit-sheet_repeat_dark_320x2.png",
       "state": "RP9",
       "test": "RP9 the edit sheet of an entry a repeat added (320 dp, text ×2, dark)",
-      "sha256": "1d8be1688aab7ff9e70ef978086c78b552e8eb61bdc850ba075067bc29379c89",
-      "bytes": 152536,
+      "sha256": "3b231ea53d899c26ac361392eb857ae4f38423ab25a1539f2ce1faa532b1f450",
+      "bytes": 140490,
       "width": 960,
       "height": 2340
     },
@@ -576,8 +594,8 @@
       "file": "edit-sheet_repeat_light_320x2.png",
       "state": "RP9",
       "test": "RP9 the edit sheet of an entry a repeat added (320 dp, text ×2, light)",
-      "sha256": "964b141b4eed13e59547d91eb7807be13ce3bbd21b672b83e25ab0783a9ca912",
-      "bytes": 152561,
+      "sha256": "7b05290c0cea4285bbb0367ae51201bc0e048337c9515d04ccbf0d5f6abed907",
+      "bytes": 140399,
       "width": 960,
       "height": 2340
     },
@@ -956,6 +974,42 @@
       "test": "G5 the End goal dialog (320 dp, text ×2, light)",
       "sha256": "40e42de207807985035feef6b318962e0c66091c6782e94454bf00244a19f4d5",
       "bytes": 165763,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_de-end_dark_320x2.png",
+      "state": "LG1",
+      "test": "LG1 Home in German: a week of data (320 dp, text ×2, dark)",
+      "sha256": "8d7a3ba853fa1d86213dd7c1498a673a2794327a235d73846f80e03e7e88579a",
+      "bytes": 160838,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_de-end_light_320x2.png",
+      "state": "LG1",
+      "test": "LG1 Home in German: a week of data (320 dp, text ×2, light)",
+      "sha256": "b5e119411678eb732f43ce8a835362ebee55055351681d897c60d8d0b78be056",
+      "bytes": 162228,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_de_dark_320x2.png",
+      "state": "LG1",
+      "test": "LG1 Home in German: a week of data (320 dp, text ×2, dark)",
+      "sha256": "fed0656fa2359dc646255b783d19014b1ef1b89606bbfcba9bdb96b8ceac4847",
+      "bytes": 162170,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_de_light_320x2.png",
+      "state": "LG1",
+      "test": "LG1 Home in German: a week of data (320 dp, text ×2, light)",
+      "sha256": "dffc012d6aa81366a92d5c0692e411c2a91f145e0866e28bb4852722d120ebbe",
+      "bytes": 160863,
       "width": 960,
       "height": 2340
     },
@@ -1752,6 +1806,24 @@
       "height": 2340
     },
     {
+      "file": "me_de_dark_320x2.png",
+      "state": "LG3",
+      "test": "LG3 Me in German: its top (320 dp, text ×2, dark)",
+      "sha256": "288f8993b3dcd192fa0eb49b12c2c910241ee3092861d4e558999fe54d6f100c",
+      "bytes": 185595,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_de_light_320x2.png",
+      "state": "LG3",
+      "test": "LG3 Me in German: its top (320 dp, text ×2, light)",
+      "sha256": "d5b44d0950bbdb03a0d8d2ab0baeb11171af635d71cb97b508749e04ff619e61",
+      "bytes": 185697,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "me_delete-all_dark_320x2.png",
       "state": "M7",
       "test": "M7 \"Delete everything?\" (320 dp, text ×2, dark)",
@@ -2403,8 +2475,8 @@
       "file": "repeat_page_dark_320x2.png",
       "state": "RP5",
       "test": "RP5 a repeat's page, and RP6 its stop dialog (320 dp, text ×2, dark)",
-      "sha256": "b516ab8f5fd1822734024635ee25d4d763f003649bb4b7c607d18ef6090710ac",
-      "bytes": 170024,
+      "sha256": "e6c417ce5790b62d503bed71dafa2741446c378fab18b4f1930c2580e5bd559f",
+      "bytes": 138482,
       "width": 960,
       "height": 2340
     },
@@ -2412,8 +2484,8 @@
       "file": "repeat_page_light_320x2.png",
       "state": "RP5",
       "test": "RP5 a repeat's page, and RP6 its stop dialog (320 dp, text ×2, light)",
-      "sha256": "7647e2564971b609d311fe8881eb72422eebdef13644ff24cfd7a879dbb8069f",
-      "bytes": 169718,
+      "sha256": "88ac8b0f774f58a83af2ed90f7d2ae003e843a9fc27fce153eb744e91d1fb75f",
+      "bytes": 137788,
       "width": 960,
       "height": 2340
     },
