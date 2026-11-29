@@ -201,7 +201,7 @@ void main() {
         // suggestions under it.
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        await tester.ensureVisible(byId('add-note'));
+        await reveal(tester, 'add-note');
         await tester.pumpAndSettle();
         await expectLayoutGolden(
           tester,

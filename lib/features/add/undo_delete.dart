@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/fit_text.dart';
 import '../../core/services.dart';
 import '../../journal/journal_store.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -48,7 +49,7 @@ void sayDeleted(
                 children: [
                   title,
                   const SizedBox(height: 4),
-                  Text(l10n.repeatDeleteNote),
+                  WholeWordsText(l10n.repeatDeleteNote),
                 ],
               )
             : title,
