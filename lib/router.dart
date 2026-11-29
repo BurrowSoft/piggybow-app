@@ -6,6 +6,7 @@ import 'features/categories/categories_screen.dart';
 import 'features/categories/category_edit_screen.dart';
 import 'features/goal/goal_screens.dart';
 import 'features/home/home_screen.dart';
+import 'core/app_config.dart' show kBackupFileBuilt;
 import 'features/me/backup_screens.dart';
 import 'features/me/me_screen.dart';
 import 'features/me/reached_goals_screen.dart';
@@ -191,11 +192,12 @@ GoRouter buildRouter({
               child: GoalEditScreen(onboarding: true),
             ),
           ),
-          GoRoute(
-            path: 'restore',
-            builder: (context, state) =>
-                const ScaffoldMessenger(child: RestoreScreen()),
-          ),
+          if (kBackupFileBuilt)
+            GoRoute(
+              path: 'restore',
+              builder: (context, state) =>
+                  const ScaffoldMessenger(child: RestoreScreen()),
+            ),
         ],
       ),
       GoRoute(
@@ -284,14 +286,16 @@ GoRouter buildRouter({
                           ),
                         ],
                       ),
-                      GoRoute(
-                        path: 'backup',
-                        builder: (context, state) => const BackupScreen(),
-                      ),
-                      GoRoute(
-                        path: 'restore',
-                        builder: (context, state) => const RestoreScreen(),
-                      ),
+                      if (kBackupFileBuilt) ...[
+                        GoRoute(
+                          path: 'backup',
+                          builder: (context, state) => const BackupScreen(),
+                        ),
+                        GoRoute(
+                          path: 'restore',
+                          builder: (context, state) => const RestoreScreen(),
+                        ),
+                      ],
                     ],
                     if (tab == AppTab.summary)
                       GoRoute(

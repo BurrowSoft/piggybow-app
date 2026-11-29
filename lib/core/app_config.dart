@@ -4,6 +4,20 @@ import 'package:flutter/widgets.dart';
 
 import 'policy.dart';
 
+/// Whether this build carries the backup file at all. A compile-time
+/// constant: BACKUP_FILE=false (every iPhone build, codemagic.yaml) leaves
+/// the backup screens, and the encryption only they reach, out of the
+/// binary, not just hidden.
+const bool kBackupFileBuilt = bool.fromEnvironment(
+  'BACKUP_FILE',
+  defaultValue: true,
+);
+
+/// Whether this build carries Sentry: only with a SENTRY_DSN at compile
+/// time. Without one, main never reaches Sentry's code, and it's left out
+/// of the binary.
+const bool kSentryBuilt = String.fromEnvironment('SENTRY_DSN') != '';
+
 /// Build-time configuration, read from `--dart-define-from-file=env/<flavor>.json`.
 ///
 /// Only public values belong here (the Sentry DSN, page links, the pig tips
@@ -72,7 +86,7 @@ class AppConfig {
       // In every build, the store build included: the privacy policy and
       // Help describe the backup file. Only BACKUP_FILE=false turns it off,
       // and no env file says so (backup_ui_test).
-      backupFileEnabled: const bool.fromEnvironment('BACKUP_FILE', defaultValue: true),
+      backupFileEnabled: kBackupFileBuilt,
       privacyUrl: const String.fromEnvironment('PRIVACY_URL'),
       supportUrl: const String.fromEnvironment('SUPPORT_URL'),
       termsUrl: const String.fromEnvironment('TERMS_URL'),

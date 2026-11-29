@@ -204,9 +204,10 @@ void main() {
     });
   });
 
-  // Plan §5: the privacy manifest declares no collected data in case A builds
-  // (no Sentry DSN); case B lists what the scrubbed crash report contains.
-  // These tie the file to the DSN in the env files iOS builds from.
+  // The privacy manifest lists what pig tips collect, the same as the App
+  // Privacy answers; a build with a Sentry DSN also lists what the scrubbed
+  // crash report contains. These tie the file to the DSN in the env files
+  // iOS builds from.
   group('the privacy manifest', () {
     final manifest = File('ios/Runner/PrivacyInfo.xcprivacy')
         .readAsStringSync();
@@ -223,7 +224,12 @@ void main() {
     test('iOS builds take their DSN only from their env files', () {
       expect(envFiles, {'env/staging.json', 'env/prod.json'});
       expect(codemagic, isNot(contains('SENTRY_DSN')));
-      expect(codemagic, isNot(contains('--dart-define=')));
+      // The one define of their own: every iPhone build leaves the backup
+      // file out at compile time (Apple's encryption only), and nothing else.
+      expect(
+        RegExp(r'--dart-define=\S+').allMatches(codemagic).map((m) => m[0]),
+        List.filled(3, '--dart-define=BACKUP_FILE=false'),
+      );
     });
 
     test('no tracking and no tracking domains; in the app bundle', () {
@@ -274,25 +280,23 @@ void main() {
     });
 
     test(
-      'tied to the DSN: case A collects nothing; case B crash reports only',
+      "pig tips' types, as the App Privacy answers; crash data only with a DSN",
       () {
         final entries = RegExp(
           r'<dict>\s*<key>NSPrivacyCollectedDataType</key>\s*'
           r'<string>NSPrivacyCollectedDataType(\w+)</string>([\s\S]*?)</dict>',
         ).allMatches(manifest).toList();
-        if (!envFiles.any(hasDsn)) {
-          // Case A (v0.1): nothing leaves the phone, so nothing is collected.
-          expect(entries, isEmpty);
-          expect(
-            manifest,
-            contains('<key>NSPrivacyCollectedDataTypes</key>\n\t<array/>'),
-          );
-          return;
-        }
-        // Case B: crash reports and diagnostics, never linked to the person
-        // or used for tracking. That they are exactly what the scrubbed test
-        // event contains is checked on the day a DSN is set (plan §5).
-        expect(_caseB(entries), isEmpty);
+        // With a DSN, also crash reports and diagnostics, never linked to the
+        // person. That they are exactly what the scrubbed test event contains
+        // is checked on the day a DSN is set.
+        final expected = {
+          ..._tipsCollect,
+          if (envFiles.any(hasDsn)) ...{
+            'CrashData': false,
+            'OtherDiagnosticData': false,
+          },
+        };
+        expect(_collected(entries, expected), isEmpty);
       },
     );
   });
@@ -347,6 +351,7 @@ void main() {
       expect(w, contains('bundle_identifier: ${androidId(flavor)}\n'));
       expect(w, contains('--flavor $flavor '));
       expect(w, contains('--dart-define-from-file=env/$flavor.json'));
+      expect(w, contains('--dart-define=BACKUP_FILE=false'));
       // The store version is pubspec's version name, never a hard-coded one;
       // an empty one fails the build.
       expect(w, contains("BUILD_NAME=\$(sed -n 's/^version: *"));
@@ -381,7 +386,12 @@ void main() {
       contains('flutter build ios --release --no-codesign --flavor prod '),
     );
     expect(w, contains('--dart-define-from-file=env/prod.json'));
+    expect(w, contains('--dart-define=BACKUP_FILE=false'));
     expect(w, contains('max_build_duration: 60'));
+    // The size analysis, kept with the build: what's in the binary, for the
+    // export-compliance check (no app-level crypto library).
+    expect(w, contains('--analyze-size --code-size-directory=build/code-size'));
+    expect(w, contains('\n      - build/code-size/*.json'));
     for (final signsOrUploads in [
       'ios_signing:',
       'integrations:',
@@ -395,10 +405,23 @@ void main() {
   });
 }
 
-/// What case B's manifest gets wrong: anything but crash data and other
-/// diagnostics, each unlinked, never tracking, for app functionality only.
-List<String> _caseB(List<RegExpMatch> entries) {
-  const label = {'CrashData': false, 'OtherDiagnosticData': false};
+/// What pig tips collect, by Apple's type, and whether each is linked to the
+/// person: the App Privacy answers. The random tips ID and the IP address
+/// (rate limiting) and the daily tip count per ID are linked; the summary in
+/// numbers, the feelings and picks, and a reported tip are not.
+const _tipsCollect = {
+  'UserID': true,
+  'DeviceID': true,
+  'OtherFinancialInfo': false,
+  'OtherUsageData': false,
+  'ProductInteraction': true,
+  'OtherUserContent': false,
+};
+
+/// What the manifest gets wrong against [label] (each collected type and
+/// whether it's linked): another type, a wrong link, tracking, or a purpose
+/// other than app functionality.
+List<String> _collected(List<RegExpMatch> entries, Map<String, bool> label) {
   final problems = <String>[];
   final types = [for (final e in entries) e.group(1)!]..sort();
   if ('$types' != '${label.keys.toList()..sort()}') {

@@ -247,18 +247,21 @@ Future<void> main() async {
   );
 
   // Without a DSN (dev, CI, tests, and v0.1 so far) Sentry stays off entirely.
+  // kSentryBuilt is a compile-time constant: a build without a DSN never
+  // reaches Sentry's code, so it's left out of the binary.
   await pigsLoad;
   StartupTrace.mark('run-app');
-  if (config.sentryDsn.isEmpty) {
-    runApp(app(const []));
-    StartupTrace.mark('running');
-    return;
+  if (kSentryBuilt) {
+    if (config.sentryDsn.isNotEmpty) {
+      await SentryFlutter.init(
+        (options) => configureSentry(options, config),
+        appRunner: () => runApp(app([piggybowNavigatorObserver()])),
+      );
+      StartupTrace.mark('running');
+      return;
+    }
   }
-
-  await SentryFlutter.init(
-    (options) => configureSentry(options, config),
-    appRunner: () => runApp(app([piggybowNavigatorObserver()])),
-  );
+  runApp(app(const []));
   StartupTrace.mark('running');
 }
 

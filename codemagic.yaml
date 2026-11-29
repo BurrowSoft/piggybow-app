@@ -8,6 +8,11 @@
 # and uploads nothing: an unsigned release build of the prod flavor, to check
 # that a branch compiles before anything is uploaded from master.
 #
+# Every build passes BACKUP_FILE=false: the iPhone has no backup file yet,
+# and leaving it out at compile time keeps its encryption out of the binary
+# (Apple's encryption only). It's the one define not in an env file, since
+# Android builds from the same files.
+#
 # Signing: the App Store Connect API key is the team integration `piggybow_asc`
 # (set up by the owner in Codemagic); certificates and profiles live in
 # Codemagic's code signing identities, never in this repo. Only public values
@@ -46,6 +51,7 @@ workflows:
           echo "version name $BUILD_NAME"
           flutter build ipa --release --flavor staging \
             --dart-define-from-file=env/staging.json \
+            --dart-define=BACKUP_FILE=false \
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
@@ -85,6 +91,7 @@ workflows:
           echo "version name $BUILD_NAME"
           flutter build ipa --release --flavor prod \
             --dart-define-from-file=env/prod.json \
+            --dart-define=BACKUP_FILE=false \
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
@@ -111,6 +118,10 @@ workflows:
       - name: Compile (release, unsigned)
         script: |
           flutter build ios --release --no-codesign --flavor prod \
-            --dart-define-from-file=env/prod.json
+            --dart-define-from-file=env/prod.json \
+            --dart-define=BACKUP_FILE=false \
+            --analyze-size --code-size-directory=build/code-size
     artifacts:
       - /tmp/xcodebuild_logs/*.log
+      # The size analysis: what's in the binary, for the export check.
+      - build/code-size/*.json
