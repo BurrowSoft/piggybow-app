@@ -12,10 +12,10 @@ void main() {
 
   test('the shared admin contract is byte for byte the agreed version', () {
     final bytes = File(path).readAsBytesSync();
-    expect(bytes, hasLength(16065));
+    expect(bytes, hasLength(17009));
     expect(
       sha256.convert(bytes).toString(),
-      '0305f285a05a8f921ea7fb373920db1dfebc61e4da8e9ddc581e908422510758',
+      'f335110adbb83094da3cf86fe8b813f251815ec497abfdb549eb848ccea3c699',
     );
   });
 

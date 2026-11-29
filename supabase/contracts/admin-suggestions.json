@@ -1,13 +1,13 @@
 {
   "contract": "admin-suggestions",
-  "version": 2.1,
+  "version": 2.2,
   "about": "The API of an app's suggestions inbox. Each app's Supabase project runs an `admin-suggestions` edge function with this API; an admin site calls it from its own server code only, never from a browser. Every project that implements or calls this API keeps a byte-equal copy of this file.",
   "transport": {
     "method": "POST",
     "path": "/functions/v1/admin-suggestions",
     "content_type": "application/json",
     "verify_jwt": false,
-    "server_to_server": "A request with an `Origin` header, or with a `Sec-Fetch-Mode` header whose value is not `navigate`, gets 403 forbidden before the key is checked (a preflight OPTIONS included). No CORS headers are ever sent, on any response.",
+    "server_to_server": "A request with an `Origin` header or a `Sec-Fetch-Site` header (both set by browsers, which page scripts cannot remove) gets 403 forbidden before the key is checked (a preflight OPTIONS included). `Sec-Fetch-Mode` is ignored: server-side fetch implementations (Node's, for one) send `sec-fetch-mode: cors` on every request. No CORS headers are ever sent, on any response.",
     "auth_header": "x-admin-key",
     "auth": "The app's own secret ADMIN_SUGGESTIONS_KEY (at least 32 random bytes; a different value per app), compared in constant time. A missing, empty or wrong key gets the same 401 with the same body, every time.",
     "rate_limit": "401s are rate limited per client address: after 10 in 10 minutes, 429 until the window passes (the same body each time). The address is the first hop of `x-forwarded-for` as the Supabase Edge gateway sets it. The address is stored only as a keyed hash (HMAC-SHA-256 under a server secret, never the address or a plain hash), for this count only, and each stored entry is deleted at most 20 minutes after it was made. The caller's own server address can be limited by its own bad keys; a correct key from a limited address still gets 429 until the window passes.",
@@ -115,7 +115,7 @@
     }
   },
   "errors": [
-    { "status": 403, "body": { "error": "forbidden" }, "when": "an Origin header, or a Sec-Fetch-Mode other than navigate (see transport.server_to_server)" },
+    { "status": 403, "body": { "error": "forbidden" }, "when": "an Origin or a Sec-Fetch-Site header (see transport.server_to_server)" },
     { "status": 429, "body": { "error": "rate_limited" }, "when": "too many 401s from this address (see transport.rate_limit)" },
     { "status": 401, "body": { "error": "unauthorized" }, "when": "the key is missing, empty or wrong (one body for all three)" },
     { "status": 405, "body": { "error": "method_not_allowed" }, "when": "not a POST" },
@@ -256,13 +256,32 @@
         "response": { "status": 200, "body": { "ok": true, "replied_at": "2026-11-29T12:00:00.318442Z" } }
       },
       {
-        "name": "a browser request: an Origin header, or Sec-Fetch-Mode cors, gets 403 before the key check, with no CORS headers",
+        "name": "a browser request: an Origin header, or a Sec-Fetch-Site header, gets 403 before the key check, with no CORS headers",
         "request": {
           "headers": { "x-admin-key": "<the key>", "Origin": "https://example.invalid" },
           "body": { "action": "list" }
         },
-        "also": { "headers": { "x-admin-key": "<the key>", "Sec-Fetch-Mode": "cors" }, "body": { "action": "list" } },
+        "also": { "headers": { "x-admin-key": "<the key>", "Sec-Fetch-Site": "cross-site" }, "body": { "action": "list" } },
         "response": { "status": 403, "body": { "error": "forbidden" }, "headers_absent": ["Access-Control-Allow-Origin", "Access-Control-Allow-Headers", "Access-Control-Allow-Methods"] }
+      },
+      {
+        "name": "a server request with neither Origin nor any Sec-Fetch header passes the check",
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "list" } },
+        "response": {
+          "status": 200,
+          "body": { "items": ["#items/0", "#items/1", "#items/2", "#items/3", "#items/4", "#items/5"] }
+        }
+      },
+      {
+        "name": "a server-side fetch: sec-fetch-mode cors, no Origin, no Sec-Fetch-Site, passes the check",
+        "request": {
+          "headers": { "x-admin-key": "<the key>", "Sec-Fetch-Mode": "cors" },
+          "body": { "action": "list" }
+        },
+        "response": {
+          "status": 200,
+          "body": { "items": ["#items/0", "#items/1", "#items/2", "#items/3", "#items/4", "#items/5"] }
+        }
       },
       {
         "name": "a wrong key and a missing key: the same 401",
