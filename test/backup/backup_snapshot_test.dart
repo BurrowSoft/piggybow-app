@@ -72,8 +72,6 @@ void main() {
     await s.setYesterdayFeelOn(false);
     await s.setLettersOn(false);
     await s.dismissLetter('2026-10');
-    // Home's year in review card put away for a year (feature 45).
-    await s.hideYearReview(2025);
     await s.putCustomCategory(
       CustomCategory(
         id: 'c:bubble',
@@ -421,8 +419,6 @@ void main() {
           'letter_dismissed',
           '2026-13',
         ),
-        'a review year as text': withSetting('year_review_hidden', '2025'),
-        'a review year that isn\'t one': withSetting('year_review_hidden', 0),
         // Schema 2: repeats (E) and money in another currency (#74), as the
         // store writes them.
         'an unreadable repeat': withRepeat((m) => m['kind'] = 'yearly'),
@@ -537,6 +533,14 @@ void main() {
       expect(json, contains('"locale":"th"'));
       expect(json, contains('"appearance":"dark"'));
       expect(json, contains('"pig_name":"Oink"'));
+    });
+
+    test("the year review's put-away year: a season on this phone", () async {
+      await fill(store);
+      await store.hideYearReview(2026);
+      final json = jsonEncode(await store.snapshot());
+      expect(json.contains('year_review_hidden'), isFalse);
+      expect(JournalStore.staysOnPhone, contains('year_review_hidden'));
     });
 
     test('every journal setting the store writes is classified: it travels '

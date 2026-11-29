@@ -1098,9 +1098,6 @@ class JournalStore extends ChangeNotifier {
     'yesterday_feel_off',
     'letters_off',
     'letter_dismissed',
-    // The year whose review Home's card was put away for, the way the
-    // letter's month is: a restore that season doesn't show it again.
-    'year_review_hidden',
     // Home's "Added from your repeats" put away (E), so a restore doesn't
     // show those entries again; and the last rate per currency (#74), to
     // fill in the next one (UX, 28 Nov).
@@ -1113,8 +1110,13 @@ class JournalStore extends ChangeNotifier {
 
   /// Journal settings that never leave this phone: today's "Not now" on
   /// Home's yesterday question, a one-day state (UX, 28 Nov); and the
-  /// journal's format, this database's own (#74), never a backup's.
-  static const staysOnPhone = {'yesterday_feel_hidden', 'format'};
+  /// journal's format, this database's own (#74), never a backup's; and the
+  /// year whose review Home's card was put away for, a seasonal state.
+  static const staysOnPhone = {
+    'yesterday_feel_hidden',
+    'format',
+    'year_review_hidden',
+  };
 
   /// The stores a backup carries. A new store is a choice too: the test that
   /// classifies the settings checks every store this file opens.
@@ -1335,8 +1337,6 @@ class JournalStore extends ChangeNotifier {
     // whose letter was put away.
     'yesterday_feel_off' || 'letters_off' => value is bool,
     'letter_dismissed' => value is String && _wireMonth.hasMatch(value),
-    // The year (an int, as stored) whose review Home's card was put away.
-    'year_review_hidden' => value is int && value >= 1 && value <= 9999,
     // Home's repeats card put away (E): when (UTC), and the entries it
     // showed ahead of a clock set forward.
     'repeats_seen_at' => value is String && DateTime.tryParse(value) != null,
