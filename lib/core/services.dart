@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../features/plus/plus_entitlement.dart';
+import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
 import '../journal/journal_store.dart';
 import '../pig/pig_mood.dart' show PigReaction;
@@ -23,6 +24,7 @@ class AppServices {
     required this.reminders,
     required this.notifications,
     required this.launchActions,
+    required this.rating,
     this.appLock,
     this.plus,
     this.pigTips,
@@ -46,6 +48,9 @@ class AppServices {
 
   /// The home-screen shortcut, "Add a spend" (Android).
   final LaunchActions launchActions;
+
+  /// The store's own rating prompt, at a happy moment (rating_prompt.dart).
+  final RatingPrompt rating;
 
   /// What was just added, for the pig's reaction (plan §4.4): set after an
   /// Add, cleared when the app goes to the background.

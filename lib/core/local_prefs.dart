@@ -48,6 +48,14 @@ abstract interface class LocalPrefs {
   /// for good, on this device only.
   bool get patternsTeaserHidden;
   Future<void> hidePatternsTeaser();
+
+  /// The store's rating prompt (features/rating): the day Piggybow was first
+  /// seen on this phone, and the day it last asked (`YYYY-MM-DD`, the
+  /// phone's own days). Only these two dates, never a count. Null: not yet.
+  String? get ratingFirstSeen;
+  Future<void> setRatingFirstSeen(String day);
+  String? get ratingLastAsked;
+  Future<void> setRatingLastAsked(String day);
 }
 
 class SharedLocalPrefs implements LocalPrefs {
@@ -69,12 +77,28 @@ class SharedLocalPrefs implements LocalPrefs {
   static const _sessionEndedNoEmailKey = 'device.session_ended_no_email';
   static const _deviceAccountKey = 'device.account';
   static const _patternsTeaserKey = 'device.patterns_teaser_hidden';
+  static const _ratingFirstSeenKey = 'device.rating_first_seen';
+  static const _ratingLastAskedKey = 'device.rating_last_asked';
 
   @override
   bool get patternsTeaserHidden => _prefs.getBool(_patternsTeaserKey) ?? false;
 
   @override
   Future<void> hidePatternsTeaser() => _prefs.setBool(_patternsTeaserKey, true);
+
+  @override
+  String? get ratingFirstSeen => _prefs.getString(_ratingFirstSeenKey);
+
+  @override
+  Future<void> setRatingFirstSeen(String day) =>
+      _prefs.setString(_ratingFirstSeenKey, day);
+
+  @override
+  String? get ratingLastAsked => _prefs.getString(_ratingLastAskedKey);
+
+  @override
+  Future<void> setRatingLastAsked(String day) =>
+      _prefs.setString(_ratingLastAskedKey, day);
 
   @override
   bool get accountOnDevice => _prefs.getBool(_accountKey) ?? false;
@@ -147,6 +171,8 @@ class MemoryLocalPrefs implements LocalPrefs {
     pigName = null;
     deviceAccount = null;
     patternsTeaserHidden = false;
+    ratingFirstSeen = null;
+    ratingLastAsked = null;
   }
   MemoryLocalPrefs({
     this.localeCode,
@@ -209,4 +235,16 @@ class MemoryLocalPrefs implements LocalPrefs {
 
   @override
   Future<void> hidePatternsTeaser() async => patternsTeaserHidden = true;
+
+  @override
+  String? ratingFirstSeen;
+
+  @override
+  Future<void> setRatingFirstSeen(String day) async => ratingFirstSeen = day;
+
+  @override
+  String? ratingLastAsked;
+
+  @override
+  Future<void> setRatingLastAsked(String day) async => ratingLastAsked = day;
 }

@@ -11,6 +11,9 @@ import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import com.burrowsoft.piggybow.widget.PiggybowWidget
 import com.burrowsoft.piggybow.widget.WidgetStore
+import com.google.android.play.core.review.ReviewInfo
+import com.google.android.play.core.review.ReviewManager
+import com.google.android.play.core.review.ReviewManagerFactory
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -126,6 +129,42 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
+        // The store's rating prompt (lib/features/rating/rating_prompt.dart),
+        // at a happy moment: Play In-App Review, no plugin.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, REVIEW_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == REQUEST_REVIEW) {
+                    requestReview(result)
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    // Play decides whether its dialog shows (it keeps its own quota), and
+    // never says whether it did: Flutter is answered once the flow is over.
+    // Any failure is answered the same way, quietly: no error, no retry.
+    private fun requestReview(result: MethodChannel.Result) {
+        try {
+            val manager = ReviewManagerFactory.create(this)
+            manager.requestReviewFlow().addOnCompleteListener { request ->
+                if (request.isSuccessful) {
+                    launchReview(manager, request.result, result)
+                } else {
+                    result.success(null)
+                }
+            }
+        } catch (e: Exception) {
+            result.success(null)
+        }
+    }
+
+    private fun launchReview(manager: ReviewManager, info: ReviewInfo, result: MethodChannel.Result) {
+        try {
+            manager.launchReviewFlow(this, info).addOnCompleteListener { result.success(null) }
+        } catch (e: Exception) {
+            result.success(null)
+        }
     }
 
     override fun onDestroy() {
@@ -235,5 +274,9 @@ class MainActivity : FlutterFragmentActivity() {
 
         const val BACKUP_CHANNEL = "com.burrowsoft.piggybow/backup"
         const val OPEN_BACKUP_FILE = "openBackupFile"
+
+        // lib/features/rating/rating_prompt.dart's reviewChannel and its method.
+        const val REVIEW_CHANNEL = "com.burrowsoft.piggybow/review"
+        const val REQUEST_REVIEW = "requestReview"
     }
 }

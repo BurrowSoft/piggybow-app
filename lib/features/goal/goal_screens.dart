@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,6 +24,7 @@ import '../../session/session_scope.dart';
 import '../../theme/theme.dart';
 import '../add/entry_sheet.dart';
 import '../pig/pig_view.dart';
+import '../rating/rating_prompt.dart' show transitionDone;
 import 'rainbow.dart';
 import 'take_out_sheet.dart';
 
@@ -834,7 +837,20 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
         _goal = goal;
         _currency = currency;
       });
+      if (goal != null) unawaited(_askForRating());
     });
+  }
+
+  /// A happy moment: the store's rating prompt (rating_prompt.dart), once
+  /// the celebration is fully in, and only with nothing (a dialog, a sheet)
+  /// over it.
+  Future<void> _askForRating() async {
+    final route = ModalRoute.of(context);
+    final rating = context.services.rating;
+    if (route == null) return;
+    await transitionDone(route);
+    if (!mounted || !route.isCurrent) return;
+    await rating.goalReached();
   }
 
   @override

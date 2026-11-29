@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +24,7 @@ import '../../pig/pig_mood.dart' show PigReaction;
 import '../../repeat/repeat.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
+import '../../summary/noted_days.dart';
 import '../../theme/theme.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
@@ -59,8 +62,22 @@ Future<bool> showEntrySheet(
   final saved = result == true;
   if (saved && editing == null) {
     messenger?.showSnackBar(SnackBar(content: Text(l10n.addedSnack)));
+    unawaited(_askOnNotedDay(services));
   }
   return saved;
+}
+
+/// A happy moment: the 30th day with something noted asks for the store's
+/// rating (rating_prompt.dart), once no entry sheet is left on screen. Only
+/// a prompt: any failure is quiet.
+Future<void> _askOnNotedDay(AppServices services) async {
+  try {
+    await entrySheetsGone();
+    final entries = await services.journal.entries();
+    await services.rating.entryAdded(notedDays: ownNotedDaysEver(entries));
+  } on Object {
+    // Nothing to say.
+  }
 }
 
 /// What the edit sheet answers when its menu's "Add again today" is chosen.
@@ -69,10 +86,25 @@ class _AddAgain {
 }
 
 /// Entry sheets up now: a reminder tapped while one is opens no other.
-var _sheetsOpen = 0;
+final _sheetsOpen = ValueNotifier<int>(0);
 
 /// Whether an entry sheet (adding or editing) is up.
-bool get entrySheetOpen => _sheetsOpen > 0;
+bool get entrySheetOpen => _sheetsOpen.value > 0;
+
+/// Completes once no entry sheet is up, its closing slide included: a
+/// sheet's State goes only once its route has.
+Future<void> entrySheetsGone() {
+  if (!entrySheetOpen) return Future<void>.value();
+  final gone = Completer<void>();
+  void check() {
+    if (entrySheetOpen) return;
+    _sheetsOpen.removeListener(check);
+    gone.complete();
+  }
+
+  _sheetsOpen.addListener(check);
+  return gone.future;
+}
 
 /// A full-height sheet: Spent or Saved, the amount, a spend's category and
 /// feeling (or a save's goal), a note and the day.
@@ -170,7 +202,7 @@ class _EntrySheetState extends State<EntrySheet> {
   @override
   void initState() {
     super.initState();
-    _sheetsOpen++;
+    _sheetsOpen.value++;
     final e = widget.editing;
     if (e != null) {
       _category = e.category;
@@ -272,7 +304,7 @@ class _EntrySheetState extends State<EntrySheet> {
 
   @override
   void dispose() {
-    _sheetsOpen--;
+    _sheetsOpen.value--;
     _services?.plus?.removeListener(_plusChanged);
     _amount.dispose();
     _note.dispose();
