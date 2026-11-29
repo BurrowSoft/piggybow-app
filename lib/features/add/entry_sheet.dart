@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -28,6 +30,7 @@ import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
 import 'add_again.dart';
+import 'save_haptics.dart';
 import 'undo_delete.dart';
 
 /// Opens the Add sheet on [start] (Spent unless said), or the Edit sheet for
@@ -452,13 +455,18 @@ class _EntrySheetState extends State<EntrySheet> {
     final services = context.services;
     final store = services.journal;
     final editing = widget.editing;
+    final Map<String, Goal> goalsBefore;
+    final Entry saved;
     try {
+      // The goals' stamps before the save: a band or a goal it fills in
+      // shows as a new stamp after it (feature 34).
+      goalsBefore = {for (final g in await store.goals()) g.id: g};
       if (editing == null) {
         // A repeat stays in the home currency and the built-in categories for
         // now: in another currency, or in a category of your own, Add makes
         // none.
         final repeat = abroad || _ownCategory ? null : scheduleFor(_repeat, date);
-        await store.addEntry(
+        saved = await store.addEntry(
           type: _type,
           amountMinor: parsed.minor!,
           currency: currency,
@@ -483,7 +491,7 @@ class _EntrySheetState extends State<EntrySheet> {
                 null => PigReaction.spend,
               };
       } else {
-        await store.updateEntry(
+        saved = await store.updateEntry(
           editing.copyWith(
             type: _type,
             amountMinor: parsed.minor!,
@@ -509,6 +517,8 @@ class _EntrySheetState extends State<EntrySheet> {
       _storeFailed(error, stack);
       return;
     }
+    // Felt once the store has it: light, or medium for a band or a goal.
+    unawaited(feelSaved(store, saved, goalsBefore: goalsBefore));
     if (mounted) Navigator.of(context).pop(true);
   }
 
