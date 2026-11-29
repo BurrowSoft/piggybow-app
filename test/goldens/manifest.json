@@ -1,7 +1,7 @@
 {
-  "source_sha": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "ref": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "run_id": "46295677555",
+  "source_sha": "8854c92752de182b3bae88af283aee93c93a1171",
+  "ref": "8854c92752de182b3bae88af283aee93c93a1171",
+  "run_id": "46320558317",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -38,6 +38,24 @@
       "test": "TG6 a save the goal needs: lowered below it, the amount says why (320 dp, text ×2, light)",
       "sha256": "2fd7d8665bb44055aaf5053369c96e8157868e5e59a26ab4971ad78fedf2b1fb",
       "bytes": 167566,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_note-suggestions_dark_320x2.png",
+      "state": "NS1",
+      "test": "NS1 the note, with earlier notes suggested under it (320 dp, text ×2, dark)",
+      "sha256": "45d2b5a8cc22423bde35ebbbef918e4afaee0c26663f951d8e8aece5d9c5780c",
+      "bytes": 168046,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_note-suggestions_light_320x2.png",
+      "state": "NS1",
+      "test": "NS1 the note, with earlier notes suggested under it (320 dp, text ×2, light)",
+      "sha256": "99cf746b838b4362fc158387f5f15f089cedd2f81ecee221d12f3049b1202b62",
+      "bytes": 169047,
       "width": 960,
       "height": 2340
     },
@@ -524,24 +542,6 @@
       "test": "PC3 a new category in the editor (320 dp, text ×2, light)",
       "sha256": "676364771d63f49a6c73a45c447c50603a0e91ce6c2175bfbf19095d96f8bd8f",
       "bytes": 120012,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "delete-dialog_confirm_dark_320x2.png",
-      "state": "B1",
-      "test": "A7 edit, on an older day; B1 the delete dialog (320 dp, text ×2, dark)",
-      "sha256": "2d203bff7e26baf9ee7dc950e30d30f32a68148fd6e371409b095707e86e1f7d",
-      "bytes": 146534,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "delete-dialog_confirm_light_320x2.png",
-      "state": "B1",
-      "test": "A7 edit, on an older day; B1 the delete dialog (320 dp, text ×2, light)",
-      "sha256": "9fc5826e3c251fd1e928d5f044085569664dc5d0cfb759ad9676e2fc7c3c55a9",
-      "bytes": 149753,
       "width": 960,
       "height": 2340
     },
@@ -3161,6 +3161,42 @@
       "test": "RG3 Added again for today, with Undo (320 dp, text ×2, light)",
       "sha256": "bbedde5784882cf33688bce96178a436c98e8b5271104ce1b5158dbfee4c0f4a",
       "bytes": 201461,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-repeat_dark_320x2.png",
+      "state": "UD2",
+      "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, dark)",
+      "sha256": "ec659393cc2e2b1ecf51e16e5f44f950d4ac918f375726bb80eba93fa874a7ed",
+      "bytes": 189689,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-repeat_light_320x2.png",
+      "state": "UD2",
+      "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, light)",
+      "sha256": "6f4d0c760ec48f30db0dd05b70b258bedf8205e4a7a6e460b690aa3d6a23e93a",
+      "bytes": 190313,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo_dark_320x2.png",
+      "state": "UD1",
+      "test": "UD1 Deleted, with Undo (320 dp, text ×2, dark)",
+      "sha256": "566b204e9d8ac725e9b44545fc5995ff4e2a2b2b357e50c0df1177f3e9ff5772",
+      "bytes": 185858,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo_light_320x2.png",
+      "state": "UD1",
+      "test": "UD1 Deleted, with Undo (320 dp, text ×2, light)",
+      "sha256": "cf7d47b85b33894e3241e681a1a7dee978ab863ab16d6e55afb5c83755a0e99a",
+      "bytes": 186889,
       "width": 960,
       "height": 2340
     },
