@@ -688,6 +688,62 @@ void main() {
       );
     });
 
+    test('schema 3: the journal settings that travel, pinned', () {
+      // A setting that starts to travel raises the schema (with its step),
+      // and is added here.
+      expect(backupSchema, 3);
+      expect(JournalStore.travels, {
+        'currency',
+        'picks',
+        'plan_minor',
+        'onboarded',
+        'reminder_offer',
+        'hidden_categories',
+        'yesterday_feel_off',
+        'letters_off',
+        'letter_dismissed',
+        'repeats_seen_at',
+        'repeats_seen_ids',
+        'rates',
+        // Schema 3: features 27 and 31.
+        'nothing_days',
+        'milestones',
+      });
+    });
+
+    test('a schema 2 file, from before Nothing today and milestones, still '
+        'restores: without them, and its milestones then pass quietly', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final two =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      two['schema'] = 2;
+      final settings =
+          (two['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>;
+      settings
+        ..remove('nothing_days')
+        ..remove('milestones');
+      final back = BackupSnapshot.fromJson(two);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.nothingDays(), isEmpty);
+      expect(await target.milestones(), isNull, reason: 'never checked here');
+      expect(
+        await target.celebrateMilestones(
+          show: true,
+          today: DateTime(2026, 11, 28),
+          zone: 'Asia/Bangkok',
+        ),
+        isNull,
+        reason: 'the first check is quiet',
+      );
+      expect((await target.entries()).length, full.entries.length);
+    });
+
     test('a schema 1 file, from before repeats, still reads: no repeats and '
         'no pig name', () {
       final one = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
