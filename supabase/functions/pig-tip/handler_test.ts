@@ -18,6 +18,7 @@ function fake(over: Partial<Deps> = {}) {
   const deps: Deps = {
     userId: async (auth) => (auth === "Bearer good" ? UID : null),
     settings: async (): Promise<TipSettings | null> => ({ model: "claude-haiku-5-5", effort: "low", region: null }),
+    admin: true,
     region: "us-east-1",
     signer: SIGNER,
     takeTip: async (uid, today): Promise<Take> => {
@@ -123,6 +124,29 @@ Deno.test("204 outside the settings' region, or where the runtime says none", as
   }
 });
 
+Deno.test("503 without an admin key, on every route: no user looked up, nothing counted or deleted", async () => {
+  const looked: Array<string | null> = [];
+  const { deps, calls, logs, reports } = fake({
+    admin: false,
+    userId: async (auth) => {
+      looked.push(auth);
+      return UID;
+    },
+  });
+  const good = { tip: TIP, reason: "other", model: "claude-haiku-5-5", sig: SIG };
+  assertEquals((await handle(post("/pig-tip", week), deps)).status, 503);
+  assertEquals((await handle(post("/pig-tip/report", good), deps)).status, 503);
+  assertEquals((await handle(post("/pig-tip/forget"), deps)).status, 503);
+  assertEquals(looked, []);
+  assertEquals(calls, []);
+  assertEquals(reports, []);
+  assertEquals(logs, [
+    { route: "tip", status: 503, why: "no_admin_key" },
+    { route: "report", status: 503, why: "no_admin_key" },
+    { route: "forget", status: 503, why: "no_admin_key" },
+  ]);
+});
+
 Deno.test("503 without a signing key: no tip, nothing counted, no model asked, no report kept", async () => {
   const { deps, calls, logs, reports } = fake({ signer: null });
   assertEquals((await handle(post("/pig-tip", week), deps)).status, 503);
@@ -180,6 +204,34 @@ Deno.test("503 when the database fails, and the error's text isn't logged", asyn
   });
   assertEquals((await handle(post("/pig-tip", week), deps)).status, 503);
   assertEquals(logs, [{ route: "tip", status: 503, why: "Error" }]);
+});
+
+Deno.test("503 when the database refuses: the error's name and code are logged, never its text", async () => {
+  class PostgrestError extends Error {
+    code: string;
+    constructor(message: string, code: string) {
+      super(message);
+      this.name = "PostgrestError";
+      this.code = code;
+    }
+  }
+  for (
+    const [code, why] of [
+      ["42501", "PostgrestError:42501"],
+      ["PGRST301", "PostgrestError:PGRST301"],
+      // Not a short code: the name alone.
+      ["no such table: " + UID, "PostgrestError"],
+    ]
+  ) {
+    const { deps, logs } = fake({
+      settings: async () => {
+        throw new PostgrestError(`permission denied for table tip_settings, user ${UID}`, code);
+      },
+    });
+    assertEquals((await handle(post("/pig-tip", week), deps)).status, 503, code);
+    assertEquals(logs, [{ route: "tip", status: 503, why }], code);
+    assertQuietLogs(logs);
+  }
 });
 
 Deno.test("report: a tip this server gave, a reason and its model are kept; any other body is refused", async () => {
