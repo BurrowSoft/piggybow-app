@@ -59,6 +59,9 @@ for l in $LANGS; do
     envs+=(-e "${kv%%:*}=$v")
   done
   [ -z "$miss" ] || { row "LG-$l" FAIL "keys missing in ${arb##*/}:$miss"; continue; }
+  # Clear FIRST, then the language: clearing an app's data also drops its
+  # per-app language (97a launches without clearing)
+  A shell pm clear "$APP_ID" >/dev/null
   A shell cmd locale set-app-locales "$APP_ID" --locales "$l"
   got=$(A shell cmd locale get-app-locales "$APP_ID" | tr -d '\r')
   echo "$(stamp) ===== $l: ${arb##*/} | app locales: $got ====="

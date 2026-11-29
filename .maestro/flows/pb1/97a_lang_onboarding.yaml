@@ -4,7 +4,7 @@ tags: [lang]
 # Run by lang-smoke.sh after `cmd locale set-app-locales`; P names the shots
 # (for example de-DE-x1).
 ---
-- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/launch_keep_locale.yaml   # lang-smoke cleared the app, then set its language
 - extendedWaitUntil:
     visible:
       id: onb-start
