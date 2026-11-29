@@ -514,5 +514,12 @@
   "journalTooNew": "Atualize o Piggybow para abrir este diário.",
   "nothingTodayButton": "Nada hoje",
   "nothingTodaySnack": "Anotado: um dia sem gastos.",
-  "pigNothingToday": "Um dia sem gastos. Bem tranquilo."
+  "pigNothingToday": "Um dia sem gastos. Bem tranquilo.",
+  "pigMilestone10": "Sua 10ª anotação! Você está pegando o jeito.",
+  "pigMilestone50": "Sua 50ª anotação! Você está mandando bem!",
+  "pigMilestone100": "Sua 100ª anotação. Isso já virou hábito.",
+  "pigMilestone250": "Sua 250ª anotação! Que dupla a gente forma!",
+  "pigMilestone500": "Sua 500ª anotação! Isso merece uma dancinha de alegria.",
+  "pigMilestoneFirstSave": "Seu primeiro valor guardado! Que começo lindo.",
+  "pigMilestoneMonth": "Um mês desde a sua primeira anotação. Obrigado pela companhia!"
 }

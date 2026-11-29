@@ -212,8 +212,14 @@ Future<void> main() async {
   unawaited(services.reminders.listen());
   // So does the home-screen shortcut, "Add a spend" (on Home, on Spent).
   unawaited(services.launchActions.listen());
-  // The pig's reaction to an Add lasts until the app goes to the background.
-  AppLifecycleListener(onHide: () => services.lastAdd.value = null);
+  // The pig's reaction to an Add, and a milestone reached (feature 31), last
+  // until the app goes to the background.
+  AppLifecycleListener(
+    onHide: () {
+      services.lastAdd.value = null;
+      services.lastMilestone.value = null;
+    },
+  );
 
   Widget app(List<NavigatorObserver> observers) => PiggybowApp(
     config: config,

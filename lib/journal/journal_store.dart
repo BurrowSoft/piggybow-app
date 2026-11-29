@@ -10,6 +10,7 @@ import '../goal/goal_progress.dart';
 import '../money/currency.dart' show supportedCurrencies;
 import '../money/money.dart' show maxAmountMinor;
 import '../money/rate.dart';
+import '../pig/milestones.dart';
 import '../pig/pig_mood.dart' show HappyPick;
 import '../repeat/repeat.dart';
 import '../repeat/schedule.dart';
@@ -275,6 +276,60 @@ class JournalStore extends ChangeNotifier {
 
   Future<void> _putNothingDays(DatabaseClient client, Set<String> days) =>
       _settings.record('nothing_days').put(client, [...days]..sort());
+
+  // ---------------------------------------------------------- milestones
+
+  /// The gentle milestones celebrated (feature 31), each once; null while
+  /// none was ever checked (a journal from before them, or a new one).
+  Future<Set<Milestone>?> milestones() async =>
+      _milestonesIn(await _settings.record('milestones').get(_db));
+
+  static Set<Milestone>? _milestonesIn(Object? v) =>
+      v is List ? {for (final id in v) ?Milestone.fromId(id)} : null;
+
+  /// Feature 31's check, in one transaction (checkMilestones): after the Add
+  /// of the entry [added], or without one at Home's read. Marks what's
+  /// celebrated, and returns the milestone Home's pig shows now, if any. The
+  /// person's own entries count, never a repeat's; [today] and [zone] are
+  /// the phone's (LocalDay), the month counting from the day the first
+  /// entry was added there.
+  Future<Milestone?> celebrateMilestones({
+    String? added,
+    required DateTime today,
+    required String zone,
+  }) async {
+    var changed = false;
+    final show = await _db.transaction((txn) async {
+      final celebrated = _milestonesIn(
+        await _settings.record('milestones').get(txn),
+      );
+      final own = [
+        for (final s in await _entries.find(txn))
+          if (Entry.fromMap(s.key, s.value) case final e? when !e.auto)
+            MilestoneEntry(
+              id: e.id,
+              saved: e.type == EntryType.saved,
+              addedOn: Clock.localDateOf(e.createdAt, zone),
+            ),
+      ];
+      final check = checkMilestones(
+        own: own,
+        celebrated: celebrated,
+        today: today,
+        added: added,
+      );
+      if (celebrated == null || !celebrated.containsAll(check.celebrated)) {
+        await _settings.record('milestones').put(txn, [
+          for (final m in Milestone.values)
+            if (check.celebrated.contains(m)) m.id,
+        ]);
+        changed = true;
+      }
+      return check.show;
+    });
+    if (changed) notifyListeners();
+    return show;
+  }
 
   // ------------------------------------------------------------- entries
 
@@ -1148,6 +1203,9 @@ class JournalStore extends ChangeNotifier {
     // The days noted "Nothing today" (feature 27): they're noted days, and
     // count in "You noted N days" after a restore as before it.
     'nothing_days',
+    // The gentle milestones celebrated (feature 31): a restore never
+    // celebrates one again.
+    'milestones',
   };
 
   static const _travelsPrefix = 'celebrated.';
@@ -1396,6 +1454,11 @@ class JournalStore extends ChangeNotifier {
     'nothing_days' =>
       value is List &&
           value.every((day) => day is String && parseWireDate(day) != null) &&
+          value.toSet().length == value.length,
+    // The gentle milestones celebrated (feature 31): known ones, each once.
+    'milestones' =>
+      value is List &&
+          value.every((id) => Milestone.fromId(id) != null) &&
           value.toSet().length == value.length,
     _ =>
       key.startsWith(_travelsPrefix) &&

@@ -513,6 +513,13 @@
   "repeatDeleteNote": "Ça continuera de se répéter. Pour arrêter : Moi → Entrées récurrentes.",
   "journalTooNew": "Mets Piggybow à jour pour ouvrir ce journal.",
   "nothingTodayButton": "Rien aujourd'hui",
-  "nothingTodaySnack": "C'est noté : une journée sans dépenses.",
-  "pigNothingToday": "Une journée sans dépenses. Bien tranquille."
+  "nothingTodaySnack": "C'est noté\u00a0: une journée sans dépenses.",
+  "pigNothingToday": "Une journée sans dépenses. Bien tranquille.",
+  "pigMilestone10": "Ta 10e note\u00a0! Tu prends le coup de main.",
+  "pigMilestone50": "Ta 50e note\u00a0! Tu assures\u00a0!",
+  "pigMilestone100": "Ta 100e note. C'est devenu une habitude.",
+  "pigMilestone250": "Ta 250e note\u00a0! Quelle équipe on fait\u00a0!",
+  "pigMilestone500": "Ta 500e note\u00a0! Ça mérite une petite danse de joie.",
+  "pigMilestoneFirstSave": "Ta première épargne\u00a0! Un joli début.",
+  "pigMilestoneMonth": "Un mois depuis ta première note. Merci de me tenir compagnie\u00a0!"
 }

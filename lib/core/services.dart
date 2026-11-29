@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../features/plus/plus_entitlement.dart';
 import '../features/reminder/reminder_scheduler.dart';
 import '../journal/journal_store.dart';
+import '../pig/milestones.dart' show Milestone;
 import '../pig/pig_mood.dart' show PigReaction;
 import '../tips/pig_tips.dart';
 import 'app_lock.dart';
@@ -57,6 +58,11 @@ class AppServices {
   /// or a repeat. The sheet sets it before [lastAdd], so Home still sees the
   /// pig as it was just before the Add.
   final justAdded = ValueNotifier<JustAdded?>(null);
+
+  /// The gentle milestone reached in this visit (feature 31): Home's pig is
+  /// delighted and says so until the next Add, or until the app goes to the
+  /// background (main.dart clears it with [lastAdd]).
+  final lastMilestone = ValueNotifier<Milestone?>(null);
 
   /// Whether onboarding is done (the journal's flag, read at start): the
   /// router shows onboarding until it is, and never after.

@@ -782,5 +782,19 @@
   "nothingTodaySnack": "Noted: a no-spend day.",
   "@nothingTodaySnack": {"description": "The snackbar after Nothing today, with Undo: today is noted, with no money. \"Noted\" as in the pig's other lines (Noted. Thanks for writing it down.)."},
   "pigNothingToday": "A no-spend day. Nice and calm.",
-  "@pigNothingToday": {"description": "Home, what the pig says on a day noted with Nothing today (nothing was spent). Warm and light, in the pig's voice; never a reward, a rule or a comparison."}
+  "@pigNothingToday": {"description": "Home, what the pig says on a day noted with Nothing today (nothing was spent). Warm and light, in the pig's voice; never a reward, a rule or a comparison."},
+  "pigMilestone10": "Your 10th note! You're getting the hang of it.",
+  "@pigMilestone10": {"description": "Home, once ever (feature 31, a gentle milestone): the pig's line, delighted, just after the person's 10th entry. A note is any entry, as in the pig's other lines; the number is fixed, no placeholder. Warm and short; never a count of days."},
+  "pigMilestone50": "Your 50th note! Look at you go.",
+  "@pigMilestone50": {"description": "Home, once ever (feature 31, a gentle milestone): the pig's line, delighted, just after the person's 50th entry. A note is any entry, as in the pig's other lines; the number is fixed, no placeholder. Warm and short; never a count of days."},
+  "pigMilestone100": "Your 100th note. That's a habit.",
+  "@pigMilestone100": {"description": "Home, once ever (feature 31, a gentle milestone): the pig's line, delighted, just after the person's 100th entry. A note is any entry, as in the pig's other lines; the number is fixed, no placeholder. Warm and short; never a count of days."},
+  "pigMilestone250": "Your 250th note! What a team we make.",
+  "@pigMilestone250": {"description": "Home, once ever (feature 31, a gentle milestone): the pig's line, delighted, just after the person's 250th entry. A note is any entry, as in the pig's other lines; the number is fixed, no placeholder. Warm and short; never a count of days."},
+  "pigMilestone500": "Your 500th note! That calls for a happy dance.",
+  "@pigMilestone500": {"description": "Home, once ever (feature 31, a gentle milestone): the pig's line, delighted, just after the person's 500th entry. A note is any entry, as in the pig's other lines; the number is fixed, no placeholder. Warm and short; never a count of days."},
+  "pigMilestoneFirstSave": "Your first save! That's a lovely start.",
+  "@pigMilestoneFirstSave": {"description": "Home, once ever (feature 31, a gentle milestone): the pig's line, delighted, just after the person's first save (money put aside). A note is any entry, as in the pig's other lines; the number is fixed, no placeholder. Warm and short; never a count of days."},
+  "pigMilestoneMonth": "One month since your first note. Thanks for keeping me company!",
+  "@pigMilestoneMonth": {"description": "Home, once ever (feature 31, a gentle milestone): the pig's line, delighted, just after one month since the person's first entry. A note is any entry, as in the pig's other lines; the number is fixed, no placeholder. Warm and short; never a count of days."}
 }

@@ -139,6 +139,8 @@ void main() {
     );
     // A day noted "Nothing today" (feature 27): no spend on it.
     await s.markNothingDay('2026-11-26');
+    // The gentle milestones checked (feature 31): the first save is in.
+    await s.celebrateMilestones(today: DateTime(2026, 11, 28), zone: 'Asia/Bangkok');
   }
 
   /// Another journal, so a restore has something to replace.
@@ -480,6 +482,15 @@ void main() {
           'nothing_days',
           '2026-11-26',
         ),
+        // Feature 31: the milestones celebrated, as the store writes them.
+        'a milestone this build doesn\'t know': withSetting('milestones', [
+          'notes_7',
+        ]),
+        'a milestone celebrated twice': withSetting('milestones', [
+          'first_save',
+          'first_save',
+        ]),
+        'milestones that aren\'t a list': withSetting('milestones', 'first_save'),
       };
       for (final MapEntry(key: what, value: snapshot) in bad.entries) {
         await expectLater(

@@ -11,6 +11,7 @@
 // Feature 27, Nothing today: on a day noted that way, the pig says it's a
 // no-spend day.
 
+import 'milestones.dart';
 import 'pig_mood.dart';
 
 /// How long the delighted face lasts after a "Worth it" spend closes onto
@@ -61,6 +62,8 @@ PigState pigOnNothingDay(PigState day, {required bool marked}) =>
 
 /// Home's pig from [day], the week's state (pigMood):
 ///
+/// - a gentle [milestone] reached in this visit (feature 31) first: the
+///   delighted pig and its line, over everything below;
 /// - on a day noted "Nothing today" ([nothingToday]), pigOnNothingDay;
 /// - at [night], the night pig, unless something was just added ([lastAdd])
 ///   or a goal reached (pigAtNight);
@@ -80,9 +83,13 @@ PigShown homePig(
   required bool night,
   required PigReaction? lastAdd,
   bool nothingToday = false,
+  Milestone? milestone,
   PigMood? hold,
   bool moment = false,
 }) {
+  // A gentle milestone reached in this visit (feature 31): delighted, its
+  // line, by day or night.
+  if (milestone != null) return PigShown(PigMood.delighted, milestone.lineKey);
   final state = pigAtNight(
     pigOnNothingDay(day, marked: nothingToday),
     night: night,

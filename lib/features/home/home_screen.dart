@@ -19,6 +19,7 @@ import '../../journal/entry.dart';
 import '../../journal/goal.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/money.dart';
+import '../../pig/milestones.dart' show Milestone;
 import '../../pig/monthly_letter.dart';
 import '../../pig/pig_face.dart';
 import '../../pig/pig_mood.dart';
@@ -146,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       services.localDay.addListener(_load);
       services.lastAdd.addListener(_lastAddChanged);
       services.justAdded.addListener(_added);
+      services.lastMilestone.addListener(_rebuild);
       services.pigTips?.on.addListener(_loadTip);
       _lifecycle = AppLifecycleListener(onResume: _load);
       _load();
@@ -158,6 +160,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     _services?.localDay.removeListener(_load);
     _services?.lastAdd.removeListener(_lastAddChanged);
     _services?.justAdded.removeListener(_added);
+    _services?.lastMilestone.removeListener(_rebuild);
     _services?.pigTips?.on.removeListener(_loadTip);
     _lifecycle?.dispose();
     _turn?.cancel();
@@ -221,6 +224,10 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     });
   }
 
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
   /// The moment's end: the week's face again, in one swap.
   void _momentOver() {
     if (mounted) setState(() => _moment = false);
@@ -266,6 +273,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       // 22:00 to 03:59 on the phone's clock, in its zone: the sleepy pig.
       night: isNight(services.clock.nowIn(services.localDay.zone).hour),
       lastAdd: services.lastAdd.value,
+      milestone: services.lastMilestone.value,
       nothingToday: data.nothingDays.contains(services.localDay.todayWire),
       hold: _hold,
       moment: moment,
@@ -361,7 +369,21 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
         break;
       }
     }
+    // Feature 31: a month since the first entry, the first read once it has
+    // come (and a journal's first check, quietly). Never in Home's way.
+    Milestone? month;
+    try {
+      month = await store.celebrateMilestones(
+        today: localDay.today,
+        zone: localDay.zone,
+      );
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'home'),
+      );
+    }
     if (!mounted) return;
+    if (month != null) _services?.lastMilestone.value = month;
     final day = localDay.todayWire;
     setState(() {
       _data = data;
