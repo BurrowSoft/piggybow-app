@@ -513,7 +513,7 @@
   "repeatAddedTitle": "Adicionados pelas suas repetições",
   "repeatAddedMore": "{count, plural, other{e mais {count}}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "A repetição continua. Para parar: Eu → Registros recorrentes.",
+  "repeatDeleteNote": "A repetição continua. Para parar: Eu → Registros recorrentes.",
   "journalTooNew": "Atualize o Piggybow para abrir este diário.",
   "entryDeleted": "Excluído.",
   "noteSuggestionUse": "Usar a nota {note}"

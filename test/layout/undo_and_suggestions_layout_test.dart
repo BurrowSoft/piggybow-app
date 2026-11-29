@@ -130,7 +130,7 @@ void main() {
       final app = await open(tester, c);
       await delete(tester, 'tl-row-entry-3');
       expect(
-        find.text('It will still repeat. To stop it: Me → Repeating entries.'),
+        find.text('It will still repeat. To stop it: Me\u00a0→ Repeating entries.'),
         findsOneWidget,
       );
       expect(await tester.runAsync(() => app.journal.entry('entry-3')), isNull);

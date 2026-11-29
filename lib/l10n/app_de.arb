@@ -525,7 +525,7 @@
   "repeatAddedTitle": "Aus deinen Wiederholungen hinzugefügt",
   "repeatAddedMore": "{count, plural, one{und {count} weiterer} other{und {count} weitere}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
+  "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
   "journalTooNew": "Aktualisiere Piggybow, um dieses Tagebuch zu öffnen.",
   "entryDeleted": "Gelöscht.",
   "noteSuggestionUse": "Notiz {note} verwenden"

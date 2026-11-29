@@ -427,7 +427,7 @@ void main() {
       expect(byId('tab-me'), findsOneWidget);
     });
 
-    const stillRepeats = 'It will still repeat. To stop it: Me → Repeating entries.';
+    const stillRepeats = 'It will still repeat. To stop it: Me\u00a0→ Repeating entries.';
 
     testWidgets('Delete of an entry the repeat added: "Deleted." says it still '
         'repeats; Undo brings it back, and the repeat never adds it twice', (tester) async {

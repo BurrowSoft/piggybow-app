@@ -776,7 +776,7 @@
   "@repeatAddedMore": {"description": "Home, after a catch-up: how many more entries the repeats added, after the ones listed.", "placeholders": {"count": {"type": "int"}}},
   "repeatAddedOk": "OK",
   "@repeatAddedOk": {"x-same-in-all-locales": true},
-  "repeatDeleteNote": "It will still repeat. To stop it: Me → Repeating entries.",
+  "repeatDeleteNote": "It will still repeat. To stop it: Me → Repeating entries.",
   "@repeatDeleteNote": {"description": "Under \"Deleted.\" (entryDeleted), after an entry of a repeat that still runs is deleted: deleting one entry doesn't stop its repeat. Me → Repeating entries is the path to the screen that stops it."},
   "journalTooNew": "Update Piggybow to open this journal.",
   "@journalTooNew": {"description": "Shown instead of the app when the journal on the phone was written by a newer version of Piggybow (for example, restored from a backup of a newer install)."},

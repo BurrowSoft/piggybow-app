@@ -42,6 +42,9 @@ void sayDeleted(
       SnackBar(
         duration: undoDeleteFor,
         persist: MediaQuery.accessibleNavigationOf(shown.context),
+        // With the repeat's line, Undo takes its own row under the words,
+        // so they get the full width at any text size.
+        actionOverflowThreshold: deleted.stillRepeats ? 0 : 0.25,
         content: deleted.stillRepeats
             ? Column(
                 mainAxisSize: MainAxisSize.min,
