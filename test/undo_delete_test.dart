@@ -160,7 +160,7 @@ void main() {
     await delete(tester, 'tl-row-$id');
     await tester.pumpAndSettle();
     expect(
-      find.text('It will still repeat. To stop it: Me → Repeating entries.'),
+      find.text('It will still repeat. To stop it: Me\u00a0→ Repeating entries.'),
       findsOneWidget,
     );
 
