@@ -18,8 +18,10 @@ import 'backup_file.dart' show BackupTooNew, NotABackup;
 
 /// The plaintext's schema this build writes and the newest it reads. 2:
 /// repeats (E), entries in another currency with their rate and home amount
-/// (#74), and the pig's name.
-const backupSchema = 2;
+/// (#74), and the pig's name. 3: a journal setting that travels, the
+/// round-up switch (feature 28), so an older build says it needs updating
+/// instead of refusing the file.
+const backupSchema = 3;
 
 /// One older schema's step to the next: it gets schema n's JSON and returns
 /// schema n + 1's.
@@ -27,7 +29,17 @@ typedef BackupMigration = Map<String, Object?> Function(Map<String, Object?>);
 
 /// Each older schema's step, by the schema it upgrades, so a file from an
 /// older build still restores.
-const Map<int, BackupMigration> backupMigrations = {1: _schema1To2};
+const Map<int, BackupMigration> backupMigrations = {
+  1: _schema1To2,
+  2: _schema2To3,
+};
+
+/// Schema 2 → 3: a schema 2 file has no round-up switch among its
+/// settings, so it's off; everything else reads as it is.
+Map<String, Object?> _schema2To3(Map<String, Object?> m) {
+  if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
+  return {...m, 'schema': 3};
+}
 
 /// Schema 1 → 2: a schema 1 file has no repeats and no pig's name. Its
 /// entries and settings read as they are (schema 2 only adds to them).

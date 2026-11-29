@@ -574,6 +574,50 @@ void main() {
     });
   });
 
+  group('schema 3', () {
+    test('the journal settings that travel, pinned', () {
+      // A setting that starts to travel raises the schema (with its step),
+      // and is added here.
+      expect(backupSchema, 3);
+      expect(JournalStore.travels, {
+        'currency',
+        'picks',
+        'plan_minor',
+        'onboarded',
+        'reminder_offer',
+        'hidden_categories',
+        'yesterday_feel_off',
+        'letters_off',
+        'letter_dismissed',
+        'repeats_seen_at',
+        'repeats_seen_ids',
+        'rates',
+        // Schema 3: feature 28.
+        'round_up_on',
+      });
+    });
+
+    test('a schema 2 file, from before round-up saves, still restores: '
+        'with round-up off', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final two =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      two['schema'] = 2;
+      ((two['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          .remove('round_up_on');
+      final back = BackupSnapshot.fromJson(two);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.roundUpOn(), isFalse);
+      expect((await target.entries()).length, full.entries.length);
+    });
+  });
+
   group('a snapshot this build can\'t read', () {
     Map<String, Object?> json() => BackupSnapshot(
       journal: const JournalSnapshot(entries: {}, goals: {}, settings: {}),
