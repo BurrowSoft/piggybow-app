@@ -837,20 +837,18 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
         _goal = goal;
         _currency = currency;
       });
-      if (goal != null) unawaited(_askForRating());
     });
   }
 
-  /// A happy moment: the store's rating prompt (rating_prompt.dart), once
-  /// the celebration is fully in, and only with nothing (a dialog, a sheet)
-  /// over it.
-  Future<void> _askForRating() async {
+  /// A happy moment: the store's rating prompt (rating_prompt.dart), only
+  /// after the celebration is closed and fully gone, so the moment stays
+  /// the person's. "Start a new goal" replaces the screen without a pop,
+  /// so it never asks.
+  void _askAfterClose() {
     final route = ModalRoute.of(context);
     final rating = context.services.rating;
-    if (route == null) return;
-    await transitionDone(route);
-    if (!mounted || !route.isCurrent) return;
-    await rating.goalReached();
+    if (route == null || _goal == null) return;
+    unawaited(transitionDone(route).then((_) => rating.goalReached()));
   }
 
   @override
@@ -859,7 +857,11 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
     final theme = Theme.of(context);
     final goal = _goal;
     final locale = context.session.device.localeName;
-    return TestId.container(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _askAfterClose();
+      },
+      child: TestId.container(
       'goal-done-screen',
       child: Scaffold(
         body: SafeArea(
@@ -911,6 +913,7 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
                   ],
                 ),
         ),
+      ),
       ),
     );
   }

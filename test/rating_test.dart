@@ -229,15 +229,12 @@ void main() {
       await tester.tapId('add-submit');
     }
 
-    testWidgets('a goal reached: asked on its celebration, once it is fully in', (
-      tester,
-    ) async {
+    testWidgets('a goal reached: nothing asked over the celebration; asked once '
+        'it is closed and gone', (tester) async {
       tallPhone(tester);
       final app = TestApp()..prefs.ratingFirstSeen = '2026-09-01';
-      var celebrationUp = false;
-      onCall = () => celebrationUp =
-          byId('goal-done-screen').evaluate().isNotEmpty &&
-          find.byType(EntrySheet).evaluate().isEmpty;
+      var celebrationGone = false;
+      onCall = () => celebrationGone = byId('goal-done-screen').evaluate().isEmpty;
       await tester.runAsync(app.openJournal);
       await tester.runAsync(() async {
         final t = DateTime.utc(2026, 9, 20);
@@ -252,11 +249,38 @@ void main() {
         );
       });
       await app.pump(tester);
-      await settle(tester, () => calls.isNotEmpty);
+      await tester.pumpAndSettle();
       expect(byId('goal-done-screen'), findsOneWidget);
+      expect(calls, isEmpty, reason: 'the moment stays the person''s');
+      await tester.tap(byId('goal-done-close'));
+      await settle(tester, () => calls.isNotEmpty);
       expect(calls, [requestReviewMethod]);
-      expect(celebrationUp, isTrue);
+      expect(celebrationGone, isTrue);
       expect(app.prefs.ratingLastAsked, '2026-10-02');
+    });
+
+    testWidgets('a goal reached, then "Start a new goal": nothing asked', (tester) async {
+      tallPhone(tester);
+      final app = TestApp()..prefs.ratingFirstSeen = '2026-09-01';
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() async {
+        final t = DateTime.utc(2026, 9, 20);
+        await app.journal.putGoal(
+          Goal(id: 'g1', name: 'Bike', targetMinor: 1000, createdAt: t, updatedAt: t),
+        );
+        await app.journal.addEntry(
+          type: EntryType.saved,
+          amountMinor: 1000,
+          currency: 'THB',
+          localDate: '2026-10-01',
+        );
+      });
+      await app.pump(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(byId('goal-done-new'));
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      expect(app.prefs.ratingLastAsked, isNull);
     });
 
     testWidgets('the 30th noted day: asked once the Add sheet is gone; '
