@@ -3,7 +3,7 @@ name: Pig tips offered in English only (part 2, the control) - in English, Me ha
 tags: [tips, lang]
 # Run by tips-lang.sh with the app's language set to en-US, after 94f.
 ---
-- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/launch_keep_locale.yaml   # the script cleared the app, then set its language
 - runFlow: ../../subflows/to_home.yaml
 - tapOn:
     id: tab-me

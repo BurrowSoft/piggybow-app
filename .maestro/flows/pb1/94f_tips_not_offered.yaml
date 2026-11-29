@@ -4,10 +4,15 @@ tags: [tips, lang]
 # Run by tips-lang.sh after `cmd locale set-app-locales` (de, pt-BR, es, fr).
 # Its control is 94g in English: the switch is there.
 ---
-- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/launch_keep_locale.yaml   # the script cleared the app, then set its language
 - runFlow: ../../subflows/to_home.yaml
 - assertNotVisible:
     id: home-idea-ai
+# The app really is in the language set (a positive check: otherwise an
+# English app would pass these rows for the wrong reason)
+- assertVisible:
+    id: tab-me
+    text: "(?s).*${ME_TAB}.*"
 - tapOn:
     id: tab-me
 - waitForAnimationToEnd:
