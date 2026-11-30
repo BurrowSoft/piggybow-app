@@ -215,6 +215,20 @@ void main() {
       expect(await store.nothingDays(), isEmpty);
     });
 
+    test("a spend put back by a delete's Undo takes the mark away; a save "
+        'put back keeps it', () async {
+      final spend = await add('2026-10-02');
+      final save = await add('2026-10-01', type: EntryType.saved);
+      await store.deleteEntry(spend.id);
+      await store.deleteEntry(save.id);
+      await store.markNothingDay('2026-10-02');
+      await store.markNothingDay('2026-10-01');
+      await store.restoreEntry(save.id);
+      expect(await store.nothingDays(), {'2026-10-01', '2026-10-02'});
+      await store.restoreEntry(spend.id);
+      expect(await store.nothingDays(), {'2026-10-01'});
+    });
+
     test('Delete everything erases the marks with the rest', () async {
       await store.markNothingDay('2026-10-02');
       await store.wipe();

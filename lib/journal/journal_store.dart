@@ -640,7 +640,12 @@ class JournalStore extends ChangeNotifier {
         throw TakeOutTooLarge(goalId);
       }
     }
-    await _entries.record(id).put(_db, record);
+    await _db.transaction((txn) async {
+      await _entries.record(id).put(txn, record);
+      // A spend back on a day noted "Nothing today" takes its mark away,
+      // as a new spend there does.
+      await _spendClearsNothingDay(txn, entry);
+    });
     _deleted.remove(id);
     await _advance(entry.goalId);
     notifyListeners();
