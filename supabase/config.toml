@@ -7,3 +7,12 @@ project_id = "piggybow"
 # Supabase checks the caller's JWT before the function runs; the function
 # then serves anonymous users only.
 verify_jwt = true
+
+[functions.suggestions]
+# The app's suggestions ID (anonymous): Supabase checks its JWT first, and
+# the function serves anonymous users only.
+verify_jwt = true
+
+[functions.admin-suggestions]
+# The admin site's server, with its own key (x-admin-key), never a user.
+verify_jwt = false

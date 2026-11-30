@@ -126,6 +126,20 @@ jobs:
       - name: The function as deployed type-checks
         working-directory: supabase/functions/pig-tip
         run: deno check --frozen index.ts
+      # The suggestions functions: their tests (the shared helpers' too, and
+      # the never-to-the-AI check, which reads pig-tip's sources), then each
+      # as deployed. admin-suggestions replays the shared contract's fixtures.
+      - name: The suggestions function's tests
+        working-directory: supabase/functions/suggestions
+        run: deno test --frozen --allow-read=.. . ../_shared
+      - name: The admin-suggestions function's tests
+        working-directory: supabase/functions/admin-suggestions
+        run: deno test --frozen --allow-read=../../contracts
+      - name: The suggestions functions as deployed type-check
+        run: |
+          set -euo pipefail
+          (cd supabase/functions/suggestions && deno check --frozen index.ts)
+          (cd supabase/functions/admin-suggestions && deno check --frozen index.ts)
       # The Supabase workflows' scripts (staging's and prod's) only ever run
       # against a live project, so they're type-checked here first.
       - name: The Supabase scripts type-check
@@ -179,10 +193,12 @@ jobs:
             psql -X -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261128180000_pig_tips_forget_idle.sql
             psql -X -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261128193000_pig_tips_service_role_read.sql
             psql -X -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261129000000_suggestions.sql
+            psql -X -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261130000000_admin_key_failures.sql
           done
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pig_tips_test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/forget_idle_test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/suggestions_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/admin_key_failures_test.sql
 
   trackers:
     name: no tracking dependencies

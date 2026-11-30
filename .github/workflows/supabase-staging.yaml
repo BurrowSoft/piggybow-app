@@ -4,7 +4,7 @@ name: Supabase staging
 #   1. the migrations, through the Management API with the project's scoped
 #      access token (Database and Edge Functions only; never the database
 #      password, which would bypass the token's scope);
-#   2. the pig-tip function;
+#   2. the pig-tip function, and the suggestions and admin-suggestions ones;
 #   3. a smoke check: a call with no user must get 401.
 # Manual, from master only: the supabase-staging environment holds the
 # token and gives it to master runs only.
@@ -85,6 +85,16 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_STAGING_DEPLOY_TOKEN }}
         run: supabase functions deploy pig-tip --project-ref "$PROJECT_REF" --use-api --yes
+      # The suggestions functions (staging only for now; prod's come with its
+      # own plan). Each takes its verify_jwt from supabase/config.toml.
+      - name: The suggestions functions
+        if: inputs.what != 'migrations'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_STAGING_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          supabase functions deploy suggestions --project-ref "$PROJECT_REF" --use-api --yes
+          supabase functions deploy admin-suggestions --project-ref "$PROJECT_REF" --use-api --yes
       - name: Smoke check, no user so 401
         if: inputs.what != 'migrations'
         run: >-

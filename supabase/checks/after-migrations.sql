@@ -1,7 +1,8 @@
 -- After the deploy's migrations, which run twice to prove they can: one
 -- settings row each for tips and suggestions, the API roles' exact rights,
--- the clean-up and the idle users' deletion each scheduled exactly once, and
--- that deletion able to do its work. Any failure fails the deploy.
+-- the clean-up, the idle users' deletion and the bad-key sweep each
+-- scheduled exactly once, and that deletion able to do its work. Any
+-- failure fails the deploy.
 do $$
 declare
   owner text := (
@@ -73,7 +74,7 @@ begin
   end if;
   if exists (
     select from unnest(array['public.suggestion_settings', 'public.suggestions',
-        'public.suggestion_usage', 'public.suggestion_day']) t,
+        'public.suggestion_usage', 'public.suggestion_day', 'public.admin_key_failures']) t,
       unnest(array['anon', 'authenticated', 'service_role']) r
       where has_table_privilege(r, t, 'select, insert, update, delete')
   ) then
@@ -88,13 +89,31 @@ begin
       'public.suggestion_email_slot(date)',
       'public.admin_suggestions_list(text, timestamptz, uuid, integer)',
       'public.admin_mark_read(uuid)',
-      'public.admin_reply(uuid, text)'
+      'public.admin_reply(uuid, text)',
+      'public.admin_bad_key(text)'
     ]) f
       where not has_function_privilege('service_role', f, 'execute')
         or has_function_privilege('anon', f, 'execute')
         or has_function_privilege('authenticated', f, 'execute')
   ) then
     raise exception 'a suggestions function is callable by the wrong role';
+  end if;
+  -- The bad-key entries' sweep: scheduled once, no API role calls it, and
+  -- its job's role can.
+  if exists (
+    select from unnest(array['anon', 'authenticated', 'service_role']) r
+      where has_function_privilege(r, 'public.admin_key_failures_sweep()', 'execute')
+  ) then
+    raise exception 'an API role can call admin_key_failures_sweep';
+  end if;
+  if (select count(*) from cron.job where jobname = 'admin-key-failures-sweep') <> 1 then
+    raise exception 'admin-key-failures-sweep should be scheduled exactly once';
+  end if;
+  if not has_function_privilege(
+    (select username from cron.job where jobname = 'admin-key-failures-sweep'),
+    'public.admin_key_failures_sweep()', 'execute'
+  ) then
+    raise exception 'the admin-key-failures-sweep job can''t call admin_key_failures_sweep';
   end if;
   if not exists (
     select from pg_constraint
