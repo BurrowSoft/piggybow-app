@@ -62,7 +62,7 @@ begin
   assert public.tips_forget_idle(today) = 0, 'a second run the same day deletes nothing more';
 end $$;
 
-\-- Suggestions IDs (their own, never the tips one): kept while a suggestion
+-- Suggestions IDs (their own, never the tips one): kept while a suggestion
 -- or a reply is on a UTC day after today - 12 months, deleted with their
 -- suggestions after that. The rule reads the suggestions at all.
 do $$
@@ -98,4 +98,4 @@ begin
   assert (select count(*) from public.suggestions where user_id in (keep, replied)) = 2, 'their suggestions stay';
 end $$;
 
-echo 'pig tips forget idle SQL: all asserts passed'
+\echo 'pig tips forget idle SQL: all asserts passed'
