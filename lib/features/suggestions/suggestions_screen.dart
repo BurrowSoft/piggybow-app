@@ -115,6 +115,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
           lines: [l10n.entryDeleted],
           action: l10n.undo,
           actionId: 'suggest-undo',
+          closeAfter: suggestionUndoFor,
           onAction: () {
             if (_undoable.remove(item.id)) unawaited(suggestions.putBack(hidden));
           },

@@ -49,6 +49,78 @@ void main() {
     expect(find.text('Done.'), findsNothing, reason: 'the snack bar went');
   });
 
+  /// A snack bar whose own timer never closes it (persist), so only the
+  /// message's own clock can.
+  Future<List<SnackBarClosedReason>> showKept(
+    WidgetTester tester, {
+    Duration? closeAfter,
+  }) async {
+    final closed = <SnackBarClosedReason>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => ScaffoldMessenger.of(context)
+                  .showSnackBar(
+                    SnackBar(
+                      persist: true,
+                      content: SnackMessage(
+                        lines: const ['Done.'],
+                        action: 'Act',
+                        onAction: () {},
+                        closeAfter: closeAfter,
+                      ),
+                    ),
+                  )
+                  .closed
+                  .then(closed.add),
+              child: const Text('Show'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Show'));
+    await tester.pumpAndSettle();
+    return closed;
+  }
+
+  testWidgets('its own clock closes it when the time is up, a timeout', (
+    tester,
+  ) async {
+    final closed = await showKept(tester, closeAfter: const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Done.'), findsOneWidget, reason: 'still up at 4 s');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Done.'), findsNothing);
+    expect(closed, [SnackBarClosedReason.timeout]);
+  });
+
+  testWidgets('the control: without its clock, a kept snack bar stays', (
+    tester,
+  ) async {
+    final closed = await showKept(tester);
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Done.'), findsOneWidget);
+    expect(closed, isEmpty);
+  });
+
+  testWidgets('with a screen reader on, its clock leaves it up', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final closed = await showKept(tester, closeAfter: const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Done.'), findsOneWidget);
+    expect(closed, isEmpty);
+  });
+
   testWidgets('after its tap the button is off, as a snack bar action is', (
     tester,
   ) async {
