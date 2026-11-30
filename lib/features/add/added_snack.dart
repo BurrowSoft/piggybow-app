@@ -77,6 +77,7 @@ Future<void> sayAdded(
         lines: [l10n.addedSnack, l10n.addedRoundUp(amount, offer.goal.name)],
         action: l10n.addedRoundUpSave(amount),
         actionId: 'added-round-up-save',
+        closeAfter: roundUpOfferShows,
         onAction: () => unawaited(
           _saveAndSay(services, offer, messenger: messenger, l10n: l10n),
         ),
