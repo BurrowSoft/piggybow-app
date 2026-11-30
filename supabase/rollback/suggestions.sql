@@ -6,6 +6,9 @@
 --    entries hold no one's text, and go with their tables);
 -- 3. the suggestions tables, their functions and the bad-key sweep job
 --    dropped.
+-- The idle rule is marked, so deploys are refused until master's revert
+-- lands (supabase/checks/deploy-allowed.sql); the workflow also deletes
+-- both suggestions functions after this holds.
 -- The workflow then runs the tips checks (after-migrations.sql and
 -- after-migrations-calls.sql) and a live idle count. Running it again
 -- changes nothing. Afterwards, master must drop the suggestions migrations
@@ -39,6 +42,9 @@ $$;
 
 revoke all on function public.tips_forget_idle(date)
   from public, anon, authenticated, service_role;
+-- The mark supabase/checks/deploy-allowed.sql reads: no deploy until
+-- master's revert lands (it drops that check).
+comment on function public.tips_forget_idle(date) is 'suggestions rolled back';
 
 -- 2. Nobody's suggestion is ever dropped: any row, and nothing changes.
 do $$

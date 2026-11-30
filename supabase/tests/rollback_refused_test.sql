@@ -15,5 +15,6 @@ begin
   assert (select prosrc from pg_proc where oid = 'public.tips_forget_idle(date)'::regprocedure)
     like '%public.suggestions%', 'the combined rule kept';
   assert (select count(*) from public.suggestions) >= 1, 'the suggestion kept';
+  assert obj_description('public.tips_forget_idle(date)'::regprocedure, 'pg_proc') is null, 'not marked';
 end $$;
 \echo 'suggestions rollback refused: nothing changed'

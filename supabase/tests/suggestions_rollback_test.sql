@@ -37,6 +37,8 @@ begin
     assert not has_function_privilege(r, 'public.tips_forget_idle(date)', 'execute'), 'idle rule: not ' || r;
   end loop;
   assert (select count(*) from public.tip_settings) = 1, 'the tips settings kept';
+  assert obj_description('public.tips_forget_idle(date)'::regprocedure, 'pg_proc') = 'suggestions rolled back',
+    'marked, so deploys are refused';
 end $$;
 
 -- The 30-day rule on both edges, in a zone far from UTC.
