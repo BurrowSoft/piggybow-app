@@ -12,8 +12,9 @@ name: Supabase prod
 #   deploy  the migrations, through the Management API with the project's
 #           scoped access token (Database and Edge Functions only; never the
 #           database password, which would bypass the token's scope); then
-#           the pig-tip function; then a smoke check: a call with no user
-#           must get 401.
+#           the functions (pig-tip, suggestions, admin-suggestions); then a
+#           smoke check: no user or no key must be refused. Suggestions stay
+#           off (a check fails the deploy otherwise).
 #   region  names the one region tips are made in (region_value), then
 #           reads it back.
 #   enable  switches tips on, then reads it back. Refused while no region is
@@ -24,6 +25,13 @@ name: Supabase prod
 #           the same run, and it fails (supabase/scripts/live-guard.ts).
 #   disable switches tips off, with no precondition, then reads it back: the
 #           kill switch in one run.
+#   suggestions-rollback
+#           takes suggestions out: the 30-day idle rule back, then, only if
+#           no suggestion or usage row exists (counted, in the same
+#           transaction), the suggestions tables, functions and sweep job
+#           dropped; then the tips checks and a live idle count
+#           (supabase/rollback/suggestions.sql). Master must then drop the
+#           suggestions migrations before any later deploy.
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
 # token and the publishable key, and gives them to master runs only.
@@ -35,7 +43,7 @@ on:
         type: choice
         # check comes first and is the default: a run started without a
         # choice deploys nothing and switches nothing.
-        options: [check, deploy, region, enable, disable]
+        options: [check, deploy, region, enable, disable, suggestions-rollback]
         default: check
       region_value:
         description: "For region only: the region tips are made in, as the function's runtime reports it (SB_REGION)"
@@ -104,7 +112,8 @@ jobs:
           --allow-read=supabase/migrations,supabase/checks
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF
           supabase/scripts/sql.ts supabase/migrations/*.sql supabase/migrations/*.sql
-          supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql
+          supabase/checks/after-migrations-counts.sql supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql
+          supabase/checks/suggestions-after-migrations.sql supabase/checks/suggestions-calls.sql
       # --yes: CLI 3.4.0 asks to confirm a deploy, and with no terminal it
       # changes nothing and fails. --project-ref still works in 3.4.0 (v4
       # renames it --remote).
@@ -113,7 +122,16 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
         run: supabase functions deploy pig-tip --project-ref "$PROJECT_REF" --use-api --yes
-      - name: Smoke check, no user so 401
+      # Each takes its verify_jwt from supabase/config.toml.
+      - name: The suggestions functions
+        if: inputs.what == 'deploy'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          supabase functions deploy suggestions --project-ref "$PROJECT_REF" --use-api --yes
+          supabase functions deploy admin-suggestions --project-ref "$PROJECT_REF" --use-api --yes
+      - name: Smoke check, no user or no key refused
         if: inputs.what == 'deploy'
         run: >-
           deno run --no-lock --allow-net="$PROJECT_REF.supabase.co"
@@ -144,6 +162,20 @@ jobs:
           --allow-read=supabase/fixtures
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY
           supabase/scripts/settings.ts enable
+      # The rollback is one transaction that changes nothing if a suggestion
+      # or usage row exists; then the tips checks, the tips calls and the live
+      # idle count (printed as forgotten=<n>).
+      - name: Suggestions taken out, then the tips checks
+        if: inputs.what == 'suggestions-rollback'
+        env:
+          SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
+        run: >-
+          deno run --no-lock --allow-net=api.supabase.com
+          --allow-read=supabase/rollback,supabase/checks
+          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF
+          supabase/scripts/sql.ts supabase/rollback/suggestions.sql
+          supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql
+          supabase/checks/after-migrations-counts.sql
       # The kill switch: no precondition, read back.
       - name: Tips off
         if: inputs.what == 'disable'

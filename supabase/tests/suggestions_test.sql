@@ -246,4 +246,7 @@ begin
   assert not exists (select from public.suggestion_usage where user_id = u and day = '2027-06-01');
 end $$;
 
+-- The deploy's calls as service_role, rolled back (as on Supabase).
+\i supabase/checks/suggestions-calls.sql
+
 \echo 'suggestions SQL: all asserts passed'
