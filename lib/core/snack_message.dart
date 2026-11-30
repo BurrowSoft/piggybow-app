@@ -1,8 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appFlavor;
 
 import 'semantics_id.dart';
+
+/// Staging builds only (a compile-time constant): what a snack bar's
+/// message does with its clock, to the device's log, so a run on a phone
+/// shows it. Events and reasons only, never a message's words. Store builds
+/// log nothing.
+const kSnackLog = appFlavor == 'staging';
+
+/// One line to the log, in staging builds only ([kSnackLog]).
+void snackLog(String what) {
+  if (kSnackLog) debugPrint('snack: $what');
+}
 
 /// A snack bar's message with its button under it: the lines take the snack
 /// bar's full width, and the button has its own row at the end, in the
@@ -61,9 +73,14 @@ class _SnackMessageState extends State<SnackMessage> {
     super.initState();
     final after = widget.closeAfter;
     if (after != null) _close = Timer(after, _timeUp);
+    snackLog('message shown, clock ${after?.inMilliseconds} ms');
   }
 
   void _timeUp() {
+    snackLog(
+      'clock up: mounted=$mounted used=$_used '
+      'screenReader=${mounted ? MediaQuery.accessibleNavigationOf(context) : null}',
+    );
     if (!mounted || _used) return;
     if (MediaQuery.accessibleNavigationOf(context)) return;
     ScaffoldMessenger.maybeOf(
@@ -73,6 +90,7 @@ class _SnackMessageState extends State<SnackMessage> {
 
   @override
   void dispose() {
+    snackLog('message gone (used=$_used)');
     _close?.cancel();
     super.dispose();
   }

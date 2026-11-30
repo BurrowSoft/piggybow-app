@@ -59,8 +59,12 @@ void sayDeleted(
     );
   // Once the message has closed (its time up, Undo used, swiped away, or
   // replaced by the next one), the deleted record goes: Undo is gone too.
+  snackLog('deleted ${deleted.id}: shown');
   unawaited(
-    controller.closed.then((_) => services.journal.forgetDeleted(deleted.id)),
+    controller.closed.then((reason) {
+      snackLog('deleted ${deleted.id}: closed, $reason');
+      services.journal.forgetDeleted(deleted.id);
+    }),
   );
 }
 

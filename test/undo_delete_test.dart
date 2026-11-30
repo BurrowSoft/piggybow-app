@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/features/add/entry_sheet.dart';
 import 'package:piggybow/journal/category.dart';
@@ -25,11 +26,14 @@ void main() {
     required Future<void> Function(TestApp app) seed,
     String? location,
     MovableClock? clock,
+    AppConfig? config,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
     addTearDown(tester.view.reset);
-    final app = TestApp(clock: clock);
+    final app = config == null
+        ? TestApp(clock: clock)
+        : TestApp(clock: clock, config: config);
     await tester.runAsync(app.openJournal);
     await tester.runAsync(() => seed(app));
     await app.pump(tester, location: location);
@@ -303,6 +307,30 @@ void main() {
     expect(find.text('Undo'), findsNothing);
     expect(await keptForUndo(tester, app, 'entry-2'), isFalse);
     expect([for (final e in await entries(tester, app)) e.note], ['Coffee']);
+  });
+
+  testWidgets('flow 10 on the staging build (no page transitions): delete, '
+      'Undo, delete again, and the second message goes by itself', (
+    tester,
+  ) async {
+    final app = await open(
+      tester,
+      seed: coffee,
+      config: const AppConfig(flavor: Flavor.staging, disableAnimations: true),
+    );
+    await delete(tester, 'tl-row-entry-1');
+    expect(byId('tl-empty-add'), findsOneWidget);
+    expect(find.text('Deleted.'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(byId('tl-row-entry-1'), findsOneWidget, reason: 'back');
+    await delete(tester, 'tl-row-entry-1');
+    expect(byId('tl-empty-add'), findsOneWidget);
+    expect(find.text('Deleted.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted.'), findsNothing, reason: 'its 5 seconds are over');
+    expect(await keptForUndo(tester, app, 'entry-1'), isFalse);
   });
 
   testWidgets('a message replaced by the next one closes, and its record '
