@@ -56,7 +56,12 @@ void main() {
           )
         : null;
     final app = TestApp(
-      config: AppConfig(flavor: Flavor.staging, plusEnabled: plusBuild),
+      config: AppConfig(
+        flavor: Flavor.staging,
+        plusEnabled: plusBuild,
+        // The paywall's Start needs both legal links.
+        termsUrl: 'https://example.invalid/terms', privacyUrl: 'https://example.invalid/privacy',
+      ),
       plus: plus,
     )..prefs.appearance = 'light';
     if (stored != null) app.prefs.palette = stored;
