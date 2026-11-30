@@ -266,6 +266,58 @@ void main() {
     expect([for (final e in await entries(tester, app)) e.note], ['Taxi']);
   });
 
+  Future<void> coffeeAndTaxi(TestApp app) async {
+    await coffee(app);
+    await app.journal.addEntry(
+      type: EntryType.spent,
+      amountMinor: 4000,
+      currency: 'THB',
+      localDate: '2026-10-02',
+      category: SpendCategory.transport,
+      note: 'Taxi',
+    );
+  }
+
+  Future<bool> keptForUndo(WidgetTester tester, TestApp app, String id) async =>
+      (await tester.runAsync(() async {
+        try {
+          await app.journal.restoreEntry(id);
+          return true;
+        } on StateError {
+          return false;
+        }
+      }))!;
+
+  testWidgets('delete, Undo, delete again: the second message goes after 5 '
+      'seconds and its record with it', (tester) async {
+    final app = await open(tester, seed: coffeeAndTaxi);
+    await delete(tester, 'tl-row-entry-1');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted.'), findsNothing);
+    await delete(tester, 'tl-row-entry-2');
+    expect(find.text('Deleted.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted.'), findsNothing, reason: 'its time was up');
+    expect(find.text('Undo'), findsNothing);
+    expect(await keptForUndo(tester, app, 'entry-2'), isFalse);
+    expect([for (final e in await entries(tester, app)) e.note], ['Coffee']);
+  });
+
+  testWidgets('a message replaced by the next one closes, and its record '
+      'goes', (tester) async {
+    final app = await open(tester, seed: coffeeAndTaxi);
+    await delete(tester, 'tl-row-entry-1');
+    await delete(tester, 'tl-row-entry-2');
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted.'), findsOneWidget, reason: 'the second only');
+    expect(await keptForUndo(tester, app, 'entry-1'), isFalse);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted.'), findsNothing);
+  });
+
   testWidgets('a save deleted from its goal: "Deleted." shows there, and Undo '
       "puts it back in the goal's list and rainbow", (tester) async {
     final app = await open(

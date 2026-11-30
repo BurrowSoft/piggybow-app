@@ -37,25 +37,24 @@ void sayDeleted(
 }) {
   final shown = messenger;
   if (shown == null || !shown.mounted) return;
-  final title = Text(l10n.entryDeleted);
   void undo() => _putBack(services, deleted.id, shown, l10n);
   shown.hideCurrentSnackBar();
   final controller = shown.showSnackBar(
       SnackBar(
         duration: undoDeleteFor,
         persist: MediaQuery.accessibleNavigationOf(shown.context),
-        // With the repeat's line, the message takes the full width with
-        // Undo on its own row under it (SnackMessage).
-        content: deleted.stillRepeats
-            ? SnackMessage(
-                lines: [l10n.entryDeleted, l10n.repeatDeleteNote],
-                action: l10n.undo,
-                onAction: undo,
-              )
-            : title,
-        action: deleted.stillRepeats
-            ? null
-            : SnackBarAction(label: l10n.undo, onPressed: undo),
+        // The message at full width, Undo on its own row under it, and its
+        // own clock: it closes after [undoDeleteFor] even where the snack
+        // bar's timer wouldn't start (SnackMessage).
+        content: SnackMessage(
+          lines: [
+            l10n.entryDeleted,
+            if (deleted.stillRepeats) l10n.repeatDeleteNote,
+          ],
+          action: l10n.undo,
+          onAction: undo,
+          closeAfter: undoDeleteFor,
+        ),
       ),
     );
   // Once the message has closed (its time up, Undo used, swiped away, or

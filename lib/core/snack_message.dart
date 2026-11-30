@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'semantics_id.dart';
@@ -12,6 +14,12 @@ import 'semantics_id.dart';
 /// snack bar before it does what it says, and does it once only: while the
 /// snack bar goes away, a second tap does nothing, as with a snack bar's own
 /// action.
+///
+/// With [closeAfter], the message closes itself once that time is up (the
+/// reason is a timeout), on its own clock: a snack bar's own timer starts
+/// only once its entrance has finished on a route that's on top, and a phone
+/// can miss that. Never while a screen reader is on, nor once the button was
+/// used.
 class SnackMessage extends StatefulWidget {
   const SnackMessage({
     super.key,
@@ -19,6 +27,7 @@ class SnackMessage extends StatefulWidget {
     required this.action,
     required this.onAction,
     this.actionId,
+    this.closeAfter,
   });
 
   /// The message, a line each: the first says what happened.
@@ -33,6 +42,10 @@ class SnackMessage extends StatefulWidget {
   /// The button's id for tests, when it needs one.
   final String? actionId;
 
+  /// How long the message shows before it closes itself, or null to leave
+  /// that to the snack bar.
+  final Duration? closeAfter;
+
   @override
   State<SnackMessage> createState() => _SnackMessageState();
 }
@@ -41,8 +54,32 @@ class _SnackMessageState extends State<SnackMessage> {
   /// The button was used: it does nothing more.
   bool _used = false;
 
+  Timer? _close;
+
+  @override
+  void initState() {
+    super.initState();
+    final after = widget.closeAfter;
+    if (after != null) _close = Timer(after, _timeUp);
+  }
+
+  void _timeUp() {
+    if (!mounted || _used) return;
+    if (MediaQuery.accessibleNavigationOf(context)) return;
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.hideCurrentSnackBar(reason: SnackBarClosedReason.timeout);
+  }
+
+  @override
+  void dispose() {
+    _close?.cancel();
+    super.dispose();
+  }
+
   void _act() {
     if (_used) return;
+    _close?.cancel();
     setState(() => _used = true);
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     widget.onAction();
