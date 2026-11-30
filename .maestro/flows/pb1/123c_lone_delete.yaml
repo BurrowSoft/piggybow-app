@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+name: "#123 diagnostic - one spend, deleted once with no Undo: does \"Deleted.\" close on its own within 15 s on the emulator?"
+tags: [sheet, diag]
+# Run by group-123diag.sh, for UD-1's question (does a lone delete close?).
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "8.75", CAT: "food" }
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-row-.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: edit-delete }
+- tapOn:
+    id: edit-delete
+- extendedWaitUntil:
+    visible: "Deleted."
+    timeout: 5000
+- takeScreenshot: 123c-deleted-shown
+- extendedWaitUntil:
+    notVisible: "Deleted."
+    timeout: 15000
+- takeScreenshot: 123c-deleted-gone
