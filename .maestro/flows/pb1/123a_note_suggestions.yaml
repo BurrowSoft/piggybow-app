@@ -43,18 +43,15 @@ tags: [sheet, notes]
     visible:
       id: add-note-suggestion-0
     timeout: 5000
-- assertVisible:                                 # the chip's text is on a child of its id
-    text: "Coffee with Mai"
-    childOf:
-      id: add-note-suggestion-0
-- assertVisible:                                 # the chip's text is on a child of its id
-    text: "Cookies"
-    childOf:
-      id: add-note-suggestion-1
-- assertVisible:                                 # the chip's text is on a child of its id
-    text: "Coffee beans"
-    childOf:
-      id: add-note-suggestion-2
+- assertVisible:                                 # the chip reads "Use the note <note>"
+    id: add-note-suggestion-0
+    text: "(?s).*Coffee with Mai.*"
+- assertVisible:                                 # the chip reads "Use the note <note>"
+    id: add-note-suggestion-1
+    text: "(?s).*Cookies.*"
+- assertVisible:                                 # the chip reads "Use the note <note>"
+    id: add-note-suggestion-2
+    text: "(?s).*Coffee beans.*"
 - assertNotVisible:
     id: add-note-suggestion-3                      # at most 3: "Coach fare" is out
 - takeScreenshot: 123-suggestions
@@ -90,13 +87,11 @@ tags: [sheet, notes]
 - waitForAnimationToEnd:
     timeout: 3000
 - assertNotVisible:
-    text: "Coffee with Mai"
-    childOf:
-      id: "add-note-suggestion-.*"
+    id: "add-note-suggestion-.*"
+    text: "(?s).*Coffee with Mai.*"
 - assertVisible:
-    text: "Coffee beans"
-    childOf:
-      id: "add-note-suggestion-.*"
+    id: "add-note-suggestion-.*"
+    text: "(?s).*Coffee beans.*"
 - takeScreenshot: 123-edit-no-own-note
 - hideKeyboard
 - back

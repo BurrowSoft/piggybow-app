@@ -48,9 +48,10 @@ else
   row NS-1 FAIL "flow 123a (NS-1 and NS-2 share it; the step is in its log)"
 fi
 
-vib(){ # vib <label>: the app's lines in the vibration history, kept as evidence; prints the count
+vib(){ # vib <label>: the app's vibrations that actually ran (status: finished), kept as evidence; prints the count
+  # (with touch feedback off, the system still records the attempt, as status: ignored_for_settings)
   A shell dumpsys vibrator_manager | tr -d '\r' | grep -F "$APP_ID" > "$OUT/vib-$1.txt" || true
-  wc -l < "$OUT/vib-$1.txt" | tr -d ' '
+  grep -c 'status: finished' "$OUT/vib-$1.txt" || true
 }
 put_back
 v0=$(vib before)
@@ -68,7 +69,7 @@ A shell settings put system haptic_feedback_intensity 0
   if [ "$v2" -eq "$v1" ]; then
     row HP-2 PASS "touch feedback off: a save added no vibration ($v1 → $v2); the setting put back"
   else
-    row HP-2 FAIL "touch feedback off, yet a save added $((v2 - v1)) vibration line(s)"
+    row HP-2 FAIL "touch feedback off, yet a save made $((v2 - v1)) vibration(s) that ran (status: finished)"
   fi
 else
   row HP-1 FAIL "a save added no vibration line from the app ($v0 → $v1): either none was made, or this image's history doesn't record it (vib-*.txt)"
