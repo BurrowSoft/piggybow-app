@@ -74,7 +74,11 @@ Future<void> addAgainAndSay(
       content: SnackMessage(
         lines: [l10n.entryRepeated],
         action: l10n.undo,
-        onAction: () => services.journal.deleteEntry(copy.id),
+        // The copy goes for good: nothing to put back after this Undo.
+        onAction: () async {
+          await services.journal.deleteEntry(copy.id);
+          services.journal.forgetDeleted(copy.id);
+        },
         closeAfter: addAgainUndoFor,
       ),
     ),

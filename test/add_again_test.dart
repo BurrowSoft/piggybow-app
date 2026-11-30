@@ -101,11 +101,22 @@ void main() {
     final app = await open(tester, seed: lunch);
     await longPress(tester, 'tl-row-entry-1');
     await tester.tapId('tl-repeat');
-    expect((await entries(tester, app)).length, 2);
+    final before = await entries(tester, app);
+    expect(before.length, 2);
+    final copyId = before.map((e) => e.id).firstWhere((id) => id != 'entry-1');
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     final all = await entries(tester, app);
     expect(all.map((e) => e.id), ['entry-1']);
+    final kept = await tester.runAsync(() async {
+      try {
+        await app.journal.restoreEntry(copyId);
+        return true;
+      } on StateError {
+        return false;
+      }
+    });
+    expect(kept, isFalse, reason: 'the copy is not kept to put back');
   });
 
   testWidgets('"Added again for today" goes by itself after its 4 seconds, '
