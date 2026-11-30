@@ -111,10 +111,15 @@ void main() {
     expect(await entries(tester, app), isEmpty);
     expect(byId('tl-empty-add'), findsOneWidget);
     // Its window closed: the record kept for Undo is gone from memory too.
-    await expectLater(
-      tester.runAsync(() => app.journal.restoreEntry('entry-1')),
-      throwsStateError,
-    );
+    final gone = await tester.runAsync(() async {
+      try {
+        await app.journal.restoreEntry('entry-1');
+        return false;
+      } on StateError {
+        return true;
+      }
+    });
+    expect(gone, isTrue, reason: 'nothing left to put back');
   });
 
   test('a deleted entry is kept only until it is forgotten', () async {
