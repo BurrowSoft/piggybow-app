@@ -72,6 +72,10 @@ begin
   if (select count(*) from public.suggestion_settings) <> 1 then
     raise exception 'suggestion_settings should have exactly one row';
   end if;
+  -- Off through every deploy until the enable's own change removes this.
+  if (select enabled from public.suggestion_settings where id = 1) then
+    raise exception 'suggestions are on: a deploy never turns them on';
+  end if;
   if exists (
     select from unnest(array['public.suggestion_settings', 'public.suggestions',
         'public.suggestion_usage', 'public.suggestion_day', 'public.admin_key_failures']) t,

@@ -76,7 +76,7 @@ jobs:
           --allow-read=supabase/migrations,supabase/checks
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF
           supabase/scripts/sql.ts supabase/migrations/*.sql supabase/migrations/*.sql
-          supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql
+          supabase/checks/after-migrations-counts.sql supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql
       # --yes: CLI 3.4.0 asks to confirm a deploy, and with no terminal it
       # changes nothing and fails. --project-ref still works in 3.4.0 (v4
       # renames it --remote).

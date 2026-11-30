@@ -131,7 +131,7 @@ jobs:
       # as deployed. admin-suggestions replays the shared contract's fixtures.
       - name: The suggestions function's tests
         working-directory: supabase/functions/suggestions
-        run: deno test --frozen --allow-read=.. . ../_shared
+        run: deno test --frozen --allow-read=.. . ../_shared ../../scripts/sql_test.ts
       - name: The admin-suggestions function's tests
         working-directory: supabase/functions/admin-suggestions
         run: deno test --frozen --allow-read=../../contracts
