@@ -43,15 +43,18 @@ tags: [sheet, notes]
     visible:
       id: add-note-suggestion-0
     timeout: 5000
-- assertVisible:
-    id: add-note-suggestion-0
+- assertVisible:                                 # the chip's text is on a child of its id
     text: "Coffee with Mai"
-- assertVisible:
-    id: add-note-suggestion-1
+    childOf:
+      id: add-note-suggestion-0
+- assertVisible:                                 # the chip's text is on a child of its id
     text: "Cookies"
-- assertVisible:
-    id: add-note-suggestion-2
+    childOf:
+      id: add-note-suggestion-1
+- assertVisible:                                 # the chip's text is on a child of its id
     text: "Coffee beans"
+    childOf:
+      id: add-note-suggestion-2
 - assertNotVisible:
     id: add-note-suggestion-3                      # at most 3: "Coach fare" is out
 - takeScreenshot: 123-suggestions
@@ -88,10 +91,12 @@ tags: [sheet, notes]
     timeout: 3000
 - assertNotVisible:
     text: "Coffee with Mai"
-    id: "add-note-suggestion-.*"
+    childOf:
+      id: "add-note-suggestion-.*"
 - assertVisible:
-    id: "add-note-suggestion-.*"
     text: "Coffee beans"
+    childOf:
+      id: "add-note-suggestion-.*"
 - takeScreenshot: 123-edit-no-own-note
 - hideKeyboard
 - back

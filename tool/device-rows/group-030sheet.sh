@@ -12,13 +12,28 @@
 # history; HP-1 is HP-2's control (if HP-1 sees nothing, HP-2 proves nothing).
 . "$(dirname "$0")/lib.sh"
 guard_emulator
+HFE0=$(A shell settings get system haptic_feedback_enabled | tr -d "\r")
+HFI0=$(A shell settings get system haptic_feedback_intensity | tr -d "\r")
+put_back(){
+  [ "$HFE0" = null ] && A shell settings delete system haptic_feedback_enabled >/dev/null 2>&1 || A shell settings put system haptic_feedback_enabled "$HFE0" >/dev/null 2>&1
+  [ "$HFI0" = null ] && A shell settings delete system haptic_feedback_intensity >/dev/null 2>&1 || A shell settings put system haptic_feedback_intensity "$HFI0" >/dev/null 2>&1
+}
 cleanup(){
-  A shell settings put system haptic_feedback_enabled 1 >/dev/null 2>&1
+  put_back
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
   rows_exit
 }
 trap cleanup EXIT
 install_verify || exit $?
+
+# UD-1's question: the app keeps Undo up while Android reports touch
+# exploration (TalkBack). What does this emulator report under Maestro?
+{ echo "accessibility_enabled=$(A shell settings get secure accessibility_enabled | tr -d "\r")"
+  echo "touch_exploration_enabled=$(A shell settings get secure touch_exploration_enabled | tr -d "\r")"
+  echo "enabled_accessibility_services=$(A shell settings get secure enabled_accessibility_services | tr -d "\r")"
+  A shell dumpsys accessibility | tr -d "\r" | grep -iE "touchExploration|isTouchExplorationEnabled|Bound services|installed" | head -20
+} > "$OUT/a11y-state.txt" 2>&1
+echo "$(stamp) accessibility state:"; cat "$OUT/a11y-state.txt"
 
 if mf flows/pb1/10_journal_loop.yaml; then
   row UD-1 PASS "flow 10 (#123's): delete → 'Deleted.' with Undo → Undo brings it back as it was (8.75); delete again with no Undo → gone after the 5 s"
@@ -37,17 +52,19 @@ vib(){ # vib <label>: the app's lines in the vibration history, kept as evidence
   A shell dumpsys vibrator_manager | tr -d '\r' | grep -F "$APP_ID" > "$OUT/vib-$1.txt" || true
   wc -l < "$OUT/vib-$1.txt" | tr -d ' '
 }
-A shell settings put system haptic_feedback_enabled 1
+put_back
 v0=$(vib before)
 mf flows/pb1/11_add_save_no_goal.yaml || true
 v1=$(vib after-save)
 echo "$(stamp) vibrations from $APP_ID: before $v0, after a save $v1"
 if [ "$v1" -gt "$v0" ]; then
   row HP-1 PASS "a save added $((v1 - v0)) vibration line(s) from the app (vib-before.txt, vib-after-save.txt)"
-  A shell settings put system haptic_feedback_enabled 0
+  # Android 13+: "Touch feedback" is its intensity; the old flag is kept off too
+A shell settings put system haptic_feedback_enabled 0
+A shell settings put system haptic_feedback_intensity 0
   mf flows/pb1/11_add_save_no_goal.yaml || true
   v2=$(vib after-save-off)
-  A shell settings put system haptic_feedback_enabled 1
+  put_back
   if [ "$v2" -eq "$v1" ]; then
     row HP-2 PASS "touch feedback off: a save added no vibration ($v1 → $v2); the setting put back"
   else
