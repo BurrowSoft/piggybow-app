@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+name: "#124 Nothing today, part 2 - from 18:00: the button; a tap notes a no-spend day (the pig's line, \"Noted: a no-spend day.\" with Undo); Undo clears it; noted again, then a spend the same day takes the mark away"
+tags: [pig, nothing-today]
+# Run by group-124.sh with the device clock moved to 18:00 (root) after 124a,
+# the app relaunched without clearing (the journal stays empty).
+---
+- launchApp:
+    appId: ${APP_ID}
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-week-nothing }
+- takeScreenshot: 124b-1800-button
+# NT-1: noted
+- tapOn:
+    id: home-week-nothing
+- extendedWaitUntil:
+    visible: "Noted: a no-spend day."
+    timeout: 5000
+- assertVisible: "(?s).*A no-spend day\\. Nice and calm\\..*"
+- takeScreenshot: 124b-noted
+# Undo clears it: the button is back (under Maestro the snack waits to be used)
+- tapOn: "Undo"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-week-nothing }
+- assertVisible:
+    id: home-week-nothing
+- takeScreenshot: 124b-undone
+# NT-2: noted again, then a spend the same day: the mark goes, no button
+- tapOn:
+    id: home-week-nothing
+- extendedWaitUntil:
+    visible: "Noted: a no-spend day."
+    timeout: 5000
+- swipe:
+    from:
+      text: "Noted: a no-spend day."
+    direction: DOWN
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "7", CAT: "food" }
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: home-week-nothing
+- takeScreenshot: 124b-spend-after

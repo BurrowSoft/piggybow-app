@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+name: "#124 milestones (GM-1) - the first save: \"Your first save. Your rainbow has begun.\"; the 10th note: \"Your 10th note. A lovely start.\", once (a relaunch doesn't show it again)"
+tags: [pig, milestones]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+# The first save (no goal), as flow 95a adds one
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-saved
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "20", EXPECT: ".*20.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible: "(?s).*Your first save\\. Your rainbow has begun\\..*"
+    timeout: 10000
+- takeScreenshot: 124c-first-save
+# Notes 2..9: no milestone line yet
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "1", CAT: "food" } }
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "2", CAT: "food" } }
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "3", CAT: "food" } }
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "4", CAT: "food" } }
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "5", CAT: "food" } }
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "6", CAT: "food" } }
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "7", CAT: "food" } }
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "8", CAT: "food" } }
+- assertNotVisible: "(?s).*Your 10th note.*"
+# The 10th
+- runFlow: { file: ../../subflows/add_spend.yaml, env: { AMOUNT: "9", CAT: "food" } }
+- extendedWaitUntil:
+    visible: "(?s).*Your 10th note\\. A lovely start\\..*"
+    timeout: 10000
+- takeScreenshot: 124c-tenth
+# Once: a relaunch doesn't show it again
+- launchApp:
+    appId: ${APP_ID}
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: "(?s).*Your 10th note.*"
+- takeScreenshot: 124c-relaunch

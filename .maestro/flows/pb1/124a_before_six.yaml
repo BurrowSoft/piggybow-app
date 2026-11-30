@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "#124 Nothing today, part 1 - at 17:59 on a day with no entries: no \"Nothing today\" button"
+tags: [pig, nothing-today]
+# Run by group-124.sh with the device clock at 17:59 (root, zone UTC).
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: home-week-nothing
+- takeScreenshot: 124a-1759
