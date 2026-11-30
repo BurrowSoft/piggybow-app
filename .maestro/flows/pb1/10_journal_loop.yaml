@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: PR 2 journal loop - add a spend, see it in Timeline, edit it, delete it (Cancel keeps it)
+name: PR 2 journal loop - add a spend, see it in Timeline, edit it, delete it (Undo brings it back)
 tags: [pb1, smoke, journal]
 env:
   NOTE: "Coffee"
@@ -98,7 +98,8 @@ env:
     id: "tl-row-.*"
     index: 1                       # an edit doesn't add a row
 
-# 4. Delete: Cancel keeps it, Delete removes it
+# 4. Delete: gone at once, nothing asked; Undo brings it back; Delete again
+#    and, with no Undo, it stays gone
 - tapOn:
     id: "tl-row-.*"
 - runFlow:
@@ -107,18 +108,39 @@ env:
       ID: edit-delete
 - tapOn:
     id: edit-delete
-- takeScreenshot: 10-delete-dialog
-- tapOn:
-    id: delete-cancel
-- assertVisible:
-    id: edit-save                  # still in the sheet, entry kept
-- tapOn:
-    id: edit-delete
-- tapOn:
-    id: delete-confirm
 - extendedWaitUntil:
     visible:
       id: tl-empty-add             # the only entry is gone: the empty state
+    timeout: 10000
+- assertVisible: "Deleted."
+- takeScreenshot: 10-deleted-undo
+- tapOn: "Undo"                    # within its 5 seconds
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: ".*8[.,]75.*"          # back as it was
+    timeout: 10000
+- tapOn:
+    id: "tl-row-.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: edit-delete
+- tapOn:
+    id: edit-delete
+- extendedWaitUntil:
+    visible:
+      id: tl-empty-add
+    timeout: 10000
+# Under Maestro the app sees a screen reader, and "Deleted." then stays until
+# it's used or dismissed (by design). So it's swiped away, as a person can;
+# the 5 seconds without a screen reader are the widget tests' (undo_delete).
+- swipe:
+    from:
+      text: "Deleted."
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible: "Deleted."
     timeout: 10000
 - assertNotVisible:
     id: "tl-row-.*"
