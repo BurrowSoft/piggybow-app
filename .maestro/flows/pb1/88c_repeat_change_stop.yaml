@@ -6,9 +6,10 @@ tags: [repeat]
 - launchApp:
     appId: ${APP_ID}
     stopApp: false
+# 88b ends on Timeline (not Home): wait for the app's tabs, whichever is up
 - extendedWaitUntil:
     visible:
-      id: home-add
+      id: tab-me
     timeout: 30000
 - tapOn:
     id: tab-me
