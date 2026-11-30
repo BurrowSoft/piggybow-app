@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/features/add/entry_sheet.dart';
 import 'package:piggybow/journal/goal.dart';
 import 'package:piggybow/money/money.dart';
@@ -48,9 +49,21 @@ void main() {
     WidgetTester tester,
     LayoutCase c, {
     String location = '/home',
+    bool german = false,
   }) async {
     setLayout(tester, c);
-    final app = TestApp(currency: 'USD')..prefs.appearance = c.appearance;
+    // German: a phone set to German, in Germany, in euros.
+    final app =
+        (german
+              ? TestApp(
+                  shippedLocales: AppConfig.shippedLanguages,
+                  deviceLanguage: 'de',
+                  deviceCountry: 'DE',
+                  deviceLocaleName: 'de_DE',
+                  currency: 'EUR',
+                )
+              : TestApp(currency: 'USD'))
+          ..prefs.appearance = c.appearance;
     await tester.runAsync(app.openJournal);
     await tester.runAsync(() async {
       await app.journal.setRoundUpOn(true);
@@ -95,6 +108,33 @@ void main() {
         c,
         screen: 'home',
         state: 'round-up-offer',
+        stateId: 'RU1',
+      );
+    });
+
+    testWidgets('RU1 in German: the offer and Save, whole words ($c)', (
+      tester,
+    ) async {
+      await open(tester, c, german: true);
+      await settle(tester, byId('home-add'));
+      await tester.tapId('home-add');
+      await tester.enterId('add-amount', '4,40');
+      await tester.scrollUntilVisible(
+        byId('add-cat-food'),
+        120,
+        scrollable: sheetList(),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(byId('add-cat-food'));
+      await tester.pumpAndSettle();
+      await tester.tapId('add-submit');
+      await settle(tester, byId('added-round-up-save'));
+      expect(find.textContaining('Bike'), findsOneWidget);
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'home',
+        state: 'round-up-offer-de',
         stateId: 'RU1',
       );
     });
