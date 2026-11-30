@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/features/review/year_share.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -138,10 +139,22 @@ void main() {
     required bool reached,
     String location = ReviewRoutes.review,
     String ready = 'yir-card-intro',
+    (String, String, String)? language,
   }) async {
     setLayout(tester, c);
-    final app = TestApp(currency: 'USD', clock: MovableClock(december))
-      ..prefs.appearance = c.appearance;
+    // Another language: a phone set to it (language, country, locale).
+    final app =
+        (language == null
+              ? TestApp(currency: 'USD', clock: MovableClock(december))
+              : TestApp(
+                  currency: 'USD',
+                  clock: MovableClock(december),
+                  shippedLocales: AppConfig.shippedLanguages,
+                  deviceLanguage: language.$1,
+                  deviceCountry: language.$2,
+                  deviceLocaleName: language.$3,
+                ))
+          ..prefs.appearance = c.appearance;
     await tester.runAsync(app.openJournal);
     await tester.runAsync(() => seedYear(app, reached: reached));
     await app.pump(tester, location: location);
@@ -211,6 +224,38 @@ void main() {
         }
       }
     });
+
+    // Card 6 in each other language: its line is the one that says what
+    // the calmest month means.
+    if (lightGolden(c)) {
+      for (final language in const [
+        ('de', 'DE', 'de_DE'),
+        ('pt', 'BR', 'pt_BR'),
+        ('es', 'ES', 'es_ES'),
+        ('fr', 'FR', 'fr_FR'),
+      ]) {
+        testWidgets('YR7 the calmest month in ${language.$1} ($c)', (
+          tester,
+        ) async {
+          await open(tester, c, reached: true, language: language);
+          // Intro, noted, saved, worth, goals reached, then the calm card.
+          for (var i = 0; i < 5; i++) {
+            await tester.tapId('yir-next');
+          }
+          final id = 'yir-card-${ReviewCard.calm.id}';
+          expect(byId(id), findsOneWidget, reason: id);
+          await checkScrolled(tester, listIn(id), 'YR7 ${language.$1} $c');
+          await expectLayoutGoldens(
+            tester,
+            c,
+            listIn(id),
+            screen: 'year-review',
+            state: '${ReviewCard.calm.id}-${language.$1}',
+            stateId: 'YR7',
+          );
+        });
+      }
+    }
 
     testWidgets('YR6 a goal on its way, with none reached ($c)', (
       tester,

@@ -386,6 +386,14 @@ void main() {
         ]),
         DateTime(2026, 3),
       );
+      // A share, not a count: March's 5 of 5 beats July's 20 of 25.
+      expect(
+        calm([
+          ...month('03', worth: 5, other: 0),
+          ...month('07', worth: 20, other: 5),
+        ]),
+        DateTime(2026, 3),
+      );
       expect(
         review([...spends(10, '2026-06'), ...month('02', worth: 3, other: 2)]).cards,
         contains(ReviewCard.calm),

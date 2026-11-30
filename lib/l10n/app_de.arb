@@ -546,7 +546,7 @@
   "yirGoalProgressTitle": "{goalName}: {percent} geschafft.",
   "yirGoalProgressLine": "Dein Regenbogen füllt sich weiter.",
   "yirCalmTitle": "Der {month} war dein ruhigster Monat.",
-  "yirCalmLine": "Die meisten Ausgaben, die sich gelohnt haben, und die wenigsten Zweifel.",
+  "yirCalmLine": "Da haben sich deine Ausgaben am häufigsten gelohnt.",
   "yirThanksTitle": "Danke für ein schönes Jahr.",
   "yirThanksLine": "Auch {nextYear} bin ich für dich da.",
   "yirShare": "Mein Jahr teilen",
