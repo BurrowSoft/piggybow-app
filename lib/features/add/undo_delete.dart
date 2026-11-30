@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/services.dart';
+import '../../core/snack_message.dart';
 import '../../journal/journal_store.dart';
 import '../../l10n/gen/app_localizations.dart';
 
@@ -42,29 +43,13 @@ void sayDeleted(
       SnackBar(
         duration: undoDeleteFor,
         persist: MediaQuery.accessibleNavigationOf(shown.context),
-        // With the repeat's line, Undo is part of the message, on its own
-        // row under the words: a snack bar's own action, once it moves under
-        // the message, still keeps 40% of the row beside it empty, and the
-        // words would wrap at 60% of the width.
+        // With the repeat's line, the message takes the full width with
+        // Undo on its own row under it (SnackMessage).
         content: deleted.stillRepeats
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  title,
-                  const SizedBox(height: 4),
-                  Text(l10n.repeatDeleteNote),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: _UndoButton(
-                      label: l10n.undo,
-                      onPressed: () {
-                        shown.hideCurrentSnackBar();
-                        undo();
-                      },
-                    ),
-                  ),
-                ],
+            ? SnackMessage(
+                lines: [l10n.entryDeleted, l10n.repeatDeleteNote],
+                action: l10n.undo,
+                onAction: undo,
               )
             : title,
         action: deleted.stillRepeats
@@ -72,29 +57,6 @@ void sayDeleted(
             : SnackBarAction(label: l10n.undo, onPressed: undo),
       ),
     );
-}
-
-/// Undo inside a snack bar's message, in the colour a snack bar gives its
-/// own action.
-class _UndoButton extends StatelessWidget {
-  const _UndoButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return TextButton(
-      style: TextButton.styleFrom(
-        foregroundColor:
-            theme.snackBarTheme.actionTextColor ??
-            theme.colorScheme.inversePrimary,
-      ),
-      onPressed: onPressed,
-      child: Text(label),
-    );
-  }
 }
 
 /// Undo: the entry back as it was. Money taken out of a goal that holds
