@@ -20,8 +20,9 @@ void main() {
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('probe-play');
-    // A fake adb: only the phone named, only what the Play mode asks before
-    // the probe; each call logged. Anything else fails loudly.
+    // A fake adb: only the phone named, only what the Play mode asks; each
+    // call logged. Anything else, a cleared log included, fails loudly.
+    // FAKE_PERMISSION is the app's one requested permission.
     File('${dir.path}/adb').writeAsStringSync('''#!/usr/bin/env bash
 echo "\$*" >> "\$ADB_LOG"
 [ "\$1" = -s ] && [ "\$2" = $serial ] || { echo "fake adb: no -s $serial: \$*" >&2; exit 2; }
@@ -31,12 +32,24 @@ case "\$*" in
   "shell dumpsys package $appId")
     echo "    versionCode=\$FAKE_CODE minSdk=24 targetSdk=35"
     echo "    requested permissions:"
-    echo "      android.permission.NOT_THE_STORE_LIST"
+    echo "      \$FAKE_PERMISSION"
     echo "    install permissions:" ;;
   "shell pm path $appId")
     echo "package:/data/app/x/split_config.arm64_v8a.apk"
     echo "package:/data/app/x/base.apk" ;;
   "pull /data/app/x/base.apk "*) touch "\$3" ;;
+  "shell pm path com.android.vending") echo "package:/product/app/Phonesky.apk" ;;
+  "shell cmd package list packages -U $appId") echo "package:$appId uid:10146" ;;
+  "shell dumpsys netstats --poll") echo "Forced poll" ;;
+  "shell dumpsys netstats detail") echo "UID stats:" ;;
+  "shell date +%m-%d %H:%M:%S.000") echo "11-30 09:40:00.000" ;;
+  "shell monkey -p $appId -c android.intent.category.LAUNCHER 1") echo "Events injected: 1" ;;
+  "shell pidof $appId") echo "4242" ;;
+  "logcat -d -v threadtime -T 11-30 09:40:00.000 --pid=4242")
+    echo "11-30 09:40:01.000  4242  4250 I BillingClient: Billing service connected." ;;
+  "shell logcat -d -b crash -v threadtime -T '11-30 09:40:00.000' | grep "*) ;;
+  "shell dumpsys jobscheduler | grep -A6 -F '$appId' || true")
+    echo "  JOB #u0a146/7: 1a2b $appId/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" ;;
   *) echo "fake adb: unexpected \$*" >&2; exit 2 ;;
 esac
 ''');
@@ -71,6 +84,10 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
       'FAKE_INSTALLER': 'com.android.vending',
       'FAKE_CODE': '2',
       'FAKE_CERT': certAsShown,
+      // Not the store list: unless a test says otherwise, the probe stops
+      // at its own permissions check.
+      'FAKE_PERMISSION': 'android.permission.NOT_THE_STORE_LIST',
+      'PROBE_WAIT': '0',
     };
     // Unset is empty: the script treats both alike.
     for (final e in env.entries) {
@@ -138,5 +155,35 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
     }
     // The pulled APK doesn't stay behind.
     expect(File('${dir.path}/installed.apk').existsSync(), isFalse);
+  }, skip: !bash);
+
+  test("a whole run on a real phone: its log never cleared, every log and "
+      "jobs read filtered on the phone to this app, counts only printed", () {
+    final r = probe({'FAKE_PERMISSION': 'android.permission.INTERNET'});
+    expect(r.code, 0, reason: r.out);
+    expect(r.out, contains('PROBE: the app stayed up with Play Billing started'));
+    expect(r.out, contains('Play Billing lines: 1'));
+    expect(r.out, contains('crashes: 0'));
+    // Never the whole phone's log, never cleared.
+    expect(r.adb.where((c) => RegExp(r'\blogcat\b.*(^|\s)-c(\s|$)').hasMatch(c)), isEmpty);
+    final logcat = r.adb.where((c) => c.contains('logcat')).toList();
+    expect(logcat, hasLength(2));
+    for (final c in logcat) {
+      // From the phone's own time at the launch, and filtered there: the
+      // app's process, or the crash buffer's lines naming this package.
+      expect(c, contains('-T '), reason: c);
+      expect(c.contains('--pid=4242') || c.contains("grep -A30 -F 'Process: $appId, '"), isTrue, reason: c);
+    }
+    final jobs = r.adb.where((c) => c.contains('jobscheduler')).toList();
+    expect(jobs, ["-s $serial shell dumpsys jobscheduler | grep -A6 -F '$appId' || true"]);
+    // The jobs' lines stay in OUT; the output has their count only.
+    expect(r.out, isNot(contains('JobInfoSchedulerService')));
+    expect(r.out, contains("jobs: 1 (in "));
+    expect(File('${dir.path}/out/probe-jobs.txt').readAsStringSync(), contains('JobInfoSchedulerService'));
+    // Nothing installed or removed, every call to the named phone.
+    for (final call in r.adb) {
+      expect(call, startsWith('-s $serial '));
+      expect(call, isNot(matches(RegExp(r'^-s \S+ (install|uninstall)\b'))));
+    }
   }, skip: !bash);
 }
