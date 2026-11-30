@@ -125,7 +125,7 @@ try {
     ref,
     token,
     "select j.jobname, d.status, count(*) as runs from cron.job_run_details d " +
-      "join cron.job j using (jobid) where j.jobname in ('pig-tips-clean-up', 'pig-tips-forget-idle') " +
+      "join cron.job j using (jobid) where j.jobname in ('pig-tips-clean-up', 'pig-tips-forget-idle', 'admin-key-failures-sweep') " +
       "group by j.jobname, d.status order by 1, 2",
   )) as Array<Record<string, unknown>>;
   jobs = runs.map((r) => `${r.jobname} ${r.status} ${Number(r.runs)}`).join("; ") || "none yet";

@@ -200,6 +200,32 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/forget_idle_test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/suggestions_test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/admin_key_failures_test.sql
+      # The suggestions rollback (supabase/rollback/suggestions.sql), last:
+      # refused while a suggestion exists, with nothing changed; then, with
+      # none, twice; then its asserts (the 30-day rule back, the tips calls).
+      - name: The suggestions rollback, refused then run twice, then its asserts
+        run: |
+          set -euo pipefail
+          # Before any rollback, a deploy is allowed.
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/deploy-allowed.sql
+          psql -X -v ON_ERROR_STOP=1 -q \
+            -c "insert into auth.users (id) values ('5a000000-0000-4000-8000-0000000000aa') on conflict do nothing" \
+            -c "insert into public.suggestions (user_id, body, lang) values ('5a000000-0000-4000-8000-0000000000aa', 'A made-up idea.', 'en')"
+          if psql -X -v ON_ERROR_STOP=1 -q -f supabase/rollback/suggestions.sql; then
+            echo "the rollback ran with a suggestion in place" >&2
+            exit 1
+          fi
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rollback_refused_test.sql
+          psql -X -v ON_ERROR_STOP=1 -q -c "delete from public.suggestions" -c "delete from public.suggestion_usage"
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/rollback/suggestions.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/rollback/suggestions.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/suggestions_rollback_test.sql
+          # After it, a deploy is refused.
+          if psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/deploy-allowed.sql; then
+            echo "a deploy was allowed after the rollback" >&2
+            exit 1
+          fi
+          echo "deploy refused after the rollback, as it should be"
 
   trackers:
     name: no tracking dependencies
