@@ -108,6 +108,64 @@ void main() {
     expect(all.map((e) => e.id), ['entry-1']);
   });
 
+  testWidgets('"Added again for today" goes by itself after its 4 seconds, '
+      'with no screen reader, and the copy stays', (tester) async {
+    final app = await open(tester, seed: lunch);
+    await longPress(tester, 'tl-row-entry-1');
+    await tester.tapId('tl-repeat');
+    expect(find.text('Added again for today'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 3 s');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Added again for today'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+    expect((await entries(tester, app)).length, 2);
+  });
+
+  testWidgets('the control: a snack bar with an action of its own and no '
+      'persist, as Add again had, never goes by itself', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: const Text('Added again for today'),
+                  action: SnackBarAction(label: 'Undo', onPressed: () {}),
+                ),
+              ),
+              child: const Text('Show'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Show'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Added again for today'), findsOneWidget);
+  });
+
+  testWidgets('with a screen reader on, it stays until Undo is used', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final app = await open(tester, seed: lunch);
+    await longPress(tester, 'tl-row-entry-1');
+    await tester.tapId('tl-repeat');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'no time limit');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect((await entries(tester, app)).map((e) => e.id), ['entry-1']);
+  });
+
   testWidgets('the long-press sheet closed without a choice adds nothing', (tester) async {
     final app = await open(tester, seed: lunch);
     await longPress(tester, 'tl-row-entry-1');
