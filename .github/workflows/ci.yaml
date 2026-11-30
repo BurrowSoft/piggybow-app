@@ -233,6 +233,12 @@ jobs:
       # build, and a release with none of them, must pass (the controls).
       - name: The release guard, each combination (configuration only)
         working-directory: android
+        # The store-signing check (a ProdRelease task in the graph needs the
+        # upload key) would stop every case before this guard. A dry run
+        # signs nothing, so a path that doesn't exist stands in: no key, no
+        # secret.
+        env:
+          PIGGYBOW_UPLOAD_KEYSTORE: /nonexistent/dry-run-only.jks
         run: |
           # The runner's shell is bash -e: off here, so a refused case is
           # read and reported, never an exit before its line.
@@ -265,6 +271,10 @@ jobs:
             fi
           }
           together='PLUS_TEST_TRACK and a versionName ending in -plusprobe go together'
+          # Which ProdRelease tasks a staging release's graph holds (why the
+          # store-signing check sees one), names only.
+          ./gradlew :app:assembleStagingRelease --dry-run -Dorg.gradle.jvmargs=-Xmx2g 2>/dev/null \
+            | grep -o ':[A-Za-z:]*ProdRelease[A-Za-z]*' | sort -u | head -10 || true
           case_ "no defines" 0.2.0 pass
           case_ "the Plus probe build" 0.2.0-plusprobe pass PLUS_ENABLED=true PLUS_TEST_TRACK=true
           case_ "PLUS_ENABLED alone" 0.2.0 'more than pig tips (PLUS_ENABLED)' PLUS_ENABLED=true
