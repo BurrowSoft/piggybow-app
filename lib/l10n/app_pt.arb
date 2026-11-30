@@ -114,9 +114,6 @@
   "addedSnack": "Adicionado",
   "editSave": "Salvar alterações",
   "editDelete": "Excluir",
-  "deleteEntryTitle": "Excluir este registro?",
-  "deleteEntryBody": "Isso não pode ser desfeito.",
-  "deleteEntryConfirm": "Excluir",
   "tlTitle": "Histórico",
   "tlAll": "Todos",
   "tlSpent": "Gasto",
@@ -513,6 +510,8 @@
   "repeatAddedTitle": "Adicionados pelas suas repetições",
   "repeatAddedMore": "{count, plural, other{e mais {count}}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "A repetição continua. Para parar: Eu → Registros recorrentes.",
-  "journalTooNew": "Atualize o Piggybow para abrir este diário."
+  "repeatDeleteNote": "A repetição continua. Para parar: Eu → Registros recorrentes.",
+  "journalTooNew": "Atualize o Piggybow para abrir este diário.",
+  "entryDeleted": "Excluído.",
+  "noteSuggestionUse": "Usar a nota {note}"
 }

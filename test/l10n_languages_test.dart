@@ -86,7 +86,7 @@ void main() {
         final before = i > 0 ? value[i - 1] : '';
         final after = i + 1 < value.length ? value[i + 1] : '';
         expect(
-          '?!:;%»'.contains(after) && after.isNotEmpty || before == '«',
+          '?!:;%»→'.contains(after) && after.isNotEmpty || before == '«',
           isTrue,
           reason: 'fr $key: "$value"',
         );
@@ -97,7 +97,7 @@ void main() {
     for (final MapEntry(:key, :value) in messages('de').entries) {
       // The abbreviation kept on one line: "Z." and "B." never split.
       expect(
-        value.replaceAll('Z.${nbsp}B.', '').contains(nbsp),
+        value.replaceAll('Z.${nbsp}B.', '').replaceAll('$nbsp→', '').contains(nbsp),
         isFalse,
         reason: 'de $key: "$value"',
       );
@@ -106,7 +106,12 @@ void main() {
     for (final lang in ['de', 'pt', 'es']) {
       for (final MapEntry(:key, :value) in messages(lang).entries) {
         if (lang != 'de') {
-          expect(value.contains(nbsp), isFalse, reason: '$lang $key');
+          // Only before "→", so the arrow never starts a line.
+          expect(
+            value.replaceAll('$nbsp→', '').contains(nbsp),
+            isFalse,
+            reason: '$lang $key',
+          );
         }
         expect(value.contains(String.fromCharCode(0x202F)), isFalse, reason: '$lang $key');
       }
