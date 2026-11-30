@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #124 (27 Nothing today, 31 milestones, 7 the pig at its moments) on its
 # post-merge head, staging debug, zone UTC, the device clock by root:
-#   NT-0   17:59, no entries: no "Nothing today" button (flow 124a)
+#   NT-0   17:30, no entries: no "Nothing today" button (flow 124a)
 #   NT-1   18:00: the button; a tap → the pig's no-spend line and
 #          "Noted: a no-spend day." with Undo (flow 124b)
 #   NT-U   Undo clears it: the button is back (flow 124b)
@@ -33,11 +33,11 @@ at(){ # at <hhmm>: today's date, that time, zone UTC, by root
   echo "$(stamp) device clock: $(A shell date -u | tr -d '\r')"
 }
 
-at 1759
+at 1730   # well before 18:00: the fresh launch and onboarding take over a minute
 if mf flows/pb1/124a_before_six.yaml; then
-  row NT-0 PASS "flow 124a: 17:59 with no entries: no 'Nothing today' button"
+  row NT-0 PASS "flow 124a: 17:30 with no entries: no 'Nothing today' button"
 else
-  row NT-0 FAIL "flow 124a: at 17:59 (shot 124a-1759)"
+  row NT-0 FAIL "flow 124a: at 17:30 (shot 124a-1759)"
 fi
 A shell am force-stop "$APP_ID"
 at 1800
