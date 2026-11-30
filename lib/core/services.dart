@@ -4,6 +4,7 @@ import '../features/plus/plus_entitlement.dart';
 import '../features/reminder/reminder_scheduler.dart';
 import '../journal/journal_store.dart';
 import '../pig/pig_mood.dart' show PigReaction;
+import '../suggestions/suggestions.dart';
 import '../tips/pig_tips.dart';
 import 'app_lock.dart';
 import 'clock.dart';
@@ -13,8 +14,8 @@ import 'local_day.dart';
 import 'staging_tools.dart';
 
 /// The app's dependencies beyond the session (which covers the device
-/// account). Only [pigTips] talks to a server, and only once the person
-/// turns tips on.
+/// account). Only [pigTips] and [suggestions] talk to a server: tips once
+/// the person turns them on, suggestions once they send one.
 class AppServices {
   AppServices({
     required this.clock,
@@ -26,6 +27,7 @@ class AppServices {
     this.appLock,
     this.plus,
     this.pigTips,
+    this.suggestions,
     this.stagingTestError = stagingToolsEnabled ? throwStagingTestError : null,
     bool onboarded = true,
   }) : onboarded = ValueNotifier(onboarded);
@@ -67,6 +69,10 @@ class AppServices {
   /// build has no tips (AI_TIPS_ENABLED off, or no tips project set); A3's
   /// screens show only when it's set and [PigTips.offered].
   final PigTips? pigTips;
+
+  /// "Your suggestions" (a Plus perk): sent to the team, replies read in
+  /// the app. Null in a build without Plus or without the project set.
+  final Suggestions? suggestions;
 
   /// Staging and dev builds only: sends a test error to Sentry (if a DSN is set).
   final void Function()? stagingTestError;

@@ -177,7 +177,7 @@ void main() {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains("import 'dart:io' show Platform;"));
     expect(
-      'http: Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp(),'.allMatches(main),
+      ': Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp();'.allMatches(main),
       hasLength(1),
     );
     final made = <String, int>{};

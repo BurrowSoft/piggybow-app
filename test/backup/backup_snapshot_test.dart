@@ -15,6 +15,7 @@ import 'package:piggybow/money/money.dart' show maxAmountMinor;
 import 'package:piggybow/money/rate.dart';
 import 'package:piggybow/pig/pig_mood.dart' show HappyPick;
 import 'package:piggybow/repeat/repeat.dart' show RepeatSchedule;
+import 'package:piggybow/suggestions/suggestion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Feature 21, what a backup carries: the whole journal comes back exactly,
@@ -137,6 +138,17 @@ void main() {
       category: SpendCategory.food,
       rate: const Rate(units: 3912, scale: 2, direction: RateDirection.toHome),
     );
+    // Schema 3: a suggestion sent, with the team's reply.
+    await s.setSuggestions([
+      Suggestion(
+        id: 'sg-1',
+        body: 'A Thai category, ข้าวมันไก่ 🐷',
+        createdAt: stamp,
+        reply: 'Thanks, it is on our list.',
+        repliedAt: stamp,
+        seen: false,
+      ),
+    ]);
   }
 
   /// Another journal, so a restore has something to replace.
@@ -652,6 +664,49 @@ void main() {
         () => BackupSnapshot.fromJson(json(), schema: next, migrations: const {}),
         throwsA(isA<NotABackup>()),
       );
+    });
+
+    test('schema 3: the journal settings that travel, pinned', () {
+      // A setting that starts to travel raises the schema (with its step),
+      // and is added here.
+      expect(backupSchema, 3);
+      expect(JournalStore.travels, {
+        'currency',
+        'picks',
+        'plan_minor',
+        'onboarded',
+        'reminder_offer',
+        'hidden_categories',
+        'yesterday_feel_off',
+        'letters_off',
+        'letter_dismissed',
+        'repeats_seen_at',
+        'repeats_seen_ids',
+        'rates',
+        // Schema 3: the suggestions' read-only copy.
+        'suggestions_kept',
+      });
+      expect(JournalStore.staysOnPhone, contains('suggestions'));
+    });
+
+    test('a schema 2 file, from before suggestions, still restores: without '
+        'them', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final two =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      two['schema'] = 2;
+      ((two['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          .remove('suggestions_kept');
+      final back = BackupSnapshot.fromJson(two);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.keptSuggestions(), isEmpty);
+      expect((await target.entries()).length, full.entries.length);
     });
 
     test('a schema 1 file, from before repeats, still reads: no repeats and '

@@ -33,6 +33,7 @@ import 'l10n/gen/app_localizations.dart';
 import 'money/currency.dart';
 import 'router.dart';
 import 'session/app_session.dart';
+import 'suggestions/suggestions.dart';
 import 'tips/pig_tips.dart';
 import 'tips/tip_request.dart';
 import 'tips/tips_endpoint.dart';
@@ -173,19 +174,36 @@ Future<void> main() async {
   // staging debug build, the tester's mock) is set. Nothing is sent until
   // the person turns them on.
   final tipsEndpoint = config.aiTipsEnabled ? TipsEndpoint.fromConfig(config) : null;
+  // Suggestions (a Plus perk): the same project, only in builds with Plus.
+  // Nothing is sent until the person sends one.
+  final suggestionsEndpoint = plus == null ? null : TipsEndpoint.fromConfig(config);
+  // One client for both. Apple's URLSession on iPhone, dart:io's client
+  // elsewhere. An iPhone build reads Platform.isIOS as a constant: the other
+  // isn't built in.
+  final TipsHttp? http = tipsEndpoint == null && suggestionsEndpoint == null
+      ? null
+      : Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp();
   final pigTips = tipsEndpoint == null
       ? null
       : PigTipsService(
           enabled: config.aiTipsEnabled,
           endpoint: tipsEndpoint,
-          // Apple's URLSession on iPhone, dart:io's client elsewhere. An iPhone
-          // build reads Platform.isIOS as a constant: the other isn't built in.
-          http: Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp(),
+          http: http!,
           store: const KeystoreSecretStore(),
           clock: clock,
           language: () => session.locale.languageCode,
           requestFor: (todayWire) => tipRequestFor(journal, todayWire),
           recordConsents: session.account.recordConsents,
+        );
+  final suggestions = suggestionsEndpoint == null || plus == null
+      ? null
+      : SuggestionsService(
+          endpoint: suggestionsEndpoint,
+          http: http!,
+          store: const KeystoreSecretStore(),
+          journal: journal,
+          clock: clock,
+          plusActive: () => plus.active,
         );
   final services = AppServices(
     clock: clock,
@@ -198,6 +216,7 @@ Future<void> main() async {
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
+    suggestions: suggestions,
     onboarded: await onboardedAtStart(journal),
   );
   // Whether tips are on, and what's still to send: at launch and on every
@@ -205,6 +224,13 @@ Future<void> main() async {
   if (pigTips != null) {
     unawaited(pigTips.load());
     AppLifecycleListener(onResume: () => unawaited(pigTips.resumePending()));
+  }
+  // The suggestions' copy, a light list for a Plus user who has sent one,
+  // and what's still to send: at launch; what's still to send on every
+  // resume.
+  if (suggestions != null) {
+    unawaited(suggestions.load());
+    AppLifecycleListener(onResume: () => unawaited(suggestions.resumePending()));
   }
   // The store's answer at launch and on every resume (the launch hint
   // shows Plus until it comes).

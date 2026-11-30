@@ -19,6 +19,7 @@ import 'package:piggybow/features/reminder/reminder_scheduler.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/router.dart';
 import 'package:piggybow/session/app_session.dart';
+import 'package:piggybow/suggestions/suggestions.dart';
 import 'package:piggybow/tips/pig_tips.dart';
 import 'package:sembast/sembast.dart' show disableSembastCooperator;
 
@@ -156,6 +157,7 @@ class TestApp {
     this.config = const AppConfig(flavor: Flavor.staging),
     this.plus,
     this.pigTips,
+    this.suggestions,
     this.letters = false,
     Clock? clock,
   }) : clock = clock ?? testClock,
@@ -203,6 +205,9 @@ class TestApp {
   /// Pig tips; null = a build without them.
   final PigTips? pigTips;
 
+  /// "Your suggestions"; null = a build without them.
+  final Suggestions? suggestions;
+
   late final DeviceBackend backend;
   late final AppSession session;
 
@@ -224,6 +229,7 @@ class TestApp {
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
+    suggestions: suggestions,
     stagingTestError: () => stagingErrors++,
     onboarded: onboarded,
   );
