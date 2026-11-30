@@ -86,19 +86,21 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
   }
 
   test('a bad or missing argument stops (8) before adb is called', () {
-    for (final (name, env) in <(String, Map<String, String?>)>[
-      ('INSTALLED_FROM_PLAY not 1', {'INSTALLED_FROM_PLAY': 'yes'}),
-      ('no EXPECT_VERSION_CODE', {'EXPECT_VERSION_CODE': null}),
-      ('no EXPECT_CERT_SHA256', {'EXPECT_CERT_SHA256': null}),
-      ('no APKSIGNER', {'APKSIGNER': null}),
-      ('no SERIAL', {'SERIAL': null}),
-      ('a versionCode that is not a number', {'EXPECT_VERSION_CODE': '2a'}),
-      ('a digest that is not SHA-256', {'EXPECT_CERT_SHA256': 'AB:CD'}),
-      ('an apksigner that is not there', {'APKSIGNER': '${dir.path}/nothing'}),
+    for (final (name, env, says) in <(String, Map<String, String?>, String)>[
+      ('INSTALLED_FROM_PLAY not 1', {'INSTALLED_FROM_PLAY': 'yes'}, 'STOP: INSTALLED_FROM_PLAY is 1 or unset'),
+      ('no EXPECT_VERSION_CODE', {'EXPECT_VERSION_CODE': null}, 'STOP: EXPECT_VERSION_CODE is not set'),
+      ('no EXPECT_CERT_SHA256', {'EXPECT_CERT_SHA256': null}, 'STOP: EXPECT_CERT_SHA256 is not set'),
+      ('no APKSIGNER', {'APKSIGNER': null}, 'STOP: APKSIGNER is not set'),
+      ('no SERIAL', {'SERIAL': null}, 'STOP: SERIAL is not set'),
+      ('a versionCode that is not a number', {'EXPECT_VERSION_CODE': '2a'}, "STOP: EXPECT_VERSION_CODE isn't a number"),
+      ('a digest that is not SHA-256', {'EXPECT_CERT_SHA256': 'AB:CD'}, "STOP: EXPECT_CERT_SHA256 isn't a SHA-256 digest"),
+      ('an apksigner that is not there', {'APKSIGNER': '${dir.path}/nothing'}, "STOP: APKSIGNER isn't a file"),
     ]) {
       final r = probe(env);
       expect(r.code, 8, reason: '$name: ${r.out}');
-      expect(r.out, contains('STOP:'), reason: name);
+      // Its own stop, never another one (such as an APK the Play mode
+      // doesn't need).
+      expect(r.out, contains(says), reason: name);
       expect(r.adb, isEmpty, reason: name);
     }
   }, skip: !bash);
