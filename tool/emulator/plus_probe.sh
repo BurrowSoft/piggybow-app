@@ -116,28 +116,63 @@ NET="$(dirname "$0")/net_bytes.sh"
 net_before=$(bash "$NET" "$SERIAL" "$APP_ID" "$OUT/probe-netstats-before.txt")
 echo "before: $net_before"
 
-A logcat -c
+if [ "$PLAY" = 1 ]; then
+  # A real phone: its log is never cleared, and only this app's lines ever
+  # leave it. The phone's own time before the launch bounds every read.
+  since=$(A shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')
+  [[ "$since" =~ ^[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\.000$ ]] || {
+    echo "STOP: the phone's time isn't readable"; exit 8
+  }
+else
+  A logcat -c
+fi
 A shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 > /dev/null
 echo "started $APP_ID; watching for $WAIT s"
 sleep "$WAIT"
 
 trap 'echo "STOP: reading the result failed (line $LINENO)"; exit 9' ERR
 pid=$(A shell pidof "$APP_ID" | tr -d '\r' || true)
-A logcat -d -v threadtime > "$RUNNER_TEMP/logcat.txt"
-# The evidence is only the lines about the app, Play Billing and its logging
-# library, never the whole log.
-grep -E "$APP_ID|BillingClient|BillingLogger|TRuntime|JobInfoScheduler|SecurityException|FATAL EXCEPTION|ACCESS_NETWORK_STATE" \
-  "$RUNNER_TEMP/logcat.txt" > "$OUT/probe-logcat.txt" || true
-crashes=$(grep -A3 'FATAL EXCEPTION' "$RUNNER_TEMP/logcat.txt" | grep -cF "Process: $APP_ID" || true)
-rm -f "$RUNNER_TEMP/logcat.txt"
-jobs=$(A shell dumpsys jobscheduler | tr -d '\r')
-grep -A6 -F "$APP_ID" <<< "$jobs" > "$OUT/probe-jobs.txt" || echo "no job of $APP_ID" > "$OUT/probe-jobs.txt"
+if [ "$PLAY" = 1 ]; then
+  # Filtered on the phone: the app's own process (--pid, Play Billing and
+  # its logging library's tags included, never another app's), and the
+  # crash buffer's lines naming this package. Nothing else is read.
+  : > "$OUT/probe-logcat.txt"
+  if [[ "$pid" =~ ^[0-9]+$ ]]; then
+    A logcat -d -v threadtime -T "$since" --pid="$pid" | tr -d '\r' > "$OUT/probe-logcat.txt"
+  else
+    # Never skipped silently: the crash buffer below covers its end.
+    echo "app not running at read time: no --pid read (its crash lines, if any, are next)"
+  fi
+  A shell "logcat -d -b crash -v threadtime -T '$since' | grep -A30 -F 'Process: $APP_ID, ' || true" \
+    | tr -d '\r' > "$OUT/probe-crash.txt"
+  crashes=$(grep -cF "Process: $APP_ID, " "$OUT/probe-crash.txt" || true)
+  # The app's own jobs only, filtered on the phone.
+  A shell "dumpsys jobscheduler | grep -A6 -F '$APP_ID' || true" | tr -d '\r' > "$OUT/probe-jobs.txt"
+  [ -s "$OUT/probe-jobs.txt" ] || echo "no job of $APP_ID" > "$OUT/probe-jobs.txt"
+else
+  A logcat -d -v threadtime > "$RUNNER_TEMP/logcat.txt"
+  # The evidence is only the lines about the app, Play Billing and its
+  # logging library, never the whole log.
+  grep -E "$APP_ID|BillingClient|BillingLogger|TRuntime|JobInfoScheduler|SecurityException|FATAL EXCEPTION|ACCESS_NETWORK_STATE" \
+    "$RUNNER_TEMP/logcat.txt" > "$OUT/probe-logcat.txt" || true
+  crashes=$(grep -A3 'FATAL EXCEPTION' "$RUNNER_TEMP/logcat.txt" | grep -cF "Process: $APP_ID" || true)
+  rm -f "$RUNNER_TEMP/logcat.txt"
+  jobs=$(A shell dumpsys jobscheduler | tr -d '\r')
+  grep -A6 -F "$APP_ID" <<< "$jobs" > "$OUT/probe-jobs.txt" || echo "no job of $APP_ID" > "$OUT/probe-jobs.txt"
+fi
+# The network, by the app's own uid: whatever Play Billing's logger sends
+# from the app's process counts here, and no other app's.
 net_after=$(bash "$NET" "$SERIAL" "$APP_ID" "$OUT/probe-netstats-after.txt")
 
 security=$(grep -c 'SecurityException' "$OUT/probe-logcat.txt" || true)
 billing=$(grep -cE 'BillingClient|BillingLogger' "$OUT/probe-logcat.txt" || true)
 echo "app up: ${pid:-no} | crashes: $crashes | SecurityException lines: $security | Play Billing lines: $billing"
-echo "== $APP_ID's jobs"; cat "$OUT/probe-jobs.txt"
+if [ "$PLAY" = 1 ]; then
+  # A real phone's jobs and lines stay in OUT: counts only here.
+  echo "== $APP_ID's jobs: $(grep -c 'JOB #' "$OUT/probe-jobs.txt" || true) (in $OUT/probe-jobs.txt)"
+else
+  echo "== $APP_ID's jobs"; cat "$OUT/probe-jobs.txt"
+fi
 echo "== $APP_ID's network: before $net_before | after $net_after"
 if [ -z "$pid" ] || [ "$crashes" != 0 ]; then
   echo "PROBE: the app did not stay up"; exit 1
