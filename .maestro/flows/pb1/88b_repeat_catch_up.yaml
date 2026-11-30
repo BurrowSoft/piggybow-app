@@ -27,8 +27,17 @@ tags: [repeat]
 - tapOn:
     id: tab-timeline
 - assertVisible: ".*\\$12\\.00.*"
-- tapOn:                                           # the newest row: the one the repeat added
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 88-timeline
+# The row the repeat added carries its mark (the repeat icon, read as
+# "Repeats every week"): open that one, not merely the first row
+- assertVisible:
     id: "tl-row-.*"
+    text: "(?s).*Repeats every week.*"
+- tapOn:
+    id: "tl-row-.*"
+    text: "(?s).*Repeats every week.*"
 - assertVisible:
     id: edit-repeat
 - assertVisible: "(?s).*Added by your repeat: Every week on .*"
