@@ -1,0 +1,7 @@
+appId: ${APP_ID}
+name: "0.2.0's Add again snack, part 2 - on the screen as it is now (no launch): \"Added again for today\" is gone"
+tags: [snack, diag]
+# Run by group-020snack-anim1.sh at 15 s and at 60 s after part 1.
+---
+- takeScreenshot: 020d-at-${AT}
+- assertNotVisible: "Added again for today"

@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "0.2.0's Add again snack, part 1 - a spend, then Timeline → long-press → Add again today, until \"Added again for today\" shows (the script times it from here)"
+tags: [snack, diag]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "12", CAT: "food" }
+- extendedWaitUntil:
+    notVisible: "Added"
+    timeout: 15000
+- tapOn:
+    id: tab-timeline
+- longPressOn:
+    id: "tl-row-.*"
+- tapOn:
+    id: tl-repeat
+- extendedWaitUntil:
+    visible: "Added again for today"
+    timeout: 5000
+- takeScreenshot: 020c-again-shown
