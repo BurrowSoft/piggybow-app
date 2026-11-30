@@ -119,7 +119,9 @@ echo "before: $net_before"
 if [ "$PLAY" = 1 ]; then
   # A real phone: its log is never cleared, and only this app's lines ever
   # leave it. The phone's own time before the launch bounds every read.
-  since=$(A shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')
+  # adb joins its arguments with spaces and the phone's shell splits them
+  # again: each command goes whole, quoted, as one argument.
+  since=$(A shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
   [[ "$since" =~ ^[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\.000$ ]] || {
     echo "STOP: the phone's time isn't readable"; exit 8
   }
@@ -138,7 +140,7 @@ if [ "$PLAY" = 1 ]; then
   # crash buffer's lines naming this package. Nothing else is read.
   : > "$OUT/probe-logcat.txt"
   if [[ "$pid" =~ ^[0-9]+$ ]]; then
-    A logcat -d -v threadtime -T "$since" --pid="$pid" | tr -d '\r' > "$OUT/probe-logcat.txt"
+    A shell "logcat -d -v threadtime -T '$since' --pid=$pid" | tr -d '\r' > "$OUT/probe-logcat.txt"
   else
     # Never skipped silently: the crash buffer below covers its end.
     echo "app not running at read time: no --pid read (its crash lines, if any, are next)"
