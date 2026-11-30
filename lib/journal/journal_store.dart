@@ -13,6 +13,7 @@ import '../money/rate.dart';
 import '../pig/pig_mood.dart' show HappyPick;
 import '../repeat/repeat.dart';
 import '../repeat/schedule.dart';
+import '../suggestions/suggestion.dart';
 import 'category.dart';
 import 'entry.dart';
 import 'goal.dart';
@@ -229,6 +230,77 @@ class JournalStore extends ChangeNotifier {
       await _settings.record('repeats_seen_ids').put(txn, still);
     });
     notifyListeners();
+  }
+
+  // --------------------------------------------------------- suggestions
+
+  /// This install's suggestions and the team's replies, newest first, as
+  /// the server last listed them (or as just sent): the phone's copy, for
+  /// reading without a connection. It stays on the phone; a backup carries
+  /// it inside [keptSuggestions]' copy.
+  Future<List<Suggestion>> suggestions() async =>
+      Suggestion.listFromJson(await _settings.record('suggestions').get(_db)) ??
+      const [];
+
+  Future<void> setSuggestions(List<Suggestion> items) async {
+    final record = _settings.record('suggestions');
+    if (items.isEmpty) {
+      await record.delete(_db);
+    } else {
+      await record.put(_db, _suggestionsJson(items));
+    }
+    notifyListeners();
+  }
+
+  /// Suggestions and replies a backup brought, from the install that sent
+  /// them: for reading only, since the server side belongs to that
+  /// install's id. Newest first.
+  Future<List<Suggestion>> keptSuggestions() async =>
+      Suggestion.listFromJson(
+        await _settings.record('suggestions_kept').get(_db),
+      ) ??
+      const [];
+
+  Future<void> setKeptSuggestions(List<Suggestion> items) async {
+    final record = _settings.record('suggestions_kept');
+    if (items.isEmpty) {
+      await record.delete(_db);
+    } else {
+      await record.put(_db, _suggestionsJson(items));
+    }
+    notifyListeners();
+  }
+
+  static List<Map<String, Object?>> _suggestionsJson(List<Suggestion> items) => [
+    for (final s in Suggestion.newestFirst(items).take(Suggestion.maxKept))
+      s.toJson(),
+  ];
+
+  /// What a backup carries of the suggestions: this install's copy and
+  /// what an earlier restore brought, each once (by id), newest first, as
+  /// read-only copies (no reply waiting).
+  static List<Map<String, Object?>> _suggestionsForBackup(
+    Object? live,
+    Object? kept,
+  ) {
+    final items = <String, Suggestion>{};
+    for (final s in [
+      ...?Suggestion.listFromJson(live),
+      ...?Suggestion.listFromJson(kept),
+    ]) {
+      items.putIfAbsent(s.id, () => s.copyWith(seen: true));
+    }
+    return _suggestionsJson(items.values.toList());
+  }
+
+  static Object? _valueOf(
+    List<RecordSnapshot<String, Object?>> settings,
+    String key,
+  ) {
+    for (final s in settings) {
+      if (s.key == key) return s.value;
+    }
+    return null;
   }
 
   // ------------------------------------------------------------- entries
@@ -1092,14 +1164,23 @@ class JournalStore extends ChangeNotifier {
     'repeats_seen_at',
     'repeats_seen_ids',
     'rates',
+    // Schema 3: a read-only copy of the suggestions sent and their replies
+    // (this install's, and any an earlier backup brought).
+    'suggestions_kept',
   };
 
   static const _travelsPrefix = 'celebrated.';
 
   /// Journal settings that never leave this phone: today's "Not now" on
   /// Home's yesterday question, a one-day state (UX, 28 Nov); and the
-  /// journal's format, this database's own (#74), never a backup's.
-  static const staysOnPhone = {'yesterday_feel_hidden', 'format'};
+  /// journal's format, this database's own (#74), never a backup's; and
+  /// this install's own suggestions, tied to its id (a backup carries a
+  /// read-only copy of them in 'suggestions_kept').
+  static const staysOnPhone = {
+    'yesterday_feel_hidden',
+    'format',
+    'suggestions',
+  };
 
   /// The stores a backup carries. A new store is a choice too: the test that
   /// classifies the settings checks every store this file opens.
@@ -1128,6 +1209,12 @@ class JournalStore extends ChangeNotifier {
     };
     final repeats = await _repeats.find(txn);
     final settings = await _settings.find(txn);
+    // The suggestions: this install's and the kept ones, as one read-only
+    // copy.
+    final suggestions = _suggestionsForBackup(
+      _valueOf(settings, 'suggestions'),
+      _valueOf(settings, 'suggestions_kept'),
+    );
     return JournalSnapshot(
       entries: {
         for (final s in entries)
@@ -1140,7 +1227,9 @@ class JournalStore extends ChangeNotifier {
       repeats: {for (final s in repeats) s.key: ?_repeatRecord(s.key, s.value)},
       settings: {
         for (final s in settings)
-          if (_settingFits(s.key, s.value)) s.key: _plain(s.value),
+          if (s.key != 'suggestions_kept' && _settingFits(s.key, s.value))
+            s.key: _plain(s.value),
+        if (suggestions.isNotEmpty) 'suggestions_kept': suggestions,
       },
     );
   });
@@ -1336,6 +1425,9 @@ class JournalStore extends ChangeNotifier {
           ),
     'hidden_categories' =>
       value is List && value.every((id) => SpendCategory.fromId(id) != null),
+    // The suggestions' read-only copy (schema 3): items as the store writes
+    // them, at most as many as it keeps.
+    'suggestions_kept' => Suggestion.listFromJson(value) != null,
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&

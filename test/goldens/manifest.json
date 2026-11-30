@@ -1,7 +1,7 @@
 {
-  "source_sha": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "ref": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "run_id": "46295677555",
+  "source_sha": "fd38b6fd6a43ab2d3eb2b5b6c8c929fc00df9824",
+  "ref": "fd38b6fd6a43ab2d3eb2b5b6c8c929fc00df9824",
+  "run_id": "46384740959",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -2112,6 +2112,24 @@
       "height": 2340
     },
     {
+      "file": "me_suggest-reply-dot_dark_320x2.png",
+      "state": "SG8",
+      "test": "SG8 Me with a reply waiting (320 dp, text ×2, dark)",
+      "sha256": "4f8b7541e5557d97df40663e3e759bd1e9929e96dcee9a170b56317ec8792497",
+      "bytes": 176601,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_suggest-reply-dot_light_320x2.png",
+      "state": "SG8",
+      "test": "SG8 Me with a reply waiting (320 dp, text ×2, light)",
+      "sha256": "04409aad806d83b93bfc88df76f56f72efe86e9ca24d651b3b27b9d8417923a5",
+      "bytes": 177000,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "me_tips-sheet_dark_320x2.png",
       "state": "TP1",
       "test": "TP1 the consent sheet (320 dp, text ×2, dark)",
@@ -2667,6 +2685,240 @@
       "sha256": "b464fb374a6fd934eda288661aadc6fa3d712a1af476b724270c7384303ffe33",
       "bytes": 132369,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_busy-day_dark_320x2.png",
+      "state": "SG5",
+      "test": "SG5 not sent: cap (320 dp, text ×2, dark)",
+      "sha256": "f5664be86b71bb8829f0f20629531306947a25af8aabb23b276331eab9fb8dbe",
+      "bytes": 215695,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_busy-day_light_320x2.png",
+      "state": "SG5",
+      "test": "SG5 not sent: cap (320 dp, text ×2, light)",
+      "sha256": "717858eb11d4ffd87fe48bb478a7185c90935fa2d77e96975313e9e9fbbe0cef",
+      "bytes": 216402,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_deleted-undo_dark_320x2.png",
+      "state": "SG11",
+      "test": "SG11 \"Deleted.\" with Undo (320 dp, text ×2, dark)",
+      "sha256": "d8328c9bc04728d1e675874fe13b0ae357870378a69311451294383d87e2ce6c",
+      "bytes": 181800,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_deleted-undo_light_320x2.png",
+      "state": "SG11",
+      "test": "SG11 \"Deleted.\" with Undo (320 dp, text ×2, light)",
+      "sha256": "8c6a58410ea0778bc427f2e4f2920c549c7de4f6321fe47854da54439d1903ce",
+      "bytes": 182680,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_empty-end_dark_320x2.png",
+      "state": "SG1",
+      "test": "SG1 empty (320 dp, text ×2, dark)",
+      "sha256": "30b869f69c73a5d418fbaef093e40da33631f9c8971e83616aa251cd45e5b29a",
+      "bytes": 135541,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_empty-end_light_320x2.png",
+      "state": "SG1",
+      "test": "SG1 empty (320 dp, text ×2, light)",
+      "sha256": "17bfdc40817ff0fc12ff53eb3c8189c93a1d4c41ccf637005025c15a9f41fe67",
+      "bytes": 135475,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_empty_dark_320x2.png",
+      "state": "SG1",
+      "test": "SG1 empty (320 dp, text ×2, dark)",
+      "sha256": "b45101541df371fae8d20ffcd8ab4421e087f324f43c7531ecdb05fbbf387017",
+      "bytes": 177265,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_empty_light_320x2.png",
+      "state": "SG1",
+      "test": "SG1 empty (320 dp, text ×2, light)",
+      "sha256": "dc2a47a85d9acdebdf412b36c165b5606344f715f10e620832cdc4d74ded161b",
+      "bytes": 177417,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_limit_dark_320x2.png",
+      "state": "SG4",
+      "test": "SG4 not sent: used (320 dp, text ×2, dark)",
+      "sha256": "64900d2b95a5b595a369da978a7acdc744d096cc257798126579c7fca1ce32cd",
+      "bytes": 190870,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_limit_light_320x2.png",
+      "state": "SG4",
+      "test": "SG4 not sent: used (320 dp, text ×2, light)",
+      "sha256": "697500c829a084ee678f550262e925e797fb477288c2a94adf81f652116483a4",
+      "bytes": 191277,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_no-network_dark_320x2.png",
+      "state": "SG7",
+      "test": "SG7 not sent: offline (320 dp, text ×2, dark)",
+      "sha256": "79644ce8bc296c85927209f59b1a3fbad6b85b1561983d9a395094faa22a7867",
+      "bytes": 203524,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_no-network_light_320x2.png",
+      "state": "SG7",
+      "test": "SG7 not sent: offline (320 dp, text ×2, light)",
+      "sha256": "314bc6aa0b7ce08b677ecc538cd6be23eca8af6f80aaef3c7c9f69b8d8f8081d",
+      "bytes": 204190,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_replies-end_dark_320x2.png",
+      "state": "SG3",
+      "test": "SG3 replies and a restored one (320 dp, text ×2, dark)",
+      "sha256": "a7414f20017de86ed1f1e9c886bdb765c2294ff1b00be3e5d2aea3f59ef6a8c4",
+      "bytes": 212191,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_replies-end_light_320x2.png",
+      "state": "SG3",
+      "test": "SG3 replies and a restored one (320 dp, text ×2, light)",
+      "sha256": "36c682fc73c00630faee781433e3b5989b5da865c666ff4999fe21b09fc92aa2",
+      "bytes": 212694,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_replies_dark_320x2.png",
+      "state": "SG3",
+      "test": "SG3 replies and a restored one (320 dp, text ×2, dark)",
+      "sha256": "b45101541df371fae8d20ffcd8ab4421e087f324f43c7531ecdb05fbbf387017",
+      "bytes": 177265,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_replies_light_320x2.png",
+      "state": "SG3",
+      "test": "SG3 replies and a restored one (320 dp, text ×2, light)",
+      "sha256": "dc2a47a85d9acdebdf412b36c165b5606344f715f10e620832cdc4d74ded161b",
+      "bytes": 177417,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_restored-end_dark_320x2.png",
+      "state": "SG10",
+      "test": "SG10 restored ones only, with their line (320 dp, text ×2, dark)",
+      "sha256": "45105d7d0b8bfcbf03ac01329690835170fc8d9b5f6e0759cec39524c06b5b70",
+      "bytes": 200386,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_restored-end_light_320x2.png",
+      "state": "SG10",
+      "test": "SG10 restored ones only, with their line (320 dp, text ×2, light)",
+      "sha256": "f3dba58821066080744c2ca23dedf08a711af35d340637d3cadb7b4c025c3d8b",
+      "bytes": 200514,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_restored_dark_320x2.png",
+      "state": "SG10",
+      "test": "SG10 restored ones only, with their line (320 dp, text ×2, dark)",
+      "sha256": "b45101541df371fae8d20ffcd8ab4421e087f324f43c7531ecdb05fbbf387017",
+      "bytes": 177265,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_restored_light_320x2.png",
+      "state": "SG10",
+      "test": "SG10 restored ones only, with their line (320 dp, text ×2, light)",
+      "sha256": "dc2a47a85d9acdebdf412b36c165b5606344f715f10e620832cdc4d74ded161b",
+      "bytes": 177417,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_sent-end_dark_320x2.png",
+      "state": "SG2",
+      "test": "SG2 sent (320 dp, text ×2, dark)",
+      "sha256": "caf4864ab523b5914655a113b47fc5ce1c48b6c28db27001b0b90156f8a6c02d",
+      "bytes": 178874,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_sent-end_light_320x2.png",
+      "state": "SG2",
+      "test": "SG2 sent (320 dp, text ×2, light)",
+      "sha256": "c2e15adeb9da310fc25d918ec66e0719ef7de47555ca039218541e7b6465660a",
+      "bytes": 179410,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_sent_dark_320x2.png",
+      "state": "SG2",
+      "test": "SG2 sent (320 dp, text ×2, dark)",
+      "sha256": "b45101541df371fae8d20ffcd8ab4421e087f324f43c7531ecdb05fbbf387017",
+      "bytes": 177265,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_sent_light_320x2.png",
+      "state": "SG2",
+      "test": "SG2 sent (320 dp, text ×2, light)",
+      "sha256": "dc2a47a85d9acdebdf412b36c165b5606344f715f10e620832cdc4d74ded161b",
+      "bytes": 177417,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_short-break_dark_320x2.png",
+      "state": "SG6",
+      "test": "SG6 not sent: off (320 dp, text ×2, dark)",
+      "sha256": "bd5ffce9ed327ccc9fe1b16fd0965bbe1b17e4c40caa8934d0c9dc34a4768979",
+      "bytes": 212665,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "suggestions_short-break_light_320x2.png",
+      "state": "SG6",
+      "test": "SG6 not sent: off (320 dp, text ×2, light)",
+      "sha256": "3105e0d41e4f7850eb7e79fea2d7ec52e4ceecca722380ae1cda5f2a2df28167",
+      "bytes": 213459,
+      "width": 960,
       "height": 2340
     },
     {

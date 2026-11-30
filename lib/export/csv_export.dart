@@ -163,3 +163,50 @@ String csvFileName(DateTime localToday) {
   String two(int n) => n.toString().padLeft(2, '0');
   return 'piggybow-${localToday.year.toString().padLeft(4, '0')}-${two(localToday.month)}-${two(localToday.day)}.csv';
 }
+
+/// "Export my data"'s second file, when there are suggestions: each one sent
+/// from "Your suggestions" and the team's reply, newest first.
+const String suggestionsCsvName = 'suggestions.csv';
+
+const List<String> suggestionsCsvColumns = [
+  'date',
+  'suggestion',
+  'reply',
+  'reply_date',
+];
+
+/// One suggestion as it goes into the file: the dates are the phone's local
+/// days, "YYYY-MM-DD"; a suggestion with no reply has both reply cells
+/// empty.
+class SuggestionCsvRow {
+  const SuggestionCsvRow({
+    required this.localDate,
+    required this.suggestion,
+    this.reply,
+    this.replyDate,
+  });
+
+  final String localDate;
+  final String suggestion;
+  final String? reply;
+  final String? replyDate;
+}
+
+/// The suggestions' file: the BOM, the header, then one line per row in the
+/// order given, quoted and protected as the journal's file is.
+String buildSuggestionsCsv(List<SuggestionCsvRow> rows) {
+  final lines = <String>[suggestionsCsvColumns.join(',')];
+  for (final r in rows) {
+    for (final date in [r.localDate, ?r.replyDate]) {
+      if (!_isoDate.hasMatch(date)) {
+        throw ArgumentError.value(date, 'date', 'must be YYYY-MM-DD');
+      }
+    }
+    lines.add(
+      [r.localDate, r.suggestion, r.reply ?? '', r.replyDate ?? '']
+          .map(csvCell)
+          .join(','),
+    );
+  }
+  return '$csvBom${lines.join('\r\n')}\r\n';
+}

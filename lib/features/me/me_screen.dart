@@ -22,6 +22,7 @@ import '../../theme/palettes.dart';
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
 import '../currency/currency_picker.dart';
+import '../../suggestions/suggestions.dart';
 import '../plus/plus_screen.dart';
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
@@ -205,6 +206,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     }
   }
 
+  /// Plus → Suggest an idea: Your suggestions with Plus; without it, the
+  /// paywall, then Your suggestions if Plus is on after it.
+  Future<void> _openSuggestions() async {
+    if (!await requirePlus(context) || !mounted) return;
+    unawaited(context.push(MeRoutes.suggestions));
+  }
+
   /// Delete everything: confirmed, then the wipe; onboarding takes over,
   /// from O1. If a step failed, Me says so and can try them all again
   /// (decision 67). Forgot PIN's erase shares these dialogs.
@@ -270,6 +278,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                         id: 'me-plus-manage',
                         title: l10n.plusManage,
                         onTap: plus.manage,
+                      ),
+                    // Suggest an idea (a Plus perk): the paywall first
+                    // without Plus. The dot: a reply not seen yet.
+                    if (services.suggestions case final suggestions?)
+                      _SuggestRow(
+                        suggestions: suggestions,
+                        onTap: _openSuggestions,
                       ),
                   ],
                   _Section(l10n.meSecPig),
@@ -697,6 +712,48 @@ class MeLockPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.meLock)),
         body: ListView(children: const [MeAppLockSection()]),
+      ),
+    );
+  }
+}
+
+/// Plus → Suggest an idea, with a small dot while a reply from the team
+/// hasn't been seen (cleared when Your suggestions opens).
+class _SuggestRow extends StatelessWidget {
+  const _SuggestRow({required this.suggestions, required this.onTap});
+
+  final Suggestions suggestions;
+  final VoidCallback onTap;
+
+  /// The dot's key, for tests.
+  static const dotKey = ValueKey('me-suggest-dot');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: suggestions.replyWaiting,
+      builder: (context, waiting, _) => TestId(
+        'me-suggest',
+        button: true,
+        child: ListTile(
+          title: WholeWordsText(l10n.meSuggest),
+          trailing: waiting
+              ? Semantics(
+                  key: dotKey,
+                  label: l10n.meSuggestNewReply,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                )
+              : null,
+          onTap: onTap,
+        ),
       ),
     );
   }

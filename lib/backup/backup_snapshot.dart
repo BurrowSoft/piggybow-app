@@ -1,5 +1,5 @@
 // Feature 21, what a backup file carries: the plaintext that backup_file.dart
-// seals, schema 2. The person's journal (every entry, goal and repeat, their
+// seals, schema 3. The person's journal (every entry, goal and repeat, their
 // own categories, and the journal settings that travel) and the few settings
 // that matter outside it: language, appearance, the chosen theme, the pig's
 // name and the reminder's time.
@@ -18,8 +18,10 @@ import 'backup_file.dart' show BackupTooNew, NotABackup;
 
 /// The plaintext's schema this build writes and the newest it reads. 2:
 /// repeats (E), entries in another currency with their rate and home amount
-/// (#74), and the pig's name.
-const backupSchema = 2;
+/// (#74), and the pig's name. 3: a journal setting that travels, a read-only
+/// copy of the suggestions sent and their replies, so an older build says it
+/// needs updating instead of refusing the file.
+const backupSchema = 3;
 
 /// One older schema's step to the next: it gets schema n's JSON and returns
 /// schema n + 1's.
@@ -27,7 +29,17 @@ typedef BackupMigration = Map<String, Object?> Function(Map<String, Object?>);
 
 /// Each older schema's step, by the schema it upgrades, so a file from an
 /// older build still restores.
-const Map<int, BackupMigration> backupMigrations = {1: _schema1To2};
+const Map<int, BackupMigration> backupMigrations = {
+  1: _schema1To2,
+  2: _schema2To3,
+};
+
+/// Schema 2 → 3: a schema 2 file has no suggestions among its settings;
+/// everything else reads as it is.
+Map<String, Object?> _schema2To3(Map<String, Object?> m) {
+  if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
+  return {...m, 'schema': 3};
+}
 
 /// Schema 1 → 2: a schema 1 file has no repeats and no pig's name. Its
 /// entries and settings read as they are (schema 2 only adds to them).

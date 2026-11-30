@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/clock.dart';
 import '../../core/services.dart';
 import '../../data/device_backend.dart';
 import '../../export/csv_export.dart';
@@ -12,6 +13,7 @@ import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
+import '../../suggestions/suggestion.dart';
 
 /// The folders in the app's own cache that hold export files: ours, and the
 /// one share_plus copies a file into for the share sheet.
@@ -93,15 +95,45 @@ Future<String> journalCsv(
   ]);
 }
 
+/// The suggestions on the phone as a CSV (csv_export.dart), newest first:
+/// this install's and those a backup brought, each once; null when there
+/// are none. Dates are the phone's local days.
+Future<String?> suggestionsCsv(AppServices services) async {
+  final store = services.journal;
+  final items = <String, Suggestion>{
+    for (final s in [
+      ...await store.suggestions(),
+      ...await store.keptSuggestions(),
+    ])
+      s.id: s,
+  };
+  if (items.isEmpty) return null;
+  final zone = services.localDay.zone;
+  String day(DateTime at) => wireDate(Clock.localDateOf(at, zone));
+  return buildSuggestionsCsv([
+    for (final s in Suggestion.newestFirst(items.values))
+      SuggestionCsvRow(
+        localDate: day(s.createdAt),
+        suggestion: s.body,
+        reply: s.reply,
+        replyDate: switch (s.repliedAt) {
+          final at? when s.reply != null => day(at),
+          _ => null,
+        },
+      ),
+  ]);
+}
+
 /// Me → Export my data: the file piggybow-YYYY-MM-DD.csv (UTF-8 with a BOM)
-/// goes through the share sheet, with nothing else in the share (no subject,
-/// no text), and is deleted once the sheet returns. On an iPad the sheet will
-/// need an origin rect (sharePositionOrigin) when iOS ships.
+/// goes through the share sheet, with suggestions.csv next to it when there
+/// are suggestions, and nothing else in the share (no subject, no text);
+/// both are deleted once the sheet returns. On an iPad the sheet will need an
+/// origin rect (sharePositionOrigin) when iOS ships.
 Future<void> exportJournal(
   AppServices services, {
   AppLocalizations? l10n,
   Future<Directory> Function()? cache,
-  Future<void> Function(XFile file)? share,
+  Future<void> Function(List<XFile> files)? share,
 }) async {
   final root = await (cache ?? getTemporaryDirectory)();
   final folder = Directory('${root.path}/export');
@@ -109,17 +141,27 @@ Future<void> exportJournal(
   final file = File(
     '${folder.path}/${csvFileName(services.localDay.today)}',
   );
-  await file.writeAsString(await journalCsv(services, l10n: l10n));
+  final files = [file];
   try {
-    final xfile = XFile(file.path, mimeType: 'text/csv');
-    await (share ?? _shareSheet)(xfile);
+    await file.writeAsString(await journalCsv(services, l10n: l10n));
+    final suggestions = await suggestionsCsv(services);
+    if (suggestions != null) {
+      final second = File('${folder.path}/$suggestionsCsvName');
+      files.add(second);
+      await second.writeAsString(suggestions);
+    }
+    await (share ?? _shareSheet)([
+      for (final f in files) XFile(f.path, mimeType: 'text/csv'),
+    ]);
   } finally {
-    if (await file.exists()) await file.delete();
+    for (final f in files) {
+      if (await f.exists()) await f.delete();
+    }
   }
 }
 
-Future<void> _shareSheet(XFile file) =>
-    SharePlus.instance.share(ShareParams(files: [file]));
+Future<void> _shareSheet(List<XFile> files) =>
+    SharePlus.instance.share(ShareParams(files: files));
 
 /// Me → Delete all my data (plan §3.8, the §4.7 wipe list, decision 67):
 /// the journal; the scheduled reminders; the app lock's secure storage,
@@ -160,6 +202,13 @@ Future<bool> deleteEverything(
   // erase below and sent at a later start.
   String? tipsDelete;
   await step(() async => tipsDelete = await services.pigTips?.eraseBegin());
+  // The suggestions' own id the same way, whether or not tips were ever on:
+  // forgotten on the server with every suggestion, now or at a later start.
+  // The phone's copy goes with the journal, the box's text with the prefs.
+  String? suggestionsForget;
+  await step(
+    () async => suggestionsForget = await services.suggestions?.eraseBegin(),
+  );
   // Then the journal. Only once it is gone do the lock, the prefs and the
   // account go: a journal still on the phone keeps its PIN and its account,
   // so this wipe (which Forgot PIN's erase reuses) is never a way past the
@@ -171,6 +220,7 @@ Future<bool> deleteEverything(
   if (!journalGone) return false;
   await step(() async => services.appLock?.eraseAll());
   await step(() async => services.pigTips?.eraseEnd(tipsDelete));
+  await step(() async => services.suggestions?.eraseEnd(suggestionsForget));
   await step(session.prefs.clear);
   await step(() async {
     final backend = session.account;

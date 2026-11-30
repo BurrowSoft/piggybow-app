@@ -48,6 +48,11 @@ abstract interface class LocalPrefs {
   /// for good, on this device only.
   bool get patternsTeaserHidden;
   Future<void> hidePatternsTeaser();
+
+  /// "Your suggestions": the text in the box, not sent yet, on this device
+  /// only (never in a backup); null: none. Delete everything clears it.
+  String? get suggestionDraft;
+  Future<void> setSuggestionDraft(String? value);
 }
 
 class SharedLocalPrefs implements LocalPrefs {
@@ -69,6 +74,15 @@ class SharedLocalPrefs implements LocalPrefs {
   static const _sessionEndedNoEmailKey = 'device.session_ended_no_email';
   static const _deviceAccountKey = 'device.account';
   static const _patternsTeaserKey = 'device.patterns_teaser_hidden';
+  static const _suggestionDraftKey = 'device.suggestion_draft';
+
+  @override
+  String? get suggestionDraft => _prefs.getString(_suggestionDraftKey);
+
+  @override
+  Future<void> setSuggestionDraft(String? value) => value == null || value.isEmpty
+      ? _prefs.remove(_suggestionDraftKey)
+      : _prefs.setString(_suggestionDraftKey, value);
 
   @override
   bool get patternsTeaserHidden => _prefs.getBool(_patternsTeaserKey) ?? false;
@@ -147,6 +161,7 @@ class MemoryLocalPrefs implements LocalPrefs {
     pigName = null;
     deviceAccount = null;
     patternsTeaserHidden = false;
+    suggestionDraft = null;
   }
   MemoryLocalPrefs({
     this.localeCode,
@@ -209,4 +224,11 @@ class MemoryLocalPrefs implements LocalPrefs {
 
   @override
   Future<void> hidePatternsTeaser() async => patternsTeaserHidden = true;
+
+  @override
+  String? suggestionDraft;
+
+  @override
+  Future<void> setSuggestionDraft(String? value) async =>
+      suggestionDraft = value == null || value.isEmpty ? null : value;
 }
