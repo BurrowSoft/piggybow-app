@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+name: "NS-2b part 1 - three Food notes, then Edit \"Coffee with Mai\" with its note field focused (the row script types with real key input)"
+tags: [sheet, notes]
+# Run by group-ns2b.sh: it clears the note and types with `input text`,
+# then part 2 (123e) reads the chips.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "4", CAT: "food", NOTE: "Coffee beans" }
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "3", CAT: "food", NOTE: "Cookies" }
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "5", CAT: "food", NOTE: "Coffee with Mai" }
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-row-.*"
+    text: "(?s).*Coffee with Mai.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- tapOn:
+    id: add-note
+- takeScreenshot: 123d-edit-focused

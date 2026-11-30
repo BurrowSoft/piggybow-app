@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "NS-2b part 2 - on the edit sheet as it is now (no launch): the note reads ${TYPED}; \"Coffee beans\" is offered, the entry's own \"Coffee with Mai\" never"
+tags: [sheet, notes]
+# Run by group-ns2b.sh after each real-key input. env: TYPED (a regex), SHOT
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: add-note
+    text: "${TYPED}"
+- takeScreenshot: ${SHOT}
+- assertVisible:
+    id: "add-note-suggestion-.*"
+    text: "(?s).*Coffee beans.*"
+- assertNotVisible:
+    id: "add-note-suggestion-.*"
+    text: "(?s).*Coffee with Mai.*"
