@@ -19,7 +19,12 @@ import 'helpers.dart';
 /// Plus" (the paywall) and "Hide" (for good); a build without Plus, nothing.
 void main() {
   // Tests run on Friday 2 October 2026 in Bangkok (helpers.dart).
-  const withPlus = AppConfig(flavor: Flavor.staging, plusEnabled: true);
+  // The paywall's Start needs both legal links.
+  const withPlus = AppConfig(
+    flavor: Flavor.staging,
+    plusEnabled: true,
+    termsUrl: 'https://example.invalid/terms', privacyUrl: 'https://example.invalid/privacy',
+  );
 
   Future<void> spend(
     TestApp app,

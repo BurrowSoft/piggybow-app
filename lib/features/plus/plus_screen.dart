@@ -149,7 +149,17 @@ class _PlusScreenState extends State<PlusScreen> {
           ),
         ),
       const SizedBox(height: 8),
-      if (plans == null)
+      // No Start without both legal pages to link (the stores' rule): the
+      // same line as a store with no plans.
+      if (!config.plusLinksReady)
+        TestId.container(
+          'plus-unavailable',
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(l10n.plusUnavailable, style: muted, textAlign: TextAlign.center),
+          ),
+        )
+      else if (plans == null)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Center(
