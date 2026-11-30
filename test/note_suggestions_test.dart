@@ -303,14 +303,25 @@ void main() {
           tester.view.physicalSize = const Size(360 * 3, 640 * 3);
           tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
           await tester.pumpAndSettle();
-          // Scrolled down only until the note shows, as a person (or a
-          // device test) does.
-          await tester.scrollUntilVisible(
-            byId('add-note'),
-            40,
-            scrollable: sheetList(),
+          // The note scrolled to the form's foot, 14 dp above Delete and
+          // Save, where a phone left it (with the keyboard up, the form
+          // scrolls only as far as the note being typed in).
+          final list = sheetList();
+          final position = tester.state<ScrollableState>(list).position;
+          final gap = tester.getRect(list).bottom -
+              tester.getRect(byId('add-note')).bottom;
+          position.jumpTo(
+            (position.pixels - (gap - 14)).clamp(
+              position.minScrollExtent,
+              position.maxScrollExtent,
+            ),
           );
           await tester.pumpAndSettle();
+          expect(
+            tester.getRect(list).bottom - tester.getRect(byId('add-note')).bottom,
+            moreOrLessEquals(14, epsilon: 1),
+            reason: 'the note at the foot, as on the phone',
+          );
           await tester.enterId('add-note', '');
           await tester.enterId('add-note', 'Coffee');
           await tester.pumpAndSettle();
