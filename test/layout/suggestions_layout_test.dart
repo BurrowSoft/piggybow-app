@@ -12,7 +12,7 @@ import '../helpers.dart';
 import '../helpers/fonts.dart';
 import 'layout_matrix.dart';
 
-/// "Your suggestions" in every layout case (plan §0.3, decision 43): empty,
+/// "Your suggestions" in every layout case: empty,
 /// sent, with replies and a read-only restored one, each line a send can
 /// end with (the text kept in the box), the ⋮ menu, and Me's row with its
 /// dot; then its fullest state in each language added beside English.
