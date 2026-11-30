@@ -499,6 +499,11 @@ class JournalStore extends ChangeNotifier {
   /// less than nothing. A [StateError] when there's nothing to put back:
   /// never deleted here, back already, or the journal was replaced or wiped
   /// since.
+  /// Forgets entry [id]'s record kept for Undo once its message has closed:
+  /// it can't be put back any more, and the person's words don't stay in
+  /// memory. Nothing when there's none.
+  void forgetDeleted(String id) => _deleted.remove(id);
+
   Future<Entry> restoreEntry(String id) async {
     final record = _deleted[id];
     final entry = record == null ? null : Entry.fromMap(id, record);

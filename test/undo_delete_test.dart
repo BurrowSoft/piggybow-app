@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/features/add/entry_sheet.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/journal/goal.dart';
+import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/money/rate.dart';
 import 'package:piggybow/repeat/repeat.dart';
 import 'package:piggybow/router.dart';
@@ -108,6 +110,30 @@ void main() {
     expect(find.text('Undo'), findsNothing);
     expect(await entries(tester, app), isEmpty);
     expect(byId('tl-empty-add'), findsOneWidget);
+    // Its window closed: the record kept for Undo is gone from memory too.
+    await expectLater(
+      tester.runAsync(() => app.journal.restoreEntry('entry-1')),
+      throwsStateError,
+    );
+  });
+
+  test('a deleted entry is kept only until it is forgotten', () async {
+    final store = await JournalStore.inMemory(
+      clock: Clock(fixed: DateTime.utc(2026, 10, 2, 1, 30)),
+    );
+    addTearDown(store.close);
+    final e = await store.addEntry(
+      type: EntryType.spent,
+      amountMinor: 8900,
+      currency: 'THB',
+      localDate: '2026-10-01',
+      category: SpendCategory.food,
+      note: 'Coffee',
+    );
+    await store.deleteEntry(e.id);
+    store.forgetDeleted(e.id);
+    await expectLater(store.restoreEntry(e.id), throwsStateError);
+    store.forgetDeleted('never-there');
   });
 
   testWidgets('with TalkBack or VoiceOver on, Undo stays until it is used', (

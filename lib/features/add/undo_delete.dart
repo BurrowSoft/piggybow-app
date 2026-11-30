@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/services.dart';
@@ -37,9 +39,8 @@ void sayDeleted(
   if (shown == null || !shown.mounted) return;
   final title = Text(l10n.entryDeleted);
   void undo() => _putBack(services, deleted.id, shown, l10n);
-  shown
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
+  shown.hideCurrentSnackBar();
+  final controller = shown.showSnackBar(
       SnackBar(
         duration: undoDeleteFor,
         persist: MediaQuery.accessibleNavigationOf(shown.context),
@@ -57,6 +58,11 @@ void sayDeleted(
             : SnackBarAction(label: l10n.undo, onPressed: undo),
       ),
     );
+  // Once the message has closed (its time up, Undo used, swiped away, or
+  // replaced by the next one), the deleted record goes: Undo is gone too.
+  unawaited(
+    controller.closed.then((_) => services.journal.forgetDeleted(deleted.id)),
+  );
 }
 
 /// Undo: the entry back as it was. Money taken out of a goal that holds
