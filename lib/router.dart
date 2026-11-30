@@ -15,6 +15,7 @@ import 'features/repeat/repeats_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'features/start/start_screen.dart';
 import 'features/summary/patterns_view.dart';
+import 'features/suggestions/suggestions_screen.dart';
 import 'features/summary/summary_screen.dart';
 import 'features/timeline/timeline_screen.dart';
 import 'session/app_session.dart';
@@ -88,6 +89,9 @@ abstract final class MeRoutes {
   /// Your data: the backup file, made and restored (feature 21).
   static const backup = '/me/backup';
   static const restore = '/me/restore';
+
+  /// Plus → Your suggestions: sent to the team, replies read here.
+  static const suggestions = '/me/suggestions';
 }
 
 /// A category of your own, made or edited (Plus), over everything: the Add
@@ -291,6 +295,10 @@ GoRouter buildRouter({
                       GoRoute(
                         path: 'restore',
                         builder: (context, state) => const RestoreScreen(),
+                      ),
+                      GoRoute(
+                        path: 'suggestions',
+                        builder: (context, state) => const SuggestionsScreen(),
                       ),
                     ],
                     if (tab == AppTab.summary)

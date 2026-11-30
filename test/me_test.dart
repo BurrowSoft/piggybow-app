@@ -564,7 +564,8 @@ void main() {
         () => exportJournal(
           app.services,
           cache: () async => cache,
-          share: (file) async {
+          share: (files) async {
+            final file = files.single;
             name = file.name;
             path = file.path;
             bytes = await file.readAsBytes();
