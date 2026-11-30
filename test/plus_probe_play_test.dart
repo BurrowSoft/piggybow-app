@@ -25,6 +25,10 @@ void main() {
     // FAKE_PERMISSION is the app's one requested permission.
     File('${dir.path}/adb').writeAsStringSync('''#!/usr/bin/env bash
 echo "\$*" >> "\$ADB_LOG"
+# The exact arguments too, one call per line, each argument ended by the
+# unit separator (0x1F): a filter quoted into the shell's argument runs on
+# the phone; an unquoted one would be the PC's own pipe and never reach here.
+for a in "\$@"; do printf '%s\\037' "\$a"; done >> "\$ADB_ARGV"; echo >> "\$ADB_ARGV"
 [ "\$1" = -s ] && [ "\$2" = $serial ] || { echo "fake adb: no -s $serial: \$*" >&2; exit 2; }
 shift 2
 case "\$*" in
@@ -44,7 +48,7 @@ case "\$*" in
   "shell dumpsys netstats detail") echo "UID stats:" ;;
   "shell date +%m-%d %H:%M:%S.000") echo "11-30 09:40:00.000" ;;
   "shell monkey -p $appId -c android.intent.category.LAUNCHER 1") echo "Events injected: 1" ;;
-  "shell pidof $appId") echo "4242" ;;
+  "shell pidof $appId") echo "\$FAKE_PID" ;;
   "logcat -d -v threadtime -T 11-30 09:40:00.000 --pid=4242")
     echo "11-30 09:40:01.000  4242  4250 I BillingClient: Billing service connected." ;;
   "shell logcat -d -b crash -v threadtime -T '11-30 09:40:00.000' | grep "*) ;;
@@ -67,11 +71,13 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  ({int code, String out, List<String> adb}) probe(Map<String, String?> env) {
+  ({int code, String out, List<String> adb, List<List<String>> argv}) probe(Map<String, String?> env) {
     final log = File('${dir.path}/adb.log')..writeAsStringSync('');
+    final argv = File('${dir.path}/adb.argv')..writeAsStringSync('');
     final base = <String, String>{
       'PATH': '${dir.path}:${Platform.environment['PATH']}',
       'ADB_LOG': log.path,
+      'ADB_ARGV': argv.path,
       'RUNNER_TEMP': dir.path,
       'INSTALLED_FROM_PLAY': '1',
       'APP_DIR': '${dir.path}/app',
@@ -88,6 +94,7 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
       // at its own permissions check.
       'FAKE_PERMISSION': 'android.permission.NOT_THE_STORE_LIST',
       'PROBE_WAIT': '0',
+      'FAKE_PID': '4242',
     };
     // Unset is empty: the script treats both alike.
     for (final e in env.entries) {
@@ -99,7 +106,11 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
       environment: base,
     );
     final adb = log.readAsLinesSync().where((l) => l.isNotEmpty).toList();
-    return (code: r.exitCode, out: '${r.stdout}${r.stderr}', adb: adb);
+    final calls = [
+      for (final l in argv.readAsLinesSync())
+        if (l.isNotEmpty) (l.split('\x1f')..removeLast()),
+    ];
+    return (code: r.exitCode, out: '${r.stdout}${r.stderr}', adb: adb, argv: calls);
   }
 
   test('a bad or missing argument stops (8) before adb is called', () {
@@ -176,6 +187,37 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
     }
     final jobs = r.adb.where((c) => c.contains('jobscheduler')).toList();
     expect(jobs, ["-s $serial shell dumpsys jobscheduler | grep -A6 -F '$appId' || true"]);
+    // Each filter is part of the ONE argument the phone's shell runs: the
+    // pipe never happens on the PC.
+    final shellFilters = [
+      for (final a in r.argv)
+        if (a.length >= 4 && a[2] == 'shell' && a.skip(3).join(' ').contains('|')) a,
+    ];
+    expect(shellFilters, hasLength(2));
+    for (final a in shellFilters) {
+      expect(a, hasLength(4), reason: '$a');
+      expect(a[3], contains('| grep '), reason: '$a');
+    }
+    expect(shellFilters.map((a) => a[3].split(' ').first), ['logcat', 'dumpsys']);
+    // The jobs' lines stay in OUT; the output has their count only.
+    expect(r.out, isNot(contains('JobInfoSchedulerService')));
+    expect(r.out, contains("jobs: 1 (in "));
+    expect(File('${dir.path}/out/probe-jobs.txt').readAsStringSync(), contains('JobInfoSchedulerService'));
+    // Nothing installed or removed, every call to the named phone.
+    for (final call in r.adb) {
+      expect(call, startsWith('-s $serial '));
+      expect(call, isNot(matches(RegExp(r'^-s \S+ (install|uninstall)\b'))));
+    }
+  }, skip: !bash);
+
+  test('the app gone by read time: "app not running" said, no --pid read, '
+      'the crash lines still read, and the run fails (1)', () {
+    final r = probe({'FAKE_PERMISSION': 'android.permission.INTERNET', 'FAKE_PID': ''});
+    expect(r.code, 1, reason: r.out);
+    expect(r.out, contains('app not running'));
+    expect(r.out, contains('PROBE: the app did not stay up'));
+    expect(r.adb.where((c) => c.contains('--pid')), isEmpty);
+    expect(r.adb.where((c) => c.contains('-b crash')), hasLength(1));
     // The jobs' lines stay in OUT; the output has their count only.
     expect(r.out, isNot(contains('JobInfoSchedulerService')));
     expect(r.out, contains("jobs: 1 (in "));
