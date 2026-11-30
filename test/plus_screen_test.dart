@@ -125,9 +125,10 @@ void main() {
     expect(find.text('Start your free week'), findsOneWidget);
     expect(find.text('Cancel anytime in Google Play.'), findsOneWidget);
     expect(find.text('Cancel anytime in the App Store.'), findsNothing);
-    // No link before its page is live.
-    expect(byId('plus-terms'), findsNothing);
-    expect(byId('plus-privacy'), findsNothing);
+    // Start shows only with both legal links (withPlus has them); without
+    // them, the "neither link" tests below.
+    expect(byId('plus-terms'), findsOneWidget);
+    expect(byId('plus-privacy'), findsOneWidget);
   });
 
   testWidgets('no free week offered: the yearly price line, and its own Start', (
