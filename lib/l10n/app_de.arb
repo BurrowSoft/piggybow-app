@@ -121,9 +121,6 @@
   "meRoundUpHint": "Nach einer Ausgabe anbieten, sie aufzurunden und die Differenz für dein Ziel zu sparen.",
   "editSave": "Änderungen speichern",
   "editDelete": "Löschen",
-  "deleteEntryTitle": "Diesen Eintrag löschen?",
-  "deleteEntryBody": "Das lässt sich nicht rückgängig machen.",
-  "deleteEntryConfirm": "Löschen",
   "tlTitle": "Verlauf",
   "tlAll": "Alle",
   "tlSpent": "Ausgegeben",
@@ -529,6 +526,8 @@
   "repeatAddedTitle": "Aus deinen Wiederholungen hinzugefügt",
   "repeatAddedMore": "{count, plural, one{und {count} weiterer} other{und {count} weitere}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
-  "journalTooNew": "Aktualisiere Piggybow, um dieses Tagebuch zu öffnen."
+  "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
+  "journalTooNew": "Aktualisiere Piggybow, um dieses Tagebuch zu öffnen.",
+  "entryDeleted": "Gelöscht.",
+  "noteSuggestionUse": "Notiz {note} verwenden"
 }

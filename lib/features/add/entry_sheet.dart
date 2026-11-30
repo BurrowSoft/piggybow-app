@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +15,7 @@ import '../../journal/category.dart';
 import '../../journal/entry.dart';
 import '../../journal/goal.dart';
 import '../../journal/journal_store.dart';
+import '../../journal/note_suggestions.dart';
 import '../../journal/quick_amounts.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
@@ -29,6 +32,8 @@ import '../repeat/repeat_choice.dart';
 import 'add_again.dart';
 import 'added_snack.dart';
 import 'category_grid.dart';
+import 'save_haptics.dart';
+import 'undo_delete.dart';
 
 /// Opens the Add sheet on [start] (Spent unless said), or the Edit sheet for
 /// [editing], on the root navigator: full height over the tab bar, so no
@@ -36,7 +41,8 @@ import 'category_grid.dart';
 /// was saved, deleted or added again; after an add, "Added" shows (and is
 /// read out) on the caller's own Scaffold, under its + (each tab has its
 /// own messenger), after a spend with the round-up offer when there's one
-/// (sayAdded, feature 28); after Add again today, "Added again for today".
+/// (sayAdded, feature 28); after Add again today, "Added again for today";
+/// and after a delete, "Deleted." with Undo.
 Future<bool> showEntrySheet(
   BuildContext context, {
   EntryType start = EntryType.spent,
@@ -71,6 +77,10 @@ Future<bool> showEntrySheet(
   // change not saved is left, as when the sheet is closed).
   if (result is _AddAgain && editing != null) {
     await addAgainAndSay(services, editing, messenger: messenger, l10n: l10n);
+    return true;
+  }
+  if (result is EntryDeleted) {
+    sayDeleted(services, result, messenger: messenger, l10n: l10n);
     return true;
   }
   if (result is _Added && editing == null) {
@@ -155,8 +165,13 @@ class _EntrySheetState extends State<EntrySheet> {
   RateDirection _direction = RateDirection.toHome;
   final _rateTyped = <RateDirection, String>{};
 
-  /// The journal's entries, for the quick amounts (adding only).
+  /// The journal's entries, for the quick amounts (adding only) and the
+  /// note's suggestions.
   List<Entry> _entries = const [];
+
+  /// The note was typed in this sheet: its suggestions show (never for a
+  /// note an edit only opened with).
+  bool _noteTyped = false;
   DateTime? _date;
   DateTime? _today;
   String? _goalName;
@@ -249,8 +264,9 @@ class _EntrySheetState extends State<EntrySheet> {
             ? preset
             : (await store.activeGoal())?.id);
     final goal = goalId == null ? null : await store.goal(goalId);
-    // Adding: the quick amounts come from what was spent before.
-    final entries = e == null ? await store.entries() : const <Entry>[];
+    // The quick amounts (adding) come from what was spent before, and the
+    // note's suggestions from what was noted.
+    final entries = await store.entries();
     final floor = e == null ? 0 : await store.saveFloor(e);
     final repeatId = e?.repeatId;
     final repeat = repeatId == null ? null : await store.repeat(repeatId);
@@ -297,6 +313,17 @@ class _EntrySheetState extends State<EntrySheet> {
       () => _amount.value = TextEditingValue(
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
+      ),
+    );
+  }
+
+  /// A note suggestion's tap: the note takes it whole (the caret at its
+  /// end); nothing is saved until Add or Save.
+  void _useNote(String note) {
+    setState(
+      () => _note.value = TextEditingValue(
+        text: note,
+        selection: TextSelection.collapsed(offset: note.length),
       ),
     );
   }
@@ -459,14 +486,18 @@ class _EntrySheetState extends State<EntrySheet> {
     final services = context.services;
     final store = services.journal;
     final editing = widget.editing;
-    Entry? added;
+    final Map<String, Goal> goalsBefore;
+    final Entry saved;
     try {
+      // The goals' stamps before the save: a band or a goal it fills in
+      // shows as a new stamp after it (feature 34).
+      goalsBefore = {for (final g in await store.goals()) g.id: g};
       if (editing == null) {
         // A repeat stays in the home currency and the built-in categories for
         // now: in another currency, or in a category of your own, Add makes
         // none.
         final repeat = abroad || _ownCategory ? null : scheduleFor(_repeat, date);
-        added = await store.addEntry(
+        saved = await store.addEntry(
           type: _type,
           amountMinor: parsed.minor!,
           currency: currency,
@@ -491,7 +522,7 @@ class _EntrySheetState extends State<EntrySheet> {
                 null => PigReaction.spend,
               };
       } else {
-        await store.updateEntry(
+        saved = await store.updateEntry(
           editing.copyWith(
             type: _type,
             amountMinor: parsed.minor!,
@@ -517,9 +548,13 @@ class _EntrySheetState extends State<EntrySheet> {
       _storeFailed(error, stack);
       return;
     }
+    // Felt once the store has it: light, or medium for a band or a goal.
+    unawaited(feelSaved(store, saved, goalsBefore: goalsBefore));
     // An add hands back what it added: "Added" (and, after a spend, the
     // round-up offer) shows once the sheet is down.
-    if (mounted) Navigator.of(context).pop(added == null ? true : _Added(added));
+    if (mounted) {
+      Navigator.of(context).pop(editing == null ? _Added(saved) : true);
+    }
   }
 
   /// The store refused or failed: the sheet stays usable and says so once,
@@ -544,8 +579,9 @@ class _EntrySheetState extends State<EntrySheet> {
     });
   }
 
+  /// Delete, at once: nothing is asked, as "Deleted." offers Undo on the
+  /// screen the sheet was opened from (showEntrySheet).
   Future<void> _delete() async {
-    final l10n = AppLocalizations.of(context);
     // A save its goal needs can't go (money was taken out): said at once.
     if (_saveFloor > 0) {
       setState(() {
@@ -554,58 +590,23 @@ class _EntrySheetState extends State<EntrySheet> {
       });
       return;
     }
-    // An entry of a running repeat: deleting it doesn't stop the repeat.
+    final id = widget.editing!.id;
+    // An entry of a running repeat: deleting it doesn't stop the repeat, and
+    // "Deleted." says so.
     final stillRepeats = _repeatOf?.running ?? false;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.deleteEntryTitle),
-        content: stillRepeats
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.deleteEntryBody),
-                  const SizedBox(height: 8),
-                  TestId(
-                    'delete-repeat-note',
-                    child: Text(l10n.repeatDeleteNote),
-                  ),
-                ],
-              )
-            : Text(l10n.deleteEntryBody),
-        actions: [
-          TestId(
-            'delete-cancel',
-            button: true,
-            child: TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: ButtonLabel(l10n.cancel),
-            ),
-          ),
-          TestId(
-            'delete-confirm',
-            button: true,
-            child: TextButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: ButtonLabel(l10n.deleteEntryConfirm),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
     setState(() {
       _busy = true;
       _failed = false;
     });
     try {
-      await context.services.journal.deleteEntry(widget.editing!.id);
+      await context.services.journal.deleteEntry(id);
     } on Object catch (error, stack) {
       _storeFailed(error, stack);
       return;
     }
-    if (mounted) Navigator.of(context).pop(true);
+    if (mounted) {
+      Navigator.of(context).pop(EntryDeleted(id, stillRepeats: stillRepeats));
+    }
   }
 
   Future<void> _pickDate() async {
@@ -1098,6 +1099,7 @@ class _EntrySheetState extends State<EntrySheet> {
                             textInputAction: TextInputAction.done,
                             inputFormatters: const [LineBreaksAsSpaces()],
                             textCapitalization: TextCapitalization.sentences,
+                            onChanged: (_) => setState(() => _noteTyped = true),
                             style: context.inputText,
                             decoration: InputDecoration(
                               labelText: l10n.addNoteLabel,
@@ -1109,6 +1111,20 @@ class _EntrySheetState extends State<EntrySheet> {
                             ),
                           ),
                         ),
+                        // Feature 29: past notes that start the same way,
+                        // this spend's category (or saves) first. On the
+                        // phone only.
+                        if (_noteTyped)
+                          _NoteSuggestions(
+                            notes: noteSuggestions(
+                              _entries,
+                              typed: _note.text,
+                              type: _type,
+                              categoryId: spend ? (_category?.id ?? _custom) : null,
+                              editing: widget.editing?.id,
+                            ),
+                            onUse: _useNote,
+                          ),
                         if (spend) ...[
                           const SizedBox(height: 8),
                           Text(
@@ -1306,6 +1322,66 @@ class _QuickAmounts extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Feature 29: past notes that start the way the note does, as chips under
+/// it, like the quick amounts; a tap fills the note ("Use the note Coffee").
+/// A long note wraps inside its chip, in whole words, rather than fading
+/// out at its edge.
+class _NoteSuggestions extends StatelessWidget {
+  const _NoteSuggestions({required this.notes, required this.onUse});
+
+  final List<String> notes;
+  final ValueChanged<String> onUse;
+
+  /// A chip's padding and its label's, at their widest (normal text size):
+  /// how much narrower than the row a label is.
+  static const _chipInsets = 32.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (notes.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // The label's width set here, so the chip measures it at the width
+          // it draws it at (it wraps, rather than losing its last line).
+          final width = box.maxWidth > _chipInsets
+              ? box.maxWidth - _chipInsets
+              : 0.0;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, note) in notes.indexed)
+                TestId(
+                  'add-note-suggestion-$i',
+                  button: true,
+                  child: ActionChip(
+                    label: Semantics(
+                      label: l10n.noteSuggestionUse(note),
+                      excludeSemantics: true,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: width),
+                        // Whole: a note has fewer lines than characters.
+                        child: Text(
+                          note,
+                          softWrap: true,
+                          maxLines: maxNoteLength,
+                        ),
+                      ),
+                    ),
+                    onPressed: () => onUse(note),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

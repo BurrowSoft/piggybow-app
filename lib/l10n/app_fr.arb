@@ -127,9 +127,6 @@
   "meRoundUpHint": "Après une dépense, proposer de l'arrondir et de mettre la différence de côté pour ton objectif.",
   "editSave": "Enregistrer",
   "editDelete": "Supprimer",
-  "deleteEntryTitle": "Supprimer cette entrée ?",
-  "deleteEntryBody": "C'est irréversible.",
-  "deleteEntryConfirm": "Supprimer",
   "tlTitle": "Historique",
   "tlAll": "Tout",
   "tlSpent": "Dépensé",
@@ -529,6 +526,8 @@
   "repeatAddedTitle": "Ajoutées par tes répétitions",
   "repeatAddedMore": "{count, plural, other{et {count} de plus}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "Ça continuera de se répéter. Pour arrêter : Moi → Entrées récurrentes.",
-  "journalTooNew": "Mets Piggybow à jour pour ouvrir ce journal."
+  "repeatDeleteNote": "Ça continuera de se répéter. Pour arrêter : Moi → Entrées récurrentes.",
+  "journalTooNew": "Mets Piggybow à jour pour ouvrir ce journal.",
+  "entryDeleted": "C'est supprimé.",
+  "noteSuggestionUse": "Utiliser la note {note}"
 }

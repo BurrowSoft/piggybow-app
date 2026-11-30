@@ -14,11 +14,13 @@ import '../../money/money.dart';
 import '../../session/session_scope.dart';
 import '../../theme/theme.dart';
 import '../add/entry_sheet.dart' show AmountInputFormatter;
+import '../add/undo_delete.dart';
 
 /// Opens the take-out sheet for [goal] (feature 5): money taken out of its
 /// savings, at most what it has; or [editing] one taken out before (with
 /// Delete). True when something was saved or deleted; after a new one,
-/// "Taken out. It's still your money." shows on the caller's own Scaffold.
+/// "Taken out. It's still your money." shows on the caller's own Scaffold,
+/// and after a delete, "Deleted." with Undo.
 Future<bool> showTakeOutSheet(
   BuildContext context, {
   required Goal goal,
@@ -26,7 +28,8 @@ Future<bool> showTakeOutSheet(
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final saved = await showModalBottomSheet<bool>(
+  final services = context.services;
+  final result = await showModalBottomSheet<Object>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
@@ -41,10 +44,15 @@ Future<bool> showTakeOutSheet(
       child: TakeOutSheet(goal: goal, editing: editing),
     ),
   );
-  if (saved == true && editing == null) {
+  if (result is EntryDeleted) {
+    sayDeleted(services, result, messenger: messenger, l10n: l10n);
+    return true;
+  }
+  final saved = result == true;
+  if (saved && editing == null) {
     messenger?.showSnackBar(SnackBar(content: Text(l10n.takeOutDone)));
   }
-  return saved == true;
+  return saved;
 }
 
 /// "Take out of {goal}": the amount and a note. It's dated today; an edit
@@ -173,45 +181,21 @@ class _TakeOutSheetState extends State<TakeOutSheet> {
     if (mounted) Navigator.of(context).pop(true);
   }
 
+  /// Delete, at once: nothing is asked, as "Deleted." offers Undo on the
+  /// screen the sheet was opened from (showTakeOutSheet).
   Future<void> _delete() async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.deleteEntryTitle),
-        content: Text(l10n.deleteEntryBody),
-        actions: [
-          TestId(
-            'takeout-delete-cancel',
-            button: true,
-            child: TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: ButtonLabel(l10n.cancel),
-            ),
-          ),
-          TestId(
-            'takeout-delete-confirm',
-            button: true,
-            child: TextButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: ButtonLabel(l10n.deleteEntryConfirm),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
+    final id = widget.editing!.id;
     setState(() {
       _busy = true;
       _failed = false;
     });
     try {
-      await context.services.journal.deleteEntry(widget.editing!.id);
+      await context.services.journal.deleteEntry(id);
     } on Object catch (error, stack) {
       _storeFailed(error, stack);
       return;
     }
-    if (mounted) Navigator.of(context).pop(true);
+    if (mounted) Navigator.of(context).pop(EntryDeleted(id));
   }
 
   /// The store refused or failed: the sheet stays usable and says so once.
