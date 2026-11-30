@@ -1,7 +1,8 @@
 // Goldens: "Your suggestions" (a Plus perk), at 320 dp ×2, light and dark,
 // for the visual look: empty, sent, with replies and a restored one to
-// read, each line a send can end with (the text kept in the box), and Me's
-// row with its dot.
+// read, each line a send can end with (the text kept in the box), restored
+// ones alone with their line, "Deleted." with Undo, and Me's row with its
+// dot.
 @Tags(['golden'])
 library;
 
@@ -137,6 +138,20 @@ void main() {
         await expectLayoutGolden(tester, c, screen: 'suggestions', state: state, stateId: id);
       });
     }
+
+    testWidgets('SG10 restored ones only, with their line ($c)', (tester) async {
+      await open(tester, c, FakeSuggestions(kept: restored));
+      await expectSoundLayout(tester, reason: 'SG10');
+      await expectLayoutGoldens(tester, c, screenList(), screen: 'suggestions', state: 'restored', stateId: 'SG10');
+    });
+
+    testWidgets('SG11 "Deleted." with Undo ($c)', (tester) async {
+      await open(tester, c, FakeSuggestions(items: items));
+      await tester.tapId('suggest-menu-s2');
+      await tester.tapId('suggest-delete');
+      await expectSoundLayout(tester, reason: 'SG11');
+      await expectLayoutGolden(tester, c, screen: 'suggestions', state: 'deleted-undo', stateId: 'SG11');
+    });
 
     testWidgets('SG8 Me with a reply waiting ($c)', (tester) async {
       final s = FakeSuggestions(items: items)

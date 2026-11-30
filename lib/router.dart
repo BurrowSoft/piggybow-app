@@ -298,7 +298,10 @@ GoRouter buildRouter({
                       ),
                       GoRoute(
                         path: 'suggestions',
-                        builder: (context, state) => const SuggestionsScreen(),
+                        // Its own messenger: "Deleted." with Undo shows on
+                        // this page.
+                        builder: (context, state) =>
+                            const ScaffoldMessenger(child: SuggestionsScreen()),
                       ),
                     ],
                     if (tab == AppTab.summary)

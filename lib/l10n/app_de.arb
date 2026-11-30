@@ -527,6 +527,7 @@
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
   "journalTooNew": "Aktualisiere Piggybow, um dieses Tagebuch zu öffnen.",
+  "entryDeleted": "Gelöscht.",
   "meSuggest": "Idee vorschlagen",
   "meSuggestNewReply": "Neue Antwort",
   "suggestTitle": "Deine Vorschläge",
@@ -542,5 +543,6 @@
   "suggestUsed": "Das sind 3 für heute. Schick morgen mehr.",
   "suggestCap": "Heute kommen viele Ideen bei uns an. Dein Text bleibt erhalten; schick ihn bitte morgen.",
   "suggestOff": "Die Vorschläge machen gerade eine kurze Pause. Dein Text bleibt erhalten; versuch es später noch mal.",
-  "suggestOffline": "Senden ging gerade nicht. Dein Text bleibt erhalten; versuch es gleich noch mal."
+  "suggestOffline": "Senden ging gerade nicht. Dein Text bleibt erhalten; versuch es gleich noch mal.",
+  "suggestRestoredNote": "Aus einer Sicherung wiederhergestellt. Diese kannst du hier nicht löschen."
 }

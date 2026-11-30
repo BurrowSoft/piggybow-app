@@ -779,6 +779,8 @@
   "repeatDeleteNote": "It will still repeat. To stop it: Me → Repeating entries.",
   "journalTooNew": "Update Piggybow to open this journal.",
   "@journalTooNew": {"description": "Shown instead of the app when the journal on the phone was written by a newer version of Piggybow (for example, restored from a backup of a newer install)."},
+  "entryDeleted": "Deleted.",
+  "@entryDeleted": {"description": "The snackbar right after an entry (a spend, a save, or money taken out of a goal) is deleted, with Undo (undo) for 5 seconds; Undo puts the entry back as it was. Nothing is asked before a delete. For an entry of a repeat that still runs, repeatDeleteNote shows under it."},
   "meSuggest": "Suggest an idea",
   "@meSuggest": {"description":"Me, in the Plus section: the row that opens Your suggestions (a Plus perk; without Plus it opens the paywall)."},
   "meSuggestNewReply": "New reply",
@@ -810,5 +812,7 @@
   "suggestOff": "Suggestions are taking a short break. Your text is kept; try again later.",
   "@suggestOff": {"description":"Your suggestions, under the box, while suggestions are switched off on the server. The text stays in the box."},
   "suggestOffline": "Couldn't send just now. Your text is kept; try again in a moment.",
-  "@suggestOffline": {"description":"Your suggestions, under the box, when there was no connection. The text stays in the box, on the phone."}
+  "@suggestOffline": {"description":"Your suggestions, under the box, when there was no connection. The text stays in the box, on the phone."},
+  "suggestRestoredNote": "Restored from a backup. These can't be deleted here.",
+  "@suggestRestoredNote": {"description":"Your suggestions, small, once above the suggestions a restored backup brought from another install: they show for reading only, with no menu to delete them."}
 }

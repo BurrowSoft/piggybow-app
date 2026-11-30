@@ -14,8 +14,9 @@ import 'layout_matrix.dart';
 
 /// "Your suggestions" in every layout case: empty,
 /// sent, with replies and a read-only restored one, each line a send can
-/// end with (the text kept in the box), the ⋮ menu, and Me's row with its
-/// dot; then its fullest state in each language added beside English.
+/// end with (the text kept in the box), the ⋮ menu, restored ones alone
+/// with their line, "Deleted." with Undo, and Me's row with its dot; then
+/// its fullest states in each language added beside English.
 void main() {
   setUpAll(loadAppFonts);
   setUp(() {
@@ -180,6 +181,20 @@ void main() {
       await tester.tapId('suggest-menu-s2');
       await expectSoundLayout(tester, reason: 'SG9');
     });
+
+    testWidgets('SG10 restored ones only, with their line ($c)', (tester) async {
+      await open(tester, c, FakeSuggestions(kept: restored));
+      expect(byId('suggest-restored-note'), findsOneWidget);
+      await checkScrolled(tester, 'suggest-screen', 'SG10');
+    });
+
+    testWidgets('SG11 "Deleted." with Undo ($c)', (tester) async {
+      await open(tester, c, FakeSuggestions(items: items));
+      await tester.tapId('suggest-menu-s2');
+      await tester.tapId('suggest-delete');
+      expect(byId('suggest-undo'), findsOneWidget);
+      await expectSoundLayout(tester, reason: 'SG11');
+    });
   }
 
   // Each language added beside English: the fullest state (replies, a
@@ -200,6 +215,16 @@ void main() {
           await checkScrolled(tester, 'suggest-screen', 'SG3 ${phone.code} ${outcome.name}');
         });
       }
+      testWidgets('SG10 ${phone.code}, restored ones with their line ($c)', (tester) async {
+        await open(tester, c, FakeSuggestions(kept: restored), phone: phone);
+        await checkScrolled(tester, 'suggest-screen', 'SG10 ${phone.code}');
+      });
+      testWidgets('SG11 ${phone.code}, "Deleted." with Undo ($c)', (tester) async {
+        await open(tester, c, FakeSuggestions(items: items), phone: phone);
+        await tester.tapId('suggest-menu-s2');
+        await tester.tapId('suggest-delete');
+        await expectSoundLayout(tester, reason: 'SG11 ${phone.code}');
+      });
       testWidgets('SG8 ${phone.code}, Me with a reply waiting ($c)', (tester) async {
         final s = FakeSuggestions(items: items)
           ..replyTo('s1', 'Thanks!', DateTime.utc(2026, 9, 29, 3));

@@ -527,6 +527,7 @@
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "Ça continuera de se répéter. Pour arrêter : Moi → Entrées récurrentes.",
   "journalTooNew": "Mets Piggybow à jour pour ouvrir ce journal.",
+  "entryDeleted": "C'est supprimé.",
   "meSuggest": "Proposer une idée",
   "meSuggestNewReply": "Nouvelle réponse",
   "suggestTitle": "Tes suggestions",
@@ -542,5 +543,6 @@
   "suggestUsed": "Ça fait 3 pour aujourd'hui. Tu pourras en envoyer d'autres demain.",
   "suggestCap": "On reçoit beaucoup d'idées aujourd'hui. Ton texte est gardé\u00a0; envoie-le demain, s'il te plaît.",
   "suggestOff": "Les suggestions font une petite pause. Ton texte est gardé\u00a0; réessaie plus tard.",
-  "suggestOffline": "Impossible d'envoyer pour l'instant. Ton texte est gardé\u00a0; réessaie dans un moment."
+  "suggestOffline": "Impossible d'envoyer pour l'instant. Ton texte est gardé\u00a0; réessaie dans un moment.",
+  "suggestRestoredNote": "Restaurées depuis une sauvegarde. Elles ne peuvent pas être supprimées ici."
 }

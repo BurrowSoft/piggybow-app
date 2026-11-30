@@ -515,6 +515,7 @@
   "repeatAddedOk": "OK",
   "repeatDeleteNote": "A repetição continua. Para parar: Eu → Registros recorrentes.",
   "journalTooNew": "Atualize o Piggybow para abrir este diário.",
+  "entryDeleted": "Excluído.",
   "meSuggest": "Sugerir uma ideia",
   "meSuggestNewReply": "Nova resposta",
   "suggestTitle": "Suas sugestões",
@@ -530,5 +531,6 @@
   "suggestUsed": "Já são 3 hoje. Envie mais amanhã.",
   "suggestCap": "Estamos recebendo muitas ideias hoje. Seu texto foi guardado; envie amanhã, por favor.",
   "suggestOff": "As sugestões estão numa pausa curta. Seu texto foi guardado; tente de novo mais tarde.",
-  "suggestOffline": "Não deu para enviar agora. Seu texto foi guardado; tente de novo daqui a pouco."
+  "suggestOffline": "Não deu para enviar agora. Seu texto foi guardado; tente de novo daqui a pouco.",
+  "suggestRestoredNote": "Restauradas de um backup. Estas não podem ser excluídas aqui."
 }

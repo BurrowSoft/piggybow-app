@@ -63,8 +63,18 @@ abstract interface class Suggestions {
   /// anonymous id. Never throws.
   Future<SendOutcome> send(String text, {required String lang});
 
-  /// Deletes one of [items]: off the phone at once, and on the server now
-  /// or, with no connection, at a later start or resume. Never throws.
+  /// ⋮ → Delete: one of [items] off the screen and the phone's copy at
+  /// once, nothing sent yet, while Undo is offered. Returns it, for
+  /// [putBack]; null when it isn't one of [items]. Never throws.
+  Future<Suggestion?> hide(String id);
+
+  /// Undo: a hidden one back on the screen and in the phone's copy, as it
+  /// was. Nothing is sent. Never throws.
+  Future<void> putBack(Suggestion item);
+
+  /// The delete for good, once Undo has gone unused: one of [items], or one
+  /// [hide] took off, deleted on the server now or, with no connection, at a
+  /// later start or resume. Never throws.
   Future<void> delete(String id);
 
   /// Delete all my data, before the phone's secure storage is erased: the
@@ -109,6 +119,11 @@ class SuggestionsService implements Suggestions {
   /// Replies seen on the phone, the server not told yet.
   static const seenKey = 'suggestions_seen';
 
+  /// Deleted on the screen with Undo still offered: off the list and the
+  /// phone's copy, not yet in [deletesKey]. Kept on the phone, so an app
+  /// closed during Undo's time still deletes them at its next start.
+  static const hiddenKey = 'suggestions_hidden';
+
   static const timeout = Duration(seconds: 15);
 
   static const sendPath = '/functions/v1/suggestions/send';
@@ -146,6 +161,16 @@ class SuggestionsService implements Suggestions {
       _listening = true;
       // A restore or Delete all changes the copies.
       _journal.addListener(_onJournal);
+    }
+    // Deletes whose Undo the app closed on: for good now, never shown again.
+    try {
+      final pending = await _readIds(hiddenKey);
+      if (pending.isNotEmpty) {
+        await _writeDeletes({...await _readDeletes(), ...pending}.toList());
+        await _store.delete(hiddenKey);
+      }
+    } on Object {
+      // Tried again at the next start.
     }
     if (await _readSession(sessionKey) == null) await _orphanCopy();
     await _readCopies();
@@ -217,7 +242,7 @@ class SuggestionsService implements Suggestions {
       final json = _decode(res.body);
       final list = json is Map ? json['items'] : null;
       if (list is! List) return;
-      final deleting = (await _readDeletes()).toSet();
+      final deleting = {...await _readDeletes(), ..._hidden};
       final items = [
         for (final item in list)
           if (Suggestion.fromJson(item) case final s? when !deleting.contains(s.id)) s,
@@ -309,13 +334,50 @@ class SuggestionsService implements Suggestions {
     return true;
   }
 
+  /// Taken off by [hide], Undo still offered: kept out of every list.
+  final _hidden = <String>{};
+
+  @override
+  Future<Suggestion?> hide(String id) async {
+    try {
+      final live = await _journal.suggestions();
+      final item = live.where((s) => s.id == id).firstOrNull;
+      if (item == null) return null;
+      _hidden.add(id);
+      await _writeIds(hiddenKey, _hidden.toList());
+      await _journal.setSuggestions([for (final s in live) if (s.id != id) s]);
+      await _readCopies();
+      return item;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> putBack(Suggestion item) async {
+    if (!_hidden.remove(item.id)) return;
+    try {
+      await _writeIds(hiddenKey, _hidden.toList());
+      final live = await _journal.suggestions();
+      if (live.any((s) => s.id == item.id)) return;
+      await _journal.setSuggestions([...live, item]);
+      await _readCopies();
+    } on Object {
+      // The next list brings it back.
+    }
+  }
+
   @override
   Future<void> delete(String id) async {
     try {
       final live = await _journal.suggestions();
-      if (!live.any((s) => s.id == id)) return;
-      await _journal.setSuggestions([for (final s in live) if (s.id != id) s]);
-      await _readCopies();
+      final wasHidden = _hidden.remove(id);
+      if (wasHidden) await _writeIds(hiddenKey, _hidden.toList());
+      if (!wasHidden && !live.any((s) => s.id == id)) return;
+      if (live.any((s) => s.id == id)) {
+        await _journal.setSuggestions([for (final s in live) if (s.id != id) s]);
+        await _readCopies();
+      }
       await _writeDeletes({...await _readDeletes(), id}.toList());
     } on Object {
       return;
@@ -353,6 +415,8 @@ class SuggestionsService implements Suggestions {
         await _store.delete(sessionKey);
       }
     });
+    _hidden.clear();
+    await _store.delete(hiddenKey);
     _items.value = const [];
     _kept.value = const [];
     _replyWaiting.value = false;
@@ -441,14 +505,18 @@ class SuggestionsService implements Suggestions {
 
   Future<_Session?> _readSession(String key) async => _Session.fromJson(_decode(await _store.read(key)));
 
-  Future<List<String>> _readDeletes() async {
-    final json = _decode(await _store.read(deletesKey));
+  Future<List<String>> _readDeletes() => _readIds(deletesKey);
+
+  Future<void> _writeDeletes(List<String> ids) => _writeIds(deletesKey, ids);
+
+  Future<List<String>> _readIds(String key) async {
+    final json = _decode(await _store.read(key));
     if (json is! List) return [];
     return [for (final id in json) if (id is String && id.isNotEmpty) id];
   }
 
-  Future<void> _writeDeletes(List<String> ids) =>
-      ids.isEmpty ? _store.delete(deletesKey) : _store.write(deletesKey, jsonEncode(ids));
+  Future<void> _writeIds(String key, List<String> ids) =>
+      ids.isEmpty ? _store.delete(key) : _store.write(key, jsonEncode(ids));
 
   Future<T> _oneAtATime<T>(Future<T> Function() task) {
     final before = _tail;
@@ -585,8 +653,28 @@ class FakeSuggestions implements Suggestions {
     return outcome;
   }
 
+  /// Taken off by [hide], Undo still offered.
+  final hidden = <String, Suggestion>{};
+
+  @override
+  Future<Suggestion?> hide(String id) async {
+    final item = _items.value.where((s) => s.id == id).firstOrNull;
+    if (item == null) return null;
+    hidden[id] = item;
+    _items.value = [for (final s in _items.value) if (s.id != id) s];
+    return item;
+  }
+
+  @override
+  Future<void> putBack(Suggestion item) async {
+    if (hidden.remove(item.id) == null) return;
+    _items.value = Suggestion.newestFirst([..._items.value, item]);
+  }
+
   @override
   Future<void> delete(String id) async {
+    final wasHidden = hidden.remove(id) != null;
+    if (!wasHidden && !_items.value.any((s) => s.id == id)) return;
     _items.value = [for (final s in _items.value) if (s.id != id) s];
     (offline ? queued : deleted).add(id);
   }

@@ -10,7 +10,8 @@ import 'package:piggybow/features/me/me_actions.dart' show deleteEverything, exp
 import 'package:piggybow/features/plus/fake_plus_store.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/plus/plus_store.dart';
-import 'package:piggybow/features/suggestions/suggestions_screen.dart' show helplineDirectoryUrl;
+import 'package:piggybow/features/suggestions/suggestions_screen.dart'
+    show helplineDirectoryUrl, suggestionUndoFor;
 import 'package:piggybow/suggestions/suggestion.dart';
 import 'package:piggybow/suggestions/suggestions.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
@@ -125,6 +126,7 @@ void main() {
     expect(byId('suggest-get-help'), findsOneWidget);
     expect(helplineDirectoryUrl, 'https://findahelpline.com');
     expect(find.text('Sent'), findsNothing);
+    expect(byId('suggest-restored-note'), findsNothing, reason: 'nothing restored');
     expect(sendEnabled(tester), isFalse);
     await tester.enterId('suggest-box', '   ');
     expect(sendEnabled(tester), isFalse);
@@ -214,25 +216,118 @@ void main() {
     expect(find.byKey(dot), findsNothing, reason: 'cleared when the screen opened');
   });
 
-  testWidgets('⋮ → Delete: gone at once, and deleted on the server', (tester) async {
+  testWidgets('every line a send ends with is announced (a live region)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final outcome in SendOutcome.values) {
+      final s = FakeSuggestions(outcome: outcome);
+      await open(tester, suggestions: s, location: '/me/suggestions');
+      await tester.enterId('suggest-box', 'Bigger numbers on Home.');
+      await tester.tapId('suggest-send');
+      expect(
+        tester.getSemantics(byId('suggest-message')),
+        isSemantics(isLiveRegion: true),
+        reason: outcome.name,
+      );
+    }
+    semantics.dispose();
+  });
+
+  Future<void> deleteOne(WidgetTester tester, String id) async {
+    await tester.tapId('suggest-menu-$id');
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tapId('suggest-delete');
+  }
+
+  /// Past "Deleted."'s time, its snack bar gone.
+  Future<void> windowPasses(WidgetTester tester) async {
+    await tester.pump(suggestionUndoFor + const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('⋮ → Delete: gone at once, nothing asked, "Deleted." with Undo; '
+      'Undo puts it back and nothing is sent', (tester) async {
     final s = FakeSuggestions(items: [sent('s1')]);
     await open(tester, suggestions: s);
     await openScreen(tester);
-    await tester.tapId('suggest-menu-s1');
-    expect(find.text('Delete'), findsOneWidget);
-    await tester.tapId('suggest-delete');
+    await deleteOne(tester, 's1');
     expect(byId('suggest-item-s1'), findsNothing);
-    expect(s.deleted, ['s1']);
+    expect(find.text('Deleted.'), findsOneWidget);
+    expect(s.deleted, isEmpty, reason: 'not while Undo is offered');
+    await tester.tapId('suggest-undo');
+    expect(byId('suggest-item-s1'), findsOneWidget);
+    await windowPasses(tester);
+    expect(s.deleted, isEmpty);
+    expect(s.queued, isEmpty);
+    expect(byId('suggest-item-s1'), findsOneWidget);
   });
 
-  testWidgets('Delete with no connection: gone at once, the delete queued', (tester) async {
-    final s = FakeSuggestions(items: [sent('s1')])..offline = true;
+  testWidgets('without Undo: once its time is up, exactly one delete', (tester) async {
+    final s = FakeSuggestions(items: [sent('s1')]);
     await open(tester, suggestions: s);
     await openScreen(tester);
-    await tester.tapId('suggest-menu-s1');
-    await tester.tapId('suggest-delete');
+    await deleteOne(tester, 's1');
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 4 s');
+    expect(s.deleted, isEmpty);
+    await windowPasses(tester);
+    expect(find.text('Deleted.'), findsNothing);
+    expect(s.deleted, ['s1']);
     expect(byId('suggest-item-s1'), findsNothing);
+  });
+
+  testWidgets("a second Delete while the first's Undo shows: the first goes when "
+      'its snack bar is replaced, the second after its own time', (tester) async {
+    final s = FakeSuggestions(items: [sent('s2', day: 3), sent('s1')]);
+    await open(tester, suggestions: s);
+    await openScreen(tester);
+    await deleteOne(tester, 's1');
+    await tester.pump(const Duration(seconds: 1));
+    await deleteOne(tester, 's2');
+    await tester.pumpAndSettle();
+    expect(s.deleted, ['s1']);
+    expect(find.text('Deleted.'), findsOneWidget);
+    await windowPasses(tester);
+    expect(s.deleted, ['s1', 's2']);
+  });
+
+  testWidgets('no connection when its time is up: the delete is queued', (tester) async {
+    final s = FakeSuggestions(items: [sent('s1')]);
+    await open(tester, suggestions: s);
+    await openScreen(tester);
+    await deleteOne(tester, 's1');
+    s.offline = true;
+    await windowPasses(tester);
     expect(s.queued, ['s1']);
+    expect(s.deleted, isEmpty);
+    expect(byId('suggest-item-s1'), findsNothing);
+  });
+
+  testWidgets('leaving the screen while Undo shows: the delete is for good', (tester) async {
+    final s = FakeSuggestions(items: [sent('s1')]);
+    await open(tester, suggestions: s);
+    await openScreen(tester);
+    await deleteOne(tester, 's1');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(s.deleted, ['s1']);
+    await windowPasses(tester);
+    expect(s.deleted, ['s1'], reason: 'once only');
+  });
+
+  testWidgets('with TalkBack or VoiceOver on, Undo stays until it is used', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final s = FakeSuggestions(items: [sent('s1')]);
+    await open(tester, suggestions: s);
+    await openScreen(tester);
+    await deleteOne(tester, 's1');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'no time limit');
+    expect(s.deleted, isEmpty);
+    await tester.tapId('suggest-undo');
+    expect(byId('suggest-item-s1'), findsOneWidget);
     expect(s.deleted, isEmpty);
   });
 
@@ -248,6 +343,16 @@ void main() {
     expect(find.text('Hello from before.'), findsOneWidget);
     expect(byId('suggest-menu-old'), findsNothing);
     expect(byId('suggest-menu-mine'), findsOneWidget);
+    // Said once, above them.
+    expect(find.text("Restored from a backup. These can't be deleted here."), findsOneWidget);
+    expect(
+      tester.getTopLeft(byId('suggest-restored-note')).dy,
+      lessThan(tester.getTopLeft(byId('suggest-item-old')).dy),
+    );
+    expect(
+      tester.getTopLeft(byId('suggest-restored-note')).dy,
+      greaterThan(tester.getTopLeft(byId('suggest-item-mine')).dy),
+    );
     // A new one can still be sent, from this phone.
     await tester.enterId('suggest-box', 'Something new.');
     expect(sendEnabled(tester), isTrue);

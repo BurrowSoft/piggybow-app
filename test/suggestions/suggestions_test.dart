@@ -388,6 +388,80 @@ void main() {
     expect(store.values.containsKey(SuggestionsService.deletesKey), isFalse);
   });
 
+  test('Delete with Undo offered: hidden at once and marked on the phone, '
+      'nothing sent; Undo puts it back, still nothing sent', () async {
+    final c = await sentOne();
+    final hidden = await c.hide('s1');
+    expect(hidden?.id, 's1');
+    expect(c.items.value, isEmpty);
+    expect(await journal.suggestions(), isEmpty);
+    expect(jsonDecode(store.values[SuggestionsService.hiddenKey]!), ['s1']);
+    // A list while Undo shows doesn't bring it back.
+    server.answer(listPath, listed([item('s1')]));
+    await c.refresh();
+    expect(c.items.value, isEmpty);
+    server.forget();
+    await c.putBack(hidden!);
+    expect([for (final s in c.items.value) s.id], ['s1']);
+    expect((await journal.suggestions()).single.id, 's1');
+    expect(store.values.containsKey(SuggestionsService.hiddenKey), isFalse);
+    await c.resumePending();
+    expect(server.paths, isEmpty, reason: 'Undo sends nothing');
+  });
+
+  test('Undo unused: the hidden one deleted, exactly once', () async {
+    final c = await sentOne();
+    await c.hide('s1');
+    server.answer(deletePath, noContent);
+    await c.delete('s1');
+    expect(server.paths, [deletePath]);
+    expect(store.values.containsKey(SuggestionsService.hiddenKey), isFalse);
+    expect(store.values.containsKey(SuggestionsService.deletesKey), isFalse);
+    await c.delete('s1');
+    expect(server.paths, [deletePath], reason: 'once only');
+  });
+
+  test('the app closed while Undo showed: at the next start the delete is '
+      'sent, exactly once, and the suggestion is never shown again', () async {
+    final c = await sentOne();
+    await c.hide('s1');
+    // A restart: a new client over the same phone (store and journal).
+    plusActive = false;
+    server.answer(deletePath, noContent);
+    final again = client();
+    await again.load();
+    expect(server.paths, [deletePath]);
+    expect(jsonDecode(server.bodies.single!), {'id': 's1'});
+    expect(again.items.value, isEmpty);
+    expect(await journal.suggestions(), isEmpty);
+    expect(store.values.containsKey(SuggestionsService.hiddenKey), isFalse);
+    expect(store.values.containsKey(SuggestionsService.deletesKey), isFalse);
+    // And a later start sends nothing more.
+    server.forget();
+    await client().load();
+    expect(server.paths, isEmpty);
+  });
+
+  test('the app closed while Undo showed, and no connection at the next '
+      'start: queued, kept out of the list, sent later', () async {
+    final c = await sentOne();
+    await c.hide('s1');
+    server.offline = true;
+    plusActive = false;
+    final again = client();
+    await again.load();
+    expect(jsonDecode(store.values[SuggestionsService.deletesKey]!), ['s1']);
+    server
+      ..offline = false
+      ..forget()
+      ..answer(deletePath, noContent)
+      ..answer(listPath, listed([]));
+    plusActive = true;
+    await again.refresh();
+    expect(server.paths, [deletePath, listPath]);
+    expect(again.items.value, isEmpty);
+  });
+
   test('Delete all with a connection: the id forgotten now, nothing left', () async {
     final c = await sentOne();
     server.answer(forgetPath, noContent);

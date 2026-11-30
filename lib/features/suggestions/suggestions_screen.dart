@@ -9,6 +9,7 @@ import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/snack_message.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../session/session_scope.dart';
 import '../../suggestions/suggestion.dart';
@@ -17,6 +18,9 @@ import '../../theme/theme.dart';
 
 /// The helpline directory "Get help" opens, in the browser.
 const helplineDirectoryUrl = 'https://findahelpline.com';
+
+/// How long "Deleted." offers Undo after ⋮ → Delete.
+const suggestionUndoFor = Duration(seconds: 5);
 
 /// What shows under the box after a send.
 String sendOutcomeText(AppLocalizations l10n, SendOutcome outcome) => switch (outcome) {
@@ -46,12 +50,18 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
   bool _sending = false;
   SendOutcome? _outcome;
 
+  /// Deleted on the screen, Undo still offered: deleted on the server only
+  /// once its snack bar closes without Undo, or this screen goes.
+  final _undoable = <String>{};
+  Suggestions? _suggestions;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(context.services.suggestions?.opened());
+      _suggestions = context.services.suggestions;
+      unawaited(_suggestions?.opened());
     });
   }
 
@@ -66,8 +76,55 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
 
   @override
   void dispose() {
+    // Left with Undo still offered: Undo goes with the screen, so the
+    // delete is for good.
+    for (final id in _undoable) {
+      unawaited(_suggestions?.delete(id));
+    }
+    _undoable.clear();
     _box.dispose();
     super.dispose();
+  }
+
+  /// ⋮ → Delete: off the screen at once, nothing asked; "Deleted." with Undo
+  /// for [suggestionUndoFor] (with TalkBack or VoiceOver on, until it's used
+  /// or closed). Undo puts it back and sends nothing; once the snack bar
+  /// closes without it (its time up, swiped away, or replaced by the next
+  /// message), the delete is sent, or queued with no connection.
+  Future<void> _delete(Suggestion item) async {
+    final suggestions = context.services.suggestions;
+    if (suggestions == null) return;
+    _suggestions ??= suggestions;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final persist = MediaQuery.accessibleNavigationOf(context);
+    final hidden = await suggestions.hide(item.id);
+    if (hidden == null) return;
+    if (!mounted || messenger == null || !messenger.mounted) {
+      await suggestions.delete(item.id);
+      return;
+    }
+    _undoable.add(item.id);
+    messenger.hideCurrentSnackBar();
+    final controller = messenger.showSnackBar(
+      SnackBar(
+        duration: suggestionUndoFor,
+        persist: persist,
+        content: SnackMessage(
+          lines: [l10n.entryDeleted],
+          action: l10n.undo,
+          actionId: 'suggest-undo',
+          onAction: () {
+            if (_undoable.remove(item.id)) unawaited(suggestions.putBack(hidden));
+          },
+        ),
+      ),
+    );
+    unawaited(
+      controller.closed.then((_) {
+        if (_undoable.remove(item.id)) unawaited(suggestions.delete(item.id));
+      }),
+    );
   }
 
   void _changed(String text) {
@@ -194,11 +251,23 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
               for (final item in suggestions?.items.value ?? const <Suggestion>[])
                 _SuggestionCard(
                   item: item,
-                  onDelete: () => unawaited(suggestions?.delete(item.id)),
+                  onDelete: () => unawaited(_delete(item)),
                 ),
-              // From a restored backup: read only.
-              for (final item in suggestions?.kept.value ?? const <Suggestion>[])
-                _SuggestionCard(item: item),
+              // From a restored backup: read only, and said so once above
+              // them.
+              if (suggestions?.kept.value case final kept? when kept.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 20),
+                  child: TestId.container(
+                    'suggest-restored-note',
+                    child: Text(
+                      l10n.suggestRestoredNote,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ),
+                ),
+                for (final item in kept) _SuggestionCard(item: item),
+              ],
             ],
           ),
         ),
