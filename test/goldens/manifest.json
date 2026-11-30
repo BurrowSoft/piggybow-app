@@ -1,7 +1,7 @@
 {
-  "source_sha": "44f950c297b99086a0a77c6186cb099f21a00135",
-  "ref": "44f950c297b99086a0a77c6186cb099f21a00135",
-  "run_id": "46328825857",
+  "source_sha": "fbde29e56d471364c631a114f326db394b419a9d",
+  "ref": "fbde29e56d471364c631a114f326db394b419a9d",
+  "run_id": "46359133172",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1388,6 +1388,24 @@
       "test": "RP7 Home: what repeats added, 3 and \"and 1 more\" (320 dp, text ×2, light)",
       "sha256": "608181050fc2a47b561f63f1f62729dc00dd02068df48d8abfdd3073a2ae236a",
       "bytes": 160570,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer-de_dark_320x2.png",
+      "state": "RU1",
+      "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, dark)",
+      "sha256": "57fc050af06bd7437c0d59fa931472b60cef768eb12bdffb75c8a01665d3802f",
+      "bytes": 163998,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer-de_light_320x2.png",
+      "state": "RU1",
+      "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, light)",
+      "sha256": "e1b839a5cb29b7591370539bcf13316f654d3f32566c4888788fee5778132aea",
+      "bytes": 163230,
       "width": 960,
       "height": 2340
     },
