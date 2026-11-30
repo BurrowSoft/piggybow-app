@@ -234,8 +234,11 @@ jobs:
       - name: The release guard, each combination (configuration only)
         working-directory: android
         run: |
+          # The runner's shell is bash -e: off here, so a refused case is
+          # read and reported, never an exit before its line.
+          set +e
           set -uo pipefail
-          cp local.properties "$RUNNER_TEMP/local.properties"
+          cp local.properties "$RUNNER_TEMP/local.properties" || { echo "::error::no android/local.properties"; exit 1; }
           defines() {
             local out="" kv
             for kv in "$@"; do out="$out,$(printf '%s' "$kv" | base64 -w0)"; done
