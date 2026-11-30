@@ -147,6 +147,8 @@ Future<void> main() async {
       runApp(FixtureErrorApp(problem));
       return;
     }
+    // The pig's name is the phone's setting, not the journal's.
+    if (fixture.pigName case final name?) await prefs.setPigName(name);
   }
   // Until onboarding asks, the journal's currency is the phone's (else USD).
   if (await journal.currency() == null) {
