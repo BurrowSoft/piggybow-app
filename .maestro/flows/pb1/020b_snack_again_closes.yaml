@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+name: "0.2.0's Add again snack closes on its own (animations at 0 on this emulator) - \"Added\" after a spend; \"Added again for today\" with Undo after Add again"
+tags: [snack, diag]
+# Run by group-020snack.sh on the 0.2.0 app. Each snack gets 15 s to go by
+# itself; a shot either way.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "12", CAT: "food" }
+# SN-2: "Added again for today" with Undo (Timeline: a long-press, "Add again today")
+- tapOn:
+    id: tab-timeline
+- longPressOn:
+    id: "tl-row-.*"
+- tapOn:
+    id: tl-repeat
+- extendedWaitUntil:
+    visible: "Added again for today"
+    timeout: 5000
+- takeScreenshot: 020-again-shown
+- extendedWaitUntil:
+    notVisible: "Added again for today"
+    timeout: 15000
+- takeScreenshot: 020-again-gone

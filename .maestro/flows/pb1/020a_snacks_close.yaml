@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "0.2.0's snacks close on their own (animations at 0 on this emulator) - \"Added\" after a spend; \"Added again for today\" with Undo after Add again"
+tags: [snack, diag]
+# Run by group-020snack.sh on the 0.2.0 app. Each snack gets 15 s to go by
+# itself; a shot either way.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+# SN-1: "Added" (no action)
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "12", CAT: "food" }
+- takeScreenshot: 020-added-shown
+- extendedWaitUntil:
+    notVisible: "Added"
+    timeout: 15000
+- takeScreenshot: 020-added-gone
