@@ -50,6 +50,31 @@ void main() {
     });
   });
 
+  test("CI runs the guard for real: each forbidden combination stops with its own line, "
+      'the probe build and a plain release pass', () {
+    final ci = read('.github/workflows/ci.yaml');
+    final at = ci.indexOf('      - name: The release guard, each combination (configuration only)\n');
+    expect(at, greaterThan(0));
+    final next = ci.indexOf('\n      - ', at + 1);
+    final step = ci.substring(at, next < 0 ? ci.length : next);
+    expect(step, contains(':app:assembleStagingRelease --dry-run -Pdart-defines='));
+    for (final line in [
+      'case_ "no defines" 0.2.0 pass',
+      'case_ "the Plus probe build" 0.2.0-plusprobe pass PLUS_ENABLED=true PLUS_TEST_TRACK=true',
+      "case_ \"PLUS_ENABLED alone\" 0.2.0 'more than pig tips (PLUS_ENABLED)' PLUS_ENABLED=true",
+      'case_ "PLUS_TEST_TRACK without -plusprobe" 0.2.0 "\$together" PLUS_ENABLED=true PLUS_TEST_TRACK=true',
+      'case_ "-plusprobe without PLUS_TEST_TRACK" 0.2.0-plusprobe "\$together" PLUS_ENABLED=true',
+      "case_ \"a DSN\" 0.2.0 'more than pig tips (SENTRY_DSN)' SENTRY_DSN=https://example.invalid/1",
+      "case_ \"a DSN in the probe build\" 0.2.0-plusprobe 'more than pig tips (SENTRY_DSN)' \\",
+    ]) {
+      expect(step, contains(line), reason: line);
+    }
+    expect(step, contains('exit "\$bad"'));
+    // It sits in the job that already runs Gradle, after local.properties exists.
+    final trackers = ci.indexOf('  trackers:\n');
+    expect(at, greaterThan(ci.indexOf('flutter build apk --config-only --flavor staging', trackers)));
+  });
+
   group('the env files', () {
     test('only env/plusprobe.json asks for the probe build; prod, staging and dev never', () {
       for (final name in ['prod', 'staging', 'dev']) {
