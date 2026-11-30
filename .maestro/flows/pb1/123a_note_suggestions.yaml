@@ -1,0 +1,97 @@
+appId: ${APP_ID}
+name: "#123 note suggestions (NS-1, NS-2) - earlier notes that start the same way, the same category first, newest first, at most 3; a tap fills the note; never the edited entry's own note"
+tags: [sheet, notes]
+# Run by group-030sheet.sh. Four noted spends, oldest first: Food "Coffee
+# beans", Food "Cookies", Transport "Coach fare", Food "Coffee with Mai".
+# Typing "Co" in Food: the three Food notes, newest first; Transport's is a 4th
+# and the cap is 3.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "4", CAT: "food", NOTE: "Coffee beans" }
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "3", CAT: "food", NOTE: "Cookies" }
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "9", CAT: "transport", NOTE: "Coach fare" }
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "5", CAT: "food", NOTE: "Coffee with Mai" }
+# NS-1: a new Food spend, "Co" typed
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-food }
+- tapOn:
+    id: add-cat-food
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- tapOn:
+    id: add-note
+- inputText: "C"
+- assertNotVisible:
+    id: add-note-suggestion-0                      # nothing at 1 character
+- inputText: "o"
+- extendedWaitUntil:
+    visible:
+      id: add-note-suggestion-0
+    timeout: 5000
+- assertVisible:
+    id: add-note-suggestion-0
+    text: "Coffee with Mai"
+- assertVisible:
+    id: add-note-suggestion-1
+    text: "Cookies"
+- assertVisible:
+    id: add-note-suggestion-2
+    text: "Coffee beans"
+- assertNotVisible:
+    id: add-note-suggestion-3                      # at most 3: "Coach fare" is out
+- takeScreenshot: 123-suggestions
+- tapOn:
+    id: add-note-suggestion-1
+- assertVisible:
+    id: add-note
+    text: "(?s).*Cookies.*"
+- takeScreenshot: 123-suggestion-filled
+- hideKeyboard
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
+# NS-2: editing "Coffee with Mai" never suggests its own note
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-row-.*"
+    text: "(?s).*Coffee with Mai.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- tapOn:
+    id: add-note
+- eraseText: 40
+- inputText: "Coffee"
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    text: "Coffee with Mai"
+    id: "add-note-suggestion-.*"
+- assertVisible:
+    id: "add-note-suggestion-.*"
+    text: "Coffee beans"
+- takeScreenshot: 123-edit-no-own-note
+- hideKeyboard
+- back
