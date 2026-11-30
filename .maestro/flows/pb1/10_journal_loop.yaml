@@ -132,9 +132,16 @@ env:
     visible:
       id: tl-empty-add
     timeout: 10000
+# Under Maestro the app sees a screen reader, and "Deleted." then stays until
+# it's used or dismissed (by design). So it's swiped away, as a person can;
+# the 5 seconds without a screen reader are the widget tests' (undo_delete).
+- swipe:
+    from:
+      text: "Deleted."
+    direction: DOWN
 - extendedWaitUntil:
-    notVisible: "Deleted."         # Undo's 5 seconds are over
-    timeout: 15000
+    notVisible: "Deleted."
+    timeout: 10000
 - assertNotVisible:
     id: "tl-row-.*"
 - takeScreenshot: 10-timeline-empty
