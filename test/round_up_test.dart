@@ -212,6 +212,25 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('Save tapped twice while the snack bar goes away: one save', (
+      tester,
+    ) async {
+      final app = await open(tester, goals: [goal('g1', 'Bike')]);
+      await addSpend(tester, '120.40');
+      final save = find.ancestor(
+        of: find.text('Save ${thb(60)}'),
+        matching: find.byType(TextButton),
+      );
+      await tester.tap(save);
+      await tester.pump(const Duration(milliseconds: 16));
+      // The control: the button is still there to tap a second time.
+      expect(save.hitTestable(), findsOneWidget);
+      await tester.tap(save, warnIfMissed: false);
+      await settle(tester, find.text('Into the rainbow it goes!'));
+      expect(await saves(tester, app), hasLength(1), reason: 'never two saves');
+      expect((await saves(tester, app)).single.amountMinor, 60);
+    });
+
     testWidgets('off at first: a spend with a goal active says only "Added"', (
       tester,
     ) async {
