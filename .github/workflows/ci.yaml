@@ -147,6 +147,7 @@ jobs:
         run: >-
           deno check --frozen ../../scripts/sql.ts ../../scripts/smoke.ts ../../scripts/tips-run.ts
           ../../scripts/settings.ts ../../scripts/auth-check.ts ../../scripts/live-guard.ts
+          ../../scripts/suggestions-run.ts
 
   # The migrations without pg_cron on a bare Postgres (pinned by digest), run
   # twice, then their SQL asserts: the seed, what the API's roles can't
