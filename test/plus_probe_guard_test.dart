@@ -70,6 +70,12 @@ void main() {
       expect(step, contains(line), reason: line);
     }
     expect(step, contains('exit "\$bad"'));
+    // No secret near it: the store-signing check sees a path that doesn't
+    // exist (a dry run signs nothing), and the step reads no secret at all.
+    expect(step, isNot(contains('secrets.')));
+    expect(RegExp(r'PIGGYBOW_UPLOAD_\w+').allMatches(step).map((m) => m.group(0)).toSet(), {'PIGGYBOW_UPLOAD_KEYSTORE'});
+    expect(step, contains('          PIGGYBOW_UPLOAD_KEYSTORE: /nonexistent/dry-run-only.jks\n'));
+    expect(step, isNot(contains('environment:')));
     // It sits in the job that already runs Gradle, after local.properties exists.
     final trackers = ci.indexOf('  trackers:\n');
     expect(at, greaterThan(ci.indexOf('flutter build apk --config-only --flavor staging', trackers)));
