@@ -238,6 +238,10 @@ jobs:
           # read and reported, never an exit before its line.
           set +e
           set -uo pipefail
+          # What Flutter wrote, before anything changes: the file and its
+          # versionName line (no other line, nothing secret in it).
+          ls -l local.properties
+          grep '^flutter.versionName=' local.properties || echo "::warning::no flutter.versionName line"
           cp local.properties "$RUNNER_TEMP/local.properties" || { echo "::error::no android/local.properties"; exit 1; }
           defines() {
             local out="" kv
