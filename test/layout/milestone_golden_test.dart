@@ -13,7 +13,7 @@ import '../helpers.dart';
 import '../helpers/fonts.dart';
 import 'layout_matrix.dart';
 
-/// Feature 31, a gentle milestone: Home just after the 10th note, added
+/// Feature 31, a gentle milestone: Home just after the 10th entry, added
 /// with its + (the "Added" snackbar gone): the delighted pig and its line.
 /// Every layout case, the golden at 320 dp ×2, light and dark; and every
 /// milestone's line, laid out in every case.
@@ -46,7 +46,7 @@ void main() {
   }
 
   for (final c in layoutCases) {
-    testWidgets('GM1 Home after the 10th note ($c)', (tester) async {
+    testWidgets('GM1 Home after the 10th entry ($c)', (tester) async {
       await open(tester, c);
       await tester.tapId('home-add');
       await tester.enterId('add-amount', '12');
@@ -68,7 +68,7 @@ void main() {
           .jumpTo(0);
       await tester.pumpAndSettle();
       expect(
-        find.text('Your 10th note. A lovely start.'),
+        find.text('Your 10th entry. A lovely start.'),
         findsOneWidget,
       );
       expect(

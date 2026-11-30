@@ -30,7 +30,7 @@ void main() {
     };
     expect(texts.values.toSet(), hasLength(Milestone.values.length));
     expect(texts.values, isNot(contains(l10n.pigCalm1)));
-    expect(texts[Milestone.notes100], "Your 100th note. That's a habit.");
+    expect(texts[Milestone.notes100], "Your 100th entry. That's a habit.");
   });
 
   group('the journal', () {
@@ -68,7 +68,7 @@ void main() {
       expect(await store.milestones(), {Milestone.notes10});
     });
 
-    test('the 10th note waits while Home is away, shows once when it is on '
+    test('the 10th entry waits while Home is away, shows once when it is on '
         'screen, and never again', () async {
       await check();
       for (var i = 0; i < 10; i++) {
@@ -183,7 +183,7 @@ void main() {
         tester.widget<PigView>(find.byType(PigView)).mood;
     Finder line(String text) =>
         find.descendant(of: byId('home-pig-line'), matching: find.text(text));
-    const tenth = 'Your 10th note. A lovely start.';
+    const tenth = 'Your 10th entry. A lovely start.';
 
     Future<TestApp> openHome(
       WidgetTester tester, {
@@ -231,7 +231,7 @@ void main() {
     }
 
     testWidgets(
-      "the 10th note from Home's +: the delighted pig and its line once the "
+      "the 10th entry from Home's +: the delighted pig and its line once the "
       'sheet closes, for the visit; never again',
       (tester) async {
         final app = await openHome(tester, seed: (app) => spends(app, 9));
@@ -256,7 +256,7 @@ void main() {
     );
 
     testWidgets(
-      'Add again crossing the 10th note, on Timeline: the line on the next '
+      'Add again crossing the 10th entry, on Timeline: the line on the next '
       'Home visit, once',
       (tester) async {
         final app = await openHome(tester, seed: (app) => spends(app, 9));
@@ -292,7 +292,7 @@ void main() {
       },
     );
 
-    testWidgets('an Add from Timeline crossing the 10th note: on Home after', (
+    testWidgets('an Add from Timeline crossing the 10th entry: on Home after', (
       tester,
     ) async {
       await openHome(tester, seed: (app) => spends(app, 9));
