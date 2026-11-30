@@ -165,6 +165,53 @@ void main() {
       },
     );
 
+    testWidgets('Save is a real button under the offer, which takes the full '
+        'width; with a screen reader on, it waits', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final semantics = tester.ensureSemantics();
+      final app = await open(tester, goals: [goal('g1', 'Bike')]);
+      await addSpend(tester, '120.40');
+
+      final save = find.ancestor(
+        of: find.text('Save ${thb(60)}'),
+        matching: find.byType(TextButton),
+      );
+      expect(save, findsOneWidget);
+      expect(
+        tester.getSemantics(save),
+        isSemantics(
+          label: 'Save ${thb(60)}',
+          isButton: true,
+          hasTapAction: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      final size = tester.getSize(save);
+      expect(size.height, greaterThanOrEqualTo(48), reason: 'a 48 dp target');
+      expect(size.width, greaterThanOrEqualTo(48), reason: 'a 48 dp target');
+      // The offer's line spans the snack bar, never 60% of it beside an
+      // empty space kept for the button.
+      final snack = tester.getRect(find.byType(SnackBar));
+      final offer = tester.getRect(find.text(offerLine(60, 'Bike')));
+      expect(offer.width, greaterThan(snack.width * 0.8));
+
+      // No time limit with a screen reader on.
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(save, findsOneWidget, reason: 'no time limit');
+      await tester.tap(save);
+      await settle(tester, find.text('Into the rainbow it goes!'));
+      expect(find.byType(SnackBar), findsNothing, reason: 'put away');
+      expect((await saves(tester, app)).single.amountMinor, 60);
+      semantics.dispose();
+    });
+
     testWidgets('off at first: a spend with a goal active says only "Added"', (
       tester,
     ) async {

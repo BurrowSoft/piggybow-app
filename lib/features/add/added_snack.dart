@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/snack_message.dart';
 import '../../goal/round_up.dart';
 import '../../journal/entry.dart';
 import '../../journal/journal_store.dart';
@@ -68,27 +68,19 @@ Future<void> sayAdded(
     SnackBar(
       // Keyed by the spend: a snack bar's hero tag comes from its content,
       // so an offer still up on another tab never shares one with this.
-      content: Column(
+      // The offer at the snack bar's full width, Save on its own row under
+      // it (SnackMessage). Keyed by the spend: a snack bar's hero tag comes
+      // from its content, so an offer still up on another tab never shares
+      // one with this.
+      content: SnackMessage(
         key: ValueKey('round-up-${added.id}'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.addedSnack),
-          const SizedBox(height: 4),
-          Text(l10n.addedRoundUp(amount, offer.goal.name)),
-        ],
-      ),
-      action: _IdSnackBarAction(
-        id: 'added-round-up-save',
-        label: l10n.addedRoundUpSave(amount),
-        onPressed: () => unawaited(
+        lines: [l10n.addedSnack, l10n.addedRoundUp(amount, offer.goal.name)],
+        action: l10n.addedRoundUpSave(amount),
+        actionId: 'added-round-up-save',
+        onAction: () => unawaited(
           _saveAndSay(services, offer, messenger: messenger, l10n: l10n),
         ),
       ),
-      // The button on its own line, under the offer, at every text size:
-      // the snack bar weighs the label unscaled, so beside the offer at
-      // large text it would leave the words too little room.
-      actionOverflowThreshold: 0,
       duration: roundUpOfferShows,
       persist: readAloud,
     ),
@@ -136,29 +128,4 @@ Future<void> _saveAndSay(
     return;
   }
   services.lastAdd.value = PigReaction.save;
-}
-
-/// A snack bar's action under a TestId. A SnackBar takes only a
-/// SnackBarAction, so this is one: it shows the standard action (its
-/// colours, its one tap, the snack bar put away after it) inside the id.
-class _IdSnackBarAction extends SnackBarAction {
-  const _IdSnackBarAction({
-    required this.id,
-    required super.label,
-    required super.onPressed,
-  });
-
-  final String id;
-
-  @override
-  State<_IdSnackBarAction> createState() => _IdSnackBarActionState();
-}
-
-class _IdSnackBarActionState extends State<_IdSnackBarAction> {
-  @override
-  Widget build(BuildContext context) => TestId(
-    widget.id,
-    button: true,
-    child: SnackBarAction(label: widget.label, onPressed: widget.onPressed),
-  );
 }
