@@ -62,6 +62,14 @@ tags: [sheet, notes]
     text: "(?s).*Cookies.*"
 - takeScreenshot: 123-suggestion-filled
 - hideKeyboard
+# An amount, so Add saves (the note alone isn't an entry)
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-amount }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "2", EXPECT: ".*2.*" }
+- hideKeyboard
 - runFlow:
     file: ../../subflows/reveal.yaml
     env: { ID: add-submit }
