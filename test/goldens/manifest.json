@@ -1,7 +1,7 @@
 {
-  "source_sha": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "ref": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "run_id": "46295677555",
+  "source_sha": "44f950c297b99086a0a77c6186cb099f21a00135",
+  "ref": "44f950c297b99086a0a77c6186cb099f21a00135",
+  "run_id": "46328825857",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1392,6 +1392,24 @@
       "height": 2340
     },
     {
+      "file": "home_round-up-offer_dark_320x2.png",
+      "state": "RU1",
+      "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, dark)",
+      "sha256": "fca55cd4634c1199d1d5042d0ff5277ea522318cbad07ac8e43a71134e88527b",
+      "bytes": 159532,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer_light_320x2.png",
+      "state": "RU1",
+      "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, light)",
+      "sha256": "e5f5e67c74d7132cd2cf7729940291c9af00ab8e30ef64c20ac02182b5828516",
+      "bytes": 159126,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_sleepy-end_dark_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig sleepy (contract C6) (320 dp, text ×2, dark)",
@@ -1989,8 +2007,8 @@
       "file": "me_pig-name_dark_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, dark",
-      "sha256": "ed49974dfd8c5e906f02d39b76254f1e9757a2a49cdb6516164e35c096b0af92",
-      "bytes": 156979,
+      "sha256": "883c1898e5bb823365d0a10af35e4b803c11a6748782989e861ce37ed173eed5",
+      "bytes": 172553,
       "width": 1080,
       "height": 2340
     },
@@ -1998,8 +2016,8 @@
       "file": "me_pig-name_light_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, light",
-      "sha256": "1d59ac75127056b122bc5f9653bd7ae5e43105f0dcbc799af19dcb84af08968a",
-      "bytes": 160706,
+      "sha256": "d777bef2094b44f481df9bc2559f29db95ae47042454cb7e75c92d362c9dbb29",
+      "bytes": 177353,
       "width": 1080,
       "height": 2340
     },
@@ -2108,6 +2126,24 @@
       "test": "PG3 Me's Reached goals row (320 dp, text ×2, light)",
       "sha256": "b2558e1d5d0efafee79b2f3ef1560e1df220e3fe916482495b9875805c0c96bb",
       "bytes": 183272,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_round-up-on_dark_320x2.png",
+      "state": "RU2",
+      "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, dark)",
+      "sha256": "d1d9568f689d5905711fbc099de3499efd92ffbf461b2e35b33369e71e96e561",
+      "bytes": 171377,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_round-up-on_light_320x2.png",
+      "state": "RU2",
+      "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
+      "sha256": "4825acde9f7e5b9af418d1eb002ffc7f7f54e9d75a86769d6393f3c8a2f1ed4e",
+      "bytes": 171442,
       "width": 960,
       "height": 2340
     },
