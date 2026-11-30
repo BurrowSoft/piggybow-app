@@ -216,6 +216,12 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                     'suggest-get-help',
                     button: true,
                     child: TextButton(
+                      // In line with the words above it: no side padding;
+                      // the button keeps its 48 dp target.
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
                       onPressed: () => launchUrl(
                         Uri.parse(helplineDirectoryUrl),
                         mode: LaunchMode.externalApplication,
