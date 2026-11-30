@@ -142,7 +142,14 @@ void main() {
         .descendant(of: find.byType(EntrySheet), matching: find.byType(Scrollable))
         .first;
 
-    Future<TestApp> open(WidgetTester tester) async {
+    Future<TestApp> open(
+      WidgetTester tester, {
+      List<(String, SpendCategory)> notes = const [
+        ('Coffee with Mai', SpendCategory.food),
+        ('Concert tickets', SpendCategory.fun),
+        ('Cocoa', SpendCategory.food),
+      ],
+    }) async {
       tester.view.devicePixelRatio = 3;
       tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
       addTearDown(tester.view.reset);
@@ -150,11 +157,7 @@ void main() {
       final app = TestApp(currency: 'USD', clock: clock);
       await tester.runAsync(app.openJournal);
       await tester.runAsync(() async {
-        for (final (i, (note, category)) in [
-          ('Coffee with Mai', SpendCategory.food),
-          ('Concert tickets', SpendCategory.fun),
-          ('Cocoa', SpendCategory.food),
-        ].indexed) {
+        for (final (i, (note, category)) in notes.indexed) {
           clock.now = t0.add(Duration(minutes: i));
           await app.journal.addEntry(
             type: EntryType.spent,
@@ -245,6 +248,29 @@ void main() {
       expect(chip(0, 'Cocoa'), findsOneWidget);
       expect(chip(1, 'Concert tickets'), findsOneWidget);
       expect(byId('add-note-suggestion-2'), findsNothing, reason: 'not its own note');
+    });
+
+    testWidgets('editing: the note cleared and retyped whole, the other '
+        'notes that start that way show', (tester) async {
+      await open(
+        tester,
+        notes: const [
+          ('Coffee beans', SpendCategory.food),
+          ('Cookies', SpendCategory.food),
+          ('Coach fare', SpendCategory.transport),
+          ('Coffee with Mai', SpendCategory.food),
+          ('Cookies', SpendCategory.food),
+        ],
+      );
+      await tester.tapId('tab-timeline');
+      await tester.tap(find.text('Coffee with Mai'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(byId('add-note'), 100, scrollable: sheetList());
+      await tester.pumpAndSettle();
+      await tester.enterId('add-note', '');
+      await tester.enterId('add-note', 'Coffee');
+      expect(chip(0, 'Coffee beans'), findsOneWidget);
+      expect(byId('add-note-suggestion-1'), findsNothing, reason: 'not its own note');
     });
   });
 }
