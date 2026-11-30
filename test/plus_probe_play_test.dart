@@ -46,10 +46,12 @@ case "\$*" in
   "shell cmd package list packages -U $appId") echo "package:$appId uid:10146" ;;
   "shell dumpsys netstats --poll") echo "Forced poll" ;;
   "shell dumpsys netstats detail") echo "UID stats:" ;;
-  "shell date +%m-%d %H:%M:%S.000") echo "11-30 09:40:00.000" ;;
+  # adb joins its arguments with spaces and the phone's shell splits them
+  # again: only a command quoted whole reaches it as meant.
+  "shell date '+%m-%d %H:%M:%S.000'") echo "11-30 09:40:00.000" ;;
   "shell monkey -p $appId -c android.intent.category.LAUNCHER 1") echo "Events injected: 1" ;;
   "shell pidof $appId") echo "\$FAKE_PID" ;;
-  "logcat -d -v threadtime -T 11-30 09:40:00.000 --pid=4242")
+  "shell logcat -d -v threadtime -T '11-30 09:40:00.000' --pid=4242")
     echo "11-30 09:40:01.000  4242  4250 I BillingClient: Billing service connected." ;;
   "shell logcat -d -b crash -v threadtime -T '11-30 09:40:00.000' | grep "*) ;;
   "shell dumpsys jobscheduler | grep -A6 -F '$appId' || true")
@@ -199,6 +201,19 @@ echo "Signer #1 certificate SHA-256 digest: \$FAKE_CERT"
       expect(a[3], contains('| grep '), reason: '$a');
     }
     expect(shellFilters.map((a) => a[3].split(' ').first), ['logcat', 'dumpsys']);
+    // The phone's time and the app's log, each a whole quoted command: the
+    // time's two words reach date as one argument, -T's value as one too.
+    for (final first in ['date', 'logcat']) {
+      final calls = [
+        for (final a in r.argv)
+          if (a.length >= 4 && a[2] == 'shell' && a[3].startsWith('$first ')) a,
+      ];
+      expect(calls, isNotEmpty, reason: first);
+      for (final a in calls) {
+        expect(a, hasLength(4), reason: '$a');
+      }
+    }
+    expect(r.argv.where((a) => a.length > 2 && a[2] == 'logcat'), isEmpty, reason: 'no adb logcat, only the shell\'s');
     // The jobs' lines stay in OUT; the output has their count only.
     expect(r.out, isNot(contains('JobInfoSchedulerService')));
     expect(r.out, contains("jobs: 1 (in "));
