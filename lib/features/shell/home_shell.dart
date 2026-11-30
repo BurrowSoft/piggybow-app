@@ -18,6 +18,19 @@ import 'tab_top.dart';
 /// it, and on dispose.
 final shellBarHidden = ValueNotifier<bool>(false);
 
+/// Whether Home is on screen: its tab the current one, and nothing over the
+/// tabs (a goal's screen, the Add sheet, the paywall). Home shows a gentle
+/// milestone that waits then (feature 31). The shell sets it as it builds;
+/// [homeIsOnScreen] reads it live.
+final homeOnScreen = ValueNotifier<bool>(false);
+
+/// The shell on screen now, if any.
+_HomeShellState? _liveShell;
+
+/// Whether Home is on screen this moment (see [homeOnScreen]): read from the
+/// shell's route as it stands, so a sheet just closed counts at once.
+bool get homeIsOnScreen => _liveShell?._homeShown ?? false;
+
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.shell});
 
@@ -79,8 +92,35 @@ class _HomeShellState extends State<HomeShell> {
     if (mounted) setState(() {});
   }
 
+  /// The shell's own route: not current while something is over the tabs.
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    _homeOnScreen();
+  }
+
+  @override
+  void didUpdateWidget(HomeShell old) {
+    super.didUpdateWidget(old);
+    _homeOnScreen();
+  }
+
+  bool get _homeShown =>
+      (_route?.isCurrent ?? true) &&
+      widget.shell.currentIndex == AppTab.home.index;
+
+  void _homeOnScreen() {
+    _liveShell = this;
+    homeOnScreen.value = _homeShown;
+  }
+
   @override
   void dispose() {
+    if (identical(_liveShell, this)) _liveShell = null;
+    homeOnScreen.value = false;
     shellBarHidden.removeListener(_barChanged);
     _reminders?.tapPending.removeListener(_reminderTapped);
     _launch?.addSpendPending.removeListener(_addSpendAsked);

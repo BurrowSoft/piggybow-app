@@ -127,7 +127,7 @@ void main() {
   });
 
   testWidgets('Timeline: "Taken out of Bike", −amount in ink; it opens its own '
-      'sheet, and Delete gives the money back', (tester) async {
+      'sheet, Delete gives the money back, and Undo takes it out again', (tester) async {
     final app = await open(
       tester,
       seed: (app) async {
@@ -153,10 +153,16 @@ void main() {
 
     await tester.tapId('tl-row-entry-2');
     expect(find.text('Take out of Bike'), findsOneWidget);
+    final before = (await withdrawals(tester, app)).single;
     await tester.tapId('takeout-delete');
-    await tester.tapId('takeout-delete-confirm');
+    expect(byId('takeout-delete-confirm'), findsNothing, reason: 'nothing is asked');
     expect(await withdrawals(tester, app), isEmpty);
     expect(await progress(tester, app), 30000);
+    expect(find.text('Deleted.'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect((await withdrawals(tester, app)).single, before);
+    expect(await progress(tester, app), 25000);
   });
 
   testWidgets('Summary: Saved stays the saves; "Taken out" is its own line', (tester) async {

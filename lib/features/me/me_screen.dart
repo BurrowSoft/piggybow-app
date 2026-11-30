@@ -70,6 +70,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
   int? _reviewYear;
   bool _yesterdayFeel = true;
   bool _letters = true;
+  bool _roundUp = false;
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -117,6 +118,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final currency = await store.currency() ?? 'USD';
     final yesterdayFeel = await store.yesterdayFeelOn();
     final letters = await store.lettersOn();
+    final roundUp = await store.roundUpOn();
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
     final reviewYear = reviewYearFor(
@@ -130,6 +132,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _currency = currency;
       _yesterdayFeel = yesterdayFeel;
       _letters = letters;
+      _roundUp = roundUp;
       _granted = granted;
       _reached = reached;
       _reviewYear = reviewYear;
@@ -371,6 +374,19 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     id: 'me-repeats',
                     title: l10n.meRepeats,
                     onTap: () => context.push(MeRoutes.repeats),
+                  ),
+                  // Round-up saves (feature 28): after a spend, the offer to
+                  // save the difference up to a round amount toward the goal
+                  // (off until switched on).
+                  TestId(
+                    'me-round-up',
+                    child: SwitchListTile(
+                      title: Text(l10n.meRoundUp),
+                      subtitle: Text(l10n.meRoundUpHint),
+                      value: _roundUp,
+                      onChanged: (on) =>
+                          context.services.journal.setRoundUpOn(on),
+                    ),
                   ),
                   _Section(l10n.meSecReminders),
                   TestId(

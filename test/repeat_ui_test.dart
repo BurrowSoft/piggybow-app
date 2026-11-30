@@ -405,7 +405,7 @@ void main() {
       );
     });
 
-    testWidgets('the edit sheet names the repeat, Manage opens it, and Delete says it still repeats', (tester) async {
+    testWidgets('the edit sheet names the repeat, and Manage opens it', (tester) async {
       await open(tester, seed: (app) => rent(app, day: '2026-09-01'));
       await tester.tapId('tab-timeline');
       await waitFor(tester, byId('tl-row-repeat-entry-1-2026-10-01'));
@@ -420,19 +420,43 @@ void main() {
       await tester.tapId('tl-row-repeat-entry-1-2026-10-01');
       await tester.scrollUntilVisible(byId('edit-repeat'), 100, scrollable: sheetList());
       expect(textIn('edit-repeat', 'Added by your repeat: Every month on day 1'), findsOneWidget);
-      await tester.tap(byId('edit-delete'));
       await tester.pumpAndSettle();
-      expect(
-        textIn('delete-repeat-note', 'It will still repeat. To stop it: Me → Repeating entries.'),
-        findsOneWidget,
-      );
-      await tester.tap(byId('delete-cancel'));
-      await tester.pumpAndSettle();
-
       await tester.tap(byId('edit-repeat-manage'));
       await waitFor(tester, byId('repeat-amount'));
       tester.expectScreen('repeat-screen');
       expect(byId('tab-me'), findsOneWidget);
+    });
+
+    const stillRepeats = 'It will still repeat. To stop it: Me\u00a0→ Repeating entries.';
+
+    testWidgets('Delete of an entry the repeat added: "Deleted." says it still '
+        'repeats; Undo brings it back, and the repeat never adds it twice', (tester) async {
+      final app = await open(tester, seed: (app) => rent(app, day: '2026-09-01'));
+      await tester.tapId('tab-timeline');
+      const id = 'repeat-entry-1-2026-10-01';
+      await waitFor(tester, byId('tl-row-$id'));
+      final before = (await tester.runAsync(() => app.journal.entry(id)))!;
+      await tester.tapId('tl-row-$id');
+      // Its repeat read: the sheet names it.
+      await tester.scrollUntilVisible(byId('edit-repeat'), 100, scrollable: sheetList());
+      await tester.tap(byId('edit-delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(find.text(stillRepeats), findsOneWidget);
+      expect(await tester.runAsync(() => app.journal.entry(id)), isNull);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(await tester.runAsync(() => app.journal.entry(id)), before);
+      // A catch-up after it adds nothing: the day has its entry, by its id.
+      final added = await tester.runAsync(
+        () => app.journal.catchUpRepeats(today: '2026-10-02'),
+      );
+      expect(added, isEmpty);
+      expect(
+        [for (final e in await stored(tester, app)) if (e.repeatId == 'entry-1') e.id],
+        [id, 'entry-2'],
+      );
     });
 
     testWidgets('a stopped repeat\'s entry says so, with no Manage', (tester) async {
@@ -447,7 +471,8 @@ void main() {
       expect(byId('edit-repeat-manage'), findsNothing);
       await tester.tap(byId('edit-delete'));
       await tester.pumpAndSettle();
-      expect(byId('delete-repeat-note'), findsNothing, reason: 'it no longer repeats');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(find.text(stillRepeats), findsNothing, reason: 'it no longer repeats');
     });
   });
 }
