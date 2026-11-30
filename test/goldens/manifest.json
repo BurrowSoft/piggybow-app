@@ -1,7 +1,7 @@
 {
-  "source_sha": "6ca556bb240cba3cbe75d03b58490eb758dc8ebe",
-  "ref": "6ca556bb240cba3cbe75d03b58490eb758dc8ebe",
-  "run_id": "46385717163",
+  "source_sha": "5a8e3ade34c73c7b0db8fabae914dd0fc6b6d8b8",
+  "ref": "5a8e3ade34c73c7b0db8fabae914dd0fc6b6d8b8",
+  "run_id": "46455574435",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1232,18 +1232,18 @@
     {
       "file": "home_milestone_dark_320x2.png",
       "state": "GM1",
-      "test": "GM1 Home after the 10th note (320 dp, text ×2, dark)",
-      "sha256": "c443d2d8161d2b0eb5e1e68edaca95e978e5f6241ab13f53e8ea3b363f8b21d7",
-      "bytes": 169941,
+      "test": "GM1 Home after the 10th entry (320 dp, text ×2, dark)",
+      "sha256": "2315a8f48f73fc4a60e17be8f6eafb6f1f4e960747d3d2d59f7ce0dc1b693cfb",
+      "bytes": 171967,
       "width": 960,
       "height": 2340
     },
     {
       "file": "home_milestone_light_320x2.png",
       "state": "GM1",
-      "test": "GM1 Home after the 10th note (320 dp, text ×2, light)",
-      "sha256": "6f9175fd7e39e3fa5ad7dceab4b5e3355a39e092460416f42228e8b6a99a5cfd",
-      "bytes": 169443,
+      "test": "GM1 Home after the 10th entry (320 dp, text ×2, light)",
+      "sha256": "653d130a0985642dfcaa9ae1f7f0e49d74d30a86f935d516e3cfbbec30c987ba",
+      "bytes": 171447,
       "width": 960,
       "height": 2340
     },
