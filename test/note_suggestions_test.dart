@@ -289,9 +289,6 @@ void main() {
               ('Coffee with Mai', SpendCategory.food),
             ],
           );
-          tester.view.physicalSize = const Size(360 * 3, 640 * 3);
-          tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
-          await tester.pumpAndSettle();
           if (editing) {
             await tester.tapId('tab-timeline');
             await tester.tap(find.text('Coffee with Mai'));
@@ -299,6 +296,12 @@ void main() {
             await tester.tapId('home-add');
             await tester.tapId('add-cat-food');
           }
+          await tester.pumpAndSettle();
+          // The sheet open, at its top: then a phone's height, with the
+          // keyboard up.
+          await tester.drag(sheetList(), const Offset(0, 2000));
+          tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
           await tester.pumpAndSettle();
           // Scrolled down only until the note shows, as a person (or a
           // device test) does.
