@@ -307,6 +307,9 @@ void main() {
           // Save, where a phone left it (with the keyboard up, the form
           // scrolls only as far as the note being typed in).
           final list = sheetList();
+          // Built first (the form is a lazy list), then placed.
+          await tester.scrollUntilVisible(byId('add-note'), 40, scrollable: list);
+          await tester.pumpAndSettle();
           final position = tester.state<ScrollableState>(list).position;
           final gap = tester.getRect(list).bottom -
               tester.getRect(byId('add-note')).bottom;
