@@ -209,7 +209,11 @@ async function call(
 
 Deno.test("403 before anything else: a preflight, a GET, a bad key, unconfigured", async () => {
   for (const method of ["OPTIONS", "GET", "POST"]) {
-    for (const headers of [{ Origin: "https://example.invalid" }, { "Sec-Fetch-Site": "same-origin" }]) {
+    const browsers: Record<string, string>[] = [
+      { Origin: "https://example.invalid" },
+      { "Sec-Fetch-Site": "same-origin" },
+    ];
+    for (const headers of browsers) {
       const r = await call({ action: "list" }, { method, headers, key: "wrong" }, db(), { configured: false });
       assertEquals([r.status, r.body], [403, { error: "forbidden" }], `${method} ${JSON.stringify(headers)}`);
       assertEquals(r.state.calls, [], "nothing counted");

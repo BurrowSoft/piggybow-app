@@ -37,8 +37,8 @@ function deps(over: Partial<Deps> = {}): { deps: Deps; calls: Calls; logs: Recor
       call("emailSlot", today);
       return Promise.resolve(true);
     },
-    email: () => {
-      call("email");
+    email: (id) => {
+      call("email", id);
       return Promise.resolve();
     },
     today: () => "2026-11-30",
@@ -68,7 +68,7 @@ Deno.test("send: 201 with the id and the time in UTC with 6 digits, then the ema
   assertEquals(calls, [
     { name: "send", args: [ME, "2026-11-30", "More colours, please.", "de"] },
     { name: "emailSlot", args: ["2026-11-30"] },
-    { name: "email", args: [] },
+    { name: "email", args: [S1] },
   ]);
   assertEquals(logs, [{ route: "send", status: 201, email: "sent" }]);
 });

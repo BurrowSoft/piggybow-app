@@ -53,9 +53,9 @@ export type Deps = {
   forget(uid: string): Promise<void>;
   /** A slot in the day's email cap: true, and counted, while there is one. */
   emailSlot(today: string): Promise<boolean>;
-  /** Sends the fixed "a suggestion is waiting" email; null when there's no
-   * email key (then nothing is counted or sent). */
-  email: (() => Promise<void>) | null;
+  /** Sends the fixed "a suggestion is waiting" email, linking to suggestion
+   * [id]; null when there's no email key (then nothing is counted or sent). */
+  email: ((id: string) => Promise<void>) | null;
   /** Today in UTC, YYYY-MM-DD. */
   today(): string;
   log(line: Record<string, unknown>): void;
@@ -155,17 +155,17 @@ async function send(body: unknown, uid: string, deps: Deps, log: Log): Promise<R
     return json(429, { code: sent.outcome });
   }
   const answer = json(201, { id: sent.id, created_at: utcMicros(sent.createdAt) });
-  log({ status: 201, email: await notify(today, deps) });
+  log({ status: 201, email: await notify(today, sent.id, deps) });
   return answer;
 }
 
 /** The email, after a kept suggestion: what happened, as a code for the
  * log. Never fails the send. */
-async function notify(today: string, deps: Deps): Promise<string> {
+async function notify(today: string, id: string, deps: Deps): Promise<string> {
   if (deps.email === null) return "no_email_key";
   try {
     if (!(await deps.emailSlot(today))) return "email_cap";
-    await deps.email();
+    await deps.email(id);
     return "sent";
   } catch (error) {
     return `failed:${whyOf(error)}`;

@@ -3,11 +3,14 @@
 // (SUPABASE_SECRET_KEYS; the legacy SUPABASE_SERVICE_ROLE_KEY on older
 // projects). RESEND_API_KEY and SUGGESTION_NOTIFY_TO are the project's own
 // secrets, for the "a suggestion is waiting" email; without both, no email
-// is sent. None of them is ever logged. This function never calls the tips
-// function or a model (never_ai_test.ts).
+// is sent. SUGGESTION_ADMIN_URL (optional, not secret: the admin page's
+// base address) adds a link to the suggestion (email.ts). None of them is
+// ever logged. This function never calls the tips function or a model
+// (never_ai_test.ts).
 
 import { createClient } from "@supabase/supabase-js";
 import { adminKeyFrom } from "../_shared/admin_key.ts";
+import { emailContent, httpsUrl } from "./email.ts";
 import { handle, type Row, type Sent } from "./handler.ts";
 
 const adminKey = adminKeyFrom(
@@ -22,17 +25,20 @@ const admin = adminKey === null ? null : createClient(
 
 const resendKey = Deno.env.get("RESEND_API_KEY") ?? "";
 const notifyTo = Deno.env.get("SUGGESTION_NOTIFY_TO") ?? "";
+const adminUrl = Deno.env.get("SUGGESTION_ADMIN_URL");
 
-/** The fixed email: that one is waiting, never what it says. 5 s, no retry. */
-async function email(): Promise<void> {
+/** The fixed email: that one is waiting, with its link, never what it says.
+ * 5 s, no retry. */
+async function email(id: string): Promise<void> {
+  const content = emailContent(adminUrl, id);
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: "Piggybow <notify@piggybow.com>",
       to: [notifyTo],
-      subject: "A new Piggybow Plus suggestion is waiting",
-      text: "A new Piggybow Plus suggestion is waiting in the suggestions inbox.",
+      subject: content.subject,
+      text: content.text,
     }),
     signal: AbortSignal.timeout(5_000),
   });
@@ -51,9 +57,11 @@ console.log(JSON.stringify({
       "SUPABASE_SERVICE_ROLE_KEY",
       "RESEND_API_KEY",
       "SUGGESTION_NOTIFY_TO",
+      "SUGGESTION_ADMIN_URL",
     ].map((name) => [name, (Deno.env.get(name) ?? "") !== ""]),
   ),
   adminKey: adminKey?.from ?? "none",
+  emailLink: httpsUrl(adminUrl) !== null,
 }));
 
 const outcomes = ["ok", "off", "cap", "used"] as const;
