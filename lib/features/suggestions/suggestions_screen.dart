@@ -7,6 +7,7 @@ import '../../core/app_dates.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/labeled_field.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/snack_message.dart';
@@ -178,7 +179,15 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              TestId(
+              // The label is never cut: above the box when it can't
+              // float whole (large text, a long language).
+              LabeledField(
+                label: l10n.suggestBoxLabel,
+                decoration: const InputDecoration(
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(),
+                ),
+                field: (decoration) => TestId(
                 'suggest-box',
                 child: TextField(
                   controller: _box,
@@ -192,12 +201,9 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                   maxLength: Suggestion.maxBody,
                   style: context.inputText,
                   onChanged: _changed,
-                  decoration: InputDecoration(
-                    labelText: l10n.suggestBoxLabel,
-                    alignLabelWithHint: true,
-                    border: const OutlineInputBorder(),
-                  ),
+                  decoration: decoration,
                 ),
+              ),
               ),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,

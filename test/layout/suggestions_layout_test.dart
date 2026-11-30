@@ -67,6 +67,16 @@ void main() {
   }
 
   /// The checks on the whole of [screenId]'s list, scrolled top to bottom.
+  /// Scrolls the screen's list until [f] is built and on screen: at large
+  /// text it can be below the fold, where a lazy list builds nothing yet.
+  Future<void> reveal(WidgetTester tester, Finder f) async {
+    final list = find
+        .descendant(of: byId('suggest-screen'), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(f, 120, scrollable: list);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> checkScrolled(
     WidgetTester tester,
     String screenId,
@@ -142,6 +152,7 @@ void main() {
       final s = FakeSuggestions();
       await open(tester, c, s);
       await sendEnding(tester, SendOutcome.sent, s);
+      await reveal(tester, find.text('Sent'));
       expect(find.text('Sent'), findsOneWidget);
       await checkScrolled(tester, 'suggest-screen', 'SG2');
     });
@@ -184,6 +195,7 @@ void main() {
 
     testWidgets('SG10 restored ones only, with their line ($c)', (tester) async {
       await open(tester, c, FakeSuggestions(kept: restored));
+      await reveal(tester, byId('suggest-restored-note'));
       expect(byId('suggest-restored-note'), findsOneWidget);
       await checkScrolled(tester, 'suggest-screen', 'SG10');
     });

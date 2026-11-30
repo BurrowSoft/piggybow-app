@@ -379,12 +379,15 @@ void main() {
       await app.pump(tester);
       var names = <String>[];
       final texts = <String>[];
+      final bytes = <List<int>>[];
       final paths = <String>[];
       Future<void> share(List<XFile> files) async {
         for (final f in files) {
           names.add(f.name);
           paths.add(f.path);
-          texts.add(utf8.decode(await f.readAsBytes()));
+          final read = await f.readAsBytes();
+          bytes.add(read);
+          texts.add(utf8.decode(read));
         }
       }
 
@@ -412,9 +415,10 @@ void main() {
       );
       expect(names, ['piggybow-2026-10-02.csv', 'suggestions.csv']);
       final csv = texts.last;
-      expect(csv.codeUnits.first, 0xFEFF);
+      // The UTF-8 BOM opens the file (a decoder drops it from the text).
+      expect(bytes.last.take(3), [0xEF, 0xBB, 0xBF]);
       expect(csv.split('\r\n'), [
-        '\uFEFFdate,suggestion,reply,reply_date',
+        'date,suggestion,reply,reply_date',
         '2026-09-03,"Idea number s2, with a few words.",,',
         '2026-09-01,"Idea number s1, with a few words.","Thanks, ""noted"", on our list.",2026-09-02',
         '2026-08-30,From another phone.,,',
