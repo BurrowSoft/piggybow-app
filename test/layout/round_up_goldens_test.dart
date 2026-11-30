@@ -129,7 +129,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tapId('add-submit');
       await settle(tester, byId('added-round-up-save'));
-      expect(find.textContaining('Bike'), findsOneWidget);
+      // The offer names the goal (Home's goal card does too).
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.textContaining('Bike'),
+        ),
+        findsOneWidget,
+      );
       await expectLayoutGolden(
         tester,
         c,
