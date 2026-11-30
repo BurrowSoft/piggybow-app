@@ -83,3 +83,5 @@ begin
     null;
   end;
 end $$;
+
+\echo 'admin key failures SQL: all asserts passed'
