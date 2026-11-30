@@ -1,0 +1,56 @@
+name: Suggestions staging run
+
+# Both suggestions functions on piggybow-staging, end to end, with made-up
+# text only (supabase/scripts/suggestions-run.ts): the person's sends,
+# limit, list, seen, delete and forget; the admin's list, read and reply;
+# the browser guard; a wrong key counted once; and a made-up
+# X-Forwarded-For that must not change the counted address. The log holds
+# statuses and counts only. The script puts suggestion_settings.enabled back
+# as it was and forgets its anonymous user.
+# Manual, from master only: the supabase-staging environment gives its
+# secrets to master runs only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Shares the deploy's group: a run never meets a deploy halfway.
+concurrency:
+  group: supabase-staging
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: suggestions end to end on staging
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: supabase-staging
+    env:
+      PROJECT_REF: shibvpzkwwmqpvhspfsv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Deno 2.9.8, checked by sha256
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/deno.zip" \
+            https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip
+          echo "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609  $RUNNER_TEMP/deno.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/deno"
+          rm -f "$RUNNER_TEMP/deno.zip"
+          echo "$RUNNER_TEMP/deno" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/deno/deno" --version
+      # ADMIN_KEY is staging's ADMIN_SUGGESTIONS_KEY, kept as an environment
+      # secret too; the script never prints it.
+      - name: The run
+        env:
+          SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_STAGING_DEPLOY_TOKEN }}
+          ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+          ADMIN_KEY: ${{ secrets.SUPABASE_STAGING_ADMIN_SUGGESTIONS_KEY }}
+        run: >-
+          deno run --no-lock --allow-net=api.supabase.com,"$PROJECT_REF.supabase.co"
+          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY,ADMIN_KEY
+          supabase/scripts/suggestions-run.ts
