@@ -1,0 +1,55 @@
+appId: ${APP_ID}
+name: "#125 round-up saves without decimals (RU-4) - home ${CUR}: a ${SPEND} spend offers ${EXPECT} and Save records it toward the goal"
+tags: [roundup]
+# Run by group-030roundup.sh per currency: CUR (JPY, KRW), GOAL, SPEND, EXPECT
+# (the offer's amount as a regex). The home currency changes only before the
+# first entry, so this starts fresh.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-currency }
+- tapOn:
+    id: me-currency
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "currency-${CUR}" }
+- tapOn:
+    id: "currency-${CUR}"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-round-up }
+- tapOn:
+    id: me-round-up
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/create_goal.yaml
+    env: { NAME: "Trip", AMOUNT: "${GOAL}", START: "0" }
+- back
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "${SPEND}", CAT: "food" }
+- extendedWaitUntil:
+    visible:
+      id: added-round-up-save
+    timeout: 5000
+- assertVisible:
+    id: added-round-up-save
+    text: "(?s).*${EXPECT}.*"
+- takeScreenshot: 125-offer-${CUR}
+- tapOn:
+    id: added-round-up-save
+- extendedWaitUntil:
+    notVisible:
+      id: added-round-up-save
+    timeout: 10000
+- tapOn:
+    id: tab-timeline
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*${EXPECT}.*"
+- takeScreenshot: 125-saved-${CUR}
