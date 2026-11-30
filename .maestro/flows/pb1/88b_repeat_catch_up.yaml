@@ -38,6 +38,10 @@ tags: [repeat]
 - tapOn:
     id: "tl-row-.*"
     text: "(?s).*Repeats every week.*"
+# The repeat's line sits after the date, below "Worth it?": scroll to it
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: edit-repeat }
 - assertVisible:
     id: edit-repeat
 - assertVisible: "(?s).*Added by your repeat: Every week on .*"
