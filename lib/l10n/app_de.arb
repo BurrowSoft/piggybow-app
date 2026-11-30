@@ -115,11 +115,12 @@
   "addNoGoal": "Noch kein Ziel. Es zählt trotzdem als gespart.",
   "addSubmit": "Hinzufügen",
   "addedSnack": "Hinzugefügt",
+  "addedRoundUp": "Aufrunden und {amount} für {goalName} sparen?",
+  "addedRoundUpSave": "{amount} sparen",
+  "meRoundUp": "Aufrunden und sparen",
+  "meRoundUpHint": "Nach einer Ausgabe anbieten, sie aufzurunden und die Differenz für dein Ziel zu sparen.",
   "editSave": "Änderungen speichern",
   "editDelete": "Löschen",
-  "deleteEntryTitle": "Diesen Eintrag löschen?",
-  "deleteEntryBody": "Das lässt sich nicht rückgängig machen.",
-  "deleteEntryConfirm": "Löschen",
   "tlTitle": "Verlauf",
   "tlAll": "Alle",
   "tlSpent": "Ausgegeben",
@@ -525,7 +526,7 @@
   "repeatAddedTitle": "Aus deinen Wiederholungen hinzugefügt",
   "repeatAddedMore": "{count, plural, one{und {count} weiterer} other{und {count} weitere}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
+  "repeatDeleteNote": "Die Wiederholung läuft weiter. So beendest du sie: Ich → Wiederkehrende Einträge.",
   "journalTooNew": "Aktualisiere Piggybow, um dieses Tagebuch zu öffnen.",
   "nothingTodayButton": "Heute nichts",
   "nothingTodaySnack": "Notiert: ein Tag ohne Ausgaben.",
@@ -536,5 +537,7 @@
   "pigMilestone250": "250 Einträge. Schau, wie weit du gekommen bist.",
   "pigMilestone500": "500 Einträge! Ich bin so stolz auf dich.",
   "pigMilestoneFirstSave": "Deine erste Einzahlung. Dein Regenbogen hat begonnen.",
-  "pigMilestoneMonth": "Ein ganzer Monat voller Einträge. Danke dir."
+  "pigMilestoneMonth": "Ein ganzer Monat voller Einträge. Danke dir.",
+  "entryDeleted": "Gelöscht.",
+  "noteSuggestionUse": "Notiz {note} verwenden"
 }

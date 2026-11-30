@@ -1,7 +1,7 @@
 {
-  "source_sha": "d815183a6690df97a95d893586fe3dcbb9a2a372",
-  "ref": "d815183a6690df97a95d893586fe3dcbb9a2a372",
-  "run_id": "46321682235",
+  "source_sha": "6ca556bb240cba3cbe75d03b58490eb758dc8ebe",
+  "ref": "6ca556bb240cba3cbe75d03b58490eb758dc8ebe",
+  "run_id": "46385717163",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -38,6 +38,24 @@
       "test": "TG6 a save the goal needs: lowered below it, the amount says why (320 dp, text ×2, light)",
       "sha256": "2fd7d8665bb44055aaf5053369c96e8157868e5e59a26ab4971ad78fedf2b1fb",
       "bytes": 167566,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_note-suggestions_dark_320x2.png",
+      "state": "NS1",
+      "test": "NS1 the note, with earlier notes suggested under it (320 dp, text ×2, dark)",
+      "sha256": "45d2b5a8cc22423bde35ebbbef918e4afaee0c26663f951d8e8aece5d9c5780c",
+      "bytes": 168046,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_note-suggestions_light_320x2.png",
+      "state": "NS1",
+      "test": "NS1 the note, with earlier notes suggested under it (320 dp, text ×2, light)",
+      "sha256": "99cf746b838b4362fc158387f5f15f089cedd2f81ecee221d12f3049b1202b62",
+      "bytes": 169047,
       "width": 960,
       "height": 2340
     },
@@ -524,24 +542,6 @@
       "test": "PC3 a new category in the editor (320 dp, text ×2, light)",
       "sha256": "676364771d63f49a6c73a45c447c50603a0e91ce6c2175bfbf19095d96f8bd8f",
       "bytes": 120012,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "delete-dialog_confirm_dark_320x2.png",
-      "state": "B1",
-      "test": "A7 edit, on an older day; B1 the delete dialog (320 dp, text ×2, dark)",
-      "sha256": "2d203bff7e26baf9ee7dc950e30d30f32a68148fd6e371409b095707e86e1f7d",
-      "bytes": 146534,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "delete-dialog_confirm_light_320x2.png",
-      "state": "B1",
-      "test": "A7 edit, on an older day; B1 the delete dialog (320 dp, text ×2, light)",
-      "sha256": "9fc5826e3c251fd1e928d5f044085569664dc5d0cfb759ad9676e2fc7c3c55a9",
-      "bytes": 149753,
       "width": 960,
       "height": 2340
     },
@@ -1428,6 +1428,42 @@
       "height": 2340
     },
     {
+      "file": "home_round-up-offer-de_dark_320x2.png",
+      "state": "RU1",
+      "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, dark)",
+      "sha256": "57fc050af06bd7437c0d59fa931472b60cef768eb12bdffb75c8a01665d3802f",
+      "bytes": 163998,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer-de_light_320x2.png",
+      "state": "RU1",
+      "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, light)",
+      "sha256": "e1b839a5cb29b7591370539bcf13316f654d3f32566c4888788fee5778132aea",
+      "bytes": 163230,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer_dark_320x2.png",
+      "state": "RU1",
+      "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, dark)",
+      "sha256": "fca55cd4634c1199d1d5042d0ff5277ea522318cbad07ac8e43a71134e88527b",
+      "bytes": 159532,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer_light_320x2.png",
+      "state": "RU1",
+      "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, light)",
+      "sha256": "e5f5e67c74d7132cd2cf7729940291c9af00ab8e30ef64c20ac02182b5828516",
+      "bytes": 159126,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_sleepy-end_dark_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig sleepy (contract C6) (320 dp, text ×2, dark)",
@@ -2043,8 +2079,8 @@
       "file": "me_pig-name_dark_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, dark",
-      "sha256": "ed49974dfd8c5e906f02d39b76254f1e9757a2a49cdb6516164e35c096b0af92",
-      "bytes": 156979,
+      "sha256": "883c1898e5bb823365d0a10af35e4b803c11a6748782989e861ce37ed173eed5",
+      "bytes": 172553,
       "width": 1080,
       "height": 2340
     },
@@ -2052,8 +2088,8 @@
       "file": "me_pig-name_light_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, light",
-      "sha256": "1d59ac75127056b122bc5f9653bd7ae5e43105f0dcbc799af19dcb84af08968a",
-      "bytes": 160706,
+      "sha256": "d777bef2094b44f481df9bc2559f29db95ae47042454cb7e75c92d362c9dbb29",
+      "bytes": 177353,
       "width": 1080,
       "height": 2340
     },
@@ -2162,6 +2198,24 @@
       "test": "PG3 Me's Reached goals row (320 dp, text ×2, light)",
       "sha256": "b2558e1d5d0efafee79b2f3ef1560e1df220e3fe916482495b9875805c0c96bb",
       "bytes": 183272,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_round-up-on_dark_320x2.png",
+      "state": "RU2",
+      "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, dark)",
+      "sha256": "d1d9568f689d5905711fbc099de3499efd92ffbf461b2e35b33369e71e96e561",
+      "bytes": 171377,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_round-up-on_light_320x2.png",
+      "state": "RU2",
+      "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
+      "sha256": "4825acde9f7e5b9af418d1eb002ffc7f7f54e9d75a86769d6393f3c8a2f1ed4e",
+      "bytes": 171442,
       "width": 960,
       "height": 2340
     },
@@ -3204,8 +3258,8 @@
       "file": "timeline_added-again_dark_320x2.png",
       "state": "RG3",
       "test": "RG3 Added again for today, with Undo (320 dp, text ×2, dark)",
-      "sha256": "1da5a984a1b548b3300dc276b4eeb454653ca033eda87e43bffbdddf185ea56c",
-      "bytes": 200449,
+      "sha256": "725af9df76511d8b1c61aa6624492ffa4906a1dc6050a1f06bb3f22bab9ea9e5",
+      "bytes": 198942,
       "width": 960,
       "height": 2340
     },
@@ -3213,8 +3267,44 @@
       "file": "timeline_added-again_light_320x2.png",
       "state": "RG3",
       "test": "RG3 Added again for today, with Undo (320 dp, text ×2, light)",
-      "sha256": "bbedde5784882cf33688bce96178a436c98e8b5271104ce1b5158dbfee4c0f4a",
-      "bytes": 201461,
+      "sha256": "f759faaf49ae41cee7f0ec90e6dbfaa81614b5755d6cba3a1d5c9aeab5938883",
+      "bytes": 200271,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-repeat_dark_320x2.png",
+      "state": "UD2",
+      "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, dark)",
+      "sha256": "31685e9db75ed8f0e7059c2fa1d81e97a7b46863d430d0ef2cf64d98879f111a",
+      "bytes": 204082,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-repeat_light_320x2.png",
+      "state": "UD2",
+      "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, light)",
+      "sha256": "ed74e59a2060c66e0f7a86590387af19cb674ac86d1cb59a3ece7379226892ff",
+      "bytes": 204960,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo_dark_320x2.png",
+      "state": "UD1",
+      "test": "UD1 Deleted, with Undo (320 dp, text ×2, dark)",
+      "sha256": "57d6e5be6361d373c0019ea54e27c8a47d134980ac7e73f7dfcca7e2cba1cb36",
+      "bytes": 180494,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo_light_320x2.png",
+      "state": "UD1",
+      "test": "UD1 Deleted, with Undo (320 dp, text ×2, light)",
+      "sha256": "8303c247b8d64ffa63717eba8f8160b827819831629c1ae2b5ea010062cd929e",
+      "bytes": 181676,
       "width": 960,
       "height": 2340
     },

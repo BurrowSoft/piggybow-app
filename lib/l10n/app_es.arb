@@ -112,11 +112,12 @@
   "addNoGoal": "Aún no hay meta. Aun así, cuenta como ahorro.",
   "addSubmit": "Agregar",
   "addedSnack": "Agregado",
+  "addedRoundUp": "¿Redondear y ahorrar {amount} para {goalName}?",
+  "addedRoundUpSave": "Ahorrar {amount}",
+  "meRoundUp": "Redondear y ahorrar",
+  "meRoundUpHint": "Después de un gasto, sugerir redondearlo y ahorrar la diferencia para tu meta.",
   "editSave": "Guardar cambios",
   "editDelete": "Eliminar",
-  "deleteEntryTitle": "¿Eliminar este registro?",
-  "deleteEntryBody": "No se puede deshacer.",
-  "deleteEntryConfirm": "Eliminar",
   "tlTitle": "Historial",
   "tlAll": "Todo",
   "tlSpent": "Gastado",
@@ -510,7 +511,7 @@
   "repeatAddedTitle": "Agregados por tus repeticiones",
   "repeatAddedMore": "{count, plural, other{y {count} más}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "Se seguirá repitiendo. Para detenerlo: Yo → Registros recurrentes.",
+  "repeatDeleteNote": "Se seguirá repitiendo. Para detenerlo: Yo → Registros recurrentes.",
   "journalTooNew": "Actualiza Piggybow para abrir este diario.",
   "nothingTodayButton": "Nada hoy",
   "nothingTodaySnack": "Anotado: un día sin gastar.",
@@ -521,5 +522,7 @@
   "pigMilestone250": "250 registros. Mira todo lo que has avanzado.",
   "pigMilestone500": "¡500 registros! Qué orgullo.",
   "pigMilestoneFirstSave": "Tu primer ahorro. Tu arcoíris ya empezó.",
-  "pigMilestoneMonth": "Un mes entero anotando. Gracias."
+  "pigMilestoneMonth": "Un mes entero anotando. Gracias.",
+  "entryDeleted": "Eliminado.",
+  "noteSuggestionUse": "Usar la nota {note}"
 }

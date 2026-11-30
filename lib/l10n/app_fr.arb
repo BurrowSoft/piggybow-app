@@ -121,11 +121,12 @@
   "addNoGoal": "Pas encore d'objectif. Ça compte quand même comme de l'épargne.",
   "addSubmit": "Ajouter",
   "addedSnack": "C'est ajouté",
+  "addedRoundUp": "Arrondir et épargner {amount} pour {goalName}\u00a0?",
+  "addedRoundUpSave": "Épargner {amount}",
+  "meRoundUp": "Arrondir et épargner",
+  "meRoundUpHint": "Après une dépense, proposer de l'arrondir et de mettre la différence de côté pour ton objectif.",
   "editSave": "Enregistrer",
   "editDelete": "Supprimer",
-  "deleteEntryTitle": "Supprimer cette entrée ?",
-  "deleteEntryBody": "C'est irréversible.",
-  "deleteEntryConfirm": "Supprimer",
   "tlTitle": "Historique",
   "tlAll": "Tout",
   "tlSpent": "Dépensé",
@@ -525,7 +526,7 @@
   "repeatAddedTitle": "Ajoutées par tes répétitions",
   "repeatAddedMore": "{count, plural, other{et {count} de plus}}",
   "repeatAddedOk": "OK",
-  "repeatDeleteNote": "Ça continuera de se répéter. Pour arrêter : Moi → Entrées récurrentes.",
+  "repeatDeleteNote": "Ça continuera de se répéter. Pour arrêter : Moi → Entrées récurrentes.",
   "journalTooNew": "Mets Piggybow à jour pour ouvrir ce journal.",
   "nothingTodayButton": "Rien aujourd'hui",
   "nothingTodaySnack": "C'est noté\u00a0: une journée sans dépenses.",
@@ -536,5 +537,7 @@
   "pigMilestone250": "250 entrées. Regarde tout le chemin parcouru.",
   "pigMilestone500": "500 entrées\u00a0! Quelle fierté.",
   "pigMilestoneFirstSave": "Ta première épargne. Ton arc-en-ciel a commencé.",
-  "pigMilestoneMonth": "Un mois entier à noter. Merci."
+  "pigMilestoneMonth": "Un mois entier à noter. Merci.",
+  "entryDeleted": "C'est supprimé.",
+  "noteSuggestionUse": "Utiliser la note {note}"
 }

@@ -34,7 +34,137 @@ Rules for a row:
 
 <!-- rows start here -->
 
-### master: pig tips, the app's side (#93 the client, #94 the screens) — deba760c — 🟢 (one finding, F-TI-1: a second tip call after off → on the same day, fixed in #95 and checked after it lands; other languages ⏳) — 2026-11-28 16:53 UTC
+### master: groups E and the captain's risks again, and C+F's quick amounts and trip — 5fb308b4, 03bfe9b — 🟢 (RE-1..3 on 5fb308b4; RK-1..5, QA-1/2 and CU-1 on 03bfe9b, with Add tapped where it's drawn while F-AS-1 is open; by node ⏳) — 2026-11-30 00:46 UTC
+Build: staging debug (`kind=debug`), built in each job from the sha named; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, zone UTC, the device clock moved by root
+Rows: `group-e.sh` (run 46329925435 on 5fb308b4, flows `tests/retro` @ 50a7a75, APK c0cf8e9c…): 3/0; `e-risk.sh` (run 46183337423 on 03bfe9b, flows @ bb0ca0e, APK d877d924…): group-risk 4/0, pr57 2/0, group-f 1/0 (its group-e part ❌, then re-run on 5fb308b4)
+| Row / check | Result | Notes |
+|---|---|---|
+| RE-1 a weekly repeat | 🟢 | flow 88a: a $12 Food spend with Repeat every week; Me → Repeating entries lists it |
+| RE-2 eight days later | 🟢 | flow 88b: a cold start adds the week's $12 spend; Home says "Added from your repeats" until OK; Timeline marks both entries with the repeat's icon; the added one's edit sheet reads "Added by your repeat: Every week on …" |
+| RE-3 changed, then stopped | 🟢 | flow 88c: $15 from the next one; stopped; "None yet"; the added entries stay |
+| RK-1, RK-2 | 🟢 | as on 7d2806d (the entry above): another currency in the Add sheet; a euro save with a take-out |
+| RK-3 a backup with a repeat and a euro spend | 🟢 | flows 93c + 93d: a backup (957 bytes) with a weekly repeat and a €20 spend at 1.10, restored on a fresh start: the repeat in Me, the €20 with "= $22.00" on Timeline |
+| RK-5 catching up from the background | 🟢 | flows 93e + 93f: back from the background 8 days later, no restart: "Added from your repeats" |
+| QA-1, QA-2 quick amounts (C+F's re-run) | 🟢 | flow 75: Food's chips 80, 45, 125 (each once, at most 3, "Use $80.00"); a tap fills the amount, the caret at the end, saving nothing; Add saves it; Transport's own chip; none for Groceries, Saved or an edit. Flow 75b: the three at font scale 2.0 |
+| CU-1 a trip abroad (C+F's re-run) | 🟢 | flow 89a: ฿300 at 1 THB = 0.028 → $8.40; flipped 1 USD = 35.71 → $8.40; Summary $8.40; Timeline ฿300; the last rate comes back |
+| ⏳ RE-1, RK-3, RK-5 by node | | the flows tap Add where it's drawn after a Repeat choice (F-AS-1); by its id again once F-AS-1's fix lands |
+History: on 03bfe9b, RE-1 ❌ at flow 88a's Repeat choice (the amount's keyboard still covered Repeat; the taps reported done, the row never changed) → 88a closes the keyboard first. On 5fb308b4: RE-2 ❌ twice in the flow (the first Timeline row, then the repeat's line below the fold, under the pinned buttons, not scrolled to), RE-3 ❌ after it (88c waited for Home; 88b ends on Timeline) → each fixed in the flow, then 3/0. No app fault
+
+### master: the 0.2.0 release smoke on the store's build — 9aaad272 — 🟢 (two runs: R1 with a backup and the 6c smoke; pig tips in English only and the backup rows; a Play-installed build on a phone ⏳) — 2026-11-30 00:03 UTC
+Build: the store's flavour and build (`kind=prod-release`: release + R8, no crash-report DSN, a throwaway signing key made in each job, so the APK's sha differs per job), built in each job from 9aaad272, the 0.2.0 app (master since only moved for build config and TESTING.md); installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, zone UTC
+Rows: `tool/device-rows/release-smoke-a.sh` (`r1-net-backup.sh`, `smoke6c.sh`) and `release-smoke-b.sh` (`tips-lang.sh`, `pr87.sh`); the runs named per row
+| Row / check | Result | Notes |
+|---|---|---|
+| R1-1 a session on the store build | 🟢 | run 46318250482 (flows `tests/retro` @ e201b15, APK 176a44f1…), flow 95a: a cold start; a spend and a save; Timeline, Summary, Me; an export to the share sheet and back; to the background and back |
+| R1-1b a backup in the same session | 🟢 | flow 95b: Me → Back up with a password, the share sheet and back, no error; Restore's screen opened and closed |
+| R1-2 the bytes | 🟢 | the app's uid: rx 0 tx 0 after the install (before the first launch) and after the session and a minute's wait. The control in the same readings: the shell's uid, just after fetching a file from the runner, rx 410 tx 545 before, rx 820 tx 2746 after; netstats entries 43 → 87 |
+| 6C-pkg, 6C-debug | 🟢 | run 46323335985 (flows @ 8290c29, APK f77122ec…): `com.burrowsoft.piggybow`, versionName 0.2.0; not debuggable |
+| 6C-net the permissions asked for | 🟢 | the requested list (kept in the evidence): INTERNET, RECEIVE_BOOT_COMPLETED, VIBRATE, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT, com.android.vending.BILLING and the app's own receiver permission; INTERNET once (pig tips, since #95), no ACCESS_NETWORK_STATE |
+| 6C the flows | 🟢 | 00 the smoke launch, 10 the journal loop, 11 a save with no goal, 13 a double tap on Add, 14 Timeline's filters, 30 the onboarding paths, 21 a goal reached once, 42 the lock's PIN |
+| 6C-48 the reminder | 🟢 | posted within 6 minutes of the time set, in the app's berry (0xffa8456a); the shade and status bar shot |
+| TL-de-DE, TL-pt-BR, TL-es-ES, TL-fr-FR pig tips not offered | 🟢 | run 46320719888 (flows @ 5de01de, APK 92c163b4…), flow 94f per language: Android's per-app language read back as set before and after each flow; the app in that language (Me's tab "Ich", "Eu", "Yo", "Moi", from its own ARB files); no pig tips switch anywhere down Me; no AI label on Home's tip |
+| TL-en the control | 🟢 | flow 94g in en-US: the switch is there, "Off: your pig's built-in tips." |
+| BK-1…BK-9, BK-4c the backup rows | 🟢 | run 46317806782 (flows @ e201b15, APK 388978be…), `pr87.sh`: 10 pass, 0 fail; BK-4c +24 KB at the refusal (3424 → 3448 KB) |
+| ⏳ a Play-installed build | | 0.2.0 (2) from internal testing on a phone: the Play app-signing certificate, versionCode 2, the 8 permissions (read-only checks), with the owner's word |
+History: run A first stopped at the build (Maven Central answered HTTP 429 for Flutter's release engine; no row ran) → re-run 46318250482: R1 3/0, 6C 10/2, both 6c failures the script's (6C-net counted INTERNET twice, the requested and the granted lists; flow 42 wasn't on the flows branch) → fixed, 6c re-run 46323335985: 12/0. Run B (46317806782, the job red from this first TL pass; its BK part 10/0) ran every language in English (the flow cleared the app's data after its language was set, which drops it) → the order fixed and a positive check added, re-run 46320719888: 5/0
+
+### #101 Pig tips on: the approved texts, and tips in prod's build — 9aaad272 — 🟢 (CI and the goldens; the store build's rows in the release smoke above) — 2026-11-29 22:24 UTC
+Build: none of its own here; the store build's rows are in "the 0.2.0 release smoke" above · Device: —
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46296759084) | 🟢 | `+3169: All tests passed!`, 0 failed, 0 `[E]` lines; analyze "No issues found!"; the l10n parity step green; deno 37/0; the SQL asserts pass |
+| The goldens against their render | 🟢 | at 4f28b206: render run 46295677555 (from a43f303a) and `test/goldens/` identical both ways, 370 files by name and sha256, manifest included; 9aaad272 is a pure merge of master 0319f892 into 4f28b206 (its tree = `git merge-tree`, the same patch-id) with no change in `test/goldens/` |
+| The two goldens that change (TP1) | 🟢 | `me_tips-sheet` light and dark at 320 × 2: the bullet now reads "It sends a short summary in numbers with a random ID, never your …"; wraps cleanly, nothing clipped; looked at, old against new |
+
+### master: #104 on master, the store's build — f038ca37 — 🟢 (R1 with a backup; the backup rows on the store build) — 2026-11-28 20:50 UTC
+Build: the store's flavour and build (`kind=prod-release`), built in the job from f038ca37, APK ccb6d5fe…; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, zone UTC
+Rows: `tool/device-rows/store-backup.sh` → `r1-net-backup.sh` then `pr87.sh` (emulator run 46185107077, flows `tests/retro` @ 1e55215): 3/0 and 10/0
+| Row / check | Result | Notes |
+|---|---|---|
+| R1-1, R1-1b, R1-2 | 🟢 | flows 95a and 95b (a backup to the share sheet, Restore's screen); the app's uid rx 0 tx 0 before and after; the control: the shell's uid rx 410 tx 1357 before, rx 820 tx 6910 after, both fetches arrived |
+| BK-1…BK-9, BK-4c | 🟢 | 10 pass, 0 fail; BK-4c +32 KB at the refusal (3500 → 3532 KB); BK-9 the eye toggles (F-87-1 closed) |
+
+### #104 Backup in the store build: TalkBack eye, header check, plural, final cost — f038ca37 — 🟢 (carried from 323f1a0a: a pure merge of master with the same patch; the backup rows on a release build, before landing; on master after it, release and the store's build ⏳) — 2026-11-28 20:08 UTC
+Build: staging release (`kind=release`), built in the job from 323f1a0a, APK sha256 7b2ac035…; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, zone UTC
+Rows: `tool/device-rows/pr87.sh` (emulator run 46181666172, flows `tests/retro` @ 802b0b3): 10 pass, 0 fail. The app's files are read as root (adbd runs as root on this image), since `run-as` doesn't work on a release build
+| Row / check | Result | Notes |
+|---|---|---|
+| Carried to the merge head f038ca37 | 🟢 | its parents 323f1a0a and master c10f6771; its tree equals `git merge-tree --write-tree` of the two (a pure merge); `git patch-id --stable` 87e302ed… for 5124a80a → 323f1a0a and for c10f6771 → f038ca37 (the same patch on master); master's side adds 3 commits in `supabase/` and `.github/` only. CI on f038ca37 read per test (run 46183928254): `+2800: All tests passed!`, 0 failed, 0 skipped; analyze "No issues found!"; deno 37/0; the SQL asserts pass |
+| CI on 323f1a0a, read per test (run 46179668099) | 🟢 | `+2800: All tests passed!`, 0 failed, 0 skipped; analyze "No issues found!". The one commit since 26fc31c8 changes `test/backup_ui_test.dart` only |
+| BK-1 Back up opens the share sheet | 🟢 | flow 91a: `piggybow-backup-2026-11-28.piggybow` (693 bytes), copied to Downloads for the restore rows |
+| BK-5 the share sheet dismissed | 🟢 | flow 91b: the screen stays, both passwords kept (read by text, with the fields' new containers), no message; the export cache empty after |
+| BK-2 Restore on a fresh start | 🟢 | flow 91c: Delete all my data → "Moving from another phone?" → the file → Restore → "Your journal is back." → the noted spend on Timeline; Restore → done 96 ms (an emulator: information only) |
+| BK-3 a wrong password | 🟢 | flow 91d: "This password doesn't open this backup. Check it and try again."; the password kept |
+| BK-4 too big, or not a backup | 🟢 | flow 91e ×3: 1 GB, 52 MB and 49 MB of random bytes, each "This isn't a Piggybow backup file.", no crash or ANR |
+| BK-4c the 49 MB file not read in | 🟢 | the Java heap's PSS before the pick → at the refusal: 3524 → 3560 KB (+36 KB; the row fails at 16 MB). meminfo's summary: 3544 → 4508 → 3524 KB ten seconds later. On 7d2806d, before the header check: 6732 → 107400 → 6640 |
+| BK-8 other files renamed .piggybow | 🟢 | flow 91e ×3: a PNG, a CSV and an empty file, each "This isn't a Piggybow backup file.", no crash; looked at |
+| BK-6 one byte changed | 🟢 | flow 91d on a copy with one byte changed: the wrong-password line, no crash |
+| BK-7 nothing left behind | 🟢 | the cache holds no copy of the picked files and no random-id folder (listed) |
+| BK-9 the password's eye | 🟢 | flow 91f: "Show password" is its own node (TalkBack reaches it); a tap shows the typed password and "Hide password", a second tap hides it; both shots looked at (F-87-1, fixed here) |
+| On master, the store's build | 🟢 | run 46185107077 on f038ca37 (`kind=prod-release`): R1 with a backup 3/0 and the backup rows 10/0 ("master: #104 on master" above); f038ca37 is the very sha this entry's 🟢 was carried to |
+
+### master: #87 backup to a file, group E's repeats (#70, #73, #77), the captain's riskiest checks after #92 — 7d2806d — ❌ (one finding, F-AS-1: after a Repeat choice, the Add button's accessibility node stays ~700 px above where it's drawn; RE-1, RK-3 and RK-5 tapped it by its node and missed. The backup rows, RK-1 and RK-2 🟢; re-run by node after the fix ⏳) — 2026-11-28 19:18 UTC
+Build: staging debug (`kind=debug`), built in each job from 7d2806d, APK sha256 d877d924… in both; installed = built. 7d2806d is 093ca12f's app with TESTING.md only (a docs merge) · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, zone UTC, the device clock moved by root
+Rows: `tool/device-rows/e87-risk.sh` → `group-e87.sh` (`group-e.sh`, `pr87.sh`) then `group-risk.sh` (emulator run 46177707916, flows `tests/retro` @ 89d2c24): 9 pass, 3 fail; `group-risk.sh` alone, earlier (run 46174997888, flows @ 705e483): 3 pass, 1 fail
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this app tree, read per test (093ca12f's push CI, run 46173400441) | 🟢 | `+2793: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean; deno 32/0; the SQL asserts pass |
+| BK-1 Back up opens the share sheet | 🟢 | flow 91a: the file `piggybow-backup-2026-11-28.piggybow` (689 bytes), copied to Downloads for the restore rows |
+| BK-5 the share sheet dismissed | 🟢 | flow 91b: the screen stays, both passwords kept, no message; the export cache empty after |
+| BK-2 Restore on a fresh start | 🟢 | flow 91c: Delete all my data → "Moving from another phone?" → the file → Restore → "Your journal is back." → Done → the noted spend on Timeline; Restore → done 103 ms (an x86 emulator, not a phone: information only) |
+| BK-3 a wrong password | 🟢 | flow 91d: "This password doesn't open this backup. Check it and try again."; the password kept |
+| BK-4 too big, or not a backup | 🟢 | flow 91e ×3: 1 GB, 52 MB and 49 MB of random bytes, each "This isn't a Piggybow backup file.", no crash or ANR. The Java heap (KB), before → at the message → 10 s later: 1 GB 7596 → 6956 → 6712; 52 MB 6732 → 6856 → 6716; 49 MB (under the size cap) 6732 → 107400 → 6640 (a counted row for it, BK-4c, comes with the header check) |
+| BK-6 one byte changed | 🟢 | flow 91d on a copy with one byte changed: the wrong-password line, no crash |
+| BK-7 nothing left behind | 🟢 | the cache holds no copy of the picked files and no random-id folder (listed) |
+| RK-1 the Add sheet in another currency | 🟢 | flow 93a, both runs: the chip, the rate, "That's $4.20 at this rate.", the baht quick amounts top to bottom; Repeat off with "Repeats work in your home currency for now."; a quick amount keeps the rate ($8.40) |
+| RK-2 a euro save with a take-out | 🟢 | flow 93b, both runs: €100 at 1.10 ($110), $50 out ($60); an edit to €10 refused ("Some of this money was taken out of Bike…"); €120 kept with its rate: $82.00 |
+| RE-1 a weekly repeat | ❌ | flow 88a: after Repeat → every week, the tap on Add by its id didn't save and the sheet stayed. The hierarchy puts Add at [42,1455][1038,1591], over the note; it's drawn at about y 2160–2295, under Repeat (F-AS-1). RE-2 and RE-3 need RE-1's repeat and didn't run |
+| RK-3 a backup with a repeat and a euro spend | ❌ | flow 93c, both runs: the same tap on Add after the Repeat choice (F-AS-1); its restore half (93d) didn't run |
+| RK-5 a repeat catching up from the background | ❌ | run 46177707916: flow 93e's tap on Add after the Repeat choice (F-AS-1). The earlier run 46174997888 passed it (93e + 93f: back from the background 8 days later, no restart, "Added from your repeats") on the same APK |
+| ⏳ RE-1..3, RK-3, RK-5 by node | | after F-AS-1's fix, tapping Add by its id. Meanwhile the flows tap Add where it's drawn (`e-risk.sh`, on a later master) |
+History: 4ed3184 (run 46172275693): RE-1 ❌ at the same tap, then taken for timing (a wait and a retry added) → 7d2806d: the hierarchy shows the node in the wrong place (F-AS-1). BK-3 and BK-6 ❌ there were the flow's exit (Back only closed the keyboard), fixed in the flow
+
+### master: group D — the home-screen widget (#71, #72) — f038ca37 — 🟢 (WD-1 and WD-2 on master f038ca37; the ❌ on 093ca12f and 5124a80a was the row's own count, not the app) — 2026-11-29 18:52 UTC
+Build: staging debug with Plus built in, `kind=plus-owned`, built in each job from the sha named: 093ca12f and 5124a80a; both jobs built the same APK, sha256 1b69b3bb…; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, Pixel Launcher, zone UTC
+Rows: `tool/device-rows/group-d.sh`, first as a child of `group-d-po1.sh` (emulator run 46173528728 on 093ca12f, flows `tests/retro` @ 11594eb), then on its own (emulator run 46178559210 on 5124a80a, flows @ f73edee)
+| Row / check | Result | Notes |
+|---|---|---|
+| WD-1 on 093ca12f | ❌ | flow 92a passed: Pixel Launcher's picker lists Piggybow with its preview, "Today's spending and your goal" and "3 × 2". Then the row script's drag, and its count of bound widgets read 0 → 0. This version of the row took no shot after the drag. The run concluded failure on this row (group-d exit 1); its other children passed (PO-1, NB-1 to NB-3) |
+| WD-1 on 5124a80a (the same APK) | ❌ | the drag (`input draganddrop`), then a shot: **the widget is on the home screen, in the launcher's resize frame, drawn with the pig, "Spent today", "$12.00", "No goal yet" and its "+"** (looked at). The count still read 0 → 0, so the row's fallback ran 92a again: its long press at (50%, 45%) landed on the placed widget (the failure's shot shows the resize frame), so there was no "Widgets" to tap and the flow stopped |
+| The cause | | the row script, not the app: the count grepped `dumpsys appwidget` for `provider=ComponentInfo{` and read 0 with the widget on the screen. The row now counts any `provider=…ComponentInfo{<app id>/` line. A control stops the row if the dump doesn't name the app's provider at all, so an empty dump can't read as 0. The dump's lines naming the app are kept as evidence. Back closes the resize frame before flow 92b (`tests/retro` @ 802b0b3) |
+| WD-1 re-run on 03bfe9b | 🟢 | emulator run 46181692459 (flows @ 802b0b3, APK 1b69b3bb…): the count with its control, 0 → 1 (the dump's lines kept); flow 92b read "Spent today"; a tap opens Piggybow. WD-2 ❌ in that run at flow 92c's last step: the flow expected Home after the PIN, but the widget's tap opens the app as it was left (by design) → the flow fixed |
+| WD-1 on f038ca37 | 🟢 | emulator run 46296571533 (flows @ 1e55215, APK 8f3de9ee…): the first drag didn't bind (0 → 0), the held long press did (0 → 1); "Spent today"; a tap opens Piggybow |
+| WD-2 the widget with the lock on | 🟢 | the same run, flow 92c: only the pig and "Tap to open" (no amount, no "+"); a tap shows the lock first, nothing past it; after the PIN, the app as it was left |
+
+### master: #96 Night ends at 04:00, "+ New goal" as a text button, no amount echo abroad — 093ca12f — 🟢 (retroactive; the night pig at 05:00, F-B1, closed) — 2026-11-28 18:28 UTC
+Build: staging debug with Plus built in, built in each job from the sha named: `kind=plus-owned` (093ca12f, the row's sha) and `kind=plus-rows` (4ed3184, #96's own landing); installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, zone UTC, the device clock set by root
+Rows: `tool/device-rows/fb1-night.sh`, run as a child of `group-d-po1.sh` (emulator run 46173528728, flows `tests/retro` @ 11594eb; that run concluded failure on another child, group D's WD-1, above) and of `fb1-pa3.sh` (emulator run 46168828824 on 4ed3184, flows @ 785c7e2)
+| Row / check | Result | Notes |
+|---|---|---|
+| Master's push CI, read per test (run 46173400441, this sha) | 🟢 | `+2793: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean; server tests (deno) 32 passed, 0 failed; the SQL asserts pass |
+| #96's own landing, 4ed3184: push CI read per test (run 46168710983) | 🟢 | `+2787: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean; deno 32/0; the SQL asserts pass |
+| The commits since deba760c | 🟢 | 12, every one authored and committed by the noreply identity |
+| NB-1 Home open across 04:00 | 🟢 | flow 96a: a fresh journal with one spend, hidden and reopened, at 03:56: the sleepy pig's "It's getting late. I'll be here tomorrow."; at 04:00:02 the day's pig, with no tap |
+| NB-2 a cold start at 05:00 | 🟢 | flow 96b: the day's pig ("Small steps count, even tiny ones."), where F-B1 had the night line; on 4ed3184 and on 093ca12f |
+| NB-2 the Add sheet in euros | 🟢 | €12.34 typed with the EUR chip: no "= €12.34" echo under the amount; looked at |
+| NB-3 "+ New goal" | 🟢 | flow 96c: a text button at the right, under the goal card (builds with Plus only: a second goal is Plus's); on 4ed3184 (plus-rows) and on 093ca12f (plus-owned); looked at |
+History: NB-1 ❌ on 4ed3184 (run 46168828824): right after the flow's own spend, Home showed the pig's reaction ("Noted. Thanks for writing it down.") in place of the night line. The flow now hides and reopens Home first, as #53's rows do; a fault in the flow, not the app
+
+### #95 Pig tips in the release build: INTERNET for them only, behind their texts — 093ca12f — 🟢 (R1: the store build sends nothing, shown with a positive control; the Plus probe as data; real Play Billing and its hosts ⏳) — 2026-11-28 17:58 UTC
+Build: the store's flavour and build (`kind=prod-release`: release + R8, no crash-report DSN, a throwaway signing key made in the job, so the APK's sha differs from job to job), built in the job from 093ca12f, APK sha256 fbf5794e…; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, UTC, en-US
+Rows: `tool/device-rows/r1-net.sh` (emulator run 46172236564, flows `tests/retro` @ 11594eb): 2 pass, 0 fail. The app's own bytes are read with `ci/tool/emulator/net_bytes.sh` (that uid's netstats lines only). Each reading has a positive control: the device's shell fetches a small file from the runner just before it, and the run stops, never reading as zero, if the dump is empty, the fetch didn't arrive, the shell's uid shows no bytes, or its bytes didn't grow
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46168835731) | 🟢 | `+2793: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines; analyze clean; deno 32/0; the SQL asserts pass |
+| R1-1 a session on the store build | 🟢 | flow 95a: a cold start; a spend and a save; Timeline, Summary, Me; an export to the share sheet ("Sharing 1 file: piggybow-2026-11-28.csv") and back; to the background and back; looked at. Me has no Back up, Restore or Pig tips rows, as a store build should |
+| R1-2 the bytes | 🟢 | the app (uid 10192): rx 0 tx 0 after the install, before the first launch; rx 0 tx 0 after the session and a minute's wait |
+| R1-2 the control, the same readings | 🟢 | before: netstats entries 52; the shell's uid 0 (shared with root daemons), just after its fetch, rx 410 tx 1365. After: entries 91; rx 820 tx 3614. Both fetches arrived (HTTP 200, 20 bytes) |
+| The Plus probe, on fa9c6a6c (the head before the merge with master) | ⚪ data | emulator run 46168735175, `kind=plus-probe` on a Play Store image: the app stayed up 120 s after Play Billing started, 0 crashes; its permissions are exactly the store build's (INTERNET, no ACCESS_NETWORK_STATE); Play Billing's logging couldn't schedule its upload without that permission (3 warnings, no upload attempted); billing didn't connect (no account on the image); the uid's bytes 0 before and after (read before the control existed) |
+| ⏳ real Play Billing | | a billing session with the store's product on a phone, and the hosts it talks to, before any Plus release |
+| ⏳ pig tips switched on in a store build | | the texts and the switch-on are their own PR; tips are off here |
+History: R1 first passed on this head without a control (run 46169651800, rx 0 tx 0 both times, but an empty dump would read the same) → the control was added and R1 run again (run 46172236564)
+
+### master: pig tips, the app's side (#93 the client, #94 the screens) — deba760c — 🟢 (one finding, F-TI-1: a second tip call after off → on the same day, fixed in #95, 🟢 on master 7d2806d; other languages ⏳) — 2026-11-28 16:53 UTC
 Build: staging debug with pig tips on, their server pointed at a mock on the runner (`kind=tips-mock`), built in the job from deba760c, APK sha256 1fa4dc48…; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, UTC, en-US; root moves the device clock for the following days
 Rows: `tool/device-rows/group-tips.sh` (emulator run 46166682735, flows `tests/retro` @ 1a06c8f): 5 pass, 1 INFO (TI-7b), 0 fail. The mock (`tool/device-rows/tips_mock.py`) checks every tip request against the contract (`pig-tip-request.json`) and logs every request (`tips-mock.jsonl` in the evidence)
 | Row / check | Result | Notes |
@@ -47,7 +177,8 @@ Rows: `tool/device-rows/group-tips.sh` (emulator run 46166682735, flows `tests/r
 | What a tip request carries | 🟢 | every body: language, weekday, category shares, feelings, saves, active goals, picks; no notes, no amounts |
 | TI-4 Report | 🟢 | flow 94c: Report → Not helpful → thanks; one report with the tip, model and sig that were served; the built-in tip after it, also after a restart, with no new tip call |
 | TI-2 off and on | 🟢 | flow 94d: off at once (forget accepted); on asks again and signs up a new id |
-| TI-7b one written tip a day, whatever the toggles | ❌ seen | after off → on the same day, the new id made a second tip call (1 → 2): F-TI-1, fixed in #95; this row becomes a pass/fail check once #95 lands |
+| TI-7b one written tip a day, whatever the toggles | ❌ seen | after off → on the same day, the new id made a second tip call (1 → 2): F-TI-1, fixed in #95 |
+| TI-7b again, after #95, on master 7d2806d | 🟢 | emulator run 46176331902 (flows `tests/retro` @ a22ab66, a pass/fail row now): off → on the same day made no new tip call (1 → 1); TI-1a, TI-1b, TI-4, TI-2 and TI-3's six days pass again (6 pass, 0 fail) |
 | TI-3 no tip from the server's side | 🟢 | flow 94e on six days: a timeout, 429, 503, 204, a 200 without sig, a 200 without x-tip-model → the built-in tip, nothing left loading, exactly one tip call each day; the session refreshed each day |
 | ⏳ TI-5 other languages | | pig tips are in English only for now |
 | ⏳ the real tips server | | a build with tips on against the real server, on a phone, with the release that turns tips on |
@@ -70,7 +201,7 @@ Rows: `tool/device-rows/group-b.sh` (emulator run 46155006260, flows `tests/retr
 | The C3 fixture's letter | ⚪ by design | the fixture freezes its own clock at 2 Dec, so its Home shows November's letter |
 History: each PR's own rows ran earlier on its head with fake_now (in its PR's comments); this is the first run of all six on master, in one build
 
-### master: groups A and A′ — the Plus line (yearly only), the Help and privacy links, themes, Patterns — 10a2bc9 — 🟢 (retroactive, on master after the landing; Plus is off in release builds; PO-1's run ❌ at the flow's own last check, its re-run ⏳; PA-3 ⏳) — 2026-11-28 14:30 UTC
+### master: groups A and A′ — the Plus line (yearly only), the Help and privacy links, themes, Patterns — 10a2bc9 — 🟢 (retroactive, on master after the landing; Plus is off in release builds; PO-1's run ❌ at the flow's own last check, its re-run 🟢 on master 093ca12f; PA-3 🟢 on master 4ed3184) — 2026-11-28 14:30 UTC
 Build: staging debug, built in each job from 10a2bc9: `kind=plus-rows` (Plus enabled, the rows' fake store: Plus stays off) and `kind=plus-owned` (the same, reporting one active yearly purchase with nothing bought); installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, UTC, en-US
 Rows: `tool/device-rows/group-a.sh` (emulator run 46152479393, flows `tests/retro` @ ecda764): 4 pass, 1 fail (PA-3); `group-a-owned.sh` (run 46153951980, flows @ 2f0e48a): 0 pass, 1 fail (PO-1)
 | Row / check | Result | Notes |
@@ -81,10 +212,10 @@ Rows: `tool/device-rows/group-a.sh` (emulator run 46152479393, flows `tests/retr
 | PA-1 the paywall (Plus off) | 🟢 | Me's Plus row opens it: "Everything you have now stays free", three benefits, **one plan, yearly** ("Free for 7 days, then … a year"; no monthly plan), Restore, the store's cancel line, the Privacy Policy link; Start and Restore buy nothing; Back closes it |
 | PA-2 the gates (Plus off) | 🟢 | a second goal and Add category each open the paywall and change nothing; hiding a built-in category is free (gone from Add, shown again) |
 | PA-5 the themes' gate (Plus off) | 🟢 | Me → Theme: Strawberry, Plum, Apricot, Blueberry; Plum opens the paywall; the theme stays |
-| ⏳ PA-3 the paywall at font scale 2.0 | | on the device with the next Plus run (two tries here stopped in the flow before the paywall); the yearly-only paywall at ×2 is in the goldens (320 × 2: offer, offer-end, pending), looked at |
+| PA-3 the paywall at font scale 2.0 | 🟢 on 4ed3184 | not proven at 10a2bc9 (two tries there stopped in the flow before the paywall). Then on a later master, 4ed3184 (`kind=plus-rows`, emulator run 46168828824, `fb1-pa3.sh` → `group-a-x2.sh`): the yearly plan only, "Start your free week", Restore, the cancel line and the Privacy Policy link, whole at ×2; 3 shots looked at |
 | PA-4 the smoke and the journal, Plus enabled | 🟢 | flows 00 and 10 |
 | PO-1 Plus on (with nothing bought) | ❌ | flow 90a's last step: `Assertion 'id: me-plus is visible' failed` after Cancel, with Me still scrolled down to Delete everything: a fault in the flow (it now waits for `me-delete`). Every assertion about the app before that step passed: Me "On. Thanks for your support!" with Manage subscription; the paywall "You have Piggybow Plus", Manage, no plans; a second goal opens the goal form with no paywall (two goals on Home); "Coffee runs" made in Categories and offered in Add; **Delete everything says "Your Plus subscription keeps running until you cancel it in Google Play." with Manage subscription**, and Cancel erases nothing |
-| ⏳ PO-1 re-run | | `group-a-owned.sh` with the fixed flow, on the next `plus-owned` run on master |
+| PO-1 re-run | 🟢 on 093ca12f | `group-a-owned.sh` with the fixed flow, on a later master, 093ca12f (`kind=plus-owned`, emulator run 46173528728, `group-d-po1.sh`): every step above, through Delete everything's Plus line and Cancel. That run concluded failure on another child, group D's WD-1 (its own entry) |
 | Patterns (#68, #69) | ⚪ device-free | the goldens above and the widget tests; Summary's teaser shows only once enough spends have a feeling |
 | ⏳ Plus bought for real | | Play Billing on a device with the store's product (the Plus probe), before Plus can ship |
 History: dry runs on #49 (Plus off, flows only) and an `adb root` flake (retried since, in #89)
