@@ -272,5 +272,59 @@ void main() {
       expect(chip(0, 'Coffee beans'), findsOneWidget);
       expect(byId('add-note-suggestion-1'), findsNothing, reason: 'not its own note');
     });
+
+    // On a phone the keyboard leaves a short form, and the note is scrolled
+    // only just into view, at the form's foot over Delete and Save: the
+    // chips that show under it must come into view too, or they're there
+    // for no one (not seen, not read out).
+    for (final editing in [false, true]) {
+      testWidgets(
+        '${editing ? 'editing' : 'adding'}, with the keyboard up and the '
+        'note at the foot of the form: the chips come into view',
+        (tester) async {
+          await open(
+            tester,
+            notes: const [
+              ('Coffee beans', SpendCategory.food),
+              ('Coffee with Mai', SpendCategory.food),
+            ],
+          );
+          tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
+          await tester.pumpAndSettle();
+          if (editing) {
+            await tester.tapId('tab-timeline');
+            await tester.tap(find.text('Coffee with Mai'));
+          } else {
+            await tester.tapId('home-add');
+            await tester.tapId('add-cat-food');
+          }
+          await tester.pumpAndSettle();
+          // Scrolled down only until the note shows, as a person (or a
+          // device test) does.
+          await tester.scrollUntilVisible(
+            byId('add-note'),
+            40,
+            scrollable: sheetList(),
+          );
+          await tester.pumpAndSettle();
+          await tester.enterId('add-note', '');
+          await tester.enterId('add-note', 'Coffee');
+          await tester.pumpAndSettle();
+          final first = editing ? 'Coffee beans' : 'Coffee with Mai';
+          expect(chip(0, first), findsOneWidget);
+          expect(
+            byId('add-note-suggestion-0').hitTestable(),
+            findsOneWidget,
+            reason: 'in view, above Delete and Save',
+          );
+          expect(
+            byId('add-note').hitTestable(),
+            findsOneWidget,
+            reason: 'the note stays in view above them',
+          );
+        },
+      );
+    }
   });
 }
