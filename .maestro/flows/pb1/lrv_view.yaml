@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+name: "Low RAM - Timeline, the entry NOTE, its photo in the viewer (shot lr-viewer-NOTE), then the sheet cancelled"
+tags: [lowram]
+# env: NOTE (Noise1 … Noise16)
+---
+- tapOn:
+    id: tab-timeline
+- scrollUntilVisible:
+    element:
+      id: "tl-row-.*"
+      text: "(?s)${NOTE}\\s.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "tl-row-.*"
+    text: "(?s)${NOTE}\\s.*"
+- extendedWaitUntil:
+    visible:
+      id: edit-save
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: photo-thumb }
+- tapOn:
+    id: photo-thumb
+- extendedWaitUntil:
+    visible:
+      id: receipt-viewer
+    timeout: 15000
+- takeScreenshot: lr-viewer-${NOTE}
+- tapOn:
+    id: receipt-viewer-close
+- extendedWaitUntil:
+    visible:
+      id: "photo-thumb|edit-save"
+    timeout: 10000
+- tapOn:
+    id: add-back
+- extendedWaitUntil:
+    visible:
+      id: "tl-add|tl-empty-add"
+    timeout: 10000
