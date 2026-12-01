@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: "PR 164 - back from the pick: the thumbnail, then Add; Timeline marks the entry with its photo"
+tags: [pr164]
+---
+- extendedWaitUntil:
+    visible:
+      id: "photo-thumb|photo-replace|photo-remove|add-submit"
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: photo-thumb }
+- assertVisible:
+    id: photo-thumb
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*Lunch receipt.*Has a receipt photo.*"
+    timeout: 10000
+- takeScreenshot: 164-added-with-photo

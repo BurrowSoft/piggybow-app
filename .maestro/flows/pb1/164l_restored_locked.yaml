@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "PR 164 - the same with the app lock on: the lock first, nothing of the sheet over it; after the PIN, the sheet as typed"
+tags: [pr164]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertNotVisible:
+    id: add-amount
+- takeScreenshot: 164-lock-first
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- runFlow:
+    file: 164_sheet_check.yaml
+    env: { TAG: locked }

@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+name: "PR 164 - a start after the app was closed during the pick: the Add sheet comes back as typed"
+tags: [pr164]
+---
+- launchApp
+- runFlow:
+    file: 164_sheet_check.yaml
+    env: { TAG: plain }

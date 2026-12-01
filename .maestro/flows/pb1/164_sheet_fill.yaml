@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+name: "PR 164 part - Timeline, Add: 12 in Food with the note Lunch receipt, then Add a receipt photo, Choose: the picker left up"
+tags: [pr164]
+---
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-empty-add|tl-add"
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "12", EXPECT: ".*12.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-food }
+- tapOn:
+    id: add-cat-food
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-note, TEXT: "Lunch receipt", EXPECT: ".*Lunch receipt.*" }
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-photo }
+- tapOn:
+    id: add-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 10000
+- tapOn:
+    id: photo-choose
+- waitForAnimationToEnd:
+    timeout: 5000

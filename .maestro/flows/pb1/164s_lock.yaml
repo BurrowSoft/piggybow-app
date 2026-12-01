@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+name: "PR 164 setup - a fresh start, the app lock on with the test PIN 1357, then the sheet filled and the photo picker up"
+tags: [pr164]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow: 164_sheet_fill.yaml

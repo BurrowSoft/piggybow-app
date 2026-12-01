@@ -1,0 +1,39 @@
+appId: ${APP_ID}
+name: "PR 164 part - the Add sheet as typed (12, Food, Lunch receipt; shot 164-restored-TAG), then Add: the entry on Timeline"
+tags: [pr164]
+# env: TAG
+---
+- extendedWaitUntil:
+    visible:
+      id: add-amount
+    timeout: 20000
+- assertVisible:
+    id: add-amount
+    text: "(?s).*12.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-food }
+- assertVisible:
+    id: add-cat-food
+    selected: true
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- assertVisible:
+    id: add-note
+    text: "(?s).*Lunch receipt.*"
+- takeScreenshot: 164-restored-${TAG}
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: "home-add|tl-add"
+    timeout: 10000
+- tapOn:
+    id: tab-timeline
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Lunch receipt.*"
