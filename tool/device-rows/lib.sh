@@ -24,7 +24,14 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 FLOWS=${FLOWS:-$HERE/../../.maestro}
 T=${RUNNER_TEMP:-/tmp}
 mkdir -p "$OUT/shots" "$OUT/maestro"
-exec > >(tee "$OUT/log.txt") 2>&1
+# Only the outermost script opens log.txt: a child (a group's `bash x.sh`)
+# writes to its parent's output, which is already in it. Opened again, each
+# child truncated the file and the parent's tee wrote over it (#137's group
+# run kept only its last child's rows, twice).
+if [ -z "${ROWS_LOG_OPEN:-}" ]; then
+  export ROWS_LOG_OPEN=1
+  exec > >(tee "$OUT/log.txt") 2>&1
+fi
 
 A(){ adb -s "$SERIAL" "$@"; }
 stamp(){ date -u +%T; }
