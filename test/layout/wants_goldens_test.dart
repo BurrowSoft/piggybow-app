@@ -181,6 +181,19 @@ void main() {
       await tester.revealId('home-want');
       await tester.ensureVisible(byId('home-want'));
       await tester.pumpAndSettle();
+      if (c.width == 360 && c.textScale == 1) {
+        // Room for both: the answers side by side, "Let it go" first; the
+        // two links on one row, "Ask me tomorrow" at the card's end.
+        final letGo = tester.getRect(byId('home-want-let-go'));
+        final yes = tester.getRect(byId('home-want-yes'));
+        expect(letGo.right, lessThanOrEqualTo(yes.left));
+        expect(letGo.top, moreOrLessEquals(yes.top));
+        final more = tester.getRect(byId('home-want-more'));
+        final later = tester.getRect(byId('home-want-later'));
+        expect(more.center.dy, moreOrLessEquals(later.center.dy, epsilon: 1));
+        expect(more.right, lessThanOrEqualTo(later.left));
+        expect(later.right, moreOrLessEquals(yes.right, epsilon: 1));
+      }
       await shot(tester, c, screen: 'home', state: 'want', id: 'WL4');
     });
   }

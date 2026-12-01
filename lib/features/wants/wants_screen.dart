@@ -349,10 +349,14 @@ class WantQuestion extends StatelessWidget {
         // One row: the link at the start, "Ask me tomorrow" at the end; one
         // under the other only when they don't fit.
         if (leading case final link?)
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [link, later],
+          // The card's full width, so "Ask me tomorrow" sits at its end.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [link, later],
+            ),
           )
         else
           Align(alignment: AlignmentDirectional.centerEnd, child: later),

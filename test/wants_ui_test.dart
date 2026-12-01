@@ -243,18 +243,24 @@ void main() {
         greaterThan(tester.getBottomLeft(byId('home-want-yes')).dy - 1),
         reason: 'under the two answers',
       );
+      // "Let it go" first, side by side or stacked (this test's font is
+      // wider than the app's; WL4 checks the one line at 360 dp).
+      final letGo = tester.getRect(byId('home-want-let-go'));
+      final yes = tester.getRect(byId('home-want-yes'));
       expect(
-        tester.getRect(byId('home-want-let-go')).right,
-        lessThanOrEqualTo(tester.getRect(byId('home-want-yes')).left),
-        reason: 'side by side: "Let it go" first',
+        letGo.right <= yes.left || letGo.bottom <= yes.top,
+        isTrue,
+        reason: '"Let it go" first: $letGo, $yes',
       );
-      // One more is due: a link to the list, on the row of "Ask me
-      // tomorrow", at its start.
+      // One more is due: a link to the list, before "Ask me tomorrow".
       expect(textIn('home-want', en.waitMore(1)), findsOneWidget);
       final more = tester.getRect(byId('home-want-more'));
       final later = tester.getRect(byId('home-want-later'));
-      expect(more.center.dy, moreOrLessEquals(later.center.dy, epsilon: 1));
-      expect(more.right, lessThanOrEqualTo(later.left));
+      expect(
+        more.right <= later.left || more.bottom <= later.top,
+        isTrue,
+        reason: 'the link first: $more, $later',
+      );
       await tester.tapId('home-want-more');
       await settle(tester, byId('wants-screen'));
       tester.expectScreen('wants-screen');
