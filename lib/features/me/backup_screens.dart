@@ -285,6 +285,18 @@ class _BackupScreenState extends State<BackupScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: 8),
+            // What the file holds besides the journal: the receipt photos,
+            // newest first, up to backupPhotosMaxBytes (left unsaid).
+            TestId(
+              'backup-photos-included',
+              child: Text(
+                l10n.backupPhotosIncluded,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
             if (error != null)
               _Line('backup-error', error, error: true)
             else if (leftOut != null)
