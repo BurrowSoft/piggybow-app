@@ -87,6 +87,33 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a label above the field leaves no empty band in it', (
+    tester,
+  ) async {
+    screen(tester, 320, 2);
+    // The control: the same field with no label at all.
+    await tester.pumpWidget(
+      page(
+        const Align(
+          alignment: Alignment.topCenter,
+          child: TextField(
+            decoration: InputDecoration(prefixIcon: Icon(Icons.search)),
+          ),
+        ),
+      ),
+    );
+    final bare = tester.getSize(find.byType(TextField)).height;
+
+    await tester.pumpWidget(page(labeled()));
+    await tester.pumpAndSettle();
+    expect(decorationOf(tester).labelText, isNull, reason: 'above the field');
+    expect(
+      tester.getSize(find.byType(TextField)).height,
+      moreOrLessEquals(bare, epsilon: 0.5),
+      reason: 'no space kept for a floating label',
+    );
+  });
+
   testWidgets('typed text survives moving between the two forms', (
     tester,
   ) async {
