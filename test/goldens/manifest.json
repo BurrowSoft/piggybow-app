@@ -1,7 +1,7 @@
 {
-  "source_sha": "99d30525ed148651dbc237d69ac88729c5cbe62d",
-  "ref": "99d30525ed148651dbc237d69ac88729c5cbe62d",
-  "run_id": "46663902523",
+  "source_sha": "64fa725747b7c7e546bab11119225dcfff8404ac",
+  "ref": "64fa725747b7c7e546bab11119225dcfff8404ac",
+  "run_id": "46675431859",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1467,8 +1467,8 @@
       "file": "home_round-up-offer-de_dark_320x2.png",
       "state": "RU1",
       "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, dark)",
-      "sha256": "57fc050af06bd7437c0d59fa931472b60cef768eb12bdffb75c8a01665d3802f",
-      "bytes": 163998,
+      "sha256": "f6f1c813a742d62dcff605cd4f33ad3854ea705a87429c8d7c8b02e15d9b19cf",
+      "bytes": 164231,
       "width": 960,
       "height": 2340
     },
@@ -1476,8 +1476,8 @@
       "file": "home_round-up-offer-de_light_320x2.png",
       "state": "RU1",
       "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, light)",
-      "sha256": "e1b839a5cb29b7591370539bcf13316f654d3f32566c4888788fee5778132aea",
-      "bytes": 163230,
+      "sha256": "0106b97100b42a5cbed6db285e2b77688ca5d16d4333d0d6ff887489e66e0296",
+      "bytes": 163477,
       "width": 960,
       "height": 2340
     },
@@ -1485,8 +1485,8 @@
       "file": "home_round-up-offer_dark_320x2.png",
       "state": "RU1",
       "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, dark)",
-      "sha256": "fca55cd4634c1199d1d5042d0ff5277ea522318cbad07ac8e43a71134e88527b",
-      "bytes": 159532,
+      "sha256": "2bd0b34765573d942e1a6912ee5a8b5759385af72b705ee510cbfde8181520c7",
+      "bytes": 159820,
       "width": 960,
       "height": 2340
     },
@@ -1494,8 +1494,8 @@
       "file": "home_round-up-offer_light_320x2.png",
       "state": "RU1",
       "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, light)",
-      "sha256": "e5f5e67c74d7132cd2cf7729940291c9af00ab8e30ef64c20ac02182b5828516",
-      "bytes": 159126,
+      "sha256": "807c53369c04b3eecdbfe8fbf9eb1fbf416f5bdff7f256efe8f452d8317668d9",
+      "bytes": 159412,
       "width": 960,
       "height": 2340
     },
