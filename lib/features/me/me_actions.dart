@@ -104,7 +104,7 @@ Future<void> exportJournal(
   AppServices services, {
   AppLocalizations? l10n,
   Future<Directory> Function()? cache,
-  Future<void> Function(XFile file, Rect? origin)? share,
+  Future<void> Function(List<XFile> files, Rect? origin)? share,
   Rect? origin,
 }) async {
   final root = await (cache ?? getTemporaryDirectory)();
@@ -116,15 +116,16 @@ Future<void> exportJournal(
   await file.writeAsString(await journalCsv(services, l10n: l10n));
   try {
     final xfile = XFile(file.path, mimeType: 'text/csv');
-    await (share ?? _shareSheet)(xfile, origin);
+    await (share ?? _shareSheet)([xfile], origin);
   } finally {
     if (await file.exists()) await file.delete();
   }
 }
 
-Future<void> _shareSheet(XFile file, Rect? origin) => SharePlus.instance.share(
-  ShareParams(files: [file], sharePositionOrigin: origin),
-);
+Future<void> _shareSheet(List<XFile> files, Rect? origin) =>
+    SharePlus.instance.share(
+      ShareParams(files: files, sharePositionOrigin: origin),
+    );
 
 /// Me → Delete all my data (plan §3.8, the §4.7 wipe list, decision 67):
 /// the journal; the scheduled reminders; the app lock's secure storage,

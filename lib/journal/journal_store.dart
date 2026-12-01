@@ -18,6 +18,7 @@ import '../pig/milestones.dart';
 import '../pig/pig_mood.dart' show HappyPick;
 import '../repeat/repeat.dart';
 import '../repeat/schedule.dart';
+import '../wants/want.dart';
 import 'category.dart';
 import 'entry.dart';
 import 'goal.dart';
@@ -1412,6 +1413,30 @@ class JournalStore extends ChangeNotifier {
       }
     });
   }
+
+  // ---------------------------------------------------------------- wants
+
+  // Feature 35's tests first: not built yet.
+  Future<List<Want>> wants() => throw UnimplementedError();
+  Future<Want?> want(String id) => throw UnimplementedError();
+  Future<Want> addWant({
+    required String name,
+    int? amountMinor,
+    required String currency,
+    required int waitDays,
+    required String today,
+  }) => throw UnimplementedError();
+  Future<bool> askWantTomorrow(String id, {required String today}) =>
+      throw UnimplementedError();
+  Future<bool> letWantGo(String id, {required String today}) =>
+      throw UnimplementedError();
+  Future<bool> wantAdded(
+    String id, {
+    required String entryId,
+    required String today,
+  }) => throw UnimplementedError();
+  Future<Want?> removeWant(String id) => throw UnimplementedError();
+  Future<void> restoreWant(Want want) => throw UnimplementedError();
 
   // ---------------------------------------------------------------- all
 

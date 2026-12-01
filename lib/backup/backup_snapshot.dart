@@ -67,6 +67,7 @@ class JournalSnapshot {
     required this.goals,
     this.categories = const {},
     this.repeats = const {},
+    this.wants = const {},
     required this.settings,
   });
 
@@ -82,6 +83,9 @@ class JournalSnapshot {
   /// The repeats (E), stopped ones too (their entries still name them), by
   /// id.
   final Map<String, Map<String, Object?>> repeats;
+
+  /// The wait list (feature 35), answered wants too, by id.
+  final Map<String, Map<String, Object?>> wants;
 
   /// The journal settings that travel (JournalStore.travelsWith).
   final Map<String, Object?> settings;

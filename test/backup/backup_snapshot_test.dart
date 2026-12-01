@@ -147,6 +147,31 @@ void main() {
       today: DateTime(2026, 11, 28),
       zone: 'Asia/Bangkok',
     );
+    // Schema 4: the wait list (feature 35), one want waiting, one let go
+    // and one answered by a spend. Last, so the ids above stay as they are.
+    await s.addWant(
+      name: 'New headphones',
+      amountMinor: 249000,
+      currency: 'THB',
+      waitDays: 7,
+      today: '2026-11-27',
+    );
+    final boots = await s.addWant(
+      name: 'Boots',
+      currency: 'THB',
+      waitDays: 1,
+      today: '2026-11-26',
+    );
+    await s.letWantGo(boots.id, today: '2026-11-27');
+    final mug = await s.addWant(
+      name: 'A mug',
+      amountMinor: 35000,
+      currency: 'THB',
+      waitDays: 1,
+      today: '2026-11-26',
+    );
+    final spend = (await s.entries()).first;
+    await s.wantAdded(mug.id, entryId: spend.id, today: '2026-11-27');
   }
 
   /// Another journal, so a restore has something to replace.
@@ -160,6 +185,13 @@ void main() {
       currency: 'EUR',
       localDate: '2026-11-01',
       category: SpendCategory.transport,
+    );
+    // A want of its own, which a restore replaces too.
+    await s.addWant(
+      name: 'Old want',
+      currency: 'EUR',
+      waitDays: 1,
+      today: '2026-11-01',
     );
   }
 
@@ -183,6 +215,7 @@ void main() {
       expect(before.goals, hasLength(3));
       expect(before.categories.keys, ['c:bubble']);
       expect(before.repeats, hasLength(1));
+      expect(before.wants, hasLength(3), reason: 'the wait list, every status');
       expect(
         before.entries.values.where((e) => e['home_minor'] == 48274),
         hasLength(1),
@@ -313,6 +346,22 @@ void main() {
         );
       }
 
+      JournalSnapshot withWant(void Function(Map<String, Object?>) change) {
+        final wants = {
+          for (final MapEntry(:key, :value) in good.wants.entries)
+            key: {...value},
+        };
+        change(wants.values.firstWhere((m) => m['status'] == 'waiting'));
+        return JournalSnapshot(
+          entries: good.entries,
+          goals: good.goals,
+          categories: good.categories,
+          repeats: good.repeats,
+          wants: wants,
+          settings: good.settings,
+        );
+      }
+
       JournalSnapshot withSetting(String key, Object? value) => JournalSnapshot(
         entries: good.entries,
         goals: good.goals,
@@ -406,6 +455,15 @@ void main() {
         // it can't open). A later build that adds a currency writes these.
         'an entry in a currency this build doesn\'t list': withEntry(
           (m) => m['currency'] = 'XYZ',
+        ),
+        // The wait list (feature 35), as the store writes it.
+        'a want with no name': withWant((m) => m['name'] = ''),
+        'a want waiting 3 days': withWant((m) => m['wait_days'] = 3),
+        'a want in a currency this build doesn\'t list': withWant(
+          (m) => m['currency'] = 'XYZ',
+        ),
+        'a want over the cap': withWant(
+          (m) => m['amount_minor'] = maxAmountMinor + 1,
         ),
         'an entry over the cap': withEntry(
           (m) => m['amount_minor'] = maxAmountMinor + 1,
@@ -619,8 +677,9 @@ void main() {
   group('schema 3', () {
     test('the journal settings that travel, pinned', () {
       // A setting that starts to travel raises the schema (with its step),
-      // and is added here.
-      expect(backupSchema, 3);
+      // and is added here. Schema 4 added the wait list's store (feature
+      // 35), no setting.
+      expect(backupSchema, 4);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -663,6 +722,25 @@ void main() {
       expect(await target.roundUpOn(), isFalse);
       expect((await target.entries()).length, full.entries.length);
     });
+
+    test('a schema 3 file, from before the wait list, still restores: with '
+        'no wants (feature 35)', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final three =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      three['schema'] = 3;
+      (three['journal']! as Map<String, Object?>).remove('wants');
+      final back = BackupSnapshot.fromJson(three);
+      expect(back.journal.wants, isEmpty);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.wants(), isEmpty, reason: "the old journal's went");
+      expect((await target.entries()).length, full.entries.length);
+    });
   });
 
   group('a snapshot this build can\'t read', () {
@@ -697,6 +775,8 @@ void main() {
         ),
         'no repeats': edited((m) => part(m, 'journal').remove('repeats')),
         'repeats as a list': edited((m) => part(m, 'journal')['repeats'] = []),
+        'no wants': edited((m) => part(m, 'journal').remove('wants')),
+        'wants as a list': edited((m) => part(m, 'journal')['wants'] = []),
         'no prefs': edited((m) => m.remove('prefs')),
         'a pig name as a number': edited(
           (m) => part(m, 'prefs')['pig_name'] = 3,
