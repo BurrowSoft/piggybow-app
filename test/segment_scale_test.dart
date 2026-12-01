@@ -48,6 +48,20 @@ void main() {
       id: tester.getRect(find.descendant(of: byId(id), matching: find.byType(Text)).first).height,
   };
 
+  /// Logs the row's shared scale (drawn height over laid-out height), as
+  /// "segment scale:" lines, for the look of each language.
+  void logScale(WidgetTester tester, String language, String what, List<String> ids) {
+    final scales = [
+      for (final id in ids)
+        () {
+          final text = find.descendant(of: byId(id), matching: find.byType(Text)).first;
+          return tester.getRect(text).height / tester.renderObject<RenderBox>(text).size.height;
+        }(),
+    ];
+    final smallest = scales.reduce((a, b) => a < b ? a : b);
+    debugPrint('segment scale: $language | $what | ${smallest.toStringAsFixed(3)}');
+  }
+
   void expectOneSize(Map<String, double> heights, String what) {
     final smallest = heights.values.reduce((a, b) => a < b ? a : b);
     for (final e in heights.entries) {
@@ -58,18 +72,24 @@ void main() {
   for (final language in AppConfig.shippedLanguages) {
     testWidgets("$language: Timeline's All / Spent / Saved at one size", (tester) async {
       await open(tester, language, '/timeline');
-      expectOneSize(drawn(tester, ['tl-filter-all', 'tl-filter-spent', 'tl-filter-saved']), 'Timeline');
+      const ids = ['tl-filter-all', 'tl-filter-spent', 'tl-filter-saved'];
+      logScale(tester, language, 'Timeline', ids);
+      expectOneSize(drawn(tester, ids), 'Timeline');
     });
 
     testWidgets("$language: the add sheet's Spent / Saved at one size", (tester) async {
       await open(tester, language, '/timeline');
       await tester.tapId('tl-add');
-      expectOneSize(drawn(tester, ['add-seg-spent', 'add-seg-saved']), 'the add sheet');
+      const ids = ['add-seg-spent', 'add-seg-saved'];
+      logScale(tester, language, 'the add sheet', ids);
+      expectOneSize(drawn(tester, ids), 'the add sheet');
     });
 
     testWidgets("$language: Summary's Week / Month at one size", (tester) async {
       await open(tester, language, '/summary');
-      expectOneSize(drawn(tester, ['sum-week', 'sum-month']), 'Summary');
+      const ids = ['sum-week', 'sum-month'];
+      logScale(tester, language, 'Summary', ids);
+      expectOneSize(drawn(tester, ids), 'Summary');
     });
   }
 }
