@@ -19,7 +19,9 @@ class LabeledField extends StatelessWidget {
   /// Everything but the label.
   final InputDecoration decoration;
 
-  /// Builds the field with the decoration to use.
+  /// Builds the field with the decoration to use. Build it bare and put any
+  /// test id around the whole LabeledField: an id inside, around the field,
+  /// leaves the field's spoken name empty when the label is above it.
   final Widget Function(InputDecoration decoration) field;
 
   /// The field's width, only where it can't be asked for: an [AlertDialog]
