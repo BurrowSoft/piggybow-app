@@ -193,6 +193,18 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The year whose review (feature 45) "Not now" put away from Home; its
+  /// row in Me still opens it. Null: none.
+  Future<int?> yearReviewHidden() async {
+    final v = await _settings.record('year_review_hidden').get(_db);
+    return v is int ? v : null;
+  }
+
+  Future<void> hideYearReview(int year) async {
+    await _settings.record('year_review_hidden').put(_db, year);
+    notifyListeners();
+  }
+
   /// Whether a spend offers to round it up and save the difference toward
   /// the goal (Me → Money → Round-up saves, feature 28): off until it's
   /// switched on. Delete everything clears it with the journal.
@@ -1280,8 +1292,13 @@ class JournalStore extends ChangeNotifier {
 
   /// Journal settings that never leave this phone: today's "Not now" on
   /// Home's yesterday question, a one-day state (UX, 28 Nov); and the
-  /// journal's format, this database's own (#74), never a backup's.
-  static const staysOnPhone = {'yesterday_feel_hidden', 'format'};
+  /// journal's format, this database's own (#74), never a backup's; and the
+  /// year whose review Home's card was put away for, a seasonal state.
+  static const staysOnPhone = {
+    'yesterday_feel_hidden',
+    'format',
+    'year_review_hidden',
+  };
 
   /// The stores a backup carries. A new store is a choice too: the test that
   /// classifies the settings checks every store this file opens.

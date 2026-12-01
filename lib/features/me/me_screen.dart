@@ -18,6 +18,7 @@ import '../../reminder_rules/reminder_rules.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
 import '../../settings_rules/settings_rules.dart';
+import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/palettes.dart';
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
@@ -63,6 +64,10 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
 
   /// How many goals were reached (Reached goals shows from the first).
   int _reached = 0;
+
+  /// The year whose review is in season, with its entries (feature 45);
+  /// null outside it.
+  int? _reviewYear;
   bool _yesterdayFeel = true;
   bool _letters = true;
   bool _roundUp = false;
@@ -116,6 +121,10 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final roundUp = await store.roundUpOn();
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
+    final reviewYear = reviewYearFor(
+      today: services.localDay.today,
+      entries: await store.entries(),
+    );
     if (!mounted) return;
     setState(() {
       _picks = picks;
@@ -126,6 +135,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _roundUp = roundUp;
       _granted = granted;
       _reached = reached;
+      _reviewYear = reviewYear;
     });
   }
 
@@ -306,6 +316,14 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       title: l10n.meReachedGoals,
                       subtitle: l10n.meReachedGoalsCount(_reached),
                       onTap: () => context.push(MeRoutes.reached),
+                    ),
+                  // The year in review, in its season (feature 45): it
+                  // stays here after "Not now" on Home's card.
+                  if (_reviewYear != null)
+                    _Row(
+                      id: 'me-year-review',
+                      title: l10n.yirMeRow,
+                      onTap: () => context.push(ReviewRoutes.review),
                     ),
                   // Home's "How did yesterday feel?" (on unless switched off).
                   TestId(

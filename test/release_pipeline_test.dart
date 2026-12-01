@@ -83,6 +83,7 @@ void main() {
     }..removeWhere((_, n) => n == 0);
     expect(uploads, {
       'release-aab.yaml': 1,
+      'plusprobe-aab.yaml': 1,
       'emulator.yaml': 1,
       'goldens.yaml': 1,
     });
@@ -153,11 +154,18 @@ void main() {
       'PIGGYBOW_UPLOAD_KEY_PASSWORD',
     });
     // The emulator's prod build signs with a throwaway key under the same
-    // variable names, never these secrets.
+    // variable names, never these secrets. play-upload has exactly two
+    // users: this workflow and the Plus probe's (plus_probe_guard_test pins
+    // that one's job, its master-only step and its secrets).
+    final users = <String>[];
     for (final f in Directory('.github').listSync(recursive: true).whereType<File>()) {
-      if (f.path.replaceAll(r'\', '/').endsWith('/workflows/release-aab.yaml')) continue;
-      expect(f.readAsStringSync(), isNot(contains('secrets.PIGGYBOW_UPLOAD_')), reason: f.path);
+      final path = f.path.replaceAll(r'\', '/');
+      final text = f.readAsStringSync();
+      if (text.contains('environment: play-upload')) users.add(path.split('/').last);
+      if (path.endsWith('/workflows/release-aab.yaml') || path.endsWith('/workflows/plusprobe-aab.yaml')) continue;
+      expect(text, isNot(contains('secrets.PIGGYBOW_UPLOAD_')), reason: f.path);
     }
+    expect(users..sort(), ['plusprobe-aab.yaml', 'release-aab.yaml']);
   });
 
   test(
