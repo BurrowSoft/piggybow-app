@@ -23,6 +23,12 @@ tags: [pr140]
       ID: add-cat-food
 - tapOn:
     id: add-cat-food
+# The amount's keyboard is still up here; with it up, the choice sheet can
+# open under it (F-140-1, its own row RP-6). Closed first, so these rows
+# test the pick itself.
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     file: ../../subflows/reveal.yaml
     env:

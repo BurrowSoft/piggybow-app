@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 140 F-140-1 - Add a receipt photo tapped as it is: the Take / Choose / Cancel sheet shows"
+tags: [pr140]
+---
+- tapOn:
+    id: add-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 5000
+- assertVisible:
+    id: photo-take
+- takeScreenshot: 140-kb-choice
+- tapOn:
+    id: photo-cancel

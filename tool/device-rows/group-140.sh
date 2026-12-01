@@ -15,6 +15,8 @@
 #   RP-3  Remove photo, then Save changes: the mark goes, and the file
 #   RP-4  a photo again, then Delete everything: the folder absent or empty;
 #         the original untouched
+#   RP-6  F-140-1: the amount's keyboard still up, Add a receipt photo shows
+#         the Take / Choose / Cancel sheet (3 tries)
 #   RP-5  the camera (best effort on this image): Take a photo → the camera
 #         app → the shutter → Done → back on the sheet with the photo
 . "$(dirname "$0")/lib.sh"
@@ -164,6 +166,30 @@ if MF_NAME=140a-choose-2 mf flows/pb1/140a_pick_open.yaml -e SOURCE=photo-choose
 else
   diag RP-4-end; snap RP-4-end
   row RP-4 FAIL "the second pick ($PICKER; the step is in the flows' logs; shot RP-4-end)"
+fi
+
+# RP-6 (F-140-1): the amount just typed, its keyboard up, Add a receipt photo
+# in the middle of the sheet and tapped as it is: the choice sheet must show.
+# Three tries from a fresh start; the keyboard's state logged before each tap.
+ime(){ A shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mInputShown=(true|false)'; }
+OK6=0; KB6=0; NOTE6=""
+for i in 1 2 3; do
+  if MF_NAME="140k-$i" mf flows/pb1/140k_keyboard_up.yaml; then
+    K=$(ime); echo "$(stamp) RP-6 try $i before the tap: $K"
+    [ "$K" = "mInputShown=true" ] && KB6=$((KB6 + 1))
+    if MF_NAME="140k2-$i" mf flows/pb1/140k2_tap_photo_row.yaml; then
+      OK6=$((OK6 + 1)); NOTE6="$NOTE6 try$i:shown($K)"
+    else
+      snap "RP-6-try$i"; NOTE6="$NOTE6 try$i:NOT-shown($K, after: $(ime))"
+    fi
+  else
+    NOTE6="$NOTE6 try$i:setup-failed"
+  fi
+done
+if [ "$OK6" = 3 ]; then
+  row RP-6 PASS "with the amount's keyboard up ($KB6 of 3 tries logged it shown), Add a receipt photo shows the Take / Choose / Cancel sheet 3 of 3 (shots 140-kb-*):$NOTE6"
+else
+  row RP-6 FAIL "F-140-1: with the amount's keyboard up ($KB6 of 3 tries logged it shown), the choice sheet showed $OK6 of 3 (shots RP-6-try*, 140-kb-before):$NOTE6"
 fi
 
 # RP-5, best effort for the capture on this image; Piggybow's process ending

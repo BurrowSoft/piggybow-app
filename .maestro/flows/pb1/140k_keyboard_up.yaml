@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+name: "PR 140 F-140-1 setup - Timeline, Add: a 12 spend typed (its keyboard up), Food, then Add a receipt photo brought to the middle of the sheet"
+tags: [pr140]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-empty-add|tl-add"
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env:
+      ID: add-amount
+      TEXT: "12"
+      EXPECT: ".*12.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-cat-food
+- tapOn:
+    id: add-cat-food
+# No hideKeyboard: a person who has just typed the amount
+- scrollUntilVisible:
+    element:
+      id: add-photo
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- takeScreenshot: 140-kb-before
