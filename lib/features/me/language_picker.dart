@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_dialog.dart';
+import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../l10n/gen/app_localizations.dart';
 
@@ -88,7 +89,9 @@ class _LanguageSheet extends StatelessWidget {
                         child: RadioListTile<int>(
                           value: i,
                           title: code == null
-                              ? Text(l10n.meLanguagePhone)
+                              // Whole at any size: "Gerätesprache" is one
+                              // long word at 320 dp, text ×2.
+                              ? WholeWordsText(l10n.meLanguagePhone)
                               // Spoken in its own language, as it's written.
                               : Text.rich(
                                   TextSpan(

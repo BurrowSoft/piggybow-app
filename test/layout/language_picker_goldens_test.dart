@@ -156,8 +156,15 @@ void main() {
         Localizations.localeOf(tester.element(byId('home-screen'))),
         const Locale('de'),
       );
-      // The phone's format (en_US): a comma between the thousands.
-      expect(find.textContaining('1,234'), findsWidgets);
+      // The week card, in the phone's format (en_US): a comma between the
+      // thousands. The list builds lazily, so it scrolls there first.
+      final spent = find.textContaining('1,234');
+      await tester.scrollUntilVisible(
+        spent,
+        200,
+        scrollable: listIn('home-screen'),
+      );
+      expect(spent, findsWidgets);
       await expectSoundLayout(tester, reason: 'ML4 $c');
       await expectLayoutGoldens(
         tester,
