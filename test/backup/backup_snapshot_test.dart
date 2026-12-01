@@ -170,8 +170,8 @@ void main() {
       waitDays: 1,
       today: '2026-11-26',
     );
-    final spend = (await s.entries()).first;
-    await s.wantAdded(mug.id, entryId: spend.id, today: '2026-11-27');
+    final first = (await s.entries()).first;
+    await s.wantAdded(mug.id, entryId: first.id, today: '2026-11-27');
   }
 
   /// Another journal, so a restore has something to replace.
