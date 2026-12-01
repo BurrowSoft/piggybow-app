@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+name: "#122 YEAR_NOGOAL and YEAR_TIE (YR-B2) - no goal reached: \"Trip is 15% of the way.\" in its place; a worth-it tie: no worth card"
+tags: [review]
+---
+# YEAR_NOGOAL: intro, noted, saved, worth, goal-progress, calm, thanks
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_NOGOAL }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-open }
+- tapOn:
+    id: home-year-review-open
+- extendedWaitUntil:
+    visible:
+      id: yir-screen
+    timeout: 10000
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: yir-next
+- assertVisible:
+    id: yir-card-goal-progress
+- assertVisible: "(?s).*Trip is 15% of the way\\..*"
+- assertNotVisible:
+    id: yir-card-goals
+- takeScreenshot: 122c-nogoal-progress
+# YEAR_TIE: intro, noted, saved, goals, calm, thanks (no worth)
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_TIE }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-open }
+- tapOn:
+    id: home-year-review-open
+- extendedWaitUntil:
+    visible:
+      id: yir-screen
+    timeout: 10000
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: yir-next
+- assertVisible:
+    id: yir-card-goals
+- assertNotVisible:
+    id: yir-card-worth
+- takeScreenshot: 122c-tie-goals

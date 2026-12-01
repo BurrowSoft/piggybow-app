@@ -1,0 +1,48 @@
+appId: ${APP_ID}
+name: "#122 the share card on YEAR_FULL (YR-D) - from the last card: \"2026 with Pip\", amounts hidden by default; Show amounts shows $500.00; Send opens the share sheet"
+tags: [review]
+---
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_FULL }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-open }
+- tapOn:
+    id: home-year-review-open
+- extendedWaitUntil:
+    visible:
+      id: yir-screen
+    timeout: 10000
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: yir-next
+- assertVisible:
+    id: yir-card-thanks
+- tapOn:
+    id: yir-share
+- extendedWaitUntil:
+    visible:
+      id: yir-share-screen
+    timeout: 10000
+- assertVisible: "(?s).*2026 with Pip.*"
+- assertNotVisible: "(?s).*\\$500\\.00.*"                # amounts hidden by default
+- takeScreenshot: 122b-share-hidden
+- tapOn:
+    id: yir-share-amounts
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "(?s).*\\$500\\.00.*"
+- takeScreenshot: 122b-share-shown
+- tapOn:
+    id: yir-share-send
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 122b-share-sheet
+- back                                              # the share sheet
+- extendedWaitUntil:
+    visible:
+      id: "yir-share-screen|yir-screen"
+    timeout: 10000

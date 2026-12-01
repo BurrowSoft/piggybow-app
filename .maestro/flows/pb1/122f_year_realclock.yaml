@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "#122 the review on the real clock (YR-A0) - YEAR_FULL's journal, then a plain launch (no fixture, so the app reads the phone's own clock: 1 December 2026, noon in Bangkok): Home's card still shows \"Your 2026 with Pip\""
+tags: [review]
+---
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_FULL }
+- stopApp
+- launchApp                      # no clearState, no route: the same journal, the real clock
+- extendedWaitUntil:
+    visible:
+      id: home-pig
+    timeout: 60000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review }
+- assertVisible:
+    id: home-year-review
+    text: "(?s).*Your 2026 with Pip.*"
+- takeScreenshot: 122f-realclock-card

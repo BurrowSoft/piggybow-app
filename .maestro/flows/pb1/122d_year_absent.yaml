@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+name: "#122 no review where there shouldn't be one (YR-A, YR-C) - on ${FIXTURE}: no card on Home down the whole page, no row in Me"
+tags: [review]
+# env: FIXTURE (YEAR_NINE: below the 10-entry floor; YEAR_JAN16: past 15 January)
+---
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: "${FIXTURE}" }
+- assertNotVisible:
+    id: home-year-review
+- swipe:
+    direction: UP
+- assertNotVisible:
+    id: home-year-review
+- swipe:
+    direction: UP
+- assertNotVisible:
+    id: home-year-review
+- takeScreenshot: 122d-home-${FIXTURE}
+- tapOn:
+    id: tab-me
+- assertNotVisible:
+    id: me-year-review
+- swipe:
+    direction: UP
+- assertNotVisible:
+    id: me-year-review
+- swipe:
+    direction: UP
+- assertNotVisible:
+    id: me-year-review
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- assertNotVisible:
+    id: me-year-review

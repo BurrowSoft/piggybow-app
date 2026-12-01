@@ -1,0 +1,19 @@
+# Launch a staging build on a year fixture (#122): its journal written and the
+# app's clock frozen at noon UTC+7 on the fixture's day. The phone's own date
+# (in its zone) must be that day, or the app shows fixture-error; the row script
+# sets the zone and date by root first.
+# env: FIXTURE (YEAR_FULL, YEAR_NOGOAL, YEAR_NINE, YEAR_TIE, YEAR_JAN, YEAR_JAN16)
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    arguments:
+      route: "/fixture/${FIXTURE}"
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|fixture-error"
+    timeout: 120000
+- assertNotVisible:
+    id: fixture-error
+- waitForAnimationToEnd:
+    timeout: 3000

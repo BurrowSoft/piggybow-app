@@ -1,0 +1,96 @@
+appId: ${APP_ID}
+name: "#122 Year in review on YEAR_FULL (YR-B) - Home's card opens the review; every card with its number: 40 things on 40 days, $500.00 put aside, Food & drinks with 6, a goal reached, October calmest, thanks and 2027; Back works; Done closes; Not now hides the card and Me keeps the row"
+tags: [review]
+---
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_FULL }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review }
+- assertVisible: "(?s).*Your 2026 with Pip.*"
+- takeScreenshot: 122a-home-card
+- tapOn:
+    id: home-year-review-open
+- extendedWaitUntil:
+    visible:
+      id: yir-screen
+    timeout: 10000
+- assertVisible:
+    id: yir-card-intro
+- assertVisible: "(?s).*A look back at what you noted\\. Just the good parts\\..*"
+- takeScreenshot: 122a-1-intro
+- tapOn:
+    id: yir-next
+- assertVisible:
+    id: yir-card-noted
+- assertVisible: "(?s).*You noted 40 things this year\\..*"
+- assertVisible: "(?s).*That's 40 days of looking after your money\\..*"
+- takeScreenshot: 122a-2-noted
+- tapOn:
+    id: yir-next
+- assertVisible:
+    id: yir-card-saved
+- assertVisible: "(?s).*You put aside \\$500\\.00\\..*"
+- takeScreenshot: 122a-3-saved
+- tapOn:
+    id: yir-next
+- assertVisible:
+    id: yir-card-worth
+- assertVisible: "(?s).*Your most worth-it spends were in Food & drinks\\..*"
+- assertVisible: "(?s).*6 spends there felt worth it\\..*"
+- takeScreenshot: 122a-4-worth
+- tapOn:
+    id: yir-next
+- assertVisible:
+    id: yir-card-goals
+- assertVisible: "(?s).*You reached a goal\\..*"
+- assertVisible: "(?s).*Bike.*"
+- takeScreenshot: 122a-5-goals
+- tapOn:
+    id: yir-next
+- assertVisible:
+    id: yir-card-calm
+- assertVisible: "(?s).*October was your calmest month\\..*"
+- takeScreenshot: 122a-6-calm
+- tapOn:
+    id: yir-next
+- assertVisible:
+    id: yir-card-thanks
+- assertVisible: "(?s).*Thank you for a lovely year\\..*"
+- assertVisible: "(?s).*I'll be here in 2027\\..*"
+- takeScreenshot: 122a-7-thanks
+# Back, then forward again
+- tapOn:
+    id: yir-back
+- assertVisible:
+    id: yir-card-calm
+- tapOn:
+    id: yir-next
+- assertVisible:
+    id: yir-card-thanks
+- tapOn:
+    id: yir-done
+- extendedWaitUntil:
+    visible:
+      id: home-pig
+    timeout: 10000
+# Not now: the card goes; Me keeps the row
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-not-now }
+- tapOn:
+    id: home-year-review-not-now
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: home-year-review
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-year-review }
+- assertVisible:
+    id: me-year-review
+    text: "(?s).*Your year in review.*"
+- takeScreenshot: 122a-me-row

@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "#122 the review in January (YR-A) - on YEAR_JAN (10 January 2026) the card reviews 2025: \"Your 2025 with your pig\""
+tags: [review]
+---
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_JAN }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review }
+- assertVisible: "(?s).*Your 2025 with your pig.*"
+- takeScreenshot: 122e-jan-card
+- tapOn:
+    id: home-year-review-open
+- extendedWaitUntil:
+    visible:
+      id: yir-screen
+    timeout: 10000
+- tapOn:
+    id: yir-next
+- assertVisible: "(?s).*You noted 12 things this year\\..*"
+- takeScreenshot: 122e-jan-noted
