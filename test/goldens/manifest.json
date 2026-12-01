@@ -1,7 +1,7 @@
 {
-  "source_sha": "55154814e004cafcf18dc4305eb2d5df89b4f3bf",
-  "ref": "55154814e004cafcf18dc4305eb2d5df89b4f3bf",
-  "run_id": "46578386140",
+  "source_sha": "d5bf253b9a329586d478afd54d9d5d61d3cc2f28",
+  "ref": "d5bf253b9a329586d478afd54d9d5d61d3cc2f28",
+  "run_id": "46611059160",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -470,6 +470,60 @@
       "test": "BK1 Back up to a file (360 dp, text ×1, light)",
       "sha256": "622f857c47e181a0359730b6823543b6dfd7d940cdc4821adef393d979551c24",
       "bytes": 166953,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out-end_dark_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, dark)",
+      "sha256": "00f257e3293f5557f41d299bcc5471f73918abaa94e6b18e422485c55ce7479d",
+      "bytes": 190294,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out-end_light_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, light)",
+      "sha256": "f68df26166c9686032d71e139395034cf796e5194a8745f74ac3afaf97940cdc",
+      "bytes": 190419,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_dark_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, dark)",
+      "sha256": "434488ea88f38be9742ce0c0ecf09cece3dbba668a6c88dc3141757aa855c5f7",
+      "bytes": 213370,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_dark_360x1.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (360 dp, text ×1, dark)",
+      "sha256": "8670563e217ecaaa41ee160094bb815e930cc6d79ffc3cac7b39327cbab50aec",
+      "bytes": 184809,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_light_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, light)",
+      "sha256": "a0f97fcffca301ed0c30a71ebd91fd7973046955f7ab07ce61be05e5a484bd27",
+      "bytes": 211947,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_light_360x1.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (360 dp, text ×1, light)",
+      "sha256": "459f9b74c2e48daedcae0ec2261eefc737cb155f4690a813a5bd479504cbadd3",
+      "bytes": 185340,
       "width": 1080,
       "height": 2340
     },
