@@ -269,8 +269,10 @@ void main() {
       expect(swift, contains('if #available(iOS 16, *)'));
       expect(swift, contains('UIApplication.openNotificationSettingsURLString'));
       expect(swift, contains('UIApplication.openSettingsURLString'));
-      // androidSdk, updateWidget and the rest: not implemented on an iPhone.
-      expect(RegExp(r'case AppDelegate\.').allMatches(swift), hasLength(2));
+      // These two and protectFile (a secret file's class:
+      // ios_secret_files_test); androidSdk, updateWidget and the rest: not
+      // implemented on an iPhone.
+      expect(RegExp(r'case AppDelegate\.').allMatches(swift), hasLength(3));
       expect(swift, contains('result(FlutterMethodNotImplemented)'));
     },
   );
