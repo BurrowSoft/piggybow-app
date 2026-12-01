@@ -131,7 +131,7 @@ jobs:
       # as deployed. admin-suggestions replays the shared contract's fixtures.
       - name: The suggestions function's tests
         working-directory: supabase/functions/suggestions
-        run: deno test --frozen --allow-read=.. . ../_shared ../../scripts/sql_test.ts
+        run: deno test --frozen --allow-read=.. . ../_shared ../../scripts/sql_test.ts ../../scripts/suggestions-tester_test.ts
       - name: The admin-suggestions function's tests
         working-directory: supabase/functions/admin-suggestions
         run: deno test --frozen --allow-read=../../contracts
@@ -147,7 +147,7 @@ jobs:
         run: >-
           deno check --frozen ../../scripts/sql.ts ../../scripts/smoke.ts ../../scripts/tips-run.ts
           ../../scripts/settings.ts ../../scripts/auth-check.ts ../../scripts/live-guard.ts
-          ../../scripts/suggestions-run.ts
+          ../../scripts/suggestions-run.ts ../../scripts/suggestions-tester.ts
 
   # The migrations without pg_cron on a bare Postgres (pinned by digest), run
   # twice, then their SQL asserts: the seed, what the API's roles can't
