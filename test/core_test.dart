@@ -126,13 +126,35 @@ void main() {
     );
   });
 
-  test('English only in v0.1: no other language is offered anywhere', () {
+  test('five languages ship in every build (decision 97); Thai and Italian '
+      'stay drafts, off everywhere', () {
     for (final flavor in ['dev', 'staging', 'prod']) {
       final e = env(flavor);
-      for (final key in e.keys.where((k) => k.endsWith('_OFFERED'))) {
+      expect(
+        e.keys.where((k) => k.endsWith('_OFFERED')).toSet(),
+        {'THAI_OFFERED', 'IT_OFFERED'},
+        reason: flavor,
+      );
+      for (final key in ['THAI_OFFERED', 'IT_OFFERED']) {
         expect(e[key], 'false', reason: '$flavor: $key');
       }
     }
+    expect(AppConfig.shippedLanguages, ['en', 'de', 'pt', 'es', 'fr']);
+    const bundled = ['de', 'en', 'es', 'fr', 'it', 'pt', 'th'];
+    for (final flavor in Flavor.values) {
+      expect(
+        AppConfig(flavor: flavor).shippedLocaleCodes(bundled),
+        ['en', 'de', 'pt', 'es', 'fr'],
+        reason: flavor.name,
+      );
+    }
+    // A draft shows only once its switch is on; a language that isn't
+    // bundled never does.
+    expect(
+      const AppConfig(flavor: Flavor.staging, thaiOffered: true)
+          .shippedLocaleCodes(bundled),
+      ['en', 'de', 'pt', 'es', 'fr', 'th'],
+    );
     expect(
       const AppConfig(flavor: Flavor.prod).shippedLocaleCodes(['en', 'th']),
       ['en'],

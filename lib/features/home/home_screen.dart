@@ -6,9 +6,10 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
-import '../../core/clock.dart' show wireDate;
+import '../../core/clock.dart' show Clock, wireDate;
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
+import '../../core/percent.dart';
 import '../../core/plan_bar.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -20,6 +21,7 @@ import '../../journal/goal.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/money.dart';
 import '../../pig/monthly_letter.dart';
+import '../../pig/pig_face.dart';
 import '../../pig/pig_mood.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
@@ -34,8 +36,13 @@ import '../goal/rainbow.dart';
 import '../pig/pig_view.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
+import '../shell/home_shell.dart' show homeIsOnScreen, homeOnScreen;
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
+
+/// The local hours at which Home reads again: the day's and the pig's night's
+/// turns, and the hour the week card starts offering "Nothing today".
+const _turnHours = [...Clock.turnHours, nothingTodayFrom];
 
 /// Home (plan §3.2): the pig and its line, the reminder offer after the first
 /// entry, the goal card, this week, today's idea, and Add.
@@ -61,11 +68,15 @@ class _HomeData {
     required this.customs,
     required this.letter,
     required this.addedByRepeats,
+    required this.nothingDays,
   });
 
   /// What repeats added since "Added from your repeats" was last put away,
   /// newest first.
   final List<Entry> addedByRepeats;
+
+  /// The days noted "Nothing today" (feature 27), YYYY-MM-DD.
+  final Set<String> nothingDays;
 
   final List<Entry> entries;
 
@@ -113,6 +124,17 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   Timer? _turn;
   AppLifecycleListener? _lifecycle;
 
+  /// Feature 7: the face Home showed just before this visit's Adds onto it.
+  /// The pig's face never shows lower until the visit ends (lastAdd
+  /// cleared), so a spend that leaves a pick unmet never drops it there and
+  /// then.
+  PigMood? _hold;
+
+  /// Feature 7: the [worthMoment] after a "Worth it" spend closed onto Home,
+  /// when the pig shows its delighted face.
+  bool _moment = false;
+  Timer? _momentEnd;
+
   @override
   AppTab get tab => AppTab.home;
 
@@ -124,7 +146,10 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       final services = _services = context.services;
       services.journal.addListener(_load);
       services.localDay.addListener(_load);
-      services.lastAdd.addListener(_rebuild);
+      services.lastAdd.addListener(_lastAddChanged);
+      services.justAdded.addListener(_added);
+      services.lastMilestone.addListener(_rebuild);
+      homeOnScreen.addListener(_onScreenChanged);
       services.pigTips?.on.addListener(_loadTip);
       _lifecycle = AppLifecycleListener(onResume: _load);
       _load();
@@ -135,24 +160,163 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   void dispose() {
     _services?.journal.removeListener(_load);
     _services?.localDay.removeListener(_load);
-    _services?.lastAdd.removeListener(_rebuild);
+    _services?.lastAdd.removeListener(_lastAddChanged);
+    _services?.justAdded.removeListener(_added);
+    _services?.lastMilestone.removeListener(_rebuild);
+    homeOnScreen.removeListener(_onScreenChanged);
     _services?.pigTips?.on.removeListener(_loadTip);
     _lifecycle?.dispose();
     _turn?.cancel();
+    _momentEnd?.cancel();
     super.dispose();
   }
 
   /// One timer to the next turn of the day in the phone's zone, set again
-  /// after every read.
+  /// after every read: Clock.turnHours, and 18:00, when the week card
+  /// starts offering "Nothing today" (feature 27).
   void _armTurn() {
     final services = _services;
     if (services == null || !mounted) return;
     _turn?.cancel();
-    _turn = Timer(services.clock.untilNextTurn(services.localDay.zone), _load);
+    _turn = Timer(
+      services.clock.untilNextTurn(services.localDay.zone, hours: _turnHours),
+      _load,
+    );
+  }
+
+  /// lastAdd changed: the pig answers an Add, or the app went to the
+  /// background (main.dart clears it) and the visit is over, its hold and
+  /// moment with it.
+  void _lastAddChanged() {
+    if (!mounted) return;
+    // An Add: once its sheet has closed, a milestone it reached shows.
+    _milestonesAfterFrame();
+    setState(() {
+      if (_services?.lastAdd.value == null) {
+        _hold = null;
+        _moment = false;
+        _momentEnd?.cancel();
+      }
+    });
+  }
+
+  /// Whether Home is the tab on screen: an Add sheet closing now closes onto
+  /// it (Home's +, or the shortcut's sheet, which opens over Home). A sheet
+  /// over another tab doesn't.
+  bool get _onScreen {
+    final shell = context
+        .findAncestorWidgetOfExactType<StatefulNavigationShell>();
+    return shell == null || shell.currentIndex == AppTab.home.index;
+  }
+
+  /// An Add from the Add sheet, as it closes (feature 7), over Home only:
+  /// the face Home showed just before it holds for the rest of the visit,
+  /// and "Worth it" brings the delighted face for [worthMoment]. Home's read
+  /// of the new entry and this news come in either order, so the face
+  /// before is worked out from what Home read without that entry (lastAdd
+  /// is still the last Add's here).
+  void _added() {
+    final added = _services?.justAdded.value;
+    final data = _data;
+    if (added == null || !mounted || !_onScreen) return;
+    setState(() {
+      if (data != null) _hold = _shown(data, without: added.entryId).face;
+      if (added.reaction == PigReaction.worth) {
+        _moment = true;
+        _momentEnd?.cancel();
+        _momentEnd = Timer(worthMoment, _momentOver);
+      }
+    });
   }
 
   void _rebuild() {
     if (mounted) setState(() {});
+  }
+
+  /// The moment's end: the week's face again, in one swap.
+  void _momentOver() {
+    if (mounted) setState(() => _moment = false);
+  }
+
+  /// What the pig shows over [data]: its mood from the week (plan §4.2), the
+  /// night pig from 22:00, the reaction to what was just added (§4.4), and
+  /// feature 7's face, never lower than [_hold], delighted during [moment].
+  /// [without] leaves one entry out: the pig as it was before its Add.
+  PigShown _shown(_HomeData data, {String? without, bool moment = false}) {
+    final services = context.services;
+    final day = pigMood(
+      picks: data.picks,
+      planMinor: data.plan,
+      entries: [
+        for (final e in data.entries)
+          if (e.id != without)
+            MoodEntry(
+              type: e.type.id,
+              // In the home currency (an amount in another one, converted).
+              amountMinor: e.homeMinor,
+              feeling: e.feeling?.id,
+              localDate: e.localDate,
+              createdAt: e.createdAt,
+              auto: e.auto,
+            ),
+      ],
+      // Every goal's stamps, ended ones too (the contract's rule 1, decision
+      // 53): a band or reach from the last 24 h keeps its line after End.
+      goals: [
+        for (final g in data.goals)
+          GoalMarks(
+            name: g.name,
+            bandReachedAt: g.bandReachedAt,
+            reachedAt: g.reachedAt,
+          ),
+      ],
+      now: services.clock.nowUtc(),
+      today: services.localDay.todayWire,
+    );
+    return homePig(
+      day,
+      // 22:00 to 03:59 on the phone's clock, in its zone: the sleepy pig.
+      night: isNight(services.clock.nowIn(services.localDay.zone).hour),
+      lastAdd: services.lastAdd.value,
+      milestone: services.lastMilestone.value,
+      nothingToday: data.nothingDays.contains(services.localDay.todayWire),
+      hold: _hold,
+      moment: moment,
+    );
+  }
+
+  /// Nothing today (feature 27): today noted, with no money; the snackbar's
+  /// Undo takes it back.
+  Future<void> _nothingToday() async {
+    final services = context.services;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final store = services.journal;
+    final day = services.localDay.todayWire;
+    try {
+      await store.markNothingDay(day);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'nothing today',
+        ),
+      );
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.errGeneric)));
+      return;
+    }
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.nothingTodaySnack),
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () => store.unmarkNothingDay(day),
+          ),
+        ),
+      );
   }
 
   Future<void> _load() async {
@@ -197,6 +361,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
         on: await store.lettersOn(),
         dismissed: await store.letterDismissed(),
       ),
+      nothingDays: await store.nothingDays(),
     );
     // A goal just reached is celebrated once (plan §3.4); an ended goal
     // never is.
@@ -218,6 +383,55 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     });
     _armTurn();
     unawaited(_loadTip());
+    unawaited(_milestones());
+  }
+
+  /// A check of the gentle milestones (feature 31) is running; another was
+  /// asked for meanwhile.
+  bool _checking = false;
+  bool _checkAgain = false;
+
+  /// Feature 31: a milestone that waits (however it was reached: an Add
+  /// over Home or another tab, Add again, a goal's screen, a month passing)
+  /// shows once Home is on screen, one a visit, and is celebrated as it
+  /// shows. A journal's first check is quiet. Never in Home's way.
+  Future<void> _milestones() async {
+    final services = _services;
+    if (services == null || !mounted) return;
+    if (_checking) {
+      _checkAgain = true;
+      return;
+    }
+    _checking = true;
+    try {
+      do {
+        _checkAgain = false;
+        final shown = await services.journal.celebrateMilestones(
+          show: homeIsOnScreen && services.lastMilestone.value == null,
+          today: services.localDay.today,
+          zone: services.localDay.zone,
+        );
+        if (shown != null && mounted) services.lastMilestone.value = shown;
+      } while (_checkAgain && mounted);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'home'),
+      );
+    } finally {
+      _checking = false;
+    }
+  }
+
+  /// Home came on screen, or went off it: a milestone that waits shows
+  /// after this frame.
+  void _onScreenChanged() {
+    if (homeOnScreen.value) _milestonesAfterFrame();
+  }
+
+  void _milestonesAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_milestones());
+    });
   }
 
   /// Today's written tip, while pig tips are on. It never holds the rest of
@@ -283,7 +497,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                 primary: true,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
-                  _Pig(data: data),
+                  _Pig(shown: _shown(data, moment: _moment)),
                   // Right under the pig's bubble: the pig hands it over.
                   if (data.letter case final letter?) ...[
                     const SizedBox(height: 16),
@@ -326,7 +540,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                     ],
                   ],
                   const SizedBox(height: 16),
-                  _WeekCard(data: data),
+                  _WeekCard(data: data, onNothingToday: _nothingToday),
                   if (data.unfeltYesterday.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     _YesterdayCard(
@@ -361,62 +575,26 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
   }
 }
 
-/// The pig, its mood from the week (plan §4.2) and its line: the reaction
-/// to what was just added, if any (§4.4).
+/// The pig as Home [shown] it: its face (plan §4.2, feature 7) and its
+/// line, the reaction to what was just added, if any (§4.4).
 class _Pig extends StatelessWidget {
-  const _Pig({required this.data});
+  const _Pig({required this.shown});
 
-  final _HomeData data;
+  final PigShown shown;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final services = context.services;
-    final day = pigMood(
-      picks: data.picks,
-      planMinor: data.plan,
-      entries: [
-        for (final e in data.entries)
-          MoodEntry(
-            type: e.type.id,
-            // In the home currency (an amount in another one, converted).
-            amountMinor: e.homeMinor,
-            feeling: e.feeling?.id,
-            localDate: e.localDate,
-            createdAt: e.createdAt,
-            auto: e.auto,
-          ),
-      ],
-      // Every goal's stamps, ended ones too (the contract's rule 1, decision
-      // 53): a band or reach from the last 24 h keeps its line after End.
-      goals: [
-        for (final g in data.goals)
-          GoalMarks(
-            name: g.name,
-            bandReachedAt: g.bandReachedAt,
-            reachedAt: g.reachedAt,
-          ),
-      ],
-      now: services.clock.nowUtc(),
-      today: services.localDay.todayWire,
-    );
-    // 22:00 to 03:59 on the phone's clock, in its zone: the sleepy pig.
-    final lastAdd = services.lastAdd.value;
-    final state = pigAtNight(
-      day,
-      night: isNight(services.clock.nowIn(services.localDay.zone).hour),
-      lastAdd: lastAdd,
-    );
-    final key = pigBubbleKey(state, lastAdd);
     final name = context.session.pigName;
     return Column(
       children: [
-        // Its own node, read before the line: "Your pig looks calm." (R2).
+        // Its own node, read before the line, named by the face it shows:
+        // "Your pig looks calm." (R2).
         Semantics(
           container: true,
           identifier: 'home-pig',
-          label: pigA11yLabel(l10n, state.mood),
-          child: PigView(mood: state.mood),
+          label: pigA11yLabel(l10n, shown.face),
+          child: PigView(mood: shown.face),
         ),
         // Its name, if it has one (feature 1): small and muted, above the
         // speech box.
@@ -438,7 +616,9 @@ class _Pig extends StatelessWidget {
           'home-pig-line',
           child: Semantics(
             liveRegion: true,
-            child: PigBubble(text: pigLineText(l10n, key, state.args)),
+            child: PigBubble(
+              text: pigLineText(l10n, shown.lineKey, shown.args),
+            ),
           ),
         ),
       ],
@@ -683,7 +863,8 @@ class _NoGoalCard extends StatelessWidget {
 /// beside the ones there needs Plus (decision 79), so without it the
 /// paywall opens first. Quiet, so Add stays Home's main action: "+ New
 /// goal" as a text button in the accent, sized to its words, at the cards'
-/// end.
+/// start, so it never sits under or next to the floating Add button at the
+/// screen's end, at any scroll position.
 class _NewGoal extends StatelessWidget {
   const _NewGoal();
 
@@ -691,7 +872,7 @@ class _NewGoal extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Align(
-      alignment: AlignmentDirectional.centerEnd,
+      alignment: AlignmentDirectional.centerStart,
       child: TestId(
         'home-new-goal',
         button: true,
@@ -758,7 +939,7 @@ class _GoalCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      l10n.goalCardPercent(percent),
+                      l10n.goalCardPercent(formatPercent(percent, locale)),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -799,18 +980,23 @@ class _GoalCard extends StatelessWidget {
 }
 
 /// This week (Monday to today): spent, saved, the plan bar, the spends that
-/// felt worth it, and from 2 days on, how many days had an entry (feature 6).
+/// felt worth it, from 2 days on, how many days were noted (feature 6), and
+/// from 18:00 on a day with nothing noted yet, "Nothing today" (feature 27).
 class _WeekCard extends StatelessWidget {
-  const _WeekCard({required this.data});
+  const _WeekCard({required this.data, required this.onNothingToday});
 
   final _HomeData data;
+
+  /// Notes today with no money (feature 27).
+  final VoidCallback onNothingToday;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = context.session.device.localeName;
-    final today = context.services.localDay.todayWire;
+    final services = context.services;
+    final today = services.localDay.todayWire;
     final period = periodContaining(PeriodKind.week, today);
     final week = summarize(
       period: period,
@@ -825,8 +1011,19 @@ class _WeekCard extends StatelessWidget {
       color: theme.colorScheme.onSurface,
     );
     final percent = week.planPercent;
-    // The days the person noted something: a repeat's entries don't count.
-    final noted = ownNotedDays(data.entries, period);
+    // The days the person noted something: a repeat's entries don't count,
+    // a day noted "Nothing today" does.
+    final noted = ownNotedDays(
+      data.entries,
+      period,
+      nothingDays: data.nothingDays,
+    );
+    final offerNothing = offersNothingToday(
+      localHour: services.clock.nowIn(services.localDay.zone).hour,
+      today: today,
+      entries: data.entries,
+      nothingDays: data.nothingDays,
+    );
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -863,6 +1060,20 @@ class _WeekCard extends StatelessWidget {
                 TestId(
                   'home-week-noted',
                   child: Text(l10n.weekNotedDays(noted), style: muted),
+                ),
+              ],
+              if (offerNothing) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TestId(
+                    'home-week-nothing',
+                    button: true,
+                    child: TextButton(
+                      onPressed: onNothingToday,
+                      child: ButtonLabel(l10n.nothingTodayButton),
+                    ),
+                  ),
                 ),
               ],
             ],

@@ -49,12 +49,21 @@ const hidden = <int>{
   0x00A0, 0x202F,
 };
 
-/// What a translation file may hold, each character listed: the fr/de
-/// no-break spaces, and in Thai the zero-width space for line breaks.
-Set<int> allowedIn(String path) {
-  if (!RegExp(r'^lib/l10n/app_[A-Za-z_]+\.arb$').hasMatch(path)) return {};
-  return {0x00A0, 0x202F, if (path == 'lib/l10n/app_th.arb') 0x200B};
-}
+/// What a translation file may hold, each character listed: French's
+/// no-break space (U+00A0, before ? ! : ; % and inside « », where a test
+/// checks each one's place), German's inside "Z. B." so the abbreviation
+/// never splits, and in every language the one before "→" in a path like
+/// "Me → Repeating entries", so the arrow never starts a line; in Thai, the
+/// zero-width space for line breaks.
+Set<int> allowedIn(String path) => switch (path) {
+  'lib/l10n/app_en.arb' ||
+  'lib/l10n/app_de.arb' ||
+  'lib/l10n/app_pt.arb' ||
+  'lib/l10n/app_es.arb' ||
+  'lib/l10n/app_fr.arb' => {0x00A0},
+  'lib/l10n/app_th.arb' => {0x200B},
+  _ => {},
+};
 
 /// Files whose format needs a leading byte order mark (none today).
 const leadingBomAllowed = <String>{};
