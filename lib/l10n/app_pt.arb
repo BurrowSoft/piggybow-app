@@ -117,6 +117,7 @@
   "addNoGoal": "Ainda não há meta. Mesmo assim, conta como guardado.",
   "addSubmit": "Adicionar",
   "addedSnack": "Adicionado",
+  "addedSnackLead": "Adicionado.",
   "addedRoundUp": "Arredondar e guardar {amount} para {goalName}?",
   "addedRoundUpSave": "Guardar {amount}",
   "meRoundUp": "Arredondar e guardar",

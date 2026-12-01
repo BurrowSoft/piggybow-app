@@ -14,17 +14,16 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
-
 import '../core/backup.dart' show excludeFromBackup;
 
 class ReceiptPhotos {
   ReceiptPhotos(this.folder, {Future<void> Function(String path)? exclude})
     : _exclude = exclude ?? markOutOfBackup;
 
-  /// The folder in the app's private support folder (on Android, files/).
-  static Future<ReceiptPhotos> open() async =>
-      ReceiptPhotos(Directory('${(await getApplicationSupportDirectory()).path}/$folderName'));
+  /// The folder inside [support], the folder the journal file is in: the
+  /// app's private support folder (on Android, files/), or a test's.
+  factory ReceiptPhotos.inside(Directory support) =>
+      ReceiptPhotos(Directory('${support.path}/$folderName'));
 
   /// Its name, inside the app's support folder.
   static const folderName = 'receipt_photos';

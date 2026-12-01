@@ -68,6 +68,13 @@ void main() {
       expect(ReceiptPhotos.folderName, 'receipt_photos');
     });
 
+    test('sits beside the journal file, in the folder the journal opens in', () async {
+      final store = await JournalStore.openIn(root, clock: testClock);
+      addTearDown(store.close);
+      expect(Directory('${root.path}/${ReceiptPhotos.folderName}').existsSync(), isTrue);
+      expect(ReceiptPhotos.inside(root).folder.path, folder.path);
+    });
+
     test('a photo the mark failed for is never written', () async {
       final refusing = ReceiptPhotos(folder, exclude: (_) async => throw StateError('no'));
       await expectLater(refusing.save(a, jpeg), throwsStateError);

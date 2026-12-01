@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/button_label.dart';
+import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
@@ -978,7 +979,10 @@ class _EntrySheetState extends State<EntrySheet> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 16, 0),
+              // Room under the title: at large text it can take two lines
+              // ("Neuer Eintrag"), and its last line mustn't touch the
+              // form scrolling under it.
+              padding: const EdgeInsets.fromLTRB(4, 4, 16, 8),
               child: Row(
                 children: [
                   TestId(
@@ -1265,17 +1269,15 @@ class _EntrySheetState extends State<EntrySheet> {
                             style: theme.textTheme.titleSmall,
                           ),
                           const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
+                          ChipWrap(
+                            chips: (rowWidth) => [
                               for (final (i, g) in _goals.indexed)
                                 TestId(
                                   'add-goal-${i + 1}',
                                   button: true,
                                   selected: _goalId == g.id,
                                   child: ChoiceChip(
-                                    label: Text(g.name),
+                                    label: ChipLabel(g.name, rowWidth: rowWidth),
                                     selected: _goalId == g.id,
                                     showCheckmark: false,
                                     onSelected: (_) => setState(() {
@@ -1345,10 +1347,8 @@ class _EntrySheetState extends State<EntrySheet> {
                             style: theme.textTheme.titleSmall,
                           ),
                           const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
+                          ChipWrap(
+                            chips: (rowWidth) => [
                               for (final (f, id, label) in [
                                 (
                                   Feeling.worthIt,
@@ -1371,7 +1371,7 @@ class _EntrySheetState extends State<EntrySheet> {
                                   button: true,
                                   selected: _feeling == f,
                                   child: ChoiceChip(
-                                    label: Text(label),
+                                    label: ChipLabel(label, rowWidth: rowWidth),
                                     selected: _feeling == f,
                                     showCheckmark: false,
                                     // Tap again to clear: "Worth it?" is optional.
@@ -1384,20 +1384,25 @@ class _EntrySheetState extends State<EntrySheet> {
                           ),
                         ],
                         const SizedBox(height: 16),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TestId(
-                            'add-date',
-                            button: true,
-                            child: ActionChip(
-                              avatar: const Icon(
-                                Icons.calendar_today,
-                                size: 18,
+                        ChipWrap(
+                          chips: (rowWidth) => [
+                            TestId(
+                              'add-date',
+                              button: true,
+                              child: ActionChip(
+                                avatar: const Icon(
+                                  Icons.calendar_today,
+                                  size: 18,
+                                ),
+                                // Less the calendar icon and its gap.
+                                label: ChipLabel(
+                                  _dateLabel(l10n, date, today),
+                                  rowWidth: rowWidth - 26,
+                                ),
+                                onPressed: _pickDate,
                               ),
-                              label: Text(_dateLabel(l10n, date, today)),
-                              onPressed: _pickDate,
                             ),
-                          ),
+                          ],
                         ),
                         // Feature 43: one receipt photo, on the phone only.
                         if (context.services.receiptPicker != null) ...[
