@@ -107,9 +107,13 @@ double pillScale(
 /// The room one label has in a Material SegmentedButton [width] wide with
 /// [count] segments: an equal share, less the padding a segment's button
 /// has. Flutter's own TextButton padding, read here rather than copied, so
-/// an upgrade can't make the two disagree.
+/// an upgrade can't make the two disagree. (A segment is a TextButton with
+/// no padding of its own, so its default style's is the one it has.)
 double segmentedButtonLabelRoom(BuildContext context, double width, int count) {
-  final padding = TextButton.defaultStyleOf(context).padding?.resolve(const <WidgetState>{});
+  final padding = const TextButton(onPressed: null, child: SizedBox.shrink())
+      .defaultStyleOf(context)
+      .padding
+      ?.resolve(const <WidgetState>{});
   final horizontal = padding?.resolve(Directionality.of(context)).horizontal ?? 0;
   return width / count - horizontal;
 }
