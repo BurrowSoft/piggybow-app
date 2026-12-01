@@ -1,0 +1,78 @@
+# The NDK the Android build uses (ndkVersion = flutter.ndkVersion in
+# android/app/build.gradle.kts: Flutter 3.47.5's), in place before Gradle
+# would install it itself. Gradle's own install tries once, and a corrupt
+# download ("not a ZIP archive") failed whole jobs. Here: from the cache when
+# it's there, else sdkmanager, up to three tries, each one checked: its
+# source.properties names the version, and its clang runs.
+#
+# cache "save" restores and saves the NDK with the pinned actions/cache, keyed
+# on the version: only ci.yaml, as with Gradle's downloads (on master from
+# merged code; on a PR into that PR's own scope). "restore" only restores: the
+# workflows that build a PR's code and never save. "false" (the default) uses
+# no cache: the release build installs and checks it every time, as it does
+# the Flutter SDK.
+#
+# A workflow uses it from its own commit: ./.github/actions/android-ndk, or
+# ./ci/.github/actions/android-ndk where the root holds another commit.
+name: Android NDK
+description: The build's NDK, from the cache or sdkmanager (three tries, checked).
+inputs:
+  cache:
+    description: '"save", "restore" or "false".'
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: The NDK's version
+      id: ndk
+      shell: bash
+      run: |
+        version=28.2.13676358
+        {
+          echo "version=$version"
+          echo "dir=$ANDROID_HOME/ndk/$version"
+        } >> "$GITHUB_OUTPUT"
+    - name: The NDK, from the cache
+      if: inputs.cache == 'save'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.ndk.outputs.dir }}
+        key: android-ndk-${{ runner.os }}-${{ runner.arch }}-${{ steps.ndk.outputs.version }}
+    - name: The NDK, from the cache (restore only)
+      if: inputs.cache == 'restore'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.ndk.outputs.dir }}
+        key: android-ndk-${{ runner.os }}-${{ runner.arch }}-${{ steps.ndk.outputs.version }}
+    - name: The NDK
+      shell: bash
+      env:
+        VERSION: ${{ steps.ndk.outputs.version }}
+        DIR: ${{ steps.ndk.outputs.dir }}
+      run: |
+        set -euo pipefail
+        # Whole: it says it's this version, and its compiler runs.
+        whole() {
+          grep -qx "Pkg.Revision = $VERSION" "$DIR/source.properties" 2> /dev/null &&
+            "$DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version > /dev/null 2>&1
+        }
+        if whole; then
+          echo "NDK $VERSION: in place"
+          exit 0
+        fi
+        sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        for try in 1 2 3; do
+          rm -rf "$DIR"
+          # No input: the runner's licenses are accepted already, and a
+          # prompt fails rather than waits.
+          if "$sdkmanager" --install "ndk;$VERSION" < /dev/null > "$RUNNER_TEMP/ndk-$try.log" 2>&1 && whole; then
+            echo "NDK $VERSION: installed (try $try)"
+            exit 0
+          fi
+          echo "::warning::NDK $VERSION: try $try failed"
+          tail -n 5 "$RUNNER_TEMP/ndk-$try.log"
+          sleep $((try * 20))
+        done
+        echo "::error::NDK $VERSION: not installed after three tries"
+        exit 1

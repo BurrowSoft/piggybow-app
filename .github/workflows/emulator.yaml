@@ -185,6 +185,12 @@ jobs:
           key: gradle-${{ runner.os }}-apk-${{ hashFiles('app/android/**/*.gradle*', 'app/android/gradle.properties', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/pubspec.lock') }}
           restore-keys: |
             gradle-${{ runner.os }}-apk-
+      # The NDK, before Gradle would fetch it once with no retry: from the
+      # cache ci.yaml saves (restore only: this builds a PR's code), else
+      # three checked tries.
+      - uses: ./ci/.github/actions/android-ndk
+        with:
+          cache: restore
       - uses: ./ci/.github/actions/flutter
         with:
           cache: true
@@ -254,7 +260,7 @@ jobs:
       - name: Maestro ${{ env.MAESTRO_VERSION }}, checked by sha256
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/maestro.zip" \
             "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
           echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
