@@ -24,6 +24,12 @@ name: Supabase prod
 #           the same run, and it fails (supabase/scripts/live-guard.ts).
 #   disable switches tips off, with no precondition, then reads it back: the
 #           kill switch in one run.
+#   logs    read-only: pig-tip's own log lines for a window (since/until,
+#           an hour before now by default, 24 hours at most), checked for
+#           problems only: any 5xx, any 204 "region" (each 0 or 1+), and
+#           the names of the other whys seen. Never a volume, as the log is
+#           public. Fails on a 5xx or a region refusal
+#           (supabase/scripts/logs-check.ts).
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
 # token and the publishable key, and gives them to master runs only.
@@ -35,10 +41,18 @@ on:
         type: choice
         # check comes first and is the default: a run started without a
         # choice deploys nothing and switches nothing.
-        options: [check, deploy, region, enable, disable]
+        options: [check, deploy, region, enable, disable, logs]
         default: check
       region_value:
         description: "For region only: the region tips are made in, as the function's runtime reports it (SB_REGION)"
+        type: string
+        default: ""
+      since:
+        description: "For logs only: the window's start, an ISO time with its zone (default: an hour before until)"
+        type: string
+        default: ""
+      until:
+        description: "For logs only: the window's end, an ISO time with its zone (default: now)"
         type: string
         default: ""
 
@@ -165,3 +179,16 @@ jobs:
           deno run --no-lock --allow-net=api.supabase.com,"$PROJECT_REF.supabase.co"
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY
           supabase/scripts/auth-check.ts
+      # Read-only: the functions list (pig-tip's id) and the logs endpoint,
+      # nothing else. since and until reach the script only as env, and it
+      # puts neither in the query: they're checked, then sent as the window.
+      - name: Pig-tip's logs, problems only
+        if: inputs.what == 'logs'
+        env:
+          SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
+          SINCE: ${{ inputs.since }}
+          UNTIL: ${{ inputs.until }}
+        run: >-
+          deno run --no-lock --allow-net=api.supabase.com
+          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,SINCE,UNTIL
+          supabase/scripts/logs-check.ts
