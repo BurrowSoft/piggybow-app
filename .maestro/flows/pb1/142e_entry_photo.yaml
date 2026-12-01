@@ -1,0 +1,59 @@
+appId: ${APP_ID}
+name: "PR 142 - Timeline, Add: 12 in Food with the note NOTE and the newest photo from Android's photo picker; Add; Timeline marks it"
+tags: [pr142]
+# env: NOTE
+---
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-empty-add|tl-add"
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "12", EXPECT: ".*12.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-food }
+- tapOn:
+    id: add-cat-food
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-note, TEXT: "${NOTE}", EXPECT: ".*${NOTE}.*" }
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-photo }
+- tapOn:
+    id: add-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 10000
+- tapOn:
+    id: photo-choose
+- runFlow: 140p_pick.yaml
+- extendedWaitUntil:
+    visible:
+      id: "photo-thumb|photo-replace|photo-remove|add-submit"
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: photo-thumb }
+- assertVisible:
+    id: photo-thumb
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*${NOTE}.*Has a receipt photo.*"
+    timeout: 15000

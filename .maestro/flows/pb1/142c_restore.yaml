@@ -1,0 +1,67 @@
+appId: ${APP_ID}
+name: "PR 142 - Delete all my data, then Restore from the backup in Downloads: Your journal is back; Timeline shows NOTE"
+tags: [pr142]
+# env: NOTE
+---
+- runFlow:
+    when:
+      visible:
+        id: backup-screen
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- tapOn:
+    id: me-delete
+- tapOn:
+    id: me-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 20000
+- tapOn:
+    id: onb-restore
+- extendedWaitUntil:
+    visible:
+      id: restore-screen
+    timeout: 10000
+- tapOn:
+    id: restore-choose
+- runFlow:
+    file: ../../subflows/pick_download.yaml
+    env: { FILE: "piggybow-backu" }
+- extendedWaitUntil:
+    visible:
+      id: restore-password
+    timeout: 15000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: restore-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- tapOn:
+    id: restore-go
+- extendedWaitUntil:
+    visible:
+      id: restore-done
+    timeout: 120000
+- assertVisible: ".*Your journal is back\\..*"
+- tapOn:
+    id: restore-finish
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 15000
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*${NOTE}.*"
+    timeout: 10000
+- takeScreenshot: 142-restored-${TAG}

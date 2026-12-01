@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# #142 (receipt photos in the backup file, newest first up to 25 MiB, and
+# restored), kind=debug (staging, run-as), zone UTC. Generated pictures only:
+# fixtures/receipt-test.jpg and fixtures/receipt-noise.jpg (1600 x 1600
+# noise, so each kept copy stays large).
+#   BP-1  one entry with a photo → Back up (the file copied from cache/export
+#         while the share sheet is up; it carries the photo: far above a
+#         photo-less file's size) → Delete all my data → Restore → the
+#         entry's mark, and the same photo back (its name and sha256)
+#   BP-2  entries with the noise photo until the kept photos pass 26.5 MiB;
+#         the expected left-out count worked out from the kept files (newest
+#         first, the first that doesn't fit and every older one out) →
+#         Back up, the file copied, Drive chosen in the share sheet (a backup
+#         that went somewhere) → back in Piggybow, the line "N receipt photos
+#         didn't fit…" with that N
+#   BP-3  that file restored: total − N photos come back
+. "$(dirname "$0")/lib.sh"
+guard_emulator
+WORK=${T:-/tmp}/group-142; mkdir -p "$WORK"
+DL=/sdcard/Download; PICS=/sdcard/Pictures
+CAP=$((25 * 1024 * 1024))
+cleanup(){
+  A shell rm -f "$PICS/pb-receipt-test.jpg" "$PICS/pb-receipt-noise.jpg" >/dev/null 2>&1
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  echo "$(stamp) END: $PASSES pass, $FAILS fail"
+  rows_exit
+}
+trap cleanup EXIT
+install_verify || exit $?
+
+push_pic(){ A push "$HERE/fixtures/$1" "$PICS/$2" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$PICS/$2" >/dev/null 2>&1; sleep 2; }
+photos(){ A shell run-as "$P" ls -A files/receipt_photos 2>/dev/null | tr -d '\r' | grep -E '\.jpg$'; }
+photo_sha(){ A exec-out run-as "$P" cat "files/receipt_photos/$1" | sha256sum | cut -c1-64; }
+backup_copy(){ # backup_copy <tag>: the file in cache/export → $WORK and Downloads; echoes its size
+  local name; name=$(A shell run-as "$P" ls cache/export 2>/dev/null | tr -d '\r' | grep -E '^piggybow-backup-[0-9-]+\.piggybow$' | head -1)
+  [ -n "$name" ] || { echo 0; return 1; }
+  A exec-out run-as "$P" cat "cache/export/$name" > "$WORK/$1-$name"
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  A push "$WORK/$1-$name" "$DL/$name" >/dev/null
+  A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DL/$name" >/dev/null 2>&1
+  wc -c < "$WORK/$1-$name" | tr -d ' '
+}
+front_is_app(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 'topResumedActivity=' | grep -q "$P/"; }
+
+# BP-1
+push_pic receipt-test.jpg pb-receipt-test.jpg
+if mf flows/pb1/150s_home.yaml && MF_NAME=142e-one mf flows/pb1/142e_entry_photo.yaml -e NOTE=Receipt1; then
+  P1=$(photos | head -1); S1=$(photo_sha "$P1"); echo "$(stamp) BP-1 kept: $P1 sha256 ${S1:0:12}"
+  if MF_NAME=142b-one mf flows/pb1/142b_backup_here.yaml -e TAG=one; then
+    SZ=$(backup_copy one); echo "$(stamp) BP-1 the backup file: $SZ bytes"
+    A shell input keyevent KEYCODE_BACK; sleep 3
+    if [ "${SZ:-0}" -gt 150000 ] && MF_NAME=142c-one mf flows/pb1/142c_restore.yaml -e NOTE=Receipt1 -e TAG=one; then
+      R1=$(photos | tr '\n' ' '); RS=$(photo_sha "$P1" 2>/dev/null)
+      echo "$(stamp) BP-1 after the restore: $R1 (sha256 ${RS:0:12})"
+      if [ "$(photos | grep -c .)" = 1 ] && [ "$RS" = "$S1" ]; then
+        row BP-1 PASS "a $SZ-byte backup (a photo-less one is ~700 bytes) restored after Delete all my data: 'Receipt1' back, its photo $P1 back with the same sha256 (${S1:0:12}…)"
+      else
+        row BP-1 FAIL "after the restore: photos '$R1', sha256 ${RS:0:12} (was ${S1:0:12})"
+      fi
+    else
+      row BP-1 FAIL "the backup file ($SZ bytes) or the restore (flow 142c)"
+    fi
+  else
+    row BP-1 FAIL "flow 142b (Back up)"
+  fi
+else
+  row BP-1 FAIL "the setup (flows 150s, 142e)"
+fi
+
+# BP-2, BP-3: past the cap
+A shell rm -f "$PICS/pb-receipt-test.jpg" >/dev/null 2>&1
+push_pic receipt-noise.jpg pb-receipt-noise.jpg
+TOTAL=0; N=0
+MF_NAME=150s-cap mf flows/pb1/150s_home.yaml || true
+for i in $(seq 1 20); do
+  MF_NAME="142e-cap-$i" mf flows/pb1/142e_entry_photo.yaml -e NOTE="Noise$i" || break
+  N=$((N + 1))
+  TOTAL=0; for f in $(photos); do TOTAL=$((TOTAL + $(A shell run-as "$P" stat -c %s "files/receipt_photos/$f" | tr -d '\r'))); done
+  echo "$(stamp) BP-2 $N entries with photos, $TOTAL bytes kept"
+  [ "$TOTAL" -gt $((CAP + CAP / 20)) ] && break
+done
+# Newest first: by each file's mtime (the copy is made at the pick, entry by entry)
+for f in $(photos); do echo "$(A shell run-as "$P" stat -c '%Y %s' "files/receipt_photos/$f" | tr -d '\r') $f"; done | sort -rn > "$WORK/kept.txt"
+cat "$WORK/kept.txt"
+EXP=$(awk -v cap="$CAP" '{ if (!full && sum + $2 <= cap) { sum += $2 } else { full = 1; out++ } } END { print out + 0 }' "$WORK/kept.txt")
+echo "$(stamp) BP-2 kept $N photos, $TOTAL bytes; expected left out: $EXP"
+if [ "$TOTAL" -le "$CAP" ]; then
+  row BP-2 FAIL "only $TOTAL bytes of photos after $N entries: not past the 25 MiB cap"
+elif MF_NAME=142b-cap mf flows/pb1/142b_backup_here.yaml -e TAG=cap; then
+  SZ2=$(backup_copy cap); echo "$(stamp) BP-2 the backup file: $SZ2 bytes"
+  if MF_NAME=142d mf flows/pb1/142d_drive.yaml; then
+    for k in 1 2 3 4; do front_is_app && break; A shell input keyevent KEYCODE_BACK; sleep 2; done
+    if MF_NAME=142l mf flows/pb1/142l_left_out.yaml; then
+      A shell uiautomator dump /sdcard/142.xml >/dev/null 2>&1; A pull /sdcard/142.xml "$OUT/142-left-out.xml" >/dev/null 2>&1
+      LINE=$(grep -oE '[0-9]+ receipt photos? didn[^"]*' "$OUT/142-left-out.xml" | head -1)
+      [ -n "$LINE" ] || LINE=$(grep -oE '1 receipt photo didn[^"]*' "$OUT/maestro/142l/"*/commands.json 2>/dev/null | head -1)
+      GOT=$(printf '%s' "$LINE" | grep -oE '^[0-9]+')
+      echo "$(stamp) BP-2 the line: '$LINE'"
+      if [ -n "$GOT" ] && [ "$GOT" = "$EXP" ]; then
+        row BP-2 PASS "$N photos, $TOTAL bytes kept (over 25 MiB); Drive chosen in the share sheet; back in Piggybow: '$LINE' ($EXP expected, newest first); the file $SZ2 bytes (shot 142-left-out)"
+      else
+        row BP-2 FAIL "the line read '${LINE:-not read}', expected $EXP left out (sizes in kept.txt)"
+      fi
+    else
+      row BP-2 FAIL "no left-out line after Drive (flow 142l; shot in its log)"
+    fi
+  else
+    row BP-2 FAIL "Drive in the share sheet (flow 142d)"
+  fi
+  # BP-3
+  if [ "${SZ2:-0}" -gt 0 ] && MF_NAME=142c-cap mf flows/pb1/142c_restore.yaml -e NOTE="Noise$N" -e TAG=cap; then
+    BACK=$(photos | grep -c .); WANT=$((N - EXP))
+    echo "$(stamp) BP-3 photos after the restore: $BACK (want $WANT)"
+    if [ "$BACK" = "$WANT" ]; then row BP-3 PASS "the capped file restored: $BACK photos back of $N ($EXP left out, the oldest)"; else row BP-3 FAIL "the capped file restored: $BACK photos back, $WANT expected"; fi
+  else
+    row BP-3 FAIL "the restore of the capped file (flow 142c)"
+  fi
+else
+  row BP-2 FAIL "flow 142b (Back up) at the cap"; row BP-3 FAIL "not reached"
+fi

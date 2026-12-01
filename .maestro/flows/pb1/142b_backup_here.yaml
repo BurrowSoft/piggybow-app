@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: "PR 142 - Me, Back up to a file with a test password, Back up: the share sheet up (the row script copies the file while it is)"
+tags: [pr142]
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-backup }
+- tapOn:
+    id: me-backup
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-again, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: backup-go }
+- tapOn:
+    id: backup-go
+- extendedWaitUntil:
+    visible: "(?i).*sharing 1 file.*"
+    timeout: 120000
+- takeScreenshot: 142-share-sheet-${TAG}
