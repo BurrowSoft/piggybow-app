@@ -384,23 +384,35 @@ void main() {
     );
     await tester.tapId('goal-card');
     await settle(tester, byId('goal-screen'));
-    double size(Finder text) => tester
+    TextStyle style(Finder text) => tester
         .renderObject<RenderParagraph>(
           find.descendant(of: text, matching: find.byType(RichText)).first,
         )
         .text
-        .style!
-        .fontSize!;
-    final name = size(
+        .style!;
+    final name = style(
       find.descendant(of: byId('goal-name-heading'), matching: find.text('Bike')),
     );
-    final bar = size(
+    final bar = style(
       find.descendant(
         of: find.byType(AppBar),
         matching: find.text('Savings goal'),
       ),
     );
-    expect(name, greaterThan(bar), reason: 'name $name, bar $bar');
+    // Heavier than the bar's title, and no smaller: a size step alone, at
+    // the same weight, barely shows.
+    final nameWeight = (name.fontWeight ?? FontWeight.w400).value;
+    final barWeight = (bar.fontWeight ?? FontWeight.w400).value;
+    expect(
+      nameWeight,
+      greaterThan(barWeight),
+      reason: 'name $nameWeight, bar $barWeight',
+    );
+    expect(
+      name.fontSize,
+      greaterThanOrEqualTo(bar.fontSize!),
+      reason: 'name ${name.fontSize}, bar ${bar.fontSize}',
+    );
   });
 
   testWidgets('reached at creation, with no saves: no "Saves" header either', (
