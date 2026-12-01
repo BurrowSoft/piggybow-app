@@ -175,16 +175,14 @@ void main() {
     expect(l10n.backupTooShort(8), 'Use at least 8 characters.');
   });
 
-  // The store build has it: on unless BACKUP_FILE=false, which no env file
-  // says (the release build takes env/prod.json and no other define,
-  // release_pipeline_test).
+  // The Android store build has it: on unless BACKUP_FILE=false, which no env
+  // file says (the release build takes env/prod.json and no other define,
+  // release_pipeline_test). iPhone builds pass it (ios_flavors_test).
   test('the store build has the backup file: on by default, and no env file '
       'turns it off', () {
     final source = File('lib/core/app_config.dart').readAsStringSync();
-    expect(
-      source,
-      contains("backupFileEnabled: const bool.fromEnvironment('BACKUP_FILE', defaultValue: true),"),
-    );
+    expect(source, contains("'BACKUP_FILE',\n  defaultValue: true,\n"));
+    expect(source, contains('backupFileEnabled: kBackupFileBuilt,'));
     expect(RegExp(r'backupFileEnabled:[^,]*kReleaseMode').hasMatch(source), isFalse);
     for (final name in ['dev', 'staging', 'prod']) {
       final env = jsonDecode(File('env/$name.json').readAsStringSync()) as Map<String, dynamic>;

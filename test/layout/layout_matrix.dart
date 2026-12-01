@@ -85,8 +85,18 @@ bool splitsAWord(String before, String after) =>
 
 bool _isThai(String text) => text.runes.any((r) => r >= 0x0E00 && r <= 0x0E7F);
 
-/// Every soft line break on screen falls between words: never with a letter
-/// or a digit on both sides. Thai is exempt (no spaces; it breaks by
+/// A text that lost part of itself: more lines than it may have (its last
+/// line cut, ellipsized or faded), or kept to one line and wider than its
+/// box (faded or clipped at the edge, as a chip's own label is). An amount
+/// scaled down to fit (FittedBox) is laid out at its own width, so it isn't.
+bool isCut(RenderParagraph p) =>
+    p.didExceedMaxLines ||
+    (!p.softWrap &&
+        p.getMaxIntrinsicWidth(double.infinity) > p.size.width + 0.5);
+
+/// Every text on screen is whole ([isCut]: nothing faded or ellipsized),
+/// and every soft line break falls between words: never with a letter or a
+/// digit on both sides. Thai's breaks are exempt (no spaces; it breaks by
 /// dictionary).
 void expectWholeWords(WidgetTester tester, {String? reason}) {
   var paragraphs = 0;
@@ -94,7 +104,13 @@ void expectWholeWords(WidgetTester tester, {String? reason}) {
     final p = element.renderObject;
     if (p is! RenderParagraph || !p.hasSize) continue;
     final text = p.text.toPlainText();
-    if (text.isEmpty || _isThai(text)) continue;
+    if (text.isEmpty) continue;
+    expect(
+      isCut(p),
+      isFalse,
+      reason: 'cut off (faded, ellipsized or clipped): "$text" ($reason)',
+    );
+    if (_isThai(text)) continue;
     final painter = _painterOf(p);
     if (painter == null) continue;
     paragraphs++;

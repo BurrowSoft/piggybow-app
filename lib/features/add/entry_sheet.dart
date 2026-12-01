@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/button_label.dart';
+import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
@@ -775,7 +777,10 @@ class _EntrySheetState extends State<EntrySheet> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 16, 0),
+              // Room under the title: at large text it can take two lines
+              // ("Neuer Eintrag"), and its last line mustn't touch the
+              // form scrolling under it.
+              padding: const EdgeInsets.fromLTRB(4, 4, 16, 8),
               child: Row(
                 children: [
                   TestId(
@@ -1062,17 +1067,15 @@ class _EntrySheetState extends State<EntrySheet> {
                             style: theme.textTheme.titleSmall,
                           ),
                           const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
+                          ChipWrap(
+                            chips: (rowWidth) => [
                               for (final (i, g) in _goals.indexed)
                                 TestId(
                                   'add-goal-${i + 1}',
                                   button: true,
                                   selected: _goalId == g.id,
                                   child: ChoiceChip(
-                                    label: Text(g.name),
+                                    label: ChipLabel(g.name, rowWidth: rowWidth),
                                     selected: _goalId == g.id,
                                     showCheckmark: false,
                                     onSelected: (_) => setState(() {
@@ -1142,10 +1145,8 @@ class _EntrySheetState extends State<EntrySheet> {
                             style: theme.textTheme.titleSmall,
                           ),
                           const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
+                          ChipWrap(
+                            chips: (rowWidth) => [
                               for (final (f, id, label) in [
                                 (
                                   Feeling.worthIt,
@@ -1168,7 +1169,7 @@ class _EntrySheetState extends State<EntrySheet> {
                                   button: true,
                                   selected: _feeling == f,
                                   child: ChoiceChip(
-                                    label: Text(label),
+                                    label: ChipLabel(label, rowWidth: rowWidth),
                                     selected: _feeling == f,
                                     showCheckmark: false,
                                     // Tap again to clear: "Worth it?" is optional.
@@ -1181,20 +1182,25 @@ class _EntrySheetState extends State<EntrySheet> {
                           ),
                         ],
                         const SizedBox(height: 16),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TestId(
-                            'add-date',
-                            button: true,
-                            child: ActionChip(
-                              avatar: const Icon(
-                                Icons.calendar_today,
-                                size: 18,
+                        ChipWrap(
+                          chips: (rowWidth) => [
+                            TestId(
+                              'add-date',
+                              button: true,
+                              child: ActionChip(
+                                avatar: const Icon(
+                                  Icons.calendar_today,
+                                  size: 18,
+                                ),
+                                // Less the calendar icon and its gap.
+                                label: ChipLabel(
+                                  _dateLabel(l10n, date, today),
+                                  rowWidth: rowWidth - 26,
+                                ),
+                                onPressed: _pickDate,
                               ),
-                              label: Text(_dateLabel(l10n, date, today)),
-                              onPressed: _pickDate,
                             ),
-                          ),
+                          ],
                         ),
                         // Adding only: whether it repeats, worded from the
                         // picked day.
@@ -1340,12 +1346,52 @@ class _QuickAmounts extends StatelessWidget {
 /// Feature 29: past notes that start the way the note does, as chips under
 /// it, like the quick amounts; a tap fills the note ("Use the note Coffee").
 /// A long note wraps inside its chip, in whole words, rather than fading
-/// out at its edge.
-class _NoteSuggestions extends StatelessWidget {
+/// out at its edge. When they show or change, they're scrolled into view:
+/// with the keyboard up the form is short, and the note is often at its
+/// foot, so chips under it would be out of sight (and out of reach of a
+/// screen reader's swipe).
+class _NoteSuggestions extends StatefulWidget {
   const _NoteSuggestions({required this.notes, required this.onUse});
 
   final List<String> notes;
   final ValueChanged<String> onUse;
+
+  @override
+  State<_NoteSuggestions> createState() => _NoteSuggestionsState();
+}
+
+class _NoteSuggestionsState extends State<_NoteSuggestions> {
+  List<String> get notes => widget.notes;
+  ValueChanged<String> get onUse => widget.onUse;
+
+  @override
+  void initState() {
+    super.initState();
+    _bringIntoView();
+  }
+
+  @override
+  void didUpdateWidget(_NoteSuggestions old) {
+    super.didUpdateWidget(old);
+    if (!listEquals(old.notes, notes)) _bringIntoView();
+  }
+
+  /// After this frame's layout: only as far as needed to show the chips'
+  /// last row at the foot of the form, so the note stays in view above.
+  void _bringIntoView() {
+    if (notes.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || notes.isEmpty) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+      );
+    });
+  }
 
   /// A chip's padding and its label's, at their widest (normal text size):
   /// how much narrower than the row a label is.
