@@ -135,7 +135,8 @@ Future<bool> _shareSheet(XFile file) async {
   return result.status != ShareResultStatus.dismissed;
 }
 
-/// Me → Back up to a file: the journal and the settings that travel, sealed
+/// Me → Back up to a file: the journal, the receipt photos that fit (with
+/// how many didn't) and the settings that travel, sealed
 /// with [password], as piggybow-backup-YYYY-MM-DD.piggybow through the share
 /// sheet with nothing else in the share. The file is deleted once the sheet
 /// returns (and swept at each start, with the CSV's: me_actions.dart).
@@ -148,8 +149,13 @@ Future<BackupMade> backUpToFile(
 }) async {
   final use = hooks ?? BackupHooks.current;
   final account = session.accountState;
+  // The receipt photos that fit, newest first (feature 43).
+  final made = await services.journal.photosForBackup(
+    await services.journal.snapshot(),
+    maxBytes: use.photosMaxBytes,
+  );
   final backup = BackupSnapshot(
-    journal: await services.journal.snapshot(),
+    journal: made.journal,
     prefs: PrefsSnapshot.take(
       session.prefs,
       reminderOn: account?.reminderOn ?? false,
@@ -168,7 +174,7 @@ Future<BackupMade> backUpToFile(
     final shared = await use.share(
       XFile(file.path, mimeType: 'application/octet-stream'),
     );
-    return (shared: shared, photosLeftOut: 0);
+    return (shared: shared, photosLeftOut: made.leftOut);
   } finally {
     if (await file.exists()) await file.delete();
   }

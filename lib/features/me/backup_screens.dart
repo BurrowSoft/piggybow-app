@@ -178,6 +178,10 @@ class _BackupScreenState extends State<BackupScreen> {
   bool _busy = false;
   String? _error;
 
+  /// How many receipt photos didn't fit in the file just shared (feature
+  /// 43): the screen stays to say so, with Done.
+  int? _leftOut;
+
   @override
   void dispose() {
     _password.dispose();
@@ -203,7 +207,14 @@ class _BackupScreenState extends State<BackupScreen> {
     try {
       final made = await backUpToFile(services, session, password);
       if (!mounted) return;
-      if (made.shared) {
+      if (made.shared && made.photosLeftOut > 0) {
+        // The oldest receipt photos didn't fit: said here, read out, and
+        // Done goes back.
+        setState(() {
+          _busy = false;
+          _leftOut = made.photosLeftOut;
+        });
+      } else if (made.shared) {
         context.pop();
       } else {
         // The sheet was dismissed: nothing went anywhere. The screen stays,
@@ -225,6 +236,7 @@ class _BackupScreenState extends State<BackupScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final error = _error;
+    final leftOut = _leftOut;
     return TestId.container(
       'backup-screen',
       child: Scaffold(
@@ -273,18 +285,31 @@ class _BackupScreenState extends State<BackupScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (error != null) _Line('backup-error', error, error: true),
+            if (error != null)
+              _Line('backup-error', error, error: true)
+            else if (leftOut != null)
+              _Line('backup-photos-left-out', l10n.backupPhotosLeftOut(leftOut)),
             const SizedBox(height: 24),
-            TestId(
-              'backup-go',
-              button: true,
-              child: FilledButton(
-                onPressed: _busy ? null : _backUp,
-                child: _busy
-                    ? _Working(l10n.backupWorking)
-                    : Text(l10n.backupAction, textAlign: TextAlign.center),
+            if (leftOut != null)
+              TestId(
+                'backup-done',
+                button: true,
+                child: FilledButton(
+                  onPressed: () => context.pop(),
+                  child: Text(l10n.done, textAlign: TextAlign.center),
+                ),
+              )
+            else
+              TestId(
+                'backup-go',
+                button: true,
+                child: FilledButton(
+                  onPressed: _busy ? null : _backUp,
+                  child: _busy
+                      ? _Working(l10n.backupWorking)
+                      : Text(l10n.backupAction, textAlign: TextAlign.center),
+                ),
               ),
-            ),
           ],
         ),
       ),
