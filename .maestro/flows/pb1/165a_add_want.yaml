@@ -1,0 +1,48 @@
+appId: ${APP_ID}
+name: "PR 165 - Me, Wait list, Add something: NAME, about AMOUNT, wait DAYS day(s); its row reads ASKS; back to Home"
+tags: [pr165]
+# env: NAME, AMOUNT, DAYS (1 or 7), ASKS (a regex for the row's "Asks …")
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-wants }
+- tapOn:
+    id: me-wants
+- extendedWaitUntil:
+    visible:
+      id: wants-screen
+    timeout: 10000
+- tapOn:
+    id: wants-add
+- extendedWaitUntil:
+    visible:
+      id: want-sheet
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: want-name, TEXT: "${NAME}", EXPECT: ".*${NAME}.*" }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: want-amount, TEXT: "${AMOUNT}", EXPECT: ".*${AMOUNT}.*" }
+- hideKeyboard
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "want-wait-${DAYS}" }
+- tapOn:
+    id: want-wait-${DAYS}
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: want-save }
+- tapOn:
+    id: want-save
+- extendedWaitUntil:
+    visible:
+      id: "want-row-.*"
+      text: "(?s).*${NAME}.*${ASKS}.*"
+    timeout: 10000
+- takeScreenshot: 165-list-${NAME}
+- back
+- tapOn:
+    id: tab-home

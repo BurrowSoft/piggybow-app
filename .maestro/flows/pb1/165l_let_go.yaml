@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: "PR 165 - Let it go: the snack (LETGO_RX), the card goes; Summary's month shows what was let go (SUM_RX)"
+tags: [pr165]
+# env: NAME, LETGO_RX, SUM_RX
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-want-let-go }
+- tapOn:
+    id: home-want-let-go
+- extendedWaitUntil:
+    visible: ${LETGO_RX}
+    timeout: 5000
+- takeScreenshot: 165-let-go-${NAME}
+- assertNotVisible:
+    id: home-want-name
+    text: "(?s).*${NAME}.*"
+- tapOn:
+    id: tab-summary
+- tapOn:
+    id: sum-month
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: sum-let-go }
+- assertVisible:
+    id: sum-let-go
+    text: ${SUM_RX}
+- takeScreenshot: 165-summary-${NAME}
+- tapOn:
+    id: tab-home

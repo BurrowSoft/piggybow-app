@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "PR 165 - Home: the Still want it? card names NAME (shot 165-card-NAME)"
+tags: [pr165]
+# env: NAME
+---
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-want }
+- extendedWaitUntil:
+    visible:
+      id: home-want-name
+      text: "(?s).*${NAME}.*"
+    timeout: 10000
+- assertVisible: "(?s).*Still want it\\?.*"
+- takeScreenshot: 165-card-${NAME}
