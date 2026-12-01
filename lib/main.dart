@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -37,6 +38,7 @@ import 'tips/pig_tips.dart';
 import 'tips/tip_request.dart';
 import 'tips/tips_endpoint.dart';
 import 'tips/tips_http.dart';
+import 'tips/tips_http_ios.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -118,6 +120,9 @@ Future<void> main() async {
     ),
   );
   unawaited(session.restore());
+  // The phone's language can change while the app runs (Android's per-app
+  // setting too): the app's follows it (decision 97).
+  WidgetsBinding.instance.addObserver(_LocaleFollower(session));
 
   StartupTrace.mark('dates');
   await dates;
@@ -174,7 +179,9 @@ Future<void> main() async {
       : PigTipsService(
           enabled: config.aiTipsEnabled,
           endpoint: tipsEndpoint,
-          http: IoTipsHttp(),
+          // Apple's URLSession on iPhone, dart:io's client elsewhere. An iPhone
+          // build reads Platform.isIOS as a constant: the other isn't built in.
+          http: Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp(),
           store: const KeystoreSecretStore(),
           clock: clock,
           language: () => session.locale.languageCode,
@@ -220,8 +227,14 @@ Future<void> main() async {
   unawaited(services.reminders.listen());
   // So does the home-screen shortcut, "Add a spend" (on Home, on Spent).
   unawaited(services.launchActions.listen());
-  // The pig's reaction to an Add lasts until the app goes to the background.
-  AppLifecycleListener(onHide: () => services.lastAdd.value = null);
+  // The pig's reaction to an Add, and a milestone reached (feature 31), last
+  // until the app goes to the background.
+  AppLifecycleListener(
+    onHide: () {
+      services.lastAdd.value = null;
+      services.lastMilestone.value = null;
+    },
+  );
 
   Widget app(List<NavigatorObserver> observers) => PiggybowApp(
     config: config,
@@ -248,4 +261,14 @@ Future<void> main() async {
     appRunner: () => runApp(app([piggybowNavigatorObserver()])),
   );
   StartupTrace.mark('running');
+}
+
+/// Tells the session when the phone's language changes.
+class _LocaleFollower with WidgetsBindingObserver {
+  _LocaleFollower(this.session);
+
+  final AppSession session;
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => session.deviceLocaleChanged();
 }

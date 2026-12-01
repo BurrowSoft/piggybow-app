@@ -60,8 +60,26 @@ void main() {
   });
 
   test('translation files hold only their listed characters', () {
-    final fr = 'Oui${c(0x00A0)}? Non${c(0x202F)}!';
+    // French: the no-break space (before ? ! : ; % and inside « »).
+    final fr = 'Oui${c(0x00A0)}? Non${c(0x00A0)}!';
     expect(scanText('lib/l10n/app_fr.arb', fr), isEmpty);
+    // The narrow one fails even in French, and any no-break space fails in
+    // the other languages.
+    expect(scanText('lib/l10n/app_fr.arb', 'a${c(0x202F)}!'), [
+      'lib/l10n/app_fr.arb:1:2 U+202F',
+    ]);
+    // Every shipped language: the no-break space (its place is checked in
+    // l10n_languages_test); the narrow one never.
+    for (final lang in ['en', 'pt', 'es']) {
+      expect(scanText('lib/l10n/app_$lang.arb', 'Me${c(0x00A0)}→ x'), isEmpty, reason: lang);
+      expect(scanText('lib/l10n/app_$lang.arb', 'a${c(0x202F)}b'), hasLength(1), reason: lang);
+    }
+    expect(scanText('lib/l10n/app_ja.arb', 'Me${c(0x00A0)}→ x'), hasLength(1));
+    // German: the no-break space inside "Z. B.", so it never splits.
+    expect(scanText('lib/l10n/app_de.arb', 'Z.${c(0x00A0)}B. eine Reise'), isEmpty);
+    expect(scanText('lib/l10n/app_de.arb', 'a${c(0x202F)}b'), [
+      'lib/l10n/app_de.arb:1:2 U+202F',
+    ]);
     // The zero-width space only in Thai.
     final th = 'ab${c(0x200B)}cd';
     expect(scanText('lib/l10n/app_th.arb', th), isEmpty);

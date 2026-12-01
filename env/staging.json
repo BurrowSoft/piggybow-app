@@ -4,10 +4,6 @@
   "DISABLE_ANIMATIONS": "true",
   "FAKE_NOW": "",
   "THAI_OFFERED": "false",
-  "FR_OFFERED": "false",
-  "ES_OFFERED": "false",
-  "PT_BR_OFFERED": "false",
-  "DE_OFFERED": "false",
   "IT_OFFERED": "false",
   "APP_LOCK_ENABLED": "true",
   "PLUS_ENABLED": "false",
@@ -16,6 +12,6 @@
   "TERMS_URL": "",
   "AI_TIPS_ENABLED": "false",
   "TIPS_URL": "https://shibvpzkwwmqpvhspfsv.supabase.co",
-  "TIPS_ANON_KEY": "",
+  "TIPS_ANON_KEY": "sb_publishable_Dh8hof2f0zW1im4_FvUVHA_fHYbhnmk",
   "TIPS_REGION": "ap-northeast-1"
 }

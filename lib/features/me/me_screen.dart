@@ -65,6 +65,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
   int _reached = 0;
   bool _yesterdayFeel = true;
   bool _letters = true;
+  bool _roundUp = false;
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -112,6 +113,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final currency = await store.currency() ?? 'USD';
     final yesterdayFeel = await store.yesterdayFeelOn();
     final letters = await store.lettersOn();
+    final roundUp = await store.roundUpOn();
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
     if (!mounted) return;
@@ -121,6 +123,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _currency = currency;
       _yesterdayFeel = yesterdayFeel;
       _letters = letters;
+      _roundUp = roundUp;
       _granted = granted;
       _reached = reached;
     });
@@ -318,7 +321,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                   TestId(
                     'me-letters',
                     child: SwitchListTile(
-                      title: Text(l10n.meLetters),
+                      title: WholeWordsText(l10n.meLetters),
                       value: _letters,
                       onChanged: (on) =>
                           context.services.journal.setLettersOn(on),
@@ -354,11 +357,24 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     title: l10n.meRepeats,
                     onTap: () => context.push(MeRoutes.repeats),
                   ),
+                  // Round-up saves (feature 28): after a spend, the offer to
+                  // save the difference up to a round amount toward the goal
+                  // (off until switched on).
+                  TestId(
+                    'me-round-up',
+                    child: SwitchListTile(
+                      title: Text(l10n.meRoundUp),
+                      subtitle: Text(l10n.meRoundUpHint),
+                      value: _roundUp,
+                      onChanged: (on) =>
+                          context.services.journal.setRoundUpOn(on),
+                    ),
+                  ),
                   _Section(l10n.meSecReminders),
                   TestId(
                     'me-reminder',
                     child: SwitchListTile(
-                      title: Text(l10n.meReminder),
+                      title: WholeWordsText(l10n.meReminder),
                       value: reminderOn,
                       onChanged: (on) => _setReminder(on, reminderTime),
                     ),
@@ -561,8 +577,8 @@ class _Row extends StatelessWidget {
       id,
       button: true,
       child: ListTile(
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle),
+        title: WholeWordsText(title),
+        subtitle: subtitle == null ? null : WholeWordsText(subtitle),
         onTap: onTap,
       ),
     );

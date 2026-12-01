@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+'s per-app language list (decision 97): the languages every
+     build ships, AppConfig.shippedLanguages. pt-BR is the Brazilian
+     Portuguese of app_pt.arb, which every pt phone gets. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en"/>
+    <locale android:name="de"/>
+    <locale android:name="pt-BR"/>
+    <locale android:name="es"/>
+    <locale android:name="fr"/>
+</locale-config>

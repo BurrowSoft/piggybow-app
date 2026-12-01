@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words Android itself shows, in fr: the home-screen shortcut's
+     labels and the widget's (values/strings.xml and values/widget.xml have
+     the English). Each but shortcut_add_long equals its twin in
+     lib/l10n/app_fr.arb (test/l10n_languages_test.dart). -->
+<resources>
+    <string name="shortcut_add_long">Ajouter une dépense</string>
+    <string name="shortcut_add_short">Ajouter</string>
+    <string name="widget_description">Tes dépenses du jour et ton objectif</string>
+    <string name="widget_tap_to_open">Touche pour ouvrir</string>
+</resources>

@@ -22,8 +22,9 @@
 //    two answers, the guard's, the forget's and the retention counts. Then
 //    it fails (exit 1) unless every check held: at least 16 of the 20 weeks
 //    got a tip and none a 5xx, each week 200 or 204; the reports 204 then
-//    400; the guard 204 "region" away and 200 at home; the run's user
-//    forgotten (204); and no Auth audit log row added.
+//    400; the guard 204 "region" away, and at home a tip or a 204 for a
+//    reason other than the region (the model's or the filter's); the
+//    run's user forgotten (204); and no Auth audit log row added.
 //
 //   SUPABASE_DEPLOY_TOKEN=… PROJECT_REF=… ANON_KEY=… MODEL=… deno run \
 //     --allow-net --allow-read=supabase/fixtures \
@@ -230,11 +231,16 @@ try {
     await runSql(ref, token, `update public.tip_settings set region = '${ranIn}' where id = 1`);
     const home = await askTip(fixtures.weeks[0].request, { "x-region": ranIn });
     await home.body?.cancel();
+    const homeWhy = home.headers.get("x-tip-why") ?? "none";
     guard.push(
       `- Its own region, pinned with x-region: ${home.status}, why ` +
-        `${home.headers.get("x-tip-why") ?? "none"} (ran in ${home.headers.get("x-sb-edge-region") ?? "?"}).`,
+        `${homeWhy} (ran in ${home.headers.get("x-sb-edge-region") ?? "?"}).`,
     );
-    if (home.status !== 200) failures.push(`the guard, at home: ${home.status}, not 200`);
+    // Past the guard is what's checked: a tip, or no tip for a reason after
+    // the guard (the model's or the filter's), never the region.
+    if (home.status !== 200 && !(home.status === 204 && homeWhy !== "region")) {
+      failures.push(`the guard, at home: ${home.status} why ${homeWhy}, not a tip or a 204 past the guard`);
+    }
   } else {
     failures.push(`the guard didn't say where it ran (${ranIn || "nothing"}), so home wasn't checked`);
   }

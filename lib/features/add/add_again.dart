@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/snack_message.dart';
 import '../../journal/entry.dart';
 import '../../journal/goal.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -38,6 +39,9 @@ Future<Entry> addAgainToday(AppServices services, Entry entry) =>
       rate: entry.rate,
     );
 
+/// How long "Added again for today" offers Undo.
+const addAgainUndoFor = Duration(seconds: 4);
+
 /// Adds [entry] again and says so on [messenger] ("Added again for today",
 /// with Undo: it removes that copy, nothing else). A store failure says so
 /// instead, and is reported.
@@ -57,17 +61,28 @@ Future<void> addAgainAndSay(
     messenger?.showSnackBar(SnackBar(content: Text(l10n.errGeneric)));
     return;
   }
-  messenger
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(l10n.entryRepeated),
-        action: SnackBarAction(
-          label: l10n.undo,
-          onPressed: () => services.journal.deleteEntry(copy.id),
-        ),
+  final shown = messenger;
+  if (shown == null || !shown.mounted) return;
+  shown.hideCurrentSnackBar();
+  shown.showSnackBar(
+    SnackBar(
+      duration: addAgainUndoFor,
+      // A snack bar with an action of its own would stay until it's used;
+      // only a screen reader keeps this one up.
+      persist: MediaQuery.accessibleNavigationOf(shown.context),
+      // Undo on its own row, and the message's own clock (SnackMessage).
+      content: SnackMessage(
+        lines: [l10n.entryRepeated],
+        action: l10n.undo,
+        // The copy goes for good: nothing to put back after this Undo.
+        onAction: () async {
+          await services.journal.deleteEntry(copy.id);
+          services.journal.forgetDeleted(copy.id);
+        },
+        closeAfter: addAgainUndoFor,
       ),
-    );
+    ),
+  );
 }
 
 /// A long-press on a Timeline row: a small sheet with its one action, "Add
