@@ -61,8 +61,8 @@ class RenderButtonRow extends RenderBox
   RenderButtonRow({
     required this._spacing,
     required this._textDirection,
-    bool stackInOrder = false,
-  }) : _stackInOrder = stackInOrder;
+    this._stackInOrder = false,
+  });
 
   /// Stacked in the children's order instead of the main one (the last)
   /// on top.
