@@ -72,7 +72,7 @@ runs:
           fi
           echo "::warning::NDK $VERSION: try $try failed"
           tail -n 5 "$RUNNER_TEMP/ndk-$try.log"
-          sleep $((try * 20))
+          if [ "$try" -lt 3 ]; then sleep $((try * 20)); fi
         done
         echo "::error::NDK $VERSION: not installed after three tries"
         exit 1
