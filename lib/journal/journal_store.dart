@@ -26,9 +26,8 @@ const maxNoteLength = 80;
 /// settings, in one sembast file. Nothing here ever leaves the phone.
 /// Listeners hear about every write.
 class JournalStore extends ChangeNotifier {
-  JournalStore._(this._db, {required this._clock, String Function()? newId, ReceiptPhotos? photos})
-    : _newId = newId ?? (() => const Uuid().v4()),
-      _photos = photos;
+  JournalStore._(this._db, {required this._clock, String Function()? newId, this._photos})
+    : _newId = newId ?? (() => const Uuid().v4());
 
   /// The journal's file, in the app's private support folder (on Android,
   /// files/): the phone's backup rules name it (decision 72).

@@ -4,13 +4,14 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/backup/backup_snapshot.dart';
-import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/journal/receipt_photos.dart';
 import 'package:piggybow/tips/tip_request.dart';
 import 'package:sembast/sembast_memory.dart' show newDatabaseFactoryMemory;
+
+import 'helpers.dart';
 
 /// Feature 43, receipt photos: the app's copies, kept only in its own folder
 /// and never in the phone's own backup; each deleted with its entry (only
