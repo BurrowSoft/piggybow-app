@@ -4,14 +4,14 @@
 # fixtures/receipt-test.jpg and fixtures/receipt-noise.jpg (1600 x 1600
 # noise, so each kept copy stays large).
 #   BP-1  one entry with a photo → Back up (the file copied from cache/export
-#         while the share sheet is up; it carries the photo: far above a
-#         photo-less file's size) → Delete all my data → Restore → the
-#         entry's mark, and the same photo back (its name and sha256)
+#         while the share sheet is up; gzip inside the seal, so its size
+#         isn't the proof) → Delete all my data → Restore → the entry's
+#         mark, and the same photo back (its name and sha256)
 #   BP-2  entries with the noise photo until the kept photos pass 26.5 MiB;
 #         which fit worked out from the kept files (newest first, the first
 #         that doesn't fit and every older one out) → Back up, the file
-#         copied, the sheet dismissed → the file's size matches the photos
-#         that fit (BP-1's bytes-per-photo-byte), well short of all of them.
+#         copied, the sheet dismissed → 1.30-1.40 file bytes per photo byte
+#         that fits (noise doesn't compress), well short of all of them.
 #         The left-out line needs a backup that went somewhere, and no share
 #         target here stays on the device: ⏳, on the widget test (never an
 #         account-backed target)
