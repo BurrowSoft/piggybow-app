@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: "PR 150 - Add again once more, then a swipe on its snack closes it"
+name: "PR 150 - Add again once more, then a swipe down on its snack closes it within 1 s (well before its own close)"
 tags: [pr150]
 ---
 - longPressOn:
@@ -13,8 +13,8 @@ tags: [pr150]
 - swipe:
     from:
       text: ".*Added again for today.*"
-    direction: RIGHT
+    direction: DOWN
 - extendedWaitUntil:
     notVisible: ".*Added again for today.*"
-    timeout: 5000
+    timeout: 1000
 - takeScreenshot: 150-swiped

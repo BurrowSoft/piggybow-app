@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+name: "PR 150 - the Add-again snack, left alone, goes by itself (no screen reader on this driver)"
+tags: [pr150]
+---
+- extendedWaitUntil:
+    notVisible: ".*Added again for today.*"
+    timeout: 10000
+- takeScreenshot: 150-again-gone

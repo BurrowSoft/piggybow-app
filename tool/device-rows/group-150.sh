@@ -6,10 +6,11 @@
 #         the + stays where it was (its bounds before = during)
 #   FS-2  "Added" (no action) goes by itself within 15 s
 #   FS-3  "Added again for today" with Undo on Timeline floats above the +
-#         and the tab bar, the + where it was; under accessible navigation
-#         (this test driver) it stays past 6 s, as before; Undo removes only
-#         the copy (the row count back)
-#   FS-4  a swipe closes that snack
+#         and the tab bar, the + where it was
+#   FS-3b left alone, it goes by itself (no screen reader on this driver;
+#         staying for TalkBack is the phone's P8 row)
+#   FS-3u Add again, then Undo at once: only the copy goes (the row count)
+#   FS-4  a swipe down closes that snack within 1 s
 #   FS-5  the round-up offer, en, text x1: "Added." on its own line, then
 #         "Round up and save $0.60 toward Bike?"; above the + and the tab bar
 #   FS-6  the same at text x2
@@ -64,17 +65,23 @@ if mf flows/pb1/150t_timeline.yaml; then
   if mf flows/pb1/150u1_again.yaml; then
     dump fs3-during; PT1=$(pos fs3-during tl-add 'Added again for today'); FT1=$(fab_of "$PT1")
     echo "$(stamp) FS-3 during: $PT1"
-    if mf flows/pb1/150u2_stays_undo.yaml; then
-      dump fs3-after; N1=$(rows_n fs3-after); echo "$(stamp) FS-3 rows after Undo: $N1"
-      if [ -n "$FT0" ] && [ "$FT0" = "$FT1" ] && has "$PT1" "above_fab=1" && has "$PT1" "above_tabs=1" && [ "$N1" = "$N0" ]; then
-        row FS-3 PASS "'Added again for today' floats above the + and the tab bar, the + at $FT0; it stayed past 6 s (accessible navigation, as before); Undo left $N1 rows, as before the copy: $PT1"
-      else
-        row FS-3 FAIL "the + before $FT0, during $FT1; rows $N0 → $N1 after Undo: $PT1"
-      fi
+    if [ -n "$FT0" ] && [ "$FT0" = "$FT1" ] && has "$PT1" "above_fab=1" && has "$PT1" "above_tabs=1"; then
+      row FS-3 PASS "'Added again for today' (with Undo) floats above the + and the tab bar; the + stays at $FT0: $PT1"
     else
-      row FS-3 FAIL "flow 150u2: the snack didn't stay past 6 s, or Undo didn't close it (the step is in its log): $PT1"
+      row FS-3 FAIL "the + before $FT0, during $FT1: $PT1"
     fi
-    if mf flows/pb1/150u3_swipe.yaml; then row FS-4 PASS "a swipe closed the Add-again snack (shot 150-swiped)"; else row FS-4 FAIL "flow 150u3 (the swipe; the step is in its log)"; fi
+    # FS-3b: left alone, it goes (this driver runs with no screen reader, so
+    # accessibleNavigation is off; staying for TalkBack is the phone's P8 row)
+    if mf flows/pb1/150u4_closes.yaml; then row FS-3b PASS "left alone, the Add-again snack went by itself within 10 s"; else row FS-3b FAIL "the Add-again snack still up after 10 s with no screen reader"; fi
+    # FS-3u: Undo from the floating snack removes only its copy
+    dump fs3u-before; NU0=$(rows_n fs3u-before)
+    if mf flows/pb1/150u2_stays_undo.yaml; then
+      dump fs3u-after; NU1=$(rows_n fs3u-after); echo "$(stamp) FS-3u rows: $NU0 before Add again + Undo, $NU1 after"
+      if [ "$NU1" = "$NU0" ]; then row FS-3u PASS "Add again, then Undo at once from the floating snack: $NU1 rows, as before (shot 150-after-undo)"; else row FS-3u FAIL "rows $NU0 → $NU1 after Add again + Undo"; fi
+    else
+      row FS-3u FAIL "flow 150u2 (Add again + Undo; the step is in its log)"
+    fi
+    if mf flows/pb1/150u3_swipe.yaml; then row FS-4 PASS "a swipe down closed the Add-again snack within 1 s, well before its own close (shot 150-swiped)"; else row FS-4 FAIL "flow 150u3 (the swipe down; the step is in its log)"; fi
   else
     row FS-3 FAIL "flow 150u1 (Add again)"; row FS-4 FAIL "not reached"
   fi
@@ -99,9 +106,11 @@ else
   row FS-5 FAIL "flow 150r in English (the step is in its log)"
 fi
 
-# FS-6: en, x2, a fresh start
-A shell settings put system font_scale 2.0; sleep 2
-if MF_NAME=150s-x2 mf flows/pb1/150s_home.yaml && MF_NAME=150r-en-x2 mf flows/pb1/150r_offer.yaml -e TAG=en-x2 -e AMOUNT=12.40; then
+# FS-6: en, x2, a fresh start (onboarding at 1.0: its Continue is off-screen
+# at 2.0, as in group-a-x2), then x2
+A shell settings put system font_scale 1.0
+if MF_NAME=150s-x2 mf flows/pb1/150s_home.yaml && { A shell settings put system font_scale 2.0; sleep 3; true; } \
+   && MF_NAME=150r-en-x2 mf flows/pb1/150r_offer.yaml -e TAG=en-x2 -e AMOUNT=12.40; then
   offer_row FS-6 en-x2 "Added." 'Round up and save \$0\.60 toward Bike\?'
 else
   row FS-6 FAIL "flows 150s/150r at text x2 (the step is in their logs)"
