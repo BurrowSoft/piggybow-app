@@ -28,7 +28,8 @@ void main() {
     await app.pump(tester);
     await tester.tapId('tab-timeline');
     await tester.pumpAndSettle();
-    await tester.tapId('tl-add');
+    // An empty Timeline: its own Add opens the sheet.
+    await tester.tapId('tl-empty-add');
     await tester.enterId('add-amount', '12');
     tester.view.viewInsets = const FakeViewPadding(bottom: keyboard * 3);
     await tester.pumpAndSettle();
