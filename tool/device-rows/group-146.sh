@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# #146: the goal's detail. The bar says "Goal", and the goal's whole name is
+# #146: the goal's detail. The bar says "Savings goal" (one line, scaled to fit), and the goal's whole name is
 # the heading under it: whole words over as many lines as it needs, no "…",
 # no word cut, read out as a heading. kind=debug.
 #   HD-1  font scale 1.0: the heading and the bar (flow 146a, which also makes the goal)
@@ -24,7 +24,7 @@ W=$(A shell wm size | tr -d '\r' | sed -n 's/^Physical size: \([0-9]*\)x[0-9]*$/
 case "$W" in ''|*[!0-9]*) row HD-1 FAIL "setup: no screen width from wm size"; exit 1;; esac
 
 if mf flows/pb1/146a_goal_heading_setup.yaml; then
-  row HD-1 PASS "font scale 1.0: the bar says 'Goal'; '$NAME' is the heading (shot 146-heading-1x)"
+  row HD-1 PASS "font scale 1.0: the bar says 'Savings goal'; '$NAME' is the heading (shot 146-heading-1x)"
 else
   row HD-1 FAIL "flow 146a (the step is in its log)"
   exit 1
@@ -37,7 +37,7 @@ sleep 3
 echo "$(stamp) width ${W} px, density $D (320 dp wide), font scale $(A shell settings get system font_scale | tr -d '\r'), wm density: $(A shell wm density | tr -d '\r' | tr '\n' ' ')"
 
 if mf flows/pb1/146b_goal_heading_x2.yaml; then
-  row HD-2 PASS "320 dp, font scale 2.0: the bar says 'Goal'; the heading holds '$NAME' (shot 146-heading-320-x2, to look at: whole words, no '…')"
+  row HD-2 PASS "320 dp, font scale 2.0: the bar says 'Savings goal'; the heading holds '$NAME' (shot 146-heading-320-x2, to look at: whole words, no '…')"
 else
   row HD-2 FAIL "flow 146b (the step is in its log)"
   exit 1
@@ -54,7 +54,7 @@ if [ ! -s "$X" ]; then
 fi
 NODE=$(tr '>' '\n' < "$X" | grep -F "$NAME" | head -1)
 echo "$(stamp) HD-3 node: $NODE"
-echo "$(stamp) HD-3 'Goal' node: $(tr '>' '\n' < "$X" | grep -F 'text="Goal"' | head -1)"
+echo "$(stamp) HD-3 'Savings goal' node: $(tr '>' '\n' < "$X" | grep -F 'text="Savings goal"' | head -1)"
 if [ -z "$NODE" ]; then
   row HD-3 FAIL "no node with the goal's name in the dump"
   exit 1

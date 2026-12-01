@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: "PR 146 setup - onboarding at font scale 1.0, a goal with a 40-character name; the bar says Goal and the name is the heading, whole"
+name: "PR 146 setup - onboarding at font scale 1.0, a goal with a 40-character name; the bar says Savings goal and the name is the heading, whole"
 tags: [pr146]
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
@@ -19,6 +19,6 @@ tags: [pr146]
 - assertVisible:
     id: goal-name-heading
     text: ".*Unforgettable mountain holidays together.*"
-- assertVisible: "Goal"
+- assertVisible: "Savings goal"
 - takeScreenshot: 146-heading-1x
 - stopApp

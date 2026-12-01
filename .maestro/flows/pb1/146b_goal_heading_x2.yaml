@@ -27,5 +27,5 @@ tags: [pr146]
 - assertVisible:
     id: goal-name-heading
     text: ".*Unforgettable mountain holidays together.*"
-- assertVisible: "Goal"
+- assertVisible: "Savings goal"
 - takeScreenshot: 146-heading-320-x2
