@@ -15,6 +15,7 @@ import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
 import '../../journal/entry.dart';
+import '../../journal/entry_draft.dart';
 import '../../journal/goal.dart';
 import '../../journal/journal_store.dart';
 import '../../journal/note_suggestions.dart';
@@ -52,6 +53,7 @@ Future<bool> showEntrySheet(
   EntryType start = EntryType.spent,
   Entry? editing,
   String? goalId,
+  EntryDraft? draft,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -74,7 +76,7 @@ Future<bool> showEntrySheet(
       container: true,
       // Each control keeps a node of its own: nothing merges into this one.
       explicitChildNodes: true,
-      child: EntrySheet(start: start, editing: editing, goalId: goalId),
+      child: EntrySheet(start: start, editing: editing, goalId: goalId, draft: draft),
     ),
   );
   // The edit sheet's menu: the entry as saved, added again today (any
@@ -127,6 +129,7 @@ class EntrySheet extends StatefulWidget {
     this.start = EntryType.spent,
     this.editing,
     this.goalId,
+    this.draft,
   });
 
   final EntryType start;
@@ -134,6 +137,10 @@ class EntrySheet extends StatefulWidget {
 
   /// A new save's goal to start with (a goal's own Add savings).
   final String? goalId;
+
+  /// The sheet as a photo pick left it when Android closed the app
+  /// (restoreDraft): its fields and photos again.
+  final EntryDraft? draft;
 
   @override
   State<EntrySheet> createState() => _EntrySheetState();

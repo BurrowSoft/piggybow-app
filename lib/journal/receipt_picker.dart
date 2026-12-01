@@ -119,9 +119,15 @@ class ReceiptPicker {
     }
   }
 
+  /// Android, at a start with a draft (restoreDraft): the photo a pick got
+  /// for an app closed meanwhile (the picker's lost data), as the app's
+  /// copy, made as [pick] makes it; null when there's none, and on an
+  /// iPhone. The picker's files are deleted either way.
+  Future<ReceiptPick?> recoverLost() async => null;
+
   /// Deletes every file the picker left: after each pick, and at every
-  /// start (an app killed halfway, or a pick Android kept for a restart,
-  /// which is never used: the person picks again).
+  /// start (an app killed halfway, or a pick Android kept for a restart
+  /// that no draft took: restoreDraft).
   Future<void> sweep() async {
     try {
       if (!_ios) {

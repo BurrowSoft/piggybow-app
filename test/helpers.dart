@@ -16,6 +16,7 @@ import 'package:piggybow/data/models.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/reminder/reminder_plan.dart';
 import 'package:piggybow/features/reminder/reminder_scheduler.dart';
+import 'package:piggybow/journal/entry_draft.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/journal/receipt_photos.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
@@ -160,6 +161,7 @@ class TestApp {
     this.pigTips,
     this.photos,
     this.receiptPicker,
+    this.drafts,
     this.letters = false,
     Clock? clock,
   }) : clock = clock ?? testClock,
@@ -213,6 +215,9 @@ class TestApp {
   /// The photo picker; null = the sheet offers no photo.
   final ReceiptPicker? receiptPicker;
 
+  /// The entry sheet's draft file (an in-memory one); null = none kept.
+  final DraftFile? drafts;
+
   late final DeviceBackend backend;
   late final AppSession session;
 
@@ -254,6 +259,7 @@ class TestApp {
       clock: clock,
       newId: () => 'entry-${++_ids}',
       photos: photos,
+      drafts: drafts,
     );
     await journal.setCurrency(currency);
     if (onboarded) await journal.setOnboarded();

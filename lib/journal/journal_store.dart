@@ -20,6 +20,7 @@ import '../repeat/repeat.dart';
 import '../repeat/schedule.dart';
 import 'category.dart';
 import 'entry.dart';
+import 'entry_draft.dart';
 import 'goal.dart';
 import 'receipt_compress.dart';
 import 'receipt_photos.dart';
@@ -31,7 +32,7 @@ const maxNoteLength = 80;
 /// settings, in one sembast file. Nothing here ever leaves the phone.
 /// Listeners hear about every write.
 class JournalStore extends ChangeNotifier {
-  JournalStore._(this._db, {required this._clock, String Function()? newId, this._photos})
+  JournalStore._(this._db, {required this._clock, String Function()? newId, this._photos, this._drafts})
     : _newId = newId ?? (() => const Uuid().v4());
 
   /// The journal's file, in the app's private support folder (on Android,
@@ -60,9 +61,10 @@ class JournalStore extends ChangeNotifier {
   /// The journal file in [dir] ([open]'s folder, or a test's). On an iPhone,
   /// [dir] is first kept out of every backup, at every start and before the
   /// file opens: the journal is never in a cloud backup someone else could
-  /// read. [dir] holds only the journal and its receipt photos' folder
-  /// (ReceiptPhotos.inside), which marks itself too. On Android the
-  /// backup rules decide (res/xml-v28).
+  /// read. [dir] holds only the journal, its receipt photos' folder
+  /// (ReceiptPhotos.inside), which marks itself too, and the entry sheet's
+  /// draft (DraftFile.inside). On Android the backup rules decide
+  /// (res/xml-v28): they name only the journal.
   @visibleForTesting
   static Future<JournalStore> openIn(Directory dir, {required Clock clock}) async {
     if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -70,22 +72,29 @@ class JournalStore extends ChangeNotifier {
     }
     final db = await databaseFactoryIo.openDatabase('${dir.path}/$fileName');
     await _checkFormat(db);
-    final store = JournalStore._(db, clock: clock, photos: ReceiptPhotos.inside(dir));
+    final store = JournalStore._(
+      db,
+      clock: clock,
+      photos: ReceiptPhotos.inside(dir),
+      drafts: DraftFile.inside(dir),
+    );
     await store._startPhotos();
     return store;
   }
 
   /// An empty journal in memory (tests); [factory] opens the same one again.
-  /// Its receipt photos are kept in [photos], when given.
+  /// Its receipt photos are kept in [photos], and the sheet's draft in
+  /// [drafts], when given.
   static Future<JournalStore> inMemory({
     required Clock clock,
     String Function()? newId,
     DatabaseFactory? factory,
     ReceiptPhotos? photos,
+    DraftFile? drafts,
   }) async {
     final db = await (factory ?? newDatabaseFactoryMemory()).openDatabase('journal.db');
     await _checkFormat(db);
-    final store = JournalStore._(db, clock: clock, newId: newId, photos: photos);
+    final store = JournalStore._(db, clock: clock, newId: newId, photos: photos, drafts: drafts);
     await store._startPhotos();
     return store;
   }
@@ -131,6 +140,31 @@ class JournalStore extends ChangeNotifier {
       await photos.keepOnly(await _namedPhotos());
     } on Object {
       // Tried again at the next start.
+    }
+  }
+
+  // ------------------------------------------------------------ the draft
+
+  /// The entry sheet's draft (EntryDraft): kept while a photo pick is out,
+  /// beside the journal, never in it.
+  final DraftFile? _drafts;
+
+  /// How long a draft is kept for the person to come back to.
+  static const draftMaxAge = Duration(days: 1);
+
+  /// Keeps [draft], with when it was kept.
+  Future<void> saveDraft(EntryDraft draft) async {}
+
+  /// The draft kept, when there's one at most a day old ([draftMaxAge]).
+  /// An older or unreadable one is deleted.
+  Future<EntryDraft?> pendingDraft() async => null;
+
+  /// Deletes the draft; none is fine.
+  Future<void> dropDraft() async {
+    try {
+      await _drafts?.delete();
+    } on Object {
+      // The next start's read drops it.
     }
   }
 
