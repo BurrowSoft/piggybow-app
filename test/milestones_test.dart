@@ -169,6 +169,28 @@ void main() {
       expect(await other.milestones(), {Milestone.notes10});
     });
 
+    test('a goal reached by an Add keeps only that Add\'s milestones back: '
+        'a month that comes due later, with no new Add, still shows', () async {
+      clock.now = DateTime.utc(2026, 9, 1, 5);
+      await check(on: DateTime(2026, 9, 1));
+      final t = DateTime.utc(2026, 8, 20);
+      await store.putGoal(
+        Goal(id: 'g1', name: 'Bike', targetMinor: 500, createdAt: t, updatedAt: t),
+      );
+      // The first save, and it reaches Bike: the goal's line, not the first
+      // save's, which is kept as shown.
+      await store.addEntry(
+        type: EntryType.saved,
+        amountMinor: 500,
+        currency: 'THB',
+        localDate: '2026-09-01',
+      );
+      expect(await check(on: DateTime(2026, 9, 1)), isNull);
+      expect(await store.milestones(), contains(Milestone.firstSave));
+      // A month on, with no Add since: the month is its own, and shows.
+      expect(await check(on: DateTime(2026, 10, 1)), Milestone.oneMonth);
+    });
+
     test("a month since the first entry, once it's come", () async {
       clock.now = DateTime.utc(2026, 9, 1, 5);
       await check(on: DateTime(2026, 9, 1));
