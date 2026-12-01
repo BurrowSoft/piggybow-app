@@ -47,9 +47,13 @@ tags: [pb1, goal]
 - assertVisible:
     id: home-pig
     text: "(?i).*delighted.*"          # the label: "Your pig looks delighted."
+# #124: a gentle milestone reached in this visit takes the line over
+# everything until the app goes to the background; this first save also
+# reached the goal, so either line shows now. The goal's own line is
+# checked after the relaunch below.
 - assertVisible:
     id: home-pig-line
-    text: ".*You reached Bike!.*"
+    text: ".*(You reached Bike!|Your first save\. Your rainbow has begun\.).*"
 # A new save attaches to no goal
 - tapOn:
     id: home-add
@@ -82,3 +86,6 @@ tags: [pb1, goal]
     timeout: 20000
 - assertNotVisible:
     id: goal-done-screen
+- assertVisible:                    # a new visit: the goal reached in the last 24 h keeps its line
+    id: home-pig-line
+    text: ".*You reached Bike!.*"
