@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "PR 164 - Piggybow's process killed while the photo picker is up: the photo picked, then Piggybow comes back (shot 164-after-kill)"
+tags: [pr164]
+---
+- runFlow: 140p_pick.yaml
+- extendedWaitUntil:
+    visible:
+      id: "add-amount|home-pig|tab-home|lock-screen|onb-start"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 164-after-kill
