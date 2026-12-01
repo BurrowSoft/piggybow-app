@@ -171,12 +171,14 @@ void main() {
     ]);
   });
 
-  testWidgets("the month in the app's language (Me → Language)", (
+  testWidgets("the month in the app's language (a German phone)", (
     tester,
   ) async {
     final app = TestApp(
       shippedLocales: AppConfig.shippedLanguages,
-      chosenLocale: 'de',
+      deviceLanguage: 'de',
+      deviceCountry: 'DE',
+      deviceLocaleName: 'de_DE',
     );
     await open(tester, location: '/me/reached/g1', app: app);
     await openPreview(tester);
@@ -206,10 +208,20 @@ void main() {
     addTearDown(() => ShareCardHooks.current = const ShareCardHooks());
     await open(tester, location: '/me/reached/g1');
     await openPreview(tester);
-    await tester.tapId('goal-share-send');
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.ensureVisible(byId('goal-share-send'));
+    await tester.pumpAndSettle();
+    await tester.tap(byId('goal-share-send'));
+    await tester.pump();
+    // The cache folder runs on real time: frames between, up to 6 s.
+    for (var i = 0; i < 300; i++) {
+      if (shared.isNotEmpty && path != null && !File(path!).existsSync()) {
+        break;
+      }
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
     await tester.pumpAndSettle();
     expect(shared, hasLength(1), reason: 'the picture alone');
     expect(shared.single.name, 'piggybow-goal.png');
