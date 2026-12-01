@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: "PR 146 - at 320 dp wide and font scale 2.0, the goal's name is the heading under a bar that says Goal, whole"
+name: "PR 146 - at 320 dp wide and font scale 2.0, the goal's name is the heading under a bar that says Savings goal, whole"
 tags: [pr146]
 ---
 # The journal from flow 146a is kept: no clearState here
