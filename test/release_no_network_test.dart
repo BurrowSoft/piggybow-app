@@ -236,4 +236,24 @@ void main() {
     expect(workflow, isNot(contains('decision 162')));
     expect(workflow, isNot(contains('pilot')));
   });
+
+  test("Sentry's start-up provider is removed from every build, as its start "
+      "timings are never traced", () {
+    final main = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(
+      RegExp(
+        r'<provider\s+android:name="io\.sentry\.android\.core\.SentryPerformanceProvider"\s+tools:node="remove"\s*/>',
+      ).hasMatch(main),
+      isTrue,
+      reason: 'the main manifest removes it',
+    );
+    expect(main, contains('xmlns:tools="http://schemas.android.com/tools"'));
+    final setup = File('lib/core/sentry_setup.dart').readAsStringSync();
+    expect(
+      setup,
+      contains('..tracesSampleRate = 0'),
+      reason: "tracing off: the provider's timings would be unused",
+    );
+  });
 }
