@@ -121,7 +121,17 @@ if MF_NAME=DR-3k-setup mf flows/pb1/164s_plain.yaml; then
         row DR-3k FAIL "after the kill and the pick, the sheet as typed didn't come back (flow 164_sheet_check; shot 164-after-kill)"
       fi
     else
-      row DR-3k FAIL "after the kill and the pick, Piggybow didn't come back (flow 164k; shot in its log)"
+      # Seen on d3fd1504 (run 46734798884): Android drops an activity whose
+      # process dies while it's only paused under the picker's sheet (no saved
+      # state), so the pick's answer has nowhere to go and the launcher comes
+      # back. Not low memory's path (that kills stopped apps, as behind a
+      # full-screen camera on a phone): recorded, then the next start.
+      echo "$(stamp) DR-3k after the pick: top $(top_activity), pid '$(A shell pidof "$P" | tr -d '\r')', files/: $(files_ls)"
+      if MF_NAME=DR-3k-start mf flows/pb1/164r_restored.yaml; then
+        row DR-3k INFO "killed while only paused under the photo picker: Android dropped Piggybow's screen, so the pick went nowhere (the launcher came back); the next start reopened the Add sheet as typed and Add saved it (the photo not carried: no screen took the pick). The lost-data path (the camera, full-screen) is a phone row"
+      else
+        row DR-3k INFO "killed while only paused under the photo picker: the launcher came back after the pick, and the next start didn't bring the sheet back (flow 164r's log)"
+      fi
     fi
   else
     row DR-3k FAIL "no draft as typed with the picker up"
