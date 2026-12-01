@@ -178,8 +178,8 @@ void main() {
         '1ad3f7d709525ecdb14e420da8ad1ff58c1687d16b1d280656499c1d920f0d4c',
       ],
       '20261128180000_pig_tips_forget_idle.sql': [
-        1284,
-        'b96470cfd02c08b6168ccf98bb78daa08684765b22f569faa52960e9dacdab80',
+        2535,
+        '0503629fc611afde048e2ee658aa1c1f298d431dedfc6a26d7ac31e852480420',
       ],
       '20261128180100_pig_tips_forget_idle_cron.sql': [
         634,
