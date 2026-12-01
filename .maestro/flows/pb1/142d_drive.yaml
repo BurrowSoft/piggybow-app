@@ -1,7 +1,0 @@
-appId: ${APP_ID}
-name: "PR 142 - in the share sheet, Drive (a target chosen: the backup counts as gone somewhere)"
-tags: [pr142]
----
-- tapOn: "Drive"
-- waitForAnimationToEnd:
-    timeout: 5000

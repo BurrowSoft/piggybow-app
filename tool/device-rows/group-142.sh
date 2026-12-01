@@ -8,11 +8,13 @@
 #         photo-less file's size) → Delete all my data → Restore → the
 #         entry's mark, and the same photo back (its name and sha256)
 #   BP-2  entries with the noise photo until the kept photos pass 26.5 MiB;
-#         the expected left-out count worked out from the kept files (newest
-#         first, the first that doesn't fit and every older one out) →
-#         Back up, the file copied, Drive chosen in the share sheet (a backup
-#         that went somewhere) → back in Piggybow, the line "N receipt photos
-#         didn't fit…" with that N
+#         which fit worked out from the kept files (newest first, the first
+#         that doesn't fit and every older one out) → Back up, the file
+#         copied, the sheet dismissed → the file's size matches the photos
+#         that fit (BP-1's bytes-per-photo-byte), well short of all of them.
+#         The left-out line needs a backup that went somewhere, and no share
+#         target here stays on the device: ⏳, on the widget test (never an
+#         account-backed target)
 #   BP-3  that file restored: total − N photos come back
 . "$(dirname "$0")/lib.sh"
 guard_emulator
@@ -45,7 +47,8 @@ front_is_app(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | g
 # BP-1
 push_pic receipt-test.jpg pb-receipt-test.jpg
 if mf flows/pb1/150s_home.yaml && MF_NAME=142e-one mf flows/pb1/142e_entry_photo.yaml -e NOTE=Receipt1; then
-  P1=$(photos | head -1); S1=$(photo_sha "$P1"); echo "$(stamp) BP-1 kept: $P1 sha256 ${S1:0:12}"
+  P1=$(photos | head -1); S1=$(photo_sha "$P1"); B1=$(A shell run-as "$P" stat -c %s "files/receipt_photos/$P1" | tr -d '\r')
+  echo "$(stamp) BP-1 kept: $P1, $B1 bytes, sha256 ${S1:0:12}"
   if MF_NAME=142b-one mf flows/pb1/142b_backup_here.yaml -e TAG=one; then
     SZ=$(backup_copy one); echo "$(stamp) BP-1 the backup file: $SZ bytes"
     A shell input keyevent KEYCODE_BACK; sleep 3
@@ -83,30 +86,30 @@ done
 for f in $(photos); do echo "$(A shell run-as "$P" stat -c '%Y %s' "files/receipt_photos/$f" | tr -d '\r') $f"; done | sort -rn > "$WORK/kept.txt"
 cat "$WORK/kept.txt"
 EXP=$(awk -v cap="$CAP" '{ if (!full && sum + $2 <= cap) { sum += $2 } else { full = 1; out++ } } END { print out + 0 }' "$WORK/kept.txt")
-echo "$(stamp) BP-2 kept $N photos, $TOTAL bytes; expected left out: $EXP"
+FIT=$(awk -v cap="$CAP" '{ if (!full && sum + $2 <= cap) { sum += $2 } else { full = 1 } } END { print sum + 0 }' "$WORK/kept.txt")
+echo "$(stamp) BP-2 kept $N photos, $TOTAL bytes; expected in the file: $FIT bytes of photos, $EXP left out"
 if [ "$TOTAL" -le "$CAP" ]; then
   row BP-2 FAIL "only $TOTAL bytes of photos after $N entries: not past the 25 MiB cap"
 elif MF_NAME=142b-cap mf flows/pb1/142b_backup_here.yaml -e TAG=cap; then
   SZ2=$(backup_copy cap); echo "$(stamp) BP-2 the backup file: $SZ2 bytes"
-  if MF_NAME=142d mf flows/pb1/142d_drive.yaml; then
-    for k in 1 2 3 4; do front_is_app && break; A shell input keyevent KEYCODE_BACK; sleep 2; done
-    if MF_NAME=142l mf flows/pb1/142l_left_out.yaml; then
-      A shell uiautomator dump /sdcard/142.xml >/dev/null 2>&1; A pull /sdcard/142.xml "$OUT/142-left-out.xml" >/dev/null 2>&1
-      LINE=$(grep -oE '[0-9]+ receipt photos? didn[^"]*' "$OUT/142-left-out.xml" | head -1)
-      [ -n "$LINE" ] || LINE=$(grep -oE '1 receipt photo didn[^"]*' "$OUT/maestro/142l/"*/commands.json 2>/dev/null | head -1)
-      GOT=$(printf '%s' "$LINE" | grep -oE '^[0-9]+')
-      echo "$(stamp) BP-2 the line: '$LINE'"
-      if [ -n "$GOT" ] && [ "$GOT" = "$EXP" ]; then
-        row BP-2 PASS "$N photos, $TOTAL bytes kept (over 25 MiB); Drive chosen in the share sheet; back in Piggybow: '$LINE' ($EXP expected, newest first); the file $SZ2 bytes (shot 142-left-out)"
-      else
-        row BP-2 FAIL "the line read '${LINE:-not read}', expected $EXP left out (sizes in kept.txt)"
-      fi
-    else
-      row BP-2 FAIL "no left-out line after Drive (flow 142l; shot in its log)"
-    fi
-  else
-    row BP-2 FAIL "Drive in the share sheet (flow 142d)"
-  fi
+  # The sheet dismissed: no target on this image stays on the device (only
+  # Nearby Share, Drive, Gmail), so the left-out line (shown only after a
+  # backup that went somewhere) rests on the widget test.
+  A shell input keyevent KEYCODE_BACK; sleep 3
+  # The file's bytes per photo byte, from BP-1's one-photo file (~700 bytes
+  # without photos); the capped file must match the photos that fit, and fall
+  # well short of all of them.
+  VERDICT=$(python3 -c "
+r = (${SZ:-0} - 700) / max(${B1:-1}, 1)
+want, allp = r * $FIT, r * $TOTAL
+ok = $SZ2 > 0 and abs($SZ2 - want) <= 0.03 * want and $SZ2 < 0.97 * allp
+print(('ok' if ok else 'no') + f' ratio={r:.3f} expected~{want:.0f} all~{allp:.0f}')
+" 2>&1)
+  echo "$(stamp) BP-2 $VERDICT"
+  case "$VERDICT" in
+    ok*) row BP-2 PASS "$N photos, $TOTAL bytes kept (over 25 MiB): the backup file is $SZ2 bytes, as the $((N - EXP)) newest that fit ($FIT bytes) and not all $N ($VERDICT). The left-out line ⏳: no share target on this image stays on the device; the widget test covers it" ;;
+    *) row BP-2 FAIL "the capped file: $SZ2 bytes ($VERDICT; sizes in kept.txt)" ;;
+  esac
   # BP-3
   if [ "${SZ2:-0}" -gt 0 ] && MF_NAME=142c-cap mf flows/pb1/142c_restore.yaml -e NOTE="Noise$N" -e TAG=cap; then
     BACK=$(photos | grep -c .); WANT=$((N - EXP))
