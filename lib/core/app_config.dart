@@ -52,10 +52,18 @@ class AppConfig {
         defaultValue: true,
       ),
       // Plus stays out of every release build, Android and iPhone alike,
-      // until its own release PR lifts this with its gates met (decision 79).
-      // kReleaseMode is a compile-time constant: true there, so this is
-      // false whatever the env file says.
-      plusEnabled: const bool.fromEnvironment('PLUS_ENABLED') && !kReleaseMode,
+      // until its own release PR lifts this with its gates met. The one
+      // exception is the Plus probe's closed-test build (plusProbeBuild):
+      // PLUS_TEST_TRACK together with a build name ending in -plusprobe.
+      // Both are compile-time constants, so any other release build has no
+      // Plus whatever its env file says. android/app/build.gradle.kts refuses
+      // the same combinations.
+      plusEnabled: const bool.fromEnvironment('PLUS_ENABLED') &&
+          (!kReleaseMode ||
+              plusProbeBuild(
+                testTrack: const bool.fromEnvironment('PLUS_TEST_TRACK'),
+                buildName: const String.fromEnvironment('FLUTTER_BUILD_NAME'),
+              )),
       // Rows only: a debug build of staging, never a release or prod build
       // (kDebugMode is a compile-time false there).
       plusFakeStore:
@@ -89,6 +97,15 @@ class AppConfig {
           : DateTime.tryParse(const String.fromEnvironment('FAKE_NOW')),
     );
   }
+
+  /// The Plus probe's build, for its own closed-test track only:
+  /// PLUS_TEST_TRACK and a build name (versionName) ending in -plusprobe,
+  /// both at once. Neither alone ever counts.
+  static bool plusProbeBuild({required bool testTrack, required String buildName}) =>
+      testTrack && buildName.endsWith(plusProbeSuffix);
+
+  /// The build name's mark for the Plus probe's build.
+  static const plusProbeSuffix = '-plusprobe';
 
   final Flavor flavor;
 
