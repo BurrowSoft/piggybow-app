@@ -65,16 +65,19 @@ void main() {
     expect(gradle, contains('if (release && (dsn || plus))'));
     // Pig tips are gated in the app instead: their texts (tips_hook_test).
     expect(gradle, isNot(contains('AI_TIPS_ENABLED')));
-    // And no build sets either: every env file a build reads.
+    // And no build sets either: every env file a build reads. The one
+    // exception for Plus is the probe's own file, its release allowed only
+    // with PLUS_TEST_TRACK and -plusprobe (plus_probe_guard_test).
     final envs = Directory('env')
         .listSync()
         .whereType<File>()
         .where((f) => f.path.endsWith('.json'))
         .toList();
-    expect(envs, hasLength(3));
+    expect(envs, hasLength(4));
     for (final f in envs) {
       final env = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
       expect('${env['SENTRY_DSN'] ?? ''}'.trim(), isEmpty, reason: f.path);
+      if (f.path.replaceAll(r'\', '/').endsWith('env/plusprobe.json')) continue;
       expect('${env['PLUS_ENABLED']}', isNot('true'), reason: f.path);
     }
   });

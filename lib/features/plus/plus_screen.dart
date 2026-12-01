@@ -10,6 +10,7 @@ import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../l10n/platform_text.dart';
 import '../../pig/pig_mood.dart' show PigMood;
 import '../../router.dart';
 import '../pig/pig_view.dart';
@@ -191,7 +192,7 @@ class _PlusScreenState extends State<PlusScreen> {
       TestId.container(
         'plus-cancel',
         child: Text(
-          plus.source == PlusSource.apple ? l10n.plusCancelApple : l10n.plusCancelPlay,
+          plusCancelLine(l10n, plus.source),
           style: muted,
           textAlign: TextAlign.center,
         ),

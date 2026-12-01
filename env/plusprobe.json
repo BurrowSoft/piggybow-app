@@ -1,0 +1,16 @@
+{
+  "FLAVOR": "prod",
+  "SENTRY_DSN": "",
+  "THAI_OFFERED": "false",
+  "IT_OFFERED": "false",
+  "APP_LOCK_ENABLED": "true",
+  "PLUS_ENABLED": "true",
+  "PRIVACY_URL": "https://www.piggybow.com/privacy",
+  "SUPPORT_URL": "https://www.piggybow.com/support",
+  "TERMS_URL": "",
+  "AI_TIPS_ENABLED": "true",
+  "TIPS_URL": "https://zpmvixoaydiltdspmcoc.supabase.co",
+  "TIPS_ANON_KEY": "sb_publishable_M2a26eT9122PqoVoqrjekA_uZzJFhPR",
+  "TIPS_REGION": "us-east-1",
+  "PLUS_TEST_TRACK": "true"
+}

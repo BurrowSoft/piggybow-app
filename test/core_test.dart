@@ -163,8 +163,9 @@ void main() {
 
   test('the debug-only defines are in no env file or build workflow', () {
     for (final path in [
-      for (final f in ['prod', 'staging', 'dev']) 'env/$f.json',
+      for (final f in ['prod', 'staging', 'dev', 'plusprobe']) 'env/$f.json',
       '.github/workflows/release-aab.yaml',
+      '.github/workflows/plusprobe-aab.yaml',
       '.github/workflows/pr-apk.yaml',
       'codemagic.yaml',
     ]) {
