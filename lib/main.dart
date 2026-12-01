@@ -30,6 +30,7 @@ import 'features/plus/rows_plus_store.dart';
 import 'features/reminder/reminder_scheduler.dart';
 import 'features/start/journal_too_new_app.dart';
 import 'fixtures/launch_fixture.dart';
+import 'journal/draft_restore.dart';
 import 'journal/journal_store.dart';
 import 'journal/receipt_picker.dart';
 import 'l10n/gen/app_localizations.dart';
@@ -220,8 +221,13 @@ Future<void> main() async {
     receiptPicker: ReceiptPicker(),
     onboarded: await onboardedAtStart(journal),
   );
-  // What the photo picker left when the app was closed halfway goes now.
-  unawaited(services.receiptPicker?.sweep());
+  // The entry sheet a photo pick left when Android closed the app, with the
+  // camera's photo, for HomeShell to open again (behind the lock when it's
+  // on); then what the photo picker left goes, as at every start.
+  unawaited(
+    restoreDraft(journal: services.journal, picker: services.receiptPicker)
+        .then((draft) => services.pendingDraft.value = draft),
+  );
   // Whether tips are on, and what's still to send: at launch and on every
   // resume.
   if (pigTips != null) {

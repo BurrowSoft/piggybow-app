@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/launch_actions.dart';
 import '../../core/services.dart';
 import '../../journal/entry.dart';
+import '../../journal/entry_draft.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
 import '../../session/app_session.dart' show Routes;
@@ -45,6 +48,7 @@ class _HomeShellState extends State<HomeShell> {
 
   ReminderScheduler? _reminders;
   LaunchActions? _launch;
+  AppServices? _services;
 
   @override
   void initState() {
@@ -60,7 +64,40 @@ class _HomeShellState extends State<HomeShell> {
       launch.addSpendPending.addListener(_addSpendAsked);
       // A start from the shortcut, the same way.
       _addSpendAsked();
+      final services = _services = context.services;
+      services.pendingDraft.addListener(_draftWaiting);
+      // A draft found at the start, the same way.
+      _draftWaiting();
     });
+  }
+
+  /// The entry sheet a photo pick left when Android closed the app
+  /// (restoreDraft): the sheet again, once, as it was typed and with its
+  /// photo, and none over a sheet already up. With the lock on, the lock
+  /// screen covers it until the person unlocks.
+  void _draftWaiting() {
+    final services = _services;
+    final draft = services?.pendingDraft.value;
+    if (!mounted || services == null || draft == null || entrySheetOpen) return;
+    services.pendingDraft.value = null;
+    unawaited(_openDraft(services, draft));
+  }
+
+  /// An edit whose entry was deleted meanwhile opens nothing: the draft
+  /// goes, and the photos it picked, which no entry names.
+  Future<void> _openDraft(AppServices services, EntryDraft draft) async {
+    final journal = services.journal;
+    final id = draft.editing;
+    final editing = id == null ? null : await journal.entry(id);
+    if (id != null && editing == null) {
+      for (final photo in draft.picked) {
+        await journal.discardPhoto(photo);
+      }
+      await journal.dropDraft();
+      return;
+    }
+    if (!mounted) return;
+    unawaited(showEntrySheet(context, start: draft.type, editing: editing, draft: draft));
   }
 
   /// The home-screen shortcut, "Add a spend": Home, then the Add sheet on
@@ -124,6 +161,7 @@ class _HomeShellState extends State<HomeShell> {
     shellBarHidden.removeListener(_barChanged);
     _reminders?.tapPending.removeListener(_reminderTapped);
     _launch?.addSpendPending.removeListener(_addSpendAsked);
+    _services?.pendingDraft.removeListener(_draftWaiting);
     for (final ping in _tabTop.values) {
       ping.dispose();
     }

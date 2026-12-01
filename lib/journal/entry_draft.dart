@@ -193,11 +193,21 @@ class DraftFile {
   final File file;
 
   /// The draft's text, or null when there's none.
-  Future<String?> read() async => null;
+  Future<String?> read() async => await file.exists() ? file.readAsString() : null;
 
-  /// Keeps [text] as the draft.
-  Future<void> write(String text) async {}
+  /// Keeps [text] as the draft: written beside it first, then renamed over
+  /// it, so the draft is there whole or not at all (an app closed mid-write
+  /// leaves the one before, or none).
+  Future<void> write(String text) async {
+    final part = File('${file.path}.part');
+    await part.writeAsString(text, flush: true);
+    await part.rename(file.path);
+  }
 
-  /// Deletes the draft; none is fine.
-  Future<void> delete() async {}
+  /// Deletes the draft, and a part a write left; none is fine.
+  Future<void> delete() async {
+    for (final f in [file, File('${file.path}.part')]) {
+      if (await f.exists()) await f.delete();
+    }
+  }
 }

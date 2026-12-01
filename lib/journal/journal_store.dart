@@ -1,3 +1,4 @@
+import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File;
 
 import 'package:flutter/foundation.dart' show Uint8List, defaultTargetPlatform, visibleForTesting;
@@ -129,15 +130,17 @@ class JournalStore extends ChangeNotifier {
 
   /// At every start: the folder marked out of the phone's own backup again,
   /// and every photo nothing names swept (one whose entry was deleted just
-  /// before the app closed, or saved for an entry that was never written).
-  /// A failure here never stops the journal opening: the next start tries
-  /// again, and a photo is never written without the mark.
+  /// before the app closed, or saved for an entry that was never written),
+  /// but a fresh draft's: they wait for the sheet it comes back to
+  /// (restoreDraft). A failure here never stops the journal opening: the
+  /// next start tries again, and a photo is never written without the mark.
   Future<void> _startPhotos() async {
     final photos = _photos;
     if (photos == null) return;
     try {
       await photos.prepare();
-      await photos.keepOnly(await _namedPhotos());
+      final draft = await pendingDraft();
+      await photos.keepOnly({...await _namedPhotos(), ...?draft?.photos});
     } on Object {
       // Tried again at the next start.
     }
@@ -153,11 +156,30 @@ class JournalStore extends ChangeNotifier {
   static const draftMaxAge = Duration(days: 1);
 
   /// Keeps [draft], with when it was kept.
-  Future<void> saveDraft(EntryDraft draft) async {}
+  Future<void> saveDraft(EntryDraft draft) async {
+    await _drafts?.write(jsonEncode({'saved_at': _clock.nowUtc().toIso8601String(), ...draft.toJson()}));
+  }
 
   /// The draft kept, when there's one at most a day old ([draftMaxAge]).
   /// An older or unreadable one is deleted.
-  Future<EntryDraft?> pendingDraft() async => null;
+  Future<EntryDraft?> pendingDraft() async {
+    final drafts = _drafts;
+    if (drafts == null) return null;
+    try {
+      final text = await drafts.read();
+      if (text == null) return null;
+      final json = jsonDecode(text);
+      final saved = json is Map ? DateTime.tryParse('${json['saved_at']}') : null;
+      final draft = EntryDraft.fromJson(json);
+      if (draft != null && saved != null && _clock.nowUtc().difference(saved).abs() <= draftMaxAge) {
+        return draft;
+      }
+    } on Object {
+      // Unreadable: deleted below.
+    }
+    await dropDraft();
+    return null;
+  }
 
   /// Deletes the draft; none is fine.
   Future<void> dropDraft() async {
@@ -1450,7 +1472,8 @@ class JournalStore extends ChangeNotifier {
   // ---------------------------------------------------------------- all
 
   /// Erases every entry, goal, category of your own, repeat and journal
-  /// setting on the phone, then every receipt photo.
+  /// setting on the phone, then every receipt photo and the entry sheet's
+  /// draft.
   Future<void> wipe() async {
     await _db.transaction((txn) async {
       await _entries.delete(txn);
@@ -1463,6 +1486,7 @@ class JournalStore extends ChangeNotifier {
     });
     _deleted.clear();
     await _photos?.wipe();
+    await dropDraft();
     notifyListeners();
   }
 
@@ -1724,6 +1748,8 @@ class JournalStore extends ChangeNotifier {
     });
     // Undo of a delete from before belongs to the journal that was replaced.
     _deleted.clear();
+    // So does a draft (an edit's entry may be gone), and the photos it kept.
+    await dropDraft();
     // The photo folder is replaced too: the old journal's photos go.
     try {
       await _photos?.keepOnly(await _namedPhotos());

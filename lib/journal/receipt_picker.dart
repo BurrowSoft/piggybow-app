@@ -123,7 +123,29 @@ class ReceiptPicker {
   /// for an app closed meanwhile (the picker's lost data), as the app's
   /// copy, made as [pick] makes it; null when there's none, and on an
   /// iPhone. The picker's files are deleted either way.
-  Future<ReceiptPick?> recoverLost() async => null;
+  Future<ReceiptPick?> recoverLost() async {
+    if (_ios) return null;
+    final List<XFile> files;
+    final PlatformException? problem;
+    try {
+      final lost = await _picker.getLostData();
+      files = lost.files ?? [?lost.file];
+      problem = lost.exception;
+    } on Object {
+      return null;
+    }
+    try {
+      if (files.isNotEmpty) return ReceiptPicked(await _compress(await files.last.readAsBytes()));
+      if (problem == null) return null;
+      return problem.code == 'camera_access_denied' ? const ReceiptCameraDenied() : const ReceiptFailed();
+    } on Object {
+      return const ReceiptFailed();
+    } finally {
+      for (final f in files) {
+        await _delete(File(f.path));
+      }
+    }
+  }
 
   /// Deletes every file the picker left: after each pick, and at every
   /// start (an app killed halfway, or a pick Android kept for a restart
