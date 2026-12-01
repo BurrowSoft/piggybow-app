@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "PR 157 setup - YEAR_FULL on its day, then Home's card opens Year in review on its first card"
+tags: [pr157]
+---
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_FULL }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-open }
+- tapOn:
+    id: home-year-review-open
+- extendedWaitUntil:
+    visible:
+      id: yir-screen
+    timeout: 10000
+- assertVisible:
+    id: yir-card-intro
+- waitForAnimationToEnd:
+    timeout: 3000
