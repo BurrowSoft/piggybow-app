@@ -87,9 +87,9 @@ void main() {
       final snack = tester.getRect(find.byType(SnackBar));
       final add = tester.getRect(byId('home-add'));
       expect(
-        add.bottom,
-        lessThanOrEqualTo(snack.top + 0.5),
-        reason: 'RU1: the + above the snack bar ($add, $snack)',
+        snack.bottom,
+        lessThanOrEqualTo(add.top + 0.5),
+        reason: 'RU1: the snack bar floats above the + ($add, $snack)',
       );
       final save = tester.getRect(byId('added-round-up-save'));
       expect(

@@ -34,6 +34,94 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #150 Snack bars float above the + instead of lifting it — 978f91e3 — 🟢 (TalkBack ⏳) — 2026-12-01 19:56 UTC
+Build: staging debug built in the job from 978f91e3 (master 60004777 merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-150.sh` (places from the accessibility dump, `snack_pos.py`), flows at 045b0346
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46723330614) | 🟢 | `+3622: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; named: "Added" floats above the +, "Added" is read out (a live region), and the controls a fixed snack bar lifts the + / a floating one leaves it |
+| The goldens | 🟢 | 428 PNGs: 416 byte-identical to master 60004777, 12 byte-identical to render 46721537416 (source 23bded62); the manifest 428 with 0 mismatches; the round-up offer and Add again looked at |
+| Build line (run 46728728365) | 🟢 | `head 978f91e30ca295b5b1944698515b5025f69bf3f8 \| APK sha256 d21fdfaaae0896445d576a7c811e5255c18266aa9014bf7523d143f01e377375 (built in this job)` |
+| FS-1, FS-2 "Added" | 🟢 | floats above "+ Add" and the tab bar (shot looked at), the + where it was; goes by itself within 15 s |
+| FS-3, FS-3b, FS-3u, FS-4 Add again | 🟢 | the Undo snack above the + and the tab bar, the + unmoved; left alone it goes (no screen reader on this driver); Undo removes only the copy; a swipe down closes it within 1 s |
+| FS-5, FS-6, FS-7 the round-up offer | 🟢 | "Added." / "Hinzugefügt." on its own line, then the question, above the + and the tab bar, at text ×1, ×2 and in German |
+| ⏳ TalkBack | | the snack read out, the offer waiting with TalkBack on: the tester, in the TalkBack row on a phone |
+History: run 46725648762 failed three rows on the row script (the Undo snack expected to stay under this driver, a swipe right, onboarding at ×2), not the app.
+
+### master: #149 on master, a spend's category once on Timeline — 60004777 — 🟢 — 2026-12-01 19:08 UTC
+Build: staging debug built in the job from 60004777 · Device: CI emulator, Android 14, zone UTC, en-US
+Flows: `group-149.sh` (flow 149a), flows at 82c85bd5
+| Row / check | Result | Notes |
+|---|---|---|
+| Build line (run 46720982437) | 🟢 | `head 600047774ecfa514f1d8b756f52d1a80f24d15d9 \| APK sha256 72e32a4d39b00df660fe6c506c8e1b8ec3b75becfee5757a860503a34f03f04f (built in this job)` |
+| CO-1 no note, no feeling | 🟢 | the row's spoken label: "Food & drinks \| $1.00" |
+| CO-2 no note, Worth it | 🟢 | "Food & drinks \| Worth it \| $2.00" |
+| CO-3 a note, Worth it | 🟢 | "Lunch \| Food & drinks · Worth it \| $3.00" |
+| CO-4 a note, no feeling | 🟢 | "Lunch \| Food & drinks \| $4.00" (shot looked at: the same four rows) |
+
+### #149 Timeline: a spend with no note names its category once — 60004777 — 🟢 (device-free; the emulator rows on master above) — 2026-12-01 18:57 UTC
+Build: none of its own here · Device: —
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46717173064) | 🟢 | `+3620: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; master e9049b61's 3608 plus this PR's 12 (`timeline_category_once_test.dart` 7, `timeline_category_goldens_test.dart` 5), the rest proved by the count |
+| The goldens | 🟢 | 428 PNGs: 423 byte-identical to master e9049b61, the 5 TC1 shots byte-identical to render 46715159290 (source 22d781a3); the manifest 428 with 0 mismatches; TC1 looked at in English and German |
+
+### #140 Receipt photos: picking, the app's copy, the sheet and the Timeline mark — e9049b61 — 🟢 (the camera on a phone ⏳) — 2026-12-01 18:26 UTC
+Build: staging debug built in the job from e9049b61 (67125d55 on master 75d9fbb1, plus the keyboard fix and its test) · Device: CI emulator, Android 14, zone UTC; a generated 1500 × 3200 test receipt with an Exif segment and a comment as markers
+Flows: `group-140.sh` (MF-1 `manifest-components.sh`; flows 140a, 140p_pick, 140b, 140c, 140k/140k2, 140d1/140d2, 137b), flows at f247170d
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46708149999) | 🟢 | `+3608: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; deno, SQL and trackers green; `receipt_photo_keyboard_test.dart` named. Its control: red on 52f4f142 (run 46705347439, `+3607 -1`: photo-take at 656, expected ≤ 480) |
+| The goldens | 🟢 | none changed after 67125d55; there, 423 PNGs: 407 byte-identical to master 75d9fbb1, the 16 RC1–RC4 shots byte-identical to render 46685434037 (source c3984746); the manifest 423 with 0 mismatches |
+| MF-1 the merged manifest | 🟢 | `aapt2` on each job's APK, master 75d9fbb1 (run 46691529114) against this PR: only `ImagePickerFileProvider` (exported=false) and `ModuleDependencies` (enabled=false, exported=false) added; `<queries>` and permissions unchanged |
+| Build line (run 46710629919) | 🟢 | `head e9049b61a05825b2e44f9c5e1bd7459406237b41 \| APK sha256 206fba4a8dd9278039bd1585b02065e0f9d53343bae859ea34aad8b5289ac35c (built in this job)` |
+| RP-1 the pick | 🟢 | Add a receipt photo → Choose from gallery → Android's photo picker → the test receipt; the thumbnail, Replace, Remove; the viewer; after Add, Timeline: "Has a receipt photo" |
+| RP-2 the app's copy | 🟢 | one `<v4 id>.jpg`, 750 × 1600 (long side ≤ 1600, the shape kept), no Exif and neither marker (the source's are the control); no picker copy in `cache/`; the original unchanged |
+| RP-3, RP-4 | 🟢 | Remove photo + Save changes: the mark and the file gone; Delete everything with a photo: the folder gone, the original unchanged |
+| RP-6 the keyboard up | 🟢 3/3 | the amount's keyboard shown at every tap: the Take a photo / Choose from gallery / Cancel sheet above it 3 of 3 (shots looked at) |
+| RP-7 Don't keep activities (evidence) | INFO | on while the picker was up: Piggybow paused under the picker's sheet, not closed (the same process); back, the draft whole with the photo; the unsaved photo swept at the next start |
+| ⏳ the camera | | the emulator image's camera app crashes at start (no camera device) and Android closes the screen under it; the round trip on a phone: the tester, with a person there |
+History: F-140-1 on 67125d55 (the choices behind the keyboard: 1 of 3 in RP-6, run 46699342293) → fixed here. Runs 46691518306 and 46695866585 failed on the row script (a focus check that named the launcher over the picker's sheet; the keyboard), not the app.
+
+### master: the goal-screen flows after #146 — 2b104eb9 — 🟢 (86a ❌ on its own stale step, 🟢 on the fixed flow) — 2026-12-01 15:52 UTC
+Build: staging debug built in each job from 2b104eb9 · Device: CI emulator, Android 14, zone UTC
+Rows: `group-146m.sh` (flows at e1c47ff2), `pr60.sh` with fake_now 2026-11-28T05:00:00Z (e1c47ff2), `pr61.sh` (ef56e0af)
+| Row / check | Result | Notes |
+|---|---|---|
+| Why | | #146 puts the goal's name as a heading at the top of the goal's detail, so the rest of that screen sits lower |
+| GM-21 flow 21 (run 46672007445) | 🟢 | the celebration once; "You reached Bike!" at once, never the first-save line; the reached goal read-only; the same after a relaunch |
+| GM-93b flow 93b (same run) | 🟢 | a euro save on a goal with a take-out; the "Saved Today" row tapped with no scroll; editing below the taken-out amount refused, above kept |
+| TD-1..3 flows 79a–c (run 46672016628) | 🟢 3/0 | the target date, the pace line (79a's outlook asserted with no scroll), 79b at font scale 2.0, 79c no line |
+| TO-1, TO-2 flows 86a, 86b (run 46677675420) | 🟢 2/0 | Take out refused over the saved amount, $50 out on the goal, Timeline and Summary, deleted again; the refusal at font scale 2.0 (shots looked at) |
+History: GM-86a ❌ in run 46672007445 on the flow, not the app: it still tapped the take-out's delete confirmation, gone since "Undo after a delete" (#123, 29 Nov); the app deleted at once with "Deleted." and Undo, the goal back. The flow fixed (ef56e0af), and every literal id in the flows checked against master's code: no other stale one.
+
+### #137 Receipt photos: the store, its deletes and the backup rules (no UI yet) — 22954b0b — 🟢 — 2026-12-01 15:43 UTC
+Build: staging debug built in the job from 22954b0b (the final head, master 2b104eb9 merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-137.sh` (`group-137ps.sh`, `group-137flows.sh`, `pr87.sh`), flows at 87e75288
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46671905588) | 🟢 | `+3554: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `receipt_photos_test.dart` and `receipt_photos_platform_test.dart` named per case (the start's sweep, Delete all my data, Undo keeps the photo, a restore replaces the folder, no photo id in a backup, Android's backup rules name only the journal and the settings) |
+| Build line (run 46674834057) | 🟢 | `head 22954b0b4d22e44c6202540648cdde5a433ec952 \| APK sha256 83738437f8690c232ac49924a769ae42bea3c0dfbbd2b3bb1d2de155df7c2b9b (built in this job)` |
+| PS-1 the folder | 🟢 | after the first start, `files/` holds `journal.db` and `receipt_photos`; the folder empty |
+| PS-2 the start's sweep | 🟢 | planted with `run-as`, the app stopped: a `.jpg` with a valid photo id no entry names, a `.jpg.part`, `stray.txt`, a `junk/` folder (4 listed: the control); after a start, the folder there and empty |
+| PS-3 Delete everything | 🟢 | a photo planted while the app runs (listed); after Delete everything, gone, with its folder (back, empty, at the next start) |
+| 137-10, 137-76 | 🟢 | flow 10 (delete with Undo), flow 76 (Add again; Undo removes only the copy) |
+| BK-1..9, BK-4c | 🟢 10/0 | `pr87.sh`: the backup file's rows, a restore replacing the journal included |
+| ⏳ a photo added and kept | | the picker, the camera and the viewer come with the PR that brings the UI |
+History: the run's `log.txt` kept only the last child's rows (each child reopened it); the rows were read from the job's log. Fixed in the flows at 7952aa93.
+
+### #146 Chips wrap whole words; the goal's name is the detail's heading — 2b104eb9 — 🟢 (read out as a heading ⏳) — 2026-12-01 14:48 UTC
+Build: staging debug built in the job from 2b104eb9 (the final head, master df597ba1 merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-146.sh` (flows 146a, 146b, the accessibility dump), flows at 064b5582
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46667210358) | 🟢 | `+3528: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; named in `test/goal_screens_test.dart`: "the bar says Savings goal; the goal's name is the heading, whole" |
+| Build line (run 46669759205) | 🟢 | `head 2b104eb9ff98c67d4a2df03514e81ea6f64485be \| APK sha256 c292cf60b6877bbcad170d7d8757f8cc41fbea4d339a13714d2c0f6acbaaa122 (built in this job)` |
+| HD-1 font scale 1.0 | 🟢 | a 40-character name, "Unforgettable mountain holidays together": the bar says "Savings goal"; the name is the heading, whole over two lines (shot looked at) |
+| HD-2 320 dp wide, font scale 2.0 | 🟢 | the bar one line, "Savings goal"; the heading four lines, one word each; "Unforgettable" scaled down to fit whole; no word cut, no "…" (shot looked at) |
+| HD-3 the accessibility dump | 🟢 | the `goal-name-heading` node reads the whole name, x 54–1026 of 1080 px, under the bar's node |
+| ⏳ read out as a heading | | the dump has no heading attribute; the header flag rests on the widget test (`isSemantics(isHeader: true)`). TalkBack on a phone: the tester, in the TalkBack row on the store build |
+
 ### #143 Delete everything: the phone's currency again, as a fresh install — 7999edce — 🟢 — 2026-12-01 09:23 UTC
 Build: staging debug built in the job from 7999edce (the post-merge head, master b6c2362f merged in) · Device: CI emulator, Android 14, zone UTC
 Flows: `group-143.sh` (flow 143a), flows at 4d7cc80
