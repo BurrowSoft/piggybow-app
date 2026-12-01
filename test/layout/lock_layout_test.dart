@@ -78,6 +78,11 @@ void main() {
       await tester.tap(byId('pin-key-ok'));
       await tester.pumpAndSettle();
       expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
+      // Centred like the rest of the lock screen, on one line or two.
+      expect(
+        tester.widget<Text>(find.text('Wrong PIN. Try again.')).textAlign,
+        TextAlign.center,
+      );
       await golden(tester, c, 'pin-wrong', 'L1b');
     });
 
