@@ -21,8 +21,9 @@ import 'backup_file.dart' show BackupTooNew, NotABackup;
 /// (#74), and the pig's name. 3: three journal settings that travel, the
 /// round-up switch (feature 28), the days noted "Nothing today" (feature
 /// 27) and the gentle milestones celebrated (feature 31), so an older build
-/// says it needs updating instead of refusing the file.
-const backupSchema = 3;
+/// says it needs updating instead of refusing the file. 4: the wait list
+/// (feature 35), a part of its own.
+const backupSchema = 4;
 
 /// One older schema's step to the next: it gets schema n's JSON and returns
 /// schema n + 1's.
@@ -33,7 +34,20 @@ typedef BackupMigration = Map<String, Object?> Function(Map<String, Object?>);
 const Map<int, BackupMigration> backupMigrations = {
   1: _schema1To2,
   2: _schema2To3,
+  3: _schema3To4,
 };
+
+/// Schema 3 → 4: a schema 3 file has no wait list (feature 35), so it
+/// restores with none; everything else reads as it is.
+Map<String, Object?> _schema3To4(Map<String, Object?> m) {
+  final journal = m['journal'];
+  if (journal is! Map<String, Object?>) throw const NotABackup();
+  return {
+    ...m,
+    'schema': 4,
+    'journal': {...journal, 'wants': const <String, Object?>{}},
+  };
+}
 
 /// Schema 2 → 3: a schema 2 file has no round-up switch (so it's off), no
 /// "Nothing today" days and no milestones among its settings; everything
@@ -155,6 +169,7 @@ class BackupSnapshot {
       'goals': journal.goals,
       'categories': journal.categories,
       'repeats': journal.repeats,
+      'wants': journal.wants,
       'settings': journal.settings,
     },
     'prefs': {
@@ -203,6 +218,7 @@ class BackupSnapshot {
             ? _records(journal['categories'])
             : const {},
         repeats: _records(journal['repeats']),
+        wants: _records(journal['wants']),
         settings: _map(journal['settings']),
       ),
       prefs: PrefsSnapshot(
