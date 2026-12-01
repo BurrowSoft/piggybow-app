@@ -1,10 +1,28 @@
 {
-  "source_sha": "ec001843a2e303c51e59124153aef45deed3a8f1",
-  "ref": "tmp/161-goldens-2",
-  "run_id": "46703222533",
+  "source_sha": "105600c53b2a42adbabb498392e66f3415f48b25",
+  "ref": "tmp/161-goldens-7",
+  "run_id": "46715668191",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
+    {
+      "file": "add-sheet_choice-chips-de_light_320x2.png",
+      "state": "SG1",
+      "test": "SG1 the add sheet as chips, in German (320 dp, text ×2, light)",
+      "sha256": "f7069a69acade7120478375d722663027bb039aa615a8ec5be6f1d55b699b6f0",
+      "bytes": 120924,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_choice-pill_light_360x1.png",
+      "state": "SG1",
+      "test": "SG1 the add sheet as a pill (360 dp, text ×1, light)",
+      "sha256": "67122be1c1d2ad33d4f1f1f4d0a7d7240efa39376e70589d69c0b8ec6df8b773",
+      "bytes": 145859,
+      "width": 1080,
+      "height": 2340
+    },
     {
       "file": "add-sheet_edit-locked_dark_320x2.png",
       "state": "TG5",
@@ -182,15 +200,6 @@
       "test": "A5 a save, to a goal with a 40-character name (320 dp, text ×2, light)",
       "sha256": "3d9cb8deaacef876ec2d1ef874a00c9b9606f2dadbbe795e466058d58000279a",
       "bytes": 176578,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "add-sheet_segments-de_light_320x2.png",
-      "state": "SG1",
-      "test": "SG1 the add sheet in German, Spent / Saved at one size (320 dp, text ×2, light)",
-      "sha256": "df1045cdd8a28e8c9bb207aa664faa3517e2996354934e4baaed9a2678861623",
-      "bytes": 128699,
       "width": 960,
       "height": 2340
     },
@@ -2841,6 +2850,15 @@
       "height": 2340
     },
     {
+      "file": "summary_choice-pill_light_360x1.png",
+      "state": "SG1",
+      "test": "SG1 Summary as a pill (360 dp, text ×1, light)",
+      "sha256": "82b474d88bd459b597e0ed14d9aeed61811c1177a5c8db82c5c5d50b3b3242ce",
+      "bytes": 106196,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "summary_compare_dark_320x2.png",
       "state": "SC1",
       "test": "SC1 By category with this time last week (320 dp, text ×2, dark)",
@@ -3102,24 +3120,6 @@
       "height": 2340
     },
     {
-      "file": "summary_segments-de_light_320x2.png",
-      "state": "SG1",
-      "test": "SG1 Summary in German, Week / Month at one size (320 dp, text ×2, light)",
-      "sha256": "29138b9fb847b316990d41dc7079fda743c853a9335286548e7965ad4578dc3f",
-      "bytes": 186765,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "summary_segments_light_320x2.png",
-      "state": "SG1",
-      "test": "SG1 Summary, Week / Month at one size (320 dp, text ×2, light)",
-      "sha256": "a9d1e7d4cbbc847cc59450ff7daffe591125be68b45ec9ee41955f697cca2a21",
-      "bytes": 157713,
-      "width": 960,
-      "height": 2340
-    },
-    {
       "file": "summary_taken-out_dark_320x2.png",
       "state": "TG4",
       "test": "TG4 Summary: Taken out, its own line (320 dp, text ×2, dark)",
@@ -3354,6 +3354,42 @@
       "height": 2340
     },
     {
+      "file": "timeline_choice-chips-de_light_320x1.png",
+      "state": "SG1",
+      "test": "SG1 Timeline as chips, in German (320 dp, text ×1, light)",
+      "sha256": "07e3df4d88454990a431a0621f07ac8864aa1b2dec9faff022bbece02980d747",
+      "bytes": 98012,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_choice-chips-de_light_320x2.png",
+      "state": "SG1",
+      "test": "SG1 Timeline as chips, in de (320 dp, text ×2, light)",
+      "sha256": "0af7f9b7b55ae9b7f85844b37728a62a2156f2dc3ec5c9a4344bf838dfb9deed",
+      "bytes": 144240,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_choice-chips-es_light_320x2.png",
+      "state": "SG1",
+      "test": "SG1 Timeline as chips, in es (320 dp, text ×2, light)",
+      "sha256": "a02380da4787e76c66d5e03a61f05c0449ab6e172f848c0c758fa6d23c56efa3",
+      "bytes": 148356,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_choice-pill_light_360x1.png",
+      "state": "SG1",
+      "test": "SG1 Timeline as a pill (360 dp, text ×1, light)",
+      "sha256": "94e04120e891010b3b904a4545f03c1e714802028181a92fee89c67223c112df",
+      "bytes": 89265,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "timeline_deleted-repeat_dark_320x2.png",
       "state": "UD2",
       "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, dark)",
@@ -3512,15 +3548,6 @@
       "test": "TS2 nothing matches (320 dp, text ×2, light)",
       "sha256": "61fe7a1cba852a5b78ac30a95e73b34e2336414b2ae1813fff602a2a1c14dc00",
       "bytes": 84440,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "timeline_segments-de_light_320x2.png",
-      "state": "SG1",
-      "test": "SG1 Timeline in German, All / Spent / Saved at one size (320 dp, text ×2, light)",
-      "sha256": "f6a6d9a1e02c9f0a9800ae23a859dc0c507b5010087327b4ed66d57309ff6667",
-      "bytes": 127422,
       "width": 960,
       "height": 2340
     },
