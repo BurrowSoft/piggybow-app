@@ -100,15 +100,15 @@ jobs:
               if (inq && d <= qd) inq = 0
               show = 0
               if (el == "queries") { inq = 1; qd = d; print "queries"; next }
-              if (inq) { show = 1; pad = ""; for (i = qd + 2; i < d; i++) pad = pad " "; print "  " pad el; next }
-              if (el ~ /^(activity|activity-alias|service|receiver|provider)$/) { show = 1; print el }
+              if (inq) { show = 1; ep = "  "; for (i = qd + 2; i < d; i++) ep = ep " "; print ep el; next }
+              if (el ~ /^(activity|activity-alias|service|receiver|provider)$/) { show = 1; ep = ""; print el }
               next
             }
             /^ *A: / && show {
               if (match($0, /android:(name|exported|authorities|scheme|host|mimeType)\(0x[0-9a-f]+\)=.*/)) {
                 kv = substr($0, RSTART + 8, RLENGTH - 8)
                 sub(/\(0x[0-9a-f]+\)=/, "=", kv); sub(/ \(Raw: .*\)$/, "", kv)
-                printf "%s    %s\n", (inq ? "  " : ""), kv
+                print ep "    " kv
               }
             }
           ' manifest-tree.txt
