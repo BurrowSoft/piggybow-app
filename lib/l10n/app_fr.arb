@@ -17,6 +17,7 @@
   "notifBody3": "Tu as dépensé ou mis de côté quelque chose aujourd'hui ? Note-le.",
   "reminderChannelName": "Rappel quotidien",
   "reminderChannelDesc": "Un petit rappel en douceur, le soir, pour noter ta journée.",
+  "reminderAddSpend": "Ajouter une dépense",
   "navBackTo": "Retour à {screen}",
   "meAppLock": "Verrouillage de l'app",
   "meAppLockHint": "Demander ton code PIN, ton empreinte ou ton visage à l'ouverture de Piggybow.",

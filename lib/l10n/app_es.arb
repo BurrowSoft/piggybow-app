@@ -17,6 +17,7 @@
   "notifBody3": "¿Gastaste o ahorraste algo hoy? Anótalo.",
   "reminderChannelName": "Recordatorio diario",
   "reminderChannelDesc": "Un recordatorio amable por la noche para anotar tu día.",
+  "reminderAddSpend": "Agregar gasto",
   "navBackTo": "Volver a {screen}",
   "meAppLock": "Bloqueo de la app",
   "meAppLockHint": "Pide tu PIN o tu huella/rostro al abrir Piggybow.",
