@@ -169,18 +169,58 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The migrations without pg_cron, twice, then their asserts
+      # What a deploy that names the suggestions leaves: every migration
+      # (without pg_cron's files: there's no pg_cron here), twice, then the
+      # tests, then the deploy's own checks, with cron.job stubbed.
+      - name: All the migrations without pg_cron, twice, then the tests and checks
         run: |
           set -euo pipefail
+          shopt -s nullglob
           psql --version
+          files=()
+          for f in supabase/migrations/*.sql supabase/migrations-suggestions/*.sql; do
+            case "$f" in *_cron.sql) ;; *) files+=("$f") ;; esac
+          done
           psql -X -v ON_ERROR_STOP=1 -q -f supabase/tests/stubs.sql
           for run in 1 2; do
-            psql -X -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261128140000_pig_tips.sql
-            psql -X -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261128180000_pig_tips_forget_idle.sql
-            psql -X -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261128193000_pig_tips_service_role_read.sql
+            for f in "${files[@]}"; do psql -X -v ON_ERROR_STOP=1 -q -f "$f"; done
           done
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pig_tips_test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/forget_idle_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/forget_idle_suggestions_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/suggestions_test.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/tests/cron_jobs_stub.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/after-migrations.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/after-migrations-calls.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/suggestions-after-migrations.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/suggestions-calls.sql
+          echo "deploy checks, all of them: all held"
+      # What a deploy that doesn't name them leaves, in a database of its
+      # own: the tips migrations alone, twice, then the tips tests and the
+      # tips checks. It runs even when the step before failed.
+      - name: The tips migrations alone without pg_cron, twice, then the tests and checks
+        if: ${{ !cancelled() }}
+        env:
+          PGDATABASE: tips_only
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=()
+          for f in supabase/migrations/*.sql; do
+            case "$f" in *_cron.sql) ;; *) files+=("$f") ;; esac
+          done
+          psql -X -v ON_ERROR_STOP=1 -q -d postgres -c 'create database tips_only'
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/tests/stubs.sql
+          for run in 1 2; do
+            for f in "${files[@]}"; do psql -X -v ON_ERROR_STOP=1 -q -f "$f"; done
+          done
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pig_tips_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/forget_idle_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/tips_only_test.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/tests/cron_jobs_stub.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/after-migrations.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/after-migrations-calls.sql
+          echo "deploy checks, the tips ones: all held"
 
   trackers:
     name: no tracking dependencies

@@ -66,17 +66,21 @@ jobs:
       # deletion scheduled once each; that deletion allowed to delete Auth
       # users; the API roles' privileges on the tables), and
       # after-migrations-calls.sql makes the function's counting calls as
-      # service_role, rolled back.
+      # service_role, rolled back. Staging always has the suggestions server
+      # too: its migrations (supabase/migrations-suggestions), after the
+      # tips ones, and its checks.
       - name: The migrations, through the Management API
         if: inputs.what != 'function'
         env:
           SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_STAGING_DEPLOY_TOKEN }}
         run: >-
           deno run --no-lock --allow-net=api.supabase.com
-          --allow-read=supabase/migrations,supabase/checks
+          --allow-read=supabase/migrations,supabase/migrations-suggestions,supabase/checks
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF
-          supabase/scripts/sql.ts supabase/migrations/*.sql supabase/migrations/*.sql
+          supabase/scripts/sql.ts supabase/migrations/*.sql supabase/migrations-suggestions/*.sql
+          supabase/migrations/*.sql supabase/migrations-suggestions/*.sql
           supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql
+          supabase/checks/suggestions-after-migrations.sql supabase/checks/suggestions-calls.sql
       # --yes: CLI 3.4.0 asks to confirm a deploy, and with no terminal it
       # changes nothing and fails. --project-ref still works in 3.4.0 (v4
       # renames it --remote).
