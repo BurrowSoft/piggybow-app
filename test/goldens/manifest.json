@@ -1,7 +1,7 @@
 {
-  "source_sha": "64fa725747b7c7e546bab11119225dcfff8404ac",
-  "ref": "64fa725747b7c7e546bab11119225dcfff8404ac",
-  "run_id": "46675431859",
+  "source_sha": "33da09db7e102b66228ce8f4c2b9893fe9295b2b",
+  "ref": "33da09db7e102b66228ce8f4c2b9893fe9295b2b",
+  "run_id": "46717097039",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1014,6 +1014,42 @@
       "height": 2340
     },
     {
+      "file": "home_chosen-de-end_dark_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, dark)",
+      "sha256": "1c56be16f7e9be513bd6503036e1828ae091e31bf8426fbadf9c971ab2ed0f86",
+      "bytes": 182332,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_chosen-de-end_light_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, light)",
+      "sha256": "14e4710e90debbbd0360e9c46ce5aabf12f9b03d4f08d876daa647f0699fdfa2",
+      "bytes": 183301,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_chosen-de_dark_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, dark)",
+      "sha256": "2502e80622f9092d5e8abdbd2310c84265f3f98f6920c34d744668956633bdf9",
+      "bytes": 165712,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_chosen-de_light_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, light)",
+      "sha256": "922d18f9a4e5ee1a5734262211db188bb95f50732ebfad2c7dc9f2a222da18a3",
+      "bytes": 165181,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_de-end_dark_320x2.png",
       "state": "LG1",
       "test": "LG1 Home in German: a week of data (320 dp, text ×2, dark)",
@@ -1797,6 +1833,150 @@
       "height": 2340
     },
     {
+      "file": "me-language_picker-de-end_dark_320x2.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (320 dp, text ×2, dark)",
+      "sha256": "a34a6faf8fa96cbc6d20640949e7f73d8d94394cfac3478d81440e90849e04fd",
+      "bytes": 144261,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de-end_dark_360x1.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (360 dp, text ×1, dark)",
+      "sha256": "616ecec6c0594ea79004688a97c93e3afaa9e597874381ee5b8e26ee33fd1ecd",
+      "bytes": 151520,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de-end_light_320x2.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (320 dp, text ×2, light)",
+      "sha256": "1733319a884703d9f481c7e0e9d68de70040af85eac5b95464f1efafa89c79d1",
+      "bytes": 145257,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de-end_light_360x1.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (360 dp, text ×1, light)",
+      "sha256": "876a9046772e26d9f36c486b61b5086a6ac13ee88da3029b8c33b7dcde3d9fa3",
+      "bytes": 153270,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_dark_320x2.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (320 dp, text ×2, dark)",
+      "sha256": "b2d36c5f76ec96e8b162ea193c872681969c3bf389d412c23010fb96930d25f9",
+      "bytes": 151434,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_dark_360x1.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (360 dp, text ×1, dark)",
+      "sha256": "90f0ba6b53ce4289b01b73775ed0c4e8678c9a1eee76f368d1649038da432794",
+      "bytes": 151995,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_light_320x2.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (320 dp, text ×2, light)",
+      "sha256": "4ab2068dd9dfbabd302f692e6b6a0d3afe16bb3c36083b371bb48184708320ad",
+      "bytes": 152684,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_light_360x1.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (360 dp, text ×1, light)",
+      "sha256": "52717be95c4038709061c8703d41e0b77fac2a694685bb07116d98b9dd571396",
+      "bytes": 153546,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-end_dark_320x2.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (320 dp, text ×2, dark)",
+      "sha256": "27e61fe85c6d82054417e9e59087d759f5cf768056e3690f277fcb43cb26bde2",
+      "bytes": 144025,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-end_dark_360x1.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (360 dp, text ×1, dark)",
+      "sha256": "0aa60fb5295f8f66230917308c66974629b7cef8e8ca1d13b7031ebdb46a19f1",
+      "bytes": 145218,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-end_light_320x2.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (320 dp, text ×2, light)",
+      "sha256": "eb37043aedf94119cf8a8d2e16b9f17f57a98fdbc8054c128b047e7be39dda9e",
+      "bytes": 146086,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-end_light_360x1.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (360 dp, text ×1, light)",
+      "sha256": "fd16e8bf15252578c54a29267d631f7d302175c1ac476d034e3042ec467fc007",
+      "bytes": 147259,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_dark_320x2.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (320 dp, text ×2, dark)",
+      "sha256": "d3cdebee716c64cb22322bb30f3a21ebb1123d7345a04b94974c7e43e414e878",
+      "bytes": 147098,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_dark_360x1.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (360 dp, text ×1, dark)",
+      "sha256": "5e362b2a4d3428a74e5f6259d2ca6159c7403f8bd88203f7c7402a6aa54753cd",
+      "bytes": 145702,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_light_320x2.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (320 dp, text ×2, light)",
+      "sha256": "90762b3fe97ffe1a3a85261707d059f278aca71931555893d7ac7df089b78b14",
+      "bytes": 149407,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_light_360x1.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (360 dp, text ×1, light)",
+      "sha256": "05ab6d938ef297ffc0a36a54072d9f38d1c6d9b59e200367efae063c5b898397",
+      "bytes": 147617,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "me-picker_picks-end_dark_320x2.png",
       "state": "M6",
       "test": "M6 the picker in Me (320 dp, text ×2, dark)",
@@ -1962,8 +2142,8 @@
       "file": "me_delete-all_dark_320x2.png",
       "state": "M7",
       "test": "M7 \"Delete everything?\" (320 dp, text ×2, dark)",
-      "sha256": "e650123ed2df45638c9c681a6e89912e760ec44d8f2b36ce44dac0dfbd1fa154",
-      "bytes": 193892,
+      "sha256": "265bdda4d5630617244d99207369063e531c93cdf466fc1dad8aa5fe99fc7f3f",
+      "bytes": 193022,
       "width": 960,
       "height": 2340
     },
@@ -1971,8 +2151,8 @@
       "file": "me_delete-all_light_320x2.png",
       "state": "M7",
       "test": "M7 \"Delete everything?\" (320 dp, text ×2, light)",
-      "sha256": "76f85430067fa97c9a38fe4e37075f66fae3ccc2453d159d7fa57755b16d744c",
-      "bytes": 195963,
+      "sha256": "2d209e3c91740a0ebe5a19aca29fdcb3969bd379a85b52b3392cf44f9e8a842b",
+      "bytes": 194980,
       "width": 960,
       "height": 2340
     },
@@ -1980,8 +2160,8 @@
       "file": "me_delete-failed-end_dark_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, dark)",
-      "sha256": "cd0ff2844ca9834af679b1c8b5813300f2e24d06be3a05c1aa59eb4415abac87",
-      "bytes": 201150,
+      "sha256": "c301d0f9bddc0cd5523a46adc6113c9f5490baf56810fa97f2b6ac3c2ae456e6",
+      "bytes": 200026,
       "width": 960,
       "height": 2340
     },
@@ -1989,8 +2169,8 @@
       "file": "me_delete-failed-end_light_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, light)",
-      "sha256": "a1647334016c1318a8afdda2a7b03082719e5ef2ce4cf4fcb2befb2be4ae8d25",
-      "bytes": 203201,
+      "sha256": "6bad46f04e3d99fd05c35eb1b30e5226f76d178690959b536b7930c0a238b3e6",
+      "bytes": 201986,
       "width": 960,
       "height": 2340
     },
@@ -1998,8 +2178,8 @@
       "file": "me_delete-failed_dark_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, dark)",
-      "sha256": "2d7f9c2a20611f8f997daf982e09152df83099e4d968bbb2261da7f35a380119",
-      "bytes": 195165,
+      "sha256": "363368dacb13e81516d8c96d8a1f7fd31b14b65fa4a5b16a54fa46cfacb41d4e",
+      "bytes": 194319,
       "width": 960,
       "height": 2340
     },
@@ -2007,8 +2187,8 @@
       "file": "me_delete-failed_light_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, light)",
-      "sha256": "81633e5392b8dd6bfb5b046e7c97b5d4a9952185d4598b58aa394c020b7cf01a",
-      "bytes": 197160,
+      "sha256": "a370bcb65e1097d5e51483ffa239b6ec209dc24357ec051d70c6c75789c09689",
+      "bytes": 196224,
       "width": 960,
       "height": 2340
     },
@@ -2016,8 +2196,8 @@
       "file": "me_delete-plus-end_dark_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, dark)",
-      "sha256": "249aac201d473397c051c87ea5dc92fb9662082630bf1a5b91a421593bea0227",
-      "bytes": 211419,
+      "sha256": "05277b738eddb44636c7cc2556c8c3498cf7cb3bd74a02ec1cc61a67e5c57b62",
+      "bytes": 210947,
       "width": 960,
       "height": 2340
     },
@@ -2025,8 +2205,8 @@
       "file": "me_delete-plus-end_light_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, light)",
-      "sha256": "49245f9b88b4b4200103531ba31afef0525e8618a494b74378ccf7fc812c16e5",
-      "bytes": 213854,
+      "sha256": "e11b5af66142daf53a89ce5af9699cc80741b08cd628e2a50f4d45feb904ae62",
+      "bytes": 213666,
       "width": 960,
       "height": 2340
     },
@@ -2034,8 +2214,8 @@
       "file": "me_delete-plus_dark_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, dark)",
-      "sha256": "9511cca4b5443c151449cc35663f6b3e1ef0366055e966b913f67b7466e6e4db",
-      "bytes": 208407,
+      "sha256": "1b98b060bf7dcc35f6883d0aad8a5571f094b32d6ed7b255318b29ecd71aac35",
+      "bytes": 207967,
       "width": 960,
       "height": 2340
     },
@@ -2043,9 +2223,45 @@
       "file": "me_delete-plus_light_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, light)",
-      "sha256": "a90c4e108cfa08568a3cd462cafa191c69e66d641b3a334690d877dd9897b19b",
-      "bytes": 210562,
+      "sha256": "a94a31a83750be2b5793f3c8b79ecebb4fbeaba7bddae38d88c32fe4cbd3c4ab",
+      "bytes": 210379,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_dark_320x2.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (320 dp, text ×2, dark)",
+      "sha256": "2a12e67b3b6654327e53959d4098df7f9f44b1a6d6345764075b514640935a65",
+      "bytes": 149764,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_dark_360x1.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (360 dp, text ×1, dark)",
+      "sha256": "7d144e8a08cc72de64458dfff93e1957b59291a300eb132f5723bcb9295ea1eb",
+      "bytes": 143558,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_light_320x2.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (320 dp, text ×2, light)",
+      "sha256": "5184f5f8955bb4f71809f44097c7116b2da6b208526a592ba3ae79a770adc0df",
+      "bytes": 149203,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_light_360x1.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (360 dp, text ×1, light)",
+      "sha256": "65a8574f6d6fd0f69c8fdde0ecbade52b48c6b244de4bdbf1d457c54027613d2",
+      "bytes": 143875,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -2070,8 +2286,8 @@
       "file": "me_no-plan-end_dark_320x2.png",
       "state": "M1",
       "test": "M1 Me, no plan (320 dp, text ×2, dark)",
-      "sha256": "51baa627f04434b11703d6892b9e675f0f803a7a90a5624e715c6ecc08236f72",
-      "bytes": 141688,
+      "sha256": "2a12e67b3b6654327e53959d4098df7f9f44b1a6d6345764075b514640935a65",
+      "bytes": 149764,
       "width": 960,
       "height": 2340
     },
@@ -2079,8 +2295,8 @@
       "file": "me_no-plan-end_light_320x2.png",
       "state": "M1",
       "test": "M1 Me, no plan (320 dp, text ×2, light)",
-      "sha256": "66ab583e2631ef63c6969c7c1d3674c53836658f0c697aae93bae2a1835e04e7",
-      "bytes": 141455,
+      "sha256": "5184f5f8955bb4f71809f44097c7116b2da6b208526a592ba3ae79a770adc0df",
+      "bytes": 149203,
       "width": 960,
       "height": 2340
     },
@@ -3204,8 +3420,8 @@
       "file": "theme-picker_plum_dark_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, dark",
-      "sha256": "e245cc9d8a09b8941780b710323e1ff7b93655fb81bfec5e9f6678ccacb6e912",
-      "bytes": 153389,
+      "sha256": "d4043686adfd78e786fed22c2841bbecc2ba46c39ac0f912a605b62c89c0e2a6",
+      "bytes": 134449,
       "width": 1080,
       "height": 2340
     },
@@ -3213,8 +3429,8 @@
       "file": "theme-picker_plum_light_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, light",
-      "sha256": "202fa2cdd16acb25632b5cfdf7598059e197297ff95e3a22a2115cacc72acce3",
-      "bytes": 152291,
+      "sha256": "9c2a87bc407b749ba048d70b16a44e02cb055ef954378c284d3450a9a21d3386",
+      "bytes": 133128,
       "width": 1080,
       "height": 2340
     },
