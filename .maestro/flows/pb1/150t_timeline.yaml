@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "PR 150 - Timeline, its rows and its + shown"
+tags: [pr150]
+---
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000

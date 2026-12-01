@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "PR 150 setup - a fresh start to Home, its + shown (shot 150-home-before)"
+tags: [pr150]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
+- takeScreenshot: 150-home-before

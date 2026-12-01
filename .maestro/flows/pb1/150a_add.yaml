@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "PR 150 - from Home, a spend of AMOUNT in Food: its snack shows (shot 150-TAG)"
+tags: [pr150]
+# env: AMOUNT, TAG
+---
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env:
+      AMOUNT: ${AMOUNT}
+      CAT: food
+- extendedWaitUntil:
+    visible: "(?s).*(Added|Hinzugefügt).*"
+    timeout: 5000
+- takeScreenshot: 150-${TAG}

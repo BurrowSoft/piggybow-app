@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "PR 150 - under accessible navigation (this test driver) the Undo snack stays past 6 s, as before; then Undo"
+tags: [pr150]
+---
+- extendedWaitUntil:
+    notVisible: ".*Added again for today.*"
+    timeout: 6000
+    optional: true
+- assertVisible: ".*Added again for today.*"
+- takeScreenshot: 150-again-after-6s
+- tapOn: "Undo"
+- extendedWaitUntil:
+    notVisible: ".*Added again for today.*"
+    timeout: 10000

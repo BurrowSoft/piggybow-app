@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+name: "PR 150 - the Added snack (no action) goes by itself within 15 s"
+tags: [pr150]
+---
+- extendedWaitUntil:
+    notVisible: "(?s)Added"
+    timeout: 15000
+- takeScreenshot: 150-added-gone

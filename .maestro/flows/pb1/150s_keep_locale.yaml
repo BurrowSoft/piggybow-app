@@ -1,0 +1,10 @@
+appId: ${APP_ID}
+name: "PR 150 setup - a first start that keeps the per-app language, to Home"
+tags: [pr150]
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- runFlow: ../../subflows/to_home.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000

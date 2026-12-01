@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+name: "PR 150 - Timeline, a long-press on the first row, Add again today: its snack with Undo shows (shot 150-again)"
+tags: [pr150]
+---
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+    timeout: 10000
+- longPressOn:
+    id: "tl-row-.*"
+    index: 0
+- tapOn:
+    id: tl-repeat
+- extendedWaitUntil:
+    visible: ".*Added again for today.*"
+    timeout: 5000
+- takeScreenshot: 150-again
