@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/adaptive_choice.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/day_label.dart';
@@ -203,31 +204,47 @@ class _TimelineScreenState extends State<TimelineScreen>
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: SegmentedButton<_Filter>(
-                      showSelectedIcon: false,
-                      segments: [
+                    // A pill while its labels fit at 0.75 or more, else
+                    // chips at full size.
+                    child: AdaptiveChoice<_Filter>(
+                      choices: [
                         for (final (f, label) in [
                           (_Filter.all, l10n.tlAll),
                           (_Filter.spent, l10n.tlSpent),
                           (_Filter.saved, l10n.tlSaved),
                         ])
-                          ButtonSegment(
-                            value: f,
-                            label: TestId(
-                              'tl-filter-${f.name}',
-                              button: true,
-                              selected: _filter == f,
-                              // One line, whole, all three at one size.
-                              child: SegmentLabel(
-                                label,
-                                all: [l10n.tlAll, l10n.tlSpent, l10n.tlSaved],
+                          ('tl-filter-${f.name}', label, f),
+                      ],
+                      selected: _filter,
+                      onSelected: (f) => setState(() => _filter = f),
+                      labelRoom: (context, width) =>
+                          segmentedButtonLabelRoom(context, width, 3),
+                      pill: (context) => SegmentedButton<_Filter>(
+                        showSelectedIcon: false,
+                        segments: [
+                          for (final (f, label) in [
+                            (_Filter.all, l10n.tlAll),
+                            (_Filter.spent, l10n.tlSpent),
+                            (_Filter.saved, l10n.tlSaved),
+                          ])
+                            ButtonSegment(
+                              value: f,
+                              label: TestId(
+                                'tl-filter-${f.name}',
+                                button: true,
+                                selected: _filter == f,
+                                // One line, whole, all three at one size.
+                                child: SegmentLabel(
+                                  label,
+                                  all: [l10n.tlAll, l10n.tlSpent, l10n.tlSaved],
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                      selected: {_filter},
-                      onSelectionChanged: (s) =>
-                          setState(() => _filter = s.first),
+                        ],
+                        selected: {_filter},
+                        onSelectionChanged: (s) =>
+                            setState(() => _filter = s.first),
+                      ),
                     ),
                   ),
                   Expanded(

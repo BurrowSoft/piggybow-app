@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/adaptive_choice.dart';
 import '../../core/segment_label.dart';
 import '../../core/semantics_id.dart';
 import '../../theme/theme.dart';
@@ -20,12 +21,29 @@ class PiggybowSegmented<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
 
+  /// The pill's padding around its segments, and a segment's around its
+  /// label, a side each.
+  static const _pillInset = 4.0;
+  static const _labelInset = 8.0;
+
+  /// A pill while its labels fit at 0.75 or more, else the same choices as
+  /// chips at full size.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AdaptiveChoice<T>(
+    choices: segments,
+    selected: selected,
+    onSelected: onSelected,
+    style: Theme.of(context).textTheme.labelLarge,
+    labelRoom: (context, width) =>
+        (width - 2 * _pillInset) / segments.length - 2 * _labelInset,
+    pill: _pill,
+  );
+
+  Widget _pill(BuildContext context) {
     final palette = context.palette;
     final text = Theme.of(context).textTheme.labelLarge;
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(_pillInset),
       decoration: BoxDecoration(
         color: palette.pillBackground,
         borderRadius: BorderRadius.circular(28),
@@ -50,7 +68,7 @@ class PiggybowSegmented<T> extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 48),
                       child: Center(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: _labelInset),
                           // One line that shrinks to fit at large text, never
                           // broken mid-word ("Calend / ar", 03 M15), every
                           // segment's at one size.
