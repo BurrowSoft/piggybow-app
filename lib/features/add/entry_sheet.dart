@@ -11,6 +11,7 @@ import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/segment_label.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -852,14 +853,11 @@ class _EntrySheetState extends State<EntrySheet> {
                                   id,
                                   button: true,
                                   selected: _type == t,
-                                  // One word: whole, smaller only if it must.
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      label,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                    ),
+                                  // One word: whole, smaller only if it
+                                  // must, and both at one size.
+                                  child: SegmentLabel(
+                                    label,
+                                    all: [l10n.addSegSpent, l10n.addSegSaved],
                                   ),
                                 ),
                               ),

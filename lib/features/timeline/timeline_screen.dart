@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/day_label.dart';
+import '../../core/segment_label.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -216,13 +217,10 @@ class _TimelineScreenState extends State<TimelineScreen>
                               'tl-filter-${f.name}',
                               button: true,
                               selected: _filter == f,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                ),
+                              // One line, whole, all three at one size.
+                              child: SegmentLabel(
+                                label,
+                                all: [l10n.tlAll, l10n.tlSpent, l10n.tlSaved],
                               ),
                             ),
                           ),
