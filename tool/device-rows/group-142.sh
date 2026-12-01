@@ -52,11 +52,13 @@ if mf flows/pb1/150s_home.yaml && MF_NAME=142e-one mf flows/pb1/142e_entry_photo
   if MF_NAME=142b-one mf flows/pb1/142b_backup_here.yaml -e TAG=one; then
     SZ=$(backup_copy one); echo "$(stamp) BP-1 the backup file: $SZ bytes"
     A shell input keyevent KEYCODE_BACK; sleep 3
-    if [ "${SZ:-0}" -gt 150000 ] && MF_NAME=142c-one mf flows/pb1/142c_restore.yaml -e NOTE=Receipt1 -e TAG=one; then
+    # The file is gzip(JSON) sealed (backup_file.dart), so its size says little
+    # for a receipt that compresses: the round trip is the proof
+    if [ "${SZ:-0}" -gt 0 ] && MF_NAME=142c-one mf flows/pb1/142c_restore.yaml -e NOTE=Receipt1 -e TAG=one; then
       R1=$(photos | tr '\n' ' '); RS=$(photo_sha "$P1" 2>/dev/null)
       echo "$(stamp) BP-1 after the restore: $R1 (sha256 ${RS:0:12})"
       if [ "$(photos | grep -c .)" = 1 ] && [ "$RS" = "$S1" ]; then
-        row BP-1 PASS "a $SZ-byte backup (a photo-less one is ~700 bytes) restored after Delete all my data: 'Receipt1' back, its photo $P1 back with the same sha256 (${S1:0:12}…)"
+        row BP-1 PASS "the backup ($SZ bytes, gzip inside the seal) restored after Delete all my data: 'Receipt1' back, its photo $P1 back with the same sha256 (${S1:0:12}…)"
       else
         row BP-1 FAIL "after the restore: photos '$R1', sha256 ${RS:0:12} (was ${S1:0:12})"
       fi
@@ -83,7 +85,9 @@ for i in $(seq 1 20); do
   [ "$TOTAL" -gt $((CAP + CAP / 20)) ] && break
 done
 # Newest first: by each file's mtime (the copy is made at the pick, entry by entry)
-for f in $(photos); do echo "$(A shell run-as "$P" stat -c '%Y %s' "files/receipt_photos/$f" | tr -d '\r') $f"; done | sort -rn > "$WORK/kept.txt"
+# (adb shell joins its arguments for the device's shell: the format is quoted
+# there, or %s is read as a file name, as in run 46738624531)
+for f in $(photos); do echo "$(A shell "run-as $P stat -c '%Y %s' files/receipt_photos/$f" | tr -d '\r') $f"; done | sort -rn > "$WORK/kept.txt"
 cat "$WORK/kept.txt"
 EXP=$(awk -v cap="$CAP" '{ if (!full && sum + $2 <= cap) { sum += $2 } else { full = 1; out++ } } END { print out + 0 }' "$WORK/kept.txt")
 FIT=$(awk -v cap="$CAP" '{ if (!full && sum + $2 <= cap) { sum += $2 } else { full = 1 } } END { print sum + 0 }' "$WORK/kept.txt")
@@ -96,14 +100,15 @@ elif MF_NAME=142b-cap mf flows/pb1/142b_backup_here.yaml -e TAG=cap; then
   # Nearby Share, Drive, Gmail), so the left-out line (shown only after a
   # backup that went somewhere) rests on the widget test.
   A shell input keyevent KEYCODE_BACK; sleep 3
-  # The file's bytes per photo byte, from BP-1's one-photo file (~700 bytes
-  # without photos); the capped file must match the photos that fit, and fall
-  # well short of all of them.
+  # Noise photos don't compress: the sealed file is base64 of gzip of the
+  # JSON, the photos in base64, so ~1.30-1.40 bytes per photo byte that fit
+  # (1.337 in run 46738624531, where 16 of 18 fit); it must fall in that band
+  # for the photos that fit and stay well below all of them.
   VERDICT=$(python3 -c "
-r = (${SZ:-0} - 700) / max(${B1:-1}, 1)
-want, allp = r * $FIT, r * $TOTAL
-ok = $SZ2 > 0 and abs($SZ2 - want) <= 0.03 * want and $SZ2 < 0.97 * allp
-print(('ok' if ok else 'no') + f' ratio={r:.3f} expected~{want:.0f} all~{allp:.0f}')
+fit, allp, sz = $FIT, $TOTAL, $SZ2
+r = sz / max(fit, 1)
+ok = sz > 0 and fit > 0 and 1.30 <= r <= 1.40 and sz < 1.30 * allp * 0.97
+print(('ok' if ok else 'no') + f' ratio={r:.3f} per photo byte that fits; all {allp} bytes would be ~{1.337 * allp:.0f}')
 " 2>&1)
   echo "$(stamp) BP-2 $VERDICT"
   case "$VERDICT" in
