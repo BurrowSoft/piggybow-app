@@ -28,6 +28,7 @@ import '../../session/session_scope.dart';
 import '../../summary/noted_days.dart';
 import '../../summary/summary.dart';
 import '../../summary/unfelt_yesterday.dart';
+import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
 import '../../tips/tips.dart';
@@ -36,6 +37,7 @@ import '../goal/rainbow.dart';
 import '../pig/pig_view.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
+import '../review/year_review_card.dart';
 import '../shell/home_shell.dart' show homeIsOnScreen, homeOnScreen;
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
@@ -68,6 +70,7 @@ class _HomeData {
     required this.customs,
     required this.letter,
     required this.addedByRepeats,
+    required this.yearReview,
     required this.nothingDays,
   });
 
@@ -99,6 +102,11 @@ class _HomeData {
   /// The pig's letter about last month, in a month's first days; null when
   /// there's none to show.
   final MonthlyLetter? letter;
+
+  /// The year whose review Home offers (feature 45), in its season and once
+  /// the year holds its entries; null when there's none, or "Not now" put
+  /// it away.
+  final int? yearReview;
 }
 
 class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
@@ -335,6 +343,10 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     final currency = await store.currency() ?? 'USD';
     final seen = await store.repeatsSeenAt();
     final seenIds = await store.repeatsSeenIds();
+    // The year in review: on the phone's day, with the year's entries.
+    final reviewYear = reviewYearFor(today: today, entries: entries);
+    final reviewHidden =
+        reviewYear == null ? null : await store.yearReviewHidden();
     final data = _HomeData(
       addedByRepeats: [
         for (final e in entries)
@@ -361,6 +373,9 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
         on: await store.lettersOn(),
         dismissed: await store.letterDismissed(),
       ),
+      yearReview: reviewYear != null && reviewYear != reviewHidden
+          ? reviewYear
+          : null,
       nothingDays: await store.nothingDays(),
     );
     // A goal just reached is celebrated once (plan §3.4); an ended goal
@@ -551,6 +566,17 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                           .updateEntry(spend.copyWith(feeling: feeling)),
                       onLater: () => context.services.journal
                           .hideYesterdayFeel(context.services.localDay.todayWire),
+                    ),
+                  ],
+                  // The year in review, in its season: right above Today's
+                  // idea.
+                  if (data.yearReview case final year?) ...[
+                    const SizedBox(height: 16),
+                    YearReviewHomeCard(
+                      year: year,
+                      onOpen: () => context.push(ReviewRoutes.review),
+                      onNotNow: () =>
+                          context.services.journal.hideYearReview(year),
                     ),
                   ],
                   const SizedBox(height: 16),

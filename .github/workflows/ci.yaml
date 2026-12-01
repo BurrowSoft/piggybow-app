@@ -225,6 +225,67 @@ jobs:
         # A dependency report needs little heap; android/gradle.properties'
         # -Xmx8G is more than the runner has.
         run: ./gradlew --no-daemon verifyNoTrackingDeps -Dorg.gradle.jvmargs=-Xmx2g
+      # The release guard in android/app/build.gradle.kts, run for real:
+      # Gradle's configuration only (--dry-run: no build, no key), for a
+      # staging release with each combination of defines (passed as Flutter
+      # passes them) and versionName (local.properties, as Flutter writes
+      # it). Each forbidden one must stop with its own line; the Plus probe's
+      # build, and a release with none of them, must pass (the controls).
+      - name: The release guard, each combination (configuration only)
+        working-directory: android
+        # The store-signing check (a ProdRelease task in the graph needs the
+        # upload key) would stop every case before this guard. A dry run
+        # signs nothing, so a path that doesn't exist stands in: no key, no
+        # secret.
+        env:
+          PIGGYBOW_UPLOAD_KEYSTORE: /nonexistent/dry-run-only.jks
+        run: |
+          # The runner's shell is bash -e: off here, so a refused case is
+          # read and reported, never an exit before its line.
+          set +e
+          set -uo pipefail
+          # What Flutter wrote, before anything changes: the file and its
+          # versionName line (no other line, nothing secret in it).
+          ls -l local.properties
+          grep '^flutter.versionName=' local.properties || echo "::warning::no flutter.versionName line"
+          cp local.properties "$RUNNER_TEMP/local.properties" || { echo "::error::no android/local.properties"; exit 1; }
+          defines() {
+            local out="" kv
+            for kv in "$@"; do out="$out,$(printf '%s' "$kv" | base64 -w0)"; done
+            printf '%s' "${out#,}"
+          }
+          bad=0
+          case_() {
+            local name=$1 version=$2 want=$3; shift 3
+            sed -i "s/^flutter.versionName=.*/flutter.versionName=$version/" local.properties
+            grep -q "^flutter.versionName=$version$" local.properties || { echo "::error::$name: versionName not set"; bad=1; return; }
+            out=$(./gradlew -q :app:assembleStagingRelease --dry-run -Pdart-defines="$(defines "$@")" \
+              -Dorg.gradle.jvmargs=-Xmx2g 2>&1)
+            code=$?
+            if [ "$want" = pass ]; then
+              if [ "$code" = 0 ]; then echo "ok: $name passes"; else echo "::error::$name should pass"; echo "$out" | tail -20; bad=1; fi
+            elif [ "$code" != 0 ] && grep -qF -- "$want" <<< "$out"; then
+              echo "ok: $name stops: $want"
+            else
+              echo "::error::$name should stop with: $want (exit $code)"; echo "$out" | tail -20; bad=1
+            fi
+          }
+          together='PLUS_TEST_TRACK and a versionName ending in -plusprobe go together'
+          # Which ProdRelease tasks a staging release's graph holds (why the
+          # store-signing check sees one), names only.
+          ./gradlew :app:assembleStagingRelease --dry-run -Dorg.gradle.jvmargs=-Xmx2g 2>/dev/null \
+            | grep -o ':[A-Za-z:]*ProdRelease[A-Za-z]*' | sort -u | head -10 || true
+          case_ "no defines" 0.2.0 pass
+          case_ "the Plus probe build" 0.2.0-plusprobe pass PLUS_ENABLED=true PLUS_TEST_TRACK=true
+          case_ "PLUS_ENABLED alone" 0.2.0 'more than pig tips (PLUS_ENABLED)' PLUS_ENABLED=true
+          case_ "PLUS_TEST_TRACK without -plusprobe" 0.2.0 "$together" PLUS_ENABLED=true PLUS_TEST_TRACK=true
+          case_ "-plusprobe without PLUS_TEST_TRACK" 0.2.0-plusprobe "$together" PLUS_ENABLED=true
+          case_ "a DSN" 0.2.0 'more than pig tips (SENTRY_DSN)' SENTRY_DSN=https://example.invalid/1
+          case_ "a DSN in the probe build" 0.2.0-plusprobe 'more than pig tips (SENTRY_DSN)' \
+            PLUS_ENABLED=true PLUS_TEST_TRACK=true SENTRY_DSN=https://example.invalid/1
+          cp "$RUNNER_TEMP/local.properties" local.properties
+          ./gradlew --stop > /dev/null
+          exit "$bad"
       # A release build reaches the network for pig tips only
       # (src/release/AndroidManifest.xml keeps INTERNET for them and removes
       # ACCESS_NETWORK_STATE): its merged manifest asks for exactly

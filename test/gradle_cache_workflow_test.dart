@@ -21,8 +21,8 @@ void main() {
     }
   });
 
-  test('the emulator, PR APK and release workflows restore only, from the apk job', () {
-    for (final name in ['emulator.yaml', 'pr-apk.yaml', 'release-aab.yaml']) {
+  test('the emulator, PR APK, release and Plus probe workflows restore only, from the apk job', () {
+    for (final name in ['emulator.yaml', 'pr-apk.yaml', 'release-aab.yaml', 'plusprobe-aab.yaml']) {
       final wf = workflows[name]!;
       expect('uses: actions/cache/restore@'.allMatches(wf), hasLength(1), reason: name);
       expect(wf, contains(r'key: gradle-${{ runner.os }}-apk-'), reason: name);
@@ -40,7 +40,9 @@ void main() {
       for (final w in workflows.values)
         for (final m in RegExp(r'^\s*key: (gradle-.+)$', multiLine: true).allMatches(w)) m[1]!,
     ];
-    expect(keys, hasLength(5));
+    // ci.yaml's two, and one each for emulator, PR APK, release and the
+    // Plus probe build.
+    expect(keys, hasLength(6));
     for (final k in keys) {
       for (final part in ['android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock']) {
         expect(k, contains(part), reason: k);

@@ -1,3 +1,6 @@
+import 'dart:io' show Directory, File;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sembast/sembast_io.dart';
@@ -5,6 +8,7 @@ import 'package:sembast/sembast_memory.dart';
 import 'package:uuid/uuid.dart';
 
 import '../backup/backup_snapshot.dart' show JournalSnapshot;
+import '../core/backup.dart';
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
 import '../money/currency.dart' show supportedCurrencies;
@@ -39,8 +43,29 @@ class JournalStore extends ChangeNotifier {
   static const format = 2;
 
   /// The journal file in the app's private support folder.
-  static Future<JournalStore> open({required Clock clock}) async {
-    final dir = await getApplicationSupportDirectory();
+  static Future<JournalStore> open({required Clock clock}) async =>
+      openIn(await getApplicationSupportDirectory(), clock: clock);
+
+  /// Whether the app's private support folder has no journal file yet. Read
+  /// before [open], which makes one (main.dart: an iPhone start without it
+  /// forgets the prefs a backup brought back).
+  static Future<bool> missingHere() async =>
+      missingIn(await getApplicationSupportDirectory());
+
+  /// Whether [dir] has no journal file yet.
+  static Future<bool> missingIn(Directory dir) async =>
+      !await File('${dir.path}/$fileName').exists();
+
+  /// The journal file in [dir] ([open]'s folder, or a test's). On an iPhone,
+  /// [dir] is first kept out of every backup, at every start and before the
+  /// file opens: the journal is never in a cloud backup someone else could
+  /// read. [dir] holds only the journal. On Android the
+  /// backup rules decide (res/xml-v28).
+  @visibleForTesting
+  static Future<JournalStore> openIn(Directory dir, {required Clock clock}) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await excludeFromBackup(dir.path);
+    }
     final db = await databaseFactoryIo.openDatabase('${dir.path}/$fileName');
     await _checkFormat(db);
     final store = JournalStore._(db, clock: clock, photos: await ReceiptPhotos.open());
@@ -237,6 +262,18 @@ class JournalStore extends ChangeNotifier {
 
   Future<void> dismissLetter(String month) async {
     await _settings.record('letter_dismissed').put(_db, month);
+    notifyListeners();
+  }
+
+  /// The year whose review (feature 45) "Not now" put away from Home; its
+  /// row in Me still opens it. Null: none.
+  Future<int?> yearReviewHidden() async {
+    final v = await _settings.record('year_review_hidden').get(_db);
+    return v is int ? v : null;
+  }
+
+  Future<void> hideYearReview(int year) async {
+    await _settings.record('year_review_hidden').put(_db, year);
     notifyListeners();
   }
 
@@ -1338,8 +1375,13 @@ class JournalStore extends ChangeNotifier {
 
   /// Journal settings that never leave this phone: today's "Not now" on
   /// Home's yesterday question, a one-day state (UX, 28 Nov); and the
-  /// journal's format, this database's own (#74), never a backup's.
-  static const staysOnPhone = {'yesterday_feel_hidden', 'format'};
+  /// journal's format, this database's own (#74), never a backup's; and the
+  /// year whose review Home's card was put away for, a seasonal state.
+  static const staysOnPhone = {
+    'yesterday_feel_hidden',
+    'format',
+    'year_review_hidden',
+  };
 
   /// The stores a backup carries. A new store is a choice too: the test that
   /// classifies the settings checks every store this file opens.
