@@ -4,6 +4,20 @@ import 'package:flutter/widgets.dart';
 
 import 'policy.dart';
 
+/// Whether this build carries the backup file at all. A compile-time
+/// constant: BACKUP_FILE=false (every iPhone build, codemagic.yaml) leaves
+/// the backup screens, and the encryption only they reach, out of the
+/// binary, not just hidden.
+const bool kBackupFileBuilt = bool.fromEnvironment(
+  'BACKUP_FILE',
+  defaultValue: true,
+);
+
+/// Whether this build carries Sentry: only with a SENTRY_DSN at compile
+/// time. Without one, main never reaches Sentry's code, and it's left out
+/// of the binary.
+const bool kSentryBuilt = String.fromEnvironment('SENTRY_DSN') != '';
+
 /// Build-time configuration, read from `--dart-define-from-file=env/<flavor>.json`.
 ///
 /// Only public values belong here (the Sentry DSN, page links, the pig tips
@@ -16,10 +30,6 @@ class AppConfig {
     this.disableAnimations = false,
     this.fakeNow,
     this.thaiOffered = false,
-    this.frOffered = false,
-    this.esOffered = false,
-    this.ptBrOffered = false,
-    this.deOffered = false,
     this.itOffered = false,
     this.appLockEnabled = true,
     this.plusEnabled = false,
@@ -48,10 +58,6 @@ class AppConfig {
       disableAnimations:
           !isProd && const bool.fromEnvironment('DISABLE_ANIMATIONS'),
       thaiOffered: const bool.fromEnvironment('THAI_OFFERED'),
-      frOffered: const bool.fromEnvironment('FR_OFFERED'),
-      esOffered: const bool.fromEnvironment('ES_OFFERED'),
-      ptBrOffered: const bool.fromEnvironment('PT_BR_OFFERED'),
-      deOffered: const bool.fromEnvironment('DE_OFFERED'),
       itOffered: const bool.fromEnvironment('IT_OFFERED'),
       // The app lock is in v0.1 (plan P12): on in every build unless an env
       // file says otherwise, and none does (a test checks).
@@ -60,10 +66,18 @@ class AppConfig {
         defaultValue: true,
       ),
       // Plus stays out of every release build, Android and iPhone alike,
-      // until its own release PR lifts this with its gates met (decision 79).
-      // kReleaseMode is a compile-time constant: true there, so this is
-      // false whatever the env file says.
-      plusEnabled: const bool.fromEnvironment('PLUS_ENABLED') && !kReleaseMode,
+      // until its own release PR lifts this with its gates met. The one
+      // exception is the Plus probe's closed-test build (plusProbeBuild):
+      // PLUS_TEST_TRACK together with a build name ending in -plusprobe.
+      // Both are compile-time constants, so any other release build has no
+      // Plus whatever its env file says. android/app/build.gradle.kts refuses
+      // the same combinations.
+      plusEnabled: const bool.fromEnvironment('PLUS_ENABLED') &&
+          (!kReleaseMode ||
+              plusProbeBuild(
+                testTrack: const bool.fromEnvironment('PLUS_TEST_TRACK'),
+                buildName: const String.fromEnvironment('FLUTTER_BUILD_NAME'),
+              )),
       // Rows only: a debug build of staging, never a release or prod build
       // (kDebugMode is a compile-time false there).
       plusFakeStore:
@@ -80,7 +94,7 @@ class AppConfig {
       // In every build, the store build included: the privacy policy and
       // Help describe the backup file. Only BACKUP_FILE=false turns it off,
       // and no env file says so (backup_ui_test).
-      backupFileEnabled: const bool.fromEnvironment('BACKUP_FILE', defaultValue: true),
+      backupFileEnabled: kBackupFileBuilt,
       privacyUrl: const String.fromEnvironment('PRIVACY_URL'),
       supportUrl: const String.fromEnvironment('SUPPORT_URL'),
       termsUrl: const String.fromEnvironment('TERMS_URL'),
@@ -98,6 +112,15 @@ class AppConfig {
     );
   }
 
+  /// The Plus probe's build, for its own closed-test track only:
+  /// PLUS_TEST_TRACK and a build name (versionName) ending in -plusprobe,
+  /// both at once. Neither alone ever counts.
+  static bool plusProbeBuild({required bool testTrack, required String buildName}) =>
+      testTrack && buildName.endsWith(plusProbeSuffix);
+
+  /// The build name's mark for the Plus probe's build.
+  static const plusProbeSuffix = '-plusprobe';
+
   final Flavor flavor;
 
   /// Empty (dev, CI, tests, and v0.1 until a Sentry project exists): Sentry
@@ -110,32 +133,26 @@ class AppConfig {
   /// Staging flavor: a fixed "now" (ISO-8601 with offset) for deterministic dates.
   final DateTime? fakeNow;
 
-  /// Languages besides English: each one is off until its translation is
-  /// reviewed (v0.1 ships English only).
+  /// The languages every build ships (decision 97), English first: German,
+  /// Portuguese (Brazilian, for every pt phone), Spanish and French.
+  static const shippedLanguages = ['en', 'de', 'pt', 'es', 'fr'];
+
+  /// Draft languages: each one is off until its translation has had a
+  /// native read (Thai and Italian).
   final bool thaiOffered;
-  final bool frOffered;
-  final bool esOffered;
-  final bool ptBrOffered;
-  final bool deOffered;
   final bool itOffered;
 
   /// The draft languages and whether each is offered yet.
-  Map<String, bool> get _drafts => {
-    'th': thaiOffered,
-    'fr': frOffered,
-    'es': esOffered,
-    'pt': ptBrOffered,
-    'de': deOffered,
-    'it': itOffered,
-  };
+  Map<String, bool> get _drafts => {'th': thaiOffered, 'it': itOffered};
 
-  /// The UI languages the pickers offer, English first: every bundled one,
-  /// minus each draft language until it's reviewed. A bundled language with
-  /// no switch here is never offered.
+  /// The UI languages the app can show, English first: [shippedLanguages]
+  /// that are bundled, then each draft language once its switch is on. A
+  /// bundled language that's neither never shows.
   List<String> shippedLocaleCodes(Iterable<String> bundled) => [
-    'en',
+    for (final code in shippedLanguages)
+      if (code == 'en' || bundled.contains(code)) code,
     for (final code in bundled)
-      if (code != 'en' && (_drafts[code] ?? false)) code,
+      if (!shippedLanguages.contains(code) && (_drafts[code] ?? false)) code,
   ];
 
   /// App lock (PIN or the phone's biometrics): the lock screen and its

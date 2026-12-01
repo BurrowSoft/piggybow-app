@@ -189,7 +189,9 @@ void main() {
     },
   );
 
-  testWidgets('edit a row, then delete it (asked first)', (tester) async {
+  testWidgets('edit a row, then delete it: gone at once, "Deleted." with Undo', (
+    tester,
+  ) async {
     final app = await openTimeline(
       tester,
       seed: (app) => addSpend(app, 8900, '2026-10-01', note: 'Coffee'),
@@ -208,12 +210,12 @@ void main() {
 
     await tester.tapId('tl-row-entry-1');
     await tester.tapId('edit-delete');
-    await tester.tapId('delete-cancel');
-    expect(await stored(tester, app), hasLength(1));
-    await tester.tapId('edit-delete');
-    await tester.tapId('delete-confirm');
+    expect(byId('delete-confirm'), findsNothing, reason: 'nothing is asked');
+    expect(byId('edit-save'), findsNothing, reason: 'the sheet closed');
     expect(await stored(tester, app), isEmpty);
     expect(byId('tl-empty-add'), findsOneWidget);
+    expect(find.text('Deleted.'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
   });
 
   testWidgets('day headers with their totals; All, Spent and Saved', (

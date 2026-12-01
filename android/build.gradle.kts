@@ -1,7 +1,15 @@
+// Flutter's engine (io.flutter) comes only from its own repository, which
+// the Flutter plugin adds after these. Asked first, Maven Central has no such
+// artifact, and when it answers 429 (rate limited) Gradle fails instead of
+// moving on to the next repository.
 allprojects {
     repositories {
-        google()
-        mavenCentral()
+        google {
+            content { excludeGroup("io.flutter") }
+        }
+        mavenCentral {
+            content { excludeGroup("io.flutter") }
+        }
     }
 }
 

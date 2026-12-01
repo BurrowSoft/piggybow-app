@@ -84,9 +84,8 @@ class AppSession extends ChangeNotifier {
     this.reconnectEvery = const Duration(seconds: 20),
     Clock? clock,
   }) : assert(shippedLocales.isNotEmpty),
-       clock = clock ?? Clock(),
-       _locale = _initialLocale(prefs, device, shippedLocales) {
-    _settleLanguage();
+       clock = clock ?? Clock() {
+    _lastLocale = locale;
     _dropped = auth.sessionDroppedElsewhere.listen((_) => _sessionDropped());
     _refreshed = auth.sessionRefreshed.listen((_) => sessionRecovered.value++);
   }
@@ -235,7 +234,8 @@ class AppSession extends ChangeNotifier {
     );
   }
 
-  Locale _locale;
+  /// The UI language listeners last heard of (deviceLocaleChanged).
+  late Locale _lastLocale;
   AuthUser? _user;
   AccountState? _account;
 
@@ -285,9 +285,25 @@ class AppSession extends ChangeNotifier {
   /// sign-out and a new signup.
   String? _pendingPassword;
 
-  Locale get locale => _locale;
-  bool get languageChosen =>
-      shippedLocales.length == 1 || shippedLocales.contains(prefs.localeCode);
+  /// The UI language (decision 97): the phone's, Android's per-app language
+  /// included, when this build ships it, else English. Nothing is stored and
+  /// the app has no picker: the phone's setting is the one switch.
+  Locale get locale {
+    final code = device.languageCode;
+    return Locale(shippedLocales.contains(code) ? code : shippedLocales.first);
+  }
+
+  /// There's no language to choose: the app follows the phone (decision 97).
+  bool get languageChosen => true;
+
+  /// The phone's language changed (its per-app setting too): whatever is in
+  /// the app's language follows, the reminders' text included.
+  void deviceLocaleChanged() {
+    final now = locale;
+    if (now == _lastLocale) return;
+    _lastLocale = now;
+    notifyListeners();
+  }
   bool get welcomeSeen => prefs.welcomeSeen;
   AuthUser? get user => _user;
   AccountState? get accountState => _accountState;
@@ -296,7 +312,7 @@ class AppSession extends ChangeNotifier {
   /// the device's region (en-US "October 2", en-GB "2 October"), else the
   /// profile country's, else the language's default (en → en_US).
   String get dateLocale {
-    final lang = _locale.languageCode;
+    final lang = locale.languageCode;
     for (final region in [device.countryCode, _accountState?.country]) {
       if (region == null) continue;
       final candidate = '${lang}_$region';
@@ -340,50 +356,6 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Someone who used the app before there was a choice of language: an
-  /// update never switches their language (UX 2026-11-05).
-  static bool _usedBeforeChoice(LocalPrefs prefs) =>
-      prefs.localeCode == null && (prefs.welcomeSeen || prefs.accountOnDevice);
-
-  /// The stored choice, else the device language if shipped (not for someone
-  /// who has used the app in English until now), else English.
-  static Locale _initialLocale(
-    LocalPrefs prefs,
-    DeviceContext device,
-    List<String> shipped,
-  ) {
-    for (final code in [
-      prefs.localeCode,
-      if (!_usedBeforeChoice(prefs)) device.languageCode,
-    ]) {
-      if (shipped.contains(code)) return Locale(code!);
-    }
-    return Locale(shipped.first);
-  }
-
-  /// Once, with a choice of languages and none stored: an earlier user keeps
-  /// English, and a new phone in a shipped language lands in it, without the
-  /// Language screen. Stored now, so it can't read as "used before" later.
-  void _settleLanguage() {
-    if (shippedLocales.length == 1 || prefs.localeCode != null) return;
-    if (_usedBeforeChoice(prefs) ||
-        shippedLocales.contains(device.languageCode)) {
-      unawaited(prefs.setLocaleCode(_locale.languageCode));
-    }
-  }
-
-  /// Picks a language without saving it (the Language screen's selection).
-  void previewLanguage(String code) {
-    _locale = Locale(code);
-    notifyListeners();
-  }
-
-  Future<void> chooseLanguage(String code) async {
-    _locale = Locale(code);
-    await prefs.setLocaleCode(code);
-    notifyListeners();
-  }
-
   Future<void> markWelcomeSeen() async {
     if (prefs.welcomeSeen) return;
     await prefs.setWelcomeSeen();
@@ -395,7 +367,7 @@ class AppSession extends ChangeNotifier {
   /// through its own sheet, so a sign-up, a no-signup start or a re-consent
   /// never records, changes or withdraws it.
   List<ConsentItem> _consentsNow() {
-    final ui = _locale.languageCode;
+    final ui = locale.languageCode;
     return [
       ConsentItem(ConsentKind.privacy, PolicyVersions.privacy, locale: ui),
       ConsentItem(ConsentKind.terms, PolicyVersions.terms, locale: ui),
@@ -405,7 +377,7 @@ class AppSession extends ChangeNotifier {
   ConsentItem get _age18Now => ConsentItem(
     ConsentKind.age18,
     PolicyVersions.age18,
-    locale: _locale.languageCode,
+    locale: locale.languageCode,
   );
 
   /// Consent screen, signed out: hold the choices for the signup.
@@ -421,7 +393,7 @@ class AppSession extends ChangeNotifier {
       email: email,
       password: password,
       profile: SignupProfile(
-        locale: _locale.languageCode,
+        locale: locale.languageCode,
         timeZone: await device.timeZone(),
         country: device.countryCode,
         consents: [
@@ -807,7 +779,7 @@ class AppSession extends ChangeNotifier {
         auth.currentUser ??
         await auth.signInAnonymously(
           profile: SignupProfile(
-            locale: _locale.languageCode,
+            locale: locale.languageCode,
             timeZone: await device.timeZone(),
             country: device.countryCode,
             consents: [
@@ -817,7 +789,6 @@ class AppSession extends ChangeNotifier {
           ),
         );
     await prefs.setAccountOnDevice(true);
-    await prefs.setLocaleCode(_locale.languageCode);
     final (state, saved) = await _finishAnonymous(
       user.id,
       await _loadAccount(),
@@ -904,13 +875,6 @@ class AppSession extends ChangeNotifier {
     final state = await _loadAccount();
     await prefs.setAccountOnDevice(true);
     await onSignedIn?.call(user.id, state.timeZone);
-    // The account's language wins over this phone's (UX 2026-11-06), if this
-    // build offers it: the app, its emails and reflect's help label agree.
-    final saved = state.locale;
-    if (saved != null && shippedLocales.contains(saved)) {
-      _locale = Locale(saved);
-      await prefs.setLocaleCode(saved);
-    }
     _user = user;
     _accountState = state;
     _pendingConsents = null;
@@ -1079,9 +1043,9 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Me → Language & region. The language is this device's UI language and
-  /// the profile's (the server writes AI replies' Get-help label in it);
-  /// the time zone defines "today".
+  /// The profile's language, time zone and country. The UI language follows
+  /// the phone (decision 97), so [locale] only goes to the profile and the
+  /// emails; the time zone defines "today".
   /// Throws [AppFailure] (decision 111: the row keeps the saved value).
   Future<void> updateRegion({
     String? locale,
@@ -1099,9 +1063,8 @@ class AppSession extends ChangeNotifier {
       rethrow;
     }
     if (locale != null) {
-      await chooseLanguage(locale);
-      // Emails go by the auth metadata (send-email). A failure here doesn't
-      // undo the language; the next change tries again.
+      // Emails go by the auth metadata (send-email). A failure here leaves
+      // the profile's language; the next change tries again.
       try {
         await auth.updateLanguage(locale);
       } on AppFailure {

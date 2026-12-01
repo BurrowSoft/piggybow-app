@@ -1,4 +1,4 @@
-// Goldens: A2, A5 and B1 at 320 dp ×2 (decision 44).
+// Goldens: A2 and A5 at 320 dp ×2 (decision 44).
 @Tags(['golden'])
 library;
 
@@ -16,9 +16,10 @@ import '../helpers/no_error_colour.dart';
 import 'layout_matrix.dart';
 import 'stress.dart';
 
-/// The add/edit sheet and the delete dialog in every layout case (plan
-/// §0.3, decision 43): keyboard open, full with the largest amount, the
-/// errors, a save with a long goal name, an edit on an older day.
+/// The add/edit sheet in every layout case (plan §0.3, decision 43):
+/// keyboard open, full with the largest amount, the errors, a save with a
+/// long goal name, an edit on an older day. Delete asks nothing ("Deleted."
+/// with Undo: undo_and_suggestions_layout_test.dart).
 void main() {
   setUpAll(loadAppFonts);
   String usd(int minor) => formatMoney(minor, 'USD', 'en_US');
@@ -226,26 +227,11 @@ void main() {
       await checkSheet(tester, 'A6');
     });
 
-    testWidgets('A7 edit, on an older day; B1 the delete dialog ($c)', (
-      tester,
-    ) async {
+    testWidgets('A7 edit, on an older day ($c)', (tester) async {
       await open(tester, c, seed: seedFullSpend);
       await openRow(tester, 'tl-row-entry-1');
       await checkSheet(tester, 'A7');
       expect(find.text('Sep 28, 2026'), findsOneWidget);
-      await tester.tap(byId('edit-delete'));
-      await tester.pumpAndSettle();
-      expect(find.text('Delete this entry?'), findsOneWidget);
-      await expectSoundLayout(tester, reason: 'B1');
-      if (c.takesGolden) {
-        await expectLayoutGolden(
-          tester,
-          c,
-          screen: 'delete-dialog',
-          state: 'confirm',
-          stateId: 'B1',
-        );
-      }
     });
   }
 }

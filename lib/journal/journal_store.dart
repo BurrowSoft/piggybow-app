@@ -1,3 +1,6 @@
+import 'dart:io' show Directory, File;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sembast/sembast_io.dart';
@@ -5,11 +8,13 @@ import 'package:sembast/sembast_memory.dart';
 import 'package:uuid/uuid.dart';
 
 import '../backup/backup_snapshot.dart' show JournalSnapshot;
+import '../core/backup.dart';
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
 import '../money/currency.dart' show supportedCurrencies;
 import '../money/money.dart' show maxAmountMinor;
 import '../money/rate.dart';
+import '../pig/milestones.dart';
 import '../pig/pig_mood.dart' show HappyPick;
 import '../repeat/repeat.dart';
 import '../repeat/schedule.dart';
@@ -37,8 +42,29 @@ class JournalStore extends ChangeNotifier {
   static const format = 2;
 
   /// The journal file in the app's private support folder.
-  static Future<JournalStore> open({required Clock clock}) async {
-    final dir = await getApplicationSupportDirectory();
+  static Future<JournalStore> open({required Clock clock}) async =>
+      openIn(await getApplicationSupportDirectory(), clock: clock);
+
+  /// Whether the app's private support folder has no journal file yet. Read
+  /// before [open], which makes one (main.dart: an iPhone start without it
+  /// forgets the prefs a backup brought back).
+  static Future<bool> missingHere() async =>
+      missingIn(await getApplicationSupportDirectory());
+
+  /// Whether [dir] has no journal file yet.
+  static Future<bool> missingIn(Directory dir) async =>
+      !await File('${dir.path}/$fileName').exists();
+
+  /// The journal file in [dir] ([open]'s folder, or a test's). On an iPhone,
+  /// [dir] is first kept out of every backup, at every start and before the
+  /// file opens: the journal is never in a cloud backup someone else could
+  /// read. [dir] holds only the journal. On Android the
+  /// backup rules decide (res/xml-v28).
+  @visibleForTesting
+  static Future<JournalStore> openIn(Directory dir, {required Clock clock}) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await excludeFromBackup(dir.path);
+    }
     final db = await databaseFactoryIo.openDatabase('${dir.path}/$fileName');
     await _checkFormat(db);
     return JournalStore._(db, clock: clock);
@@ -68,6 +94,12 @@ class JournalStore extends ChangeNotifier {
   final Database _db;
   final Clock _clock;
   final String Function() _newId;
+
+  /// The entries [deleteEntry] took out, by id, each record as it was: what
+  /// [restoreEntry] can put back (Undo). Only in memory, as Undo lasts only
+  /// as long as its message; a restore from a file and Delete everything
+  /// clear it, so Undo never brings an entry into another journal.
+  final _deleted = <String, Map<String, Object?>>{};
 
   static final _entries = stringMapStoreFactory.store('entries');
   static final _goals = stringMapStoreFactory.store('goals');
@@ -186,6 +218,29 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The year whose review (feature 45) "Not now" put away from Home; its
+  /// row in Me still opens it. Null: none.
+  Future<int?> yearReviewHidden() async {
+    final v = await _settings.record('year_review_hidden').get(_db);
+    return v is int ? v : null;
+  }
+
+  Future<void> hideYearReview(int year) async {
+    await _settings.record('year_review_hidden').put(_db, year);
+    notifyListeners();
+  }
+
+  /// Whether a spend offers to round it up and save the difference toward
+  /// the goal (Me → Money → Round-up saves, feature 28): off until it's
+  /// switched on. Delete everything clears it with the journal.
+  Future<bool> roundUpOn() async =>
+      await _settings.record('round_up_on').get(_db) == true;
+
+  Future<void> setRoundUpOn(bool on) async {
+    await _settings.record('round_up_on').put(_db, on);
+    notifyListeners();
+  }
+
   /// When Home's "Added from your repeats" was last put away with OK (UTC),
   /// or null: the card shows what repeats added after it.
   Future<DateTime?> repeatsSeenAt() async {
@@ -229,6 +284,163 @@ class JournalStore extends ChangeNotifier {
       await _settings.record('repeats_seen_ids').put(txn, still);
     });
     notifyListeners();
+  }
+
+  // ------------------------------------------------------- nothing today
+
+  /// The days (YYYY-MM-DD) noted with "Nothing today" (feature 27): noted,
+  /// with no money. A spend on one of them takes its mark away; the spend
+  /// keeps the day noted.
+  Future<Set<String>> nothingDays() => _nothingDaysIn(_db);
+
+  Future<Set<String>> _nothingDaysIn(DatabaseClient client) async {
+    final v = await _settings.record('nothing_days').get(client);
+    return {
+      if (v is List)
+        for (final day in v) ?(day is String ? day : null),
+    };
+  }
+
+  /// "Nothing today": [day] (YYYY-MM-DD) noted, with no money.
+  Future<void> markNothingDay(String day) async {
+    if (parseWireDate(day) == null) throw ArgumentError.value(day, 'day');
+    await _db.transaction((txn) async {
+      final days = await _nothingDaysIn(txn);
+      if (days.add(day)) await _putNothingDays(txn, days);
+    });
+    notifyListeners();
+  }
+
+  /// Its Undo: [day] is no longer noted that way.
+  Future<void> unmarkNothingDay(String day) async {
+    await _db.transaction((txn) async {
+      final days = await _nothingDaysIn(txn);
+      if (days.remove(day)) await _putNothingDays(txn, days);
+    });
+    notifyListeners();
+  }
+
+  /// A spend on a day noted "Nothing today" takes its mark away: the day had
+  /// a spend after all, and stays noted by it.
+  Future<void> _spendClearsNothingDay(DatabaseClient client, Entry e) async {
+    if (e.type != EntryType.spent) return;
+    final days = await _nothingDaysIn(client);
+    if (days.remove(e.localDate)) await _putNothingDays(client, days);
+  }
+
+  Future<void> _putNothingDays(DatabaseClient client, Set<String> days) =>
+      _settings.record('nothing_days').put(client, [...days]..sort());
+
+  // ---------------------------------------------------------- milestones
+
+  /// The gentle milestones celebrated (feature 31), each once; null while
+  /// none was ever checked (a journal from before them, or a new one).
+  Future<Set<Milestone>?> milestones() async =>
+      _milestonesIn(await _settings.record('milestones').get(_db));
+
+  static Set<Milestone>? _milestonesIn(Object? v) =>
+      v is List ? {for (final id in v) ?Milestone.fromId(id)} : null;
+
+  /// Feature 31, in one transaction: the milestone Home's pig shows now, if
+  /// any, celebrated as it's returned. Only with [show] (Home on screen):
+  /// otherwise a milestone reached waits, however it was reached. A journal
+  /// never checked before (a new one, one from before milestones, or one
+  /// restored from such a backup) celebrates what it has already reached
+  /// quietly, shown or not, and shows nothing. The person's own entries
+  /// count, never a repeat's; [today] and [zone] are the phone's (LocalDay),
+  /// the month counting from the day the first entry was added there.
+  Future<Milestone?> celebrateMilestones({
+    required bool show,
+    required DateTime today,
+    required String zone,
+  }) async {
+    var changed = false;
+    final shown = await _db.transaction<Milestone?>((txn) async {
+      var celebrated = _milestonesIn(
+        await _settings.record('milestones').get(txn),
+      );
+      final ownEntries = [
+        for (final s in await _entries.find(txn))
+          if (Entry.fromMap(s.key, s.value) case final e? when !e.auto) e,
+      ];
+      final own = [
+        for (final e in ownEntries)
+          MilestoneEntry(
+            id: e.id,
+            saved: e.type == EntryType.saved,
+            addedOn: Clock.localDateOf(e.createdAt, zone),
+          ),
+      ];
+      final reached = milestonesReached(own, today);
+      // A goal reached outranks every milestone the same Add reached: its
+      // own line shows ("You reached …"), and the milestones that Add
+      // reached are kept as shown, so none comes later out of place. Only
+      // those: one that comes due later (a month passing) still shows.
+      if (celebrated != null) {
+        final kept = await _milestonesOfAGoalReachingAdd(
+          txn,
+          ownEntries,
+          zone,
+        );
+        if (!celebrated.containsAll(kept)) {
+          final now = {...celebrated, ...kept};
+          await _settings.record('milestones').put(txn, [
+            for (final m in Milestone.values)
+              if (now.contains(m)) m.id,
+          ]);
+          celebrated = now;
+          changed = true;
+        }
+      }
+      if (celebrated != null && !show) return null;
+      final due = celebrated == null ? null : dueMilestone(reached, celebrated);
+      if (celebrated != null && due == null) return null;
+      final now = celebrated == null ? reached : {...celebrated, due!};
+      await _settings.record('milestones').put(txn, [
+        for (final m in Milestone.values)
+          if (now.contains(m)) m.id,
+      ]);
+      changed = true;
+      return due;
+    });
+    if (changed) notifyListeners();
+    return shown;
+  }
+
+  /// The milestones the newest of [own] entries (by when it was added)
+  /// reached itself, when that Add also reached a goal (a goal stamped
+  /// reached at or after it): those reached on its day with it, less those
+  /// reached without it. Empty when the newest Add reached no goal.
+  Future<Set<Milestone>> _milestonesOfAGoalReachingAdd(
+    DatabaseClient client,
+    List<Entry> own,
+    String zone,
+  ) async {
+    if (own.isEmpty) return const {};
+    final newest = own.reduce(
+      (a, b) => a.createdAt.isAfter(b.createdAt) ? a : b,
+    );
+    var reachedAGoal = false;
+    for (final s in await _goals.find(client)) {
+      final reachedAt = Goal.fromMap(s.key, s.value)?.reachedAt;
+      if (reachedAt != null && !reachedAt.isBefore(newest.createdAt)) {
+        reachedAGoal = true;
+        break;
+      }
+    }
+    if (!reachedAGoal) return const {};
+    MilestoneEntry of(Entry e) => MilestoneEntry(
+      id: e.id,
+      saved: e.type == EntryType.saved,
+      addedOn: Clock.localDateOf(e.createdAt, zone),
+    );
+    final day = Clock.localDateOf(newest.createdAt, zone);
+    final withIt = milestonesReached([for (final e in own) of(e)], day);
+    final without = milestonesReached([
+      for (final e in own)
+        if (e.id != newest.id) of(e),
+    ], day);
+    return withIt.difference(without);
   }
 
   // ------------------------------------------------------------- entries
@@ -317,7 +529,10 @@ class JournalStore extends ChangeNotifier {
     );
     _check(entry);
     if (repeat == null) {
-      await _entries.record(entry.id).put(_db, entry.toMap());
+      await _db.transaction((txn) async {
+        await _entries.record(entry.id).put(txn, entry.toMap());
+        await _spendClearsNothingDay(txn, entry);
+      });
     } else {
       final day = parseWireDate(today);
       if (day == null) throw ArgumentError.value(today, 'today');
@@ -341,6 +556,7 @@ class JournalStore extends ChangeNotifier {
       await _db.transaction((txn) async {
         await _repeats.record(r.id).put(txn, r.toMap());
         await _entries.record(entry.id).put(txn, entry.toMap());
+        await _spendClearsNothingDay(txn, entry);
       });
     }
     if (entry.rate != null) await _keepRate(currency, entry.rate!);
@@ -417,7 +633,11 @@ class JournalStore extends ChangeNotifier {
       convertedMinor: converted,
     );
     _check(updated);
-    await _entries.record(updated.id).put(_db, updated.toMap());
+    await _db.transaction((txn) async {
+      await _entries.record(updated.id).put(txn, updated.toMap());
+      // A spend now on a day noted "Nothing today" (feature 27).
+      await _spendClearsNothingDay(txn, updated);
+    });
     if (updated.rate != null) await _keepRate(updated.currency, updated.rate!);
     await _advance(old.goalId);
     if (updated.goalId != old.goalId) await _advance(updated.goalId);
@@ -468,15 +688,64 @@ class JournalStore extends ChangeNotifier {
   }
 
   /// Deletes an entry; never a save its goal needs, because money was taken
-  /// out of it ([LockedByTakeOut]).
+  /// out of it ([LockedByTakeOut]). Its record is kept in memory, so Undo
+  /// can put it back exactly ([restoreEntry]).
   Future<void> deleteEntry(String id) async {
-    final old = await entry(id);
+    final record = await _entries.record(id).get(_db);
+    final old = record == null ? null : Entry.fromMap(id, record);
     if (old != null && await saveFloor(old) > 0) {
       throw LockedByTakeOut(old.goalId!);
     }
     await _entries.record(id).delete(_db);
+    if (old != null) _deleted[id] = _plain(record) as Map<String, Object?>;
     await _advance(old?.goalId);
     notifyListeners();
+  }
+
+  /// Puts back entry [id] after [deleteEntry] (Undo): the same record, so
+  /// its id, day, times, repeat, rate and all are as they were, and a repeat
+  /// never adds its day again (that day's entry is there, under its id).
+  /// Nothing is moved, converted or kept as the last rate. A save goes back
+  /// to its own goal, or to none, even if that goal was reached or ended
+  /// since; on a goal that's still active, a band or the goal it now fills
+  /// in is stamped, as for any save. Money taken out comes back only while
+  /// its goal still has that much ([TakeOutTooLarge]): a goal never holds
+  /// less than nothing. A [StateError] when there's nothing to put back:
+  /// never deleted here, back already, or the journal was replaced or wiped
+  /// since.
+  /// Forgets entry [id]'s record kept for Undo once its message has closed:
+  /// it can't be put back any more, and the person's words don't stay in
+  /// memory. Nothing when there's none.
+  void forgetDeleted(String id) => _deleted.remove(id);
+
+  Future<Entry> restoreEntry(String id) async {
+    final record = _deleted[id];
+    final entry = record == null ? null : Entry.fromMap(id, record);
+    if (record == null || entry == null) {
+      throw StateError('no deleted entry $id to put back');
+    }
+    if (await _entries.record(id).exists(_db)) {
+      throw StateError('entry $id is in the journal');
+    }
+    _check(entry);
+    final custom = entry.customCategory;
+    if (custom != null) await _checkCustom(custom);
+    if (entry.type == EntryType.withdraw) {
+      final goalId = entry.goalId!;
+      if (entry.homeMinor > await takeOutLimit(goalId)) {
+        throw TakeOutTooLarge(goalId);
+      }
+    }
+    await _db.transaction((txn) async {
+      await _entries.record(id).put(txn, record);
+      // A spend back on a day noted "Nothing today" takes its mark away,
+      // as a new spend there does.
+      await _spendClearsNothingDay(txn, entry);
+    });
+    _deleted.remove(id);
+    await _advance(entry.goalId);
+    notifyListeners();
+    return entry;
   }
 
   // --------------------------------------------------------------- goals
@@ -1065,6 +1334,7 @@ class JournalStore extends ChangeNotifier {
       // Still this format: an emptied journal isn't an older one.
       await _settings.record('format').put(txn, format);
     });
+    _deleted.clear();
     notifyListeners();
   }
 
@@ -1092,14 +1362,27 @@ class JournalStore extends ChangeNotifier {
     'repeats_seen_at',
     'repeats_seen_ids',
     'rates',
+    // Me → Money's Round-up saves (feature 28): a restore keeps the choice.
+    'round_up_on',
+    // The days noted "Nothing today" (feature 27): they're noted days, and
+    // count in "You noted N days" after a restore as before it.
+    'nothing_days',
+    // The gentle milestones celebrated (feature 31): a restore never
+    // celebrates one again.
+    'milestones',
   };
 
   static const _travelsPrefix = 'celebrated.';
 
   /// Journal settings that never leave this phone: today's "Not now" on
   /// Home's yesterday question, a one-day state (UX, 28 Nov); and the
-  /// journal's format, this database's own (#74), never a backup's.
-  static const staysOnPhone = {'yesterday_feel_hidden', 'format'};
+  /// journal's format, this database's own (#74), never a backup's; and the
+  /// year whose review Home's card was put away for, a seasonal state.
+  static const staysOnPhone = {
+    'yesterday_feel_hidden',
+    'format',
+    'year_review_hidden',
+  };
 
   /// The stores a backup carries. A new store is a choice too: the test that
   /// classifies the settings checks every store this file opens.
@@ -1308,6 +1591,8 @@ class JournalStore extends ChangeNotifier {
         await _settings.record(key).put(txn, value);
       }
     });
+    // Undo of a delete from before belongs to the journal that was replaced.
+    _deleted.clear();
     notifyListeners();
   }
 
@@ -1336,6 +1621,18 @@ class JournalStore extends ChangeNotifier {
           ),
     'hidden_categories' =>
       value is List && value.every((id) => SpendCategory.fromId(id) != null),
+    // Me → Money's Round-up saves (feature 28), kept as "on".
+    'round_up_on' => value is bool,
+    // The days noted "Nothing today" (feature 27): real days, each once.
+    'nothing_days' =>
+      value is List &&
+          value.every((day) => day is String && parseWireDate(day) != null) &&
+          value.toSet().length == value.length,
+    // The gentle milestones celebrated (feature 31): known ones, each once.
+    'milestones' =>
+      value is List &&
+          value.every((id) => Milestone.fromId(id) != null) &&
+          value.toSet().length == value.length,
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&
@@ -1406,6 +1703,18 @@ class LockedByTakeOut implements Exception {
 
   @override
   String toString() => 'LockedByTakeOut($goalId)';
+}
+
+/// Refused: money taken out of a goal can't come back (Undo after a delete)
+/// while the goal holds less than it now: the goal would hold less than
+/// nothing. The screens say so.
+class TakeOutTooLarge implements Exception {
+  const TakeOutTooLarge(this.goalId);
+
+  final String goalId;
+
+  @override
+  String toString() => 'TakeOutTooLarge($goalId)';
 }
 
 /// The journal was written by a newer Piggybow, in a later

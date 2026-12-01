@@ -11,6 +11,7 @@ import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../data/models.dart' show ReminderTime;
 import '../../l10n/gen/app_localizations.dart';
+import '../../l10n/platform_text.dart';
 import '../../lock_rules/lock_rules.dart';
 import '../../money/money.dart';
 import '../../pig/pig_mood.dart' show HappyPick;
@@ -18,6 +19,7 @@ import '../../reminder_rules/reminder_rules.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
 import '../../settings_rules/settings_rules.dart';
+import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/palettes.dart';
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
@@ -63,8 +65,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
 
   /// How many goals were reached (Reached goals shows from the first).
   int _reached = 0;
+
+  /// The year whose review is in season, with its entries (feature 45);
+  /// null outside it.
+  int? _reviewYear;
   bool _yesterdayFeel = true;
   bool _letters = true;
+  bool _roundUp = false;
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -112,8 +119,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final currency = await store.currency() ?? 'USD';
     final yesterdayFeel = await store.yesterdayFeelOn();
     final letters = await store.lettersOn();
+    final roundUp = await store.roundUpOn();
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
+    final reviewYear = reviewYearFor(
+      today: services.localDay.today,
+      entries: await store.entries(),
+    );
     if (!mounted) return;
     setState(() {
       _picks = picks;
@@ -121,8 +133,10 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _currency = currency;
       _yesterdayFeel = yesterdayFeel;
       _letters = letters;
+      _roundUp = roundUp;
       _granted = granted;
       _reached = reached;
+      _reviewYear = reviewYear;
     });
   }
 
@@ -304,6 +318,14 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       subtitle: l10n.meReachedGoalsCount(_reached),
                       onTap: () => context.push(MeRoutes.reached),
                     ),
+                  // The year in review, in its season (feature 45): it
+                  // stays here after "Not now" on Home's card.
+                  if (_reviewYear != null)
+                    _Row(
+                      id: 'me-year-review',
+                      title: l10n.yirMeRow,
+                      onTap: () => context.push(ReviewRoutes.review),
+                    ),
                   // Home's "How did yesterday feel?" (on unless switched off).
                   TestId(
                     'me-yesterday-feel',
@@ -318,7 +340,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                   TestId(
                     'me-letters',
                     child: SwitchListTile(
-                      title: Text(l10n.meLetters),
+                      title: WholeWordsText(l10n.meLetters),
                       value: _letters,
                       onChanged: (on) =>
                           context.services.journal.setLettersOn(on),
@@ -354,11 +376,24 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     title: l10n.meRepeats,
                     onTap: () => context.push(MeRoutes.repeats),
                   ),
+                  // Round-up saves (feature 28): after a spend, the offer to
+                  // save the difference up to a round amount toward the goal
+                  // (off until switched on).
+                  TestId(
+                    'me-round-up',
+                    child: SwitchListTile(
+                      title: Text(l10n.meRoundUp),
+                      subtitle: Text(l10n.meRoundUpHint),
+                      value: _roundUp,
+                      onChanged: (on) =>
+                          context.services.journal.setRoundUpOn(on),
+                    ),
+                  ),
                   _Section(l10n.meSecReminders),
                   TestId(
                     'me-reminder',
                     child: SwitchListTile(
-                      title: Text(l10n.meReminder),
+                      title: WholeWordsText(l10n.meReminder),
                       value: reminderOn,
                       onChanged: (on) => _setReminder(on, reminderTime),
                     ),
@@ -421,7 +456,8 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     id: 'me-export',
                     title: l10n.meExport,
                     subtitle: l10n.meExportHint,
-                    onTap: () => exportJournal(services, l10n: l10n),
+                    onTapAt: (origin) =>
+                        exportJournal(services, l10n: l10n, origin: origin),
                   ),
                   _Section(l10n.meSecPrivacy),
                   if (config.appLockEnabled && lock != null)
@@ -546,24 +582,35 @@ class _Row extends StatelessWidget {
     required this.id,
     required this.title,
     this.subtitle,
-    required this.onTap,
-  });
+    this.onTap,
+    this.onTapAt,
+  }) : assert((onTap == null) != (onTapAt == null));
 
   final String id;
   final String title;
   final String? subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// Instead of [onTap]: called with the row's place on screen, for a sheet
+  /// that points from it (the share sheet on an iPad).
+  final ValueChanged<Rect>? onTapAt;
 
   @override
   Widget build(BuildContext context) {
     final subtitle = this.subtitle;
+    final onTapAt = this.onTapAt;
     return TestId(
       id,
       button: true,
       child: ListTile(
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle),
-        onTap: onTap,
+        title: WholeWordsText(title),
+        subtitle: subtitle == null ? null : WholeWordsText(subtitle),
+        onTap: onTapAt == null
+            ? onTap
+            : () {
+                final box = context.findRenderObject()! as RenderBox;
+                onTapAt(box.localToGlobal(Offset.zero) & box.size);
+              },
       ),
     );
   }
@@ -739,7 +786,7 @@ class PrivacyScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final config = ConfigScope.of(context);
     final lines = [
-      l10n.privacy1,
+      privacyStorage(l10n, theme.platform),
       l10n.privacy2,
       // Pig tips: only where they're offered (decision 90).
       if (context.services.pigTips?.offered ?? false) l10n.privacyTips,

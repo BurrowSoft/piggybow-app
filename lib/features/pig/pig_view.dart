@@ -127,6 +127,14 @@ String pigLineText(
     'pigAfterNotSure' => l10n.pigAfterNotSure,
     'pigAfterNotReally' => l10n.pigAfterNotReally,
     'pigAfterSave' => l10n.pigAfterSave,
+    'pigNothingToday' => l10n.pigNothingToday,
+    'pigMilestone10' => l10n.pigMilestone10,
+    'pigMilestone50' => l10n.pigMilestone50,
+    'pigMilestone100' => l10n.pigMilestone100,
+    'pigMilestone250' => l10n.pigMilestone250,
+    'pigMilestone500' => l10n.pigMilestone500,
+    'pigMilestoneFirstSave' => l10n.pigMilestoneFirstSave,
+    'pigMilestoneMonth' => l10n.pigMilestoneMonth,
     _ => null,
   };
   assert(text != null, 'no text for the pig line "$key"');
