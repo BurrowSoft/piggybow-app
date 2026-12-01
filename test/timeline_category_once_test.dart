@@ -46,7 +46,7 @@ void main() {
 
   /// What a screen reader hears for the row (its one merged node).
   String heard(WidgetTester tester) =>
-      tester.getSemantics(find.bySemanticsIdentifier(RegExp('^tl-row-'))).label;
+      tester.getSemantics(find.bySemanticsIdentifier(RegExp('^tl-row-'))).getSemanticsData().label;
 
   testWidgets('no note, no feeling: the category alone, on one line', (tester) async {
     await open(tester);
@@ -79,6 +79,7 @@ void main() {
   ) async {
     await open(tester, feeling: Feeling.notSure);
     final label = heard(tester);
+    expect(label, contains(money(12050)), reason: 'the row is read out at all');
     for (final part in ['Food & drinks', 'Not sure', money(12050)]) {
       expect(part.allMatches(label), hasLength(1), reason: '"$part" in "$label"');
     }
