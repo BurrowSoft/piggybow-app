@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+name: "PR 140 - in the emulator's camera app: past its first-run prompts, the shutter, then Done"
+tags: [pr140]
+---
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 140-camera
+# The camera app's first-run prompts (location, tips), when they show
+- tapOn:
+    text: "(?i)(no thanks|next|got it|ok|allow only while using the app|while using the app)"
+    optional: true
+- tapOn:
+    text: "(?i)(no thanks|next|got it|ok)"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: ".*:id/shutter_button"
+    timeout: 15000
+- tapOn:
+    id: ".*:id/shutter_button"
+- extendedWaitUntil:
+    visible:
+      id: ".*:id/(done_button|btn_done)"
+    timeout: 15000
+- takeScreenshot: 140-camera-review
+- tapOn:
+    id: ".*:id/(done_button|btn_done)"

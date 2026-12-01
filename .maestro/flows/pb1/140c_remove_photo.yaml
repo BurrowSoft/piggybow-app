@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+name: "PR 140 - the entry's edit sheet: Remove photo, then Save changes: the Timeline mark goes"
+tags: [pr140]
+---
+- tapOn:
+    id: "tl-row-.*"
+- extendedWaitUntil:
+    visible:
+      id: edit-save
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: photo-remove
+- tapOn:
+    id: photo-remove
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-photo
+- assertVisible:
+    id: add-photo
+- assertNotVisible:
+    id: photo-thumb
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: edit-save
+- tapOn:
+    id: edit-save
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+    timeout: 10000
+- assertNotVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Has a receipt photo.*"
+- takeScreenshot: 140-timeline-no-mark

@@ -1,0 +1,62 @@
+appId: ${APP_ID}
+name: "PR 140 - back on the Add sheet with the photo: thumbnail, Replace, Remove; the viewer opens and closes; Add; Timeline marks the row"
+tags: [pr140]
+---
+- extendedWaitUntil:
+    visible:
+      id: "photo-thumb|photo-replace|photo-remove|add-photo|add-submit"
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: photo-thumb
+- assertVisible:
+    id: photo-thumb
+- takeScreenshot: 140-sheet-with-photo
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: photo-replace
+- assertVisible:
+    id: photo-replace
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: photo-remove
+- assertVisible:
+    id: photo-remove
+- assertNotVisible:
+    id: add-photo
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: photo-thumb
+- tapOn:
+    id: photo-thumb
+- extendedWaitUntil:
+    visible:
+      id: receipt-viewer
+    timeout: 10000
+- takeScreenshot: 140-viewer
+- tapOn:
+    id: receipt-viewer-close
+- extendedWaitUntil:
+    visible:
+      id: "photo-thumb|photo-replace|photo-remove|add-submit"
+    timeout: 10000
+- assertNotVisible:
+    id: receipt-viewer
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-submit
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+    timeout: 10000
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Has a receipt photo.*"
+- takeScreenshot: 140-timeline-mark

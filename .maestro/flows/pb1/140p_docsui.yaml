@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: "PR 140 - in Android's file picker: the test receipt by its name"
+tags: [pr140]
+# Anchored match on the name: a grid card's preview button reads
+# "Preview the file <name>" (see subflows/pick_download.yaml)
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 140-picker
+- runFlow:
+    when:
+      notVisible: "pb-receipt-test.*"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn:
+          text: "Images"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - runFlow:
+          when:
+            notVisible: "pb-receipt-test.*"
+          commands:
+            - tapOn:
+                text: "Pictures"
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 3000
+- takeScreenshot: 140-picker-file
+- tapOn: "pb-receipt-test.*"

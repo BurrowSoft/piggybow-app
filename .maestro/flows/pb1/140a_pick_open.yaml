@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+name: "PR 140 - Timeline, Add: a 12 spend in Food, then Add a receipt photo and the source SOURCE: the system's picker or camera opens"
+tags: [pr140]
+# env: SOURCE (photo-choose or photo-take)
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-empty-add|tl-add"
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env:
+      ID: add-amount
+      TEXT: "12"
+      EXPECT: ".*12.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-cat-food
+- tapOn:
+    id: add-cat-food
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-photo
+- takeScreenshot: 140-add-photo-row
+- tapOn:
+    id: add-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 10000
+- assertVisible:
+    id: photo-take
+- assertVisible:
+    id: photo-cancel
+- tapOn:
+    id: ${SOURCE}
+- waitForAnimationToEnd:
+    timeout: 5000
