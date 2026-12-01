@@ -334,17 +334,36 @@ class JournalStore extends ChangeNotifier {
       final celebrated = _milestonesIn(
         await _settings.record('milestones').get(txn),
       );
-      if (celebrated != null && !show) return null;
-      final own = [
+      final ownEntries = [
         for (final s in await _entries.find(txn))
-          if (Entry.fromMap(s.key, s.value) case final e? when !e.auto)
-            MilestoneEntry(
-              id: e.id,
-              saved: e.type == EntryType.saved,
-              addedOn: Clock.localDateOf(e.createdAt, zone),
-            ),
+          if (Entry.fromMap(s.key, s.value) case final e? when !e.auto) e,
+      ];
+      final own = [
+        for (final e in ownEntries)
+          MilestoneEntry(
+            id: e.id,
+            saved: e.type == EntryType.saved,
+            addedOn: Clock.localDateOf(e.createdAt, zone),
+          ),
       ];
       final reached = milestonesReached(own, today);
+      // A goal reached outranks every milestone the same Add reached: its
+      // own line shows ("You reached …"), and those milestones are kept as
+      // shown, so none comes later out of place. The goal was reached by
+      // the newest Add when it was stamped no earlier than that entry.
+      if (celebrated != null &&
+          await _newestAddReachedAGoal(txn, ownEntries)) {
+        final now = {...celebrated, ...reached};
+        if (now.length != celebrated.length) {
+          await _settings.record('milestones').put(txn, [
+            for (final m in Milestone.values)
+              if (now.contains(m)) m.id,
+          ]);
+          changed = true;
+        }
+        return null;
+      }
+      if (celebrated != null && !show) return null;
       final due = celebrated == null ? null : dueMilestone(reached, celebrated);
       if (celebrated != null && due == null) return null;
       final now = celebrated == null ? reached : {...celebrated, due!};
@@ -357,6 +376,23 @@ class JournalStore extends ChangeNotifier {
     });
     if (changed) notifyListeners();
     return shown;
+  }
+
+  /// Whether the newest of [own] entries (by when it was added) reached a
+  /// goal: a goal stamped reached at or after it.
+  Future<bool> _newestAddReachedAGoal(
+    DatabaseClient client,
+    List<Entry> own,
+  ) async {
+    if (own.isEmpty) return false;
+    final newest = own
+        .map((e) => e.createdAt)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    for (final s in await _goals.find(client)) {
+      final reachedAt = Goal.fromMap(s.key, s.value)?.reachedAt;
+      if (reachedAt != null && !reachedAt.isBefore(newest)) return true;
+    }
+    return false;
   }
 
   // ------------------------------------------------------------- entries
