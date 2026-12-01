@@ -519,7 +519,8 @@ class _AddWantSheetState extends State<_AddWantSheet> {
                     label: l10n.waitName,
                     decoration: InputDecoration(
                       hintText: l10n.waitNameHint,
-                      hintMaxLines: 2,
+                      // Whole at any size: up to 4 lines at 320 dp, text x2.
+                      hintMaxLines: 4,
                     ),
                     field: (decoration) => TextField(
                       // Asks the keyboard not to learn from what is typed here (Android).
