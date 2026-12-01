@@ -1064,16 +1064,17 @@ class _WantCard extends StatelessWidget {
                 onLetGo: () => unawaited(letWantGo(context, want)),
                 onYes: () => unawaited(addWantNow(context, want)),
                 onLater: () => unawaited(askWantTomorrow(context, want)),
+                leading: more > 0
+                    ? TestId(
+                        'home-want-more',
+                        button: true,
+                        child: TextButton(
+                          onPressed: () => context.push(MeRoutes.wants),
+                          child: ButtonLabel(l10n.waitMore(more)),
+                        ),
+                      )
+                    : null,
               ),
-              if (more > 0)
-                TestId(
-                  'home-want-more',
-                  button: true,
-                  child: TextButton(
-                    onPressed: () => context.push(MeRoutes.wants),
-                    child: ButtonLabel(l10n.waitMore(more)),
-                  ),
-                ),
             ],
           ),
         ),

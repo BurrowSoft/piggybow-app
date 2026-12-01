@@ -267,6 +267,7 @@ class WantQuestion extends StatelessWidget {
     required this.onYes,
     required this.onLater,
     this.idPrefix = 'home-want',
+    this.leading,
   });
 
   final Want want;
@@ -280,6 +281,10 @@ class WantQuestion extends StatelessWidget {
   /// The ids' prefix: Home's card and the dialog each have their own.
   final String idPrefix;
 
+  /// A link on the same row as "Ask me tomorrow", at its start (Home's
+  /// "1 more waiting").
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -292,6 +297,14 @@ class WantQuestion extends StatelessWidget {
     final days = DateTime.utc(now.year, now.month, now.day)
         .difference(DateTime.utc(added.year, added.month, added.day))
         .inDays;
+    final later = TestId(
+      '$idPrefix-later',
+      button: true,
+      child: TextButton(
+        onPressed: onLater,
+        child: ButtonLabel(l10n.waitLater),
+      ),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -310,7 +323,9 @@ class WantQuestion extends StatelessWidget {
           WholeWordsText(l10n.waitAddedAgo(days), style: muted),
         ],
         const SizedBox(height: 12),
+        // The same weight, so the same order side by side and stacked.
         ButtonRow(
+          stackInOrder: true,
           children: [
             TestId(
               '$idPrefix-let-go',
@@ -331,17 +346,16 @@ class WantQuestion extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TestId(
-            '$idPrefix-later',
-            button: true,
-            child: TextButton(
-              onPressed: onLater,
-              child: ButtonLabel(l10n.waitLater),
-            ),
-          ),
-        ),
+        // One row: the link at the start, "Ask me tomorrow" at the end; one
+        // under the other only when they don't fit.
+        if (leading case final link?)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [link, later],
+          )
+        else
+          Align(alignment: AlignmentDirectional.centerEnd, child: later),
       ],
     );
   }
@@ -412,6 +426,8 @@ Future<void> askWantTomorrow(BuildContext context, Want want) {
 Future<void> showAddWantSheet(BuildContext context) =>
     showAppSheet<void>(
       context: context,
+      // Over the tab bar, up to the full height: Save is never under it.
+      overTabs: true,
       builder: (_) => const _AddWantSheet(),
     );
 
@@ -517,10 +533,11 @@ class _AddWantSheetState extends State<_AddWantSheet> {
                   'want-name',
                   child: LabeledField(
                     label: l10n.waitName,
+                    // The example under the field, wrapping freely, so the
+                    // field stays one line; read with it by TalkBack.
                     decoration: InputDecoration(
-                      hintText: l10n.waitNameHint,
-                      // Whole at any size: up to 4 lines at 320 dp, text x2.
-                      hintMaxLines: 4,
+                      helperText: l10n.waitNameHint,
+                      helperMaxLines: 4,
                     ),
                     field: (decoration) => TextField(
                       // Asks the keyboard not to learn from what is typed here (Android).

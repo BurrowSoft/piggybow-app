@@ -101,6 +101,13 @@ void main() {
 
       await tester.tapId('wants-add');
       await settle(tester, byId('want-sheet'));
+      // Over the tab bar (the root navigator), not under it.
+      expect(
+        tester.getRect(byId('want-sheet')).bottom,
+        greaterThan(tester.getRect(byId('tab-me')).top),
+      );
+      // The example under the field, there before and after typing.
+      expect(textIn('want-sheet', en.waitNameHint), findsOneWidget);
       final save = find.descendant(
         of: byId('want-save'),
         matching: find.byType(FilledButton),
@@ -108,6 +115,7 @@ void main() {
       expect(tester.widget<FilledButton>(save).onPressed, isNull,
           reason: 'nothing to save without a name');
       await tester.enterId('want-name', '  Desk lamp ');
+      expect(textIn('want-sheet', en.waitNameHint), findsOneWidget);
       await tester.enterId('want-amount', '45');
       await tester.tapId('want-wait-7');
       await tester.tapId('want-save');
@@ -235,12 +243,42 @@ void main() {
         greaterThan(tester.getBottomLeft(byId('home-want-yes')).dy - 1),
         reason: 'under the two answers',
       );
-      // One more is due: a link to the list.
+      expect(
+        tester.getRect(byId('home-want-let-go')).right,
+        lessThanOrEqualTo(tester.getRect(byId('home-want-yes')).left),
+        reason: 'side by side: "Let it go" first',
+      );
+      // One more is due: a link to the list, on the row of "Ask me
+      // tomorrow", at its start.
       expect(textIn('home-want', en.waitMore(1)), findsOneWidget);
+      final more = tester.getRect(byId('home-want-more'));
+      final later = tester.getRect(byId('home-want-later'));
+      expect(more.center.dy, moreOrLessEquals(later.center.dy, epsilon: 1));
+      expect(more.right, lessThanOrEqualTo(later.left));
       await tester.tapId('home-want-more');
       await settle(tester, byId('wants-screen'));
       tester.expectScreen('wants-screen');
       semantics.dispose();
+    });
+
+    testWidgets('at 320 dp, text x2: stacked, "Let it go" still first', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(320 * 3, 1600 * 3);
+      addTearDown(tester.view.reset);
+      final app = TestApp();
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() => want(app, 'Boots', amount: 120000));
+      await app.pump(tester);
+      await tester.pumpAndSettle();
+      await tester.revealId('home-want-yes');
+      final letGo = tester.getRect(byId('home-want-let-go'));
+      final yes = tester.getRect(byId('home-want-yes'));
+      expect(letGo.bottom, lessThanOrEqualTo(yes.top), reason: 'stacked, in order');
+      expect(letGo.width, moreOrLessEquals(yes.width), reason: 'full width, both');
     });
 
     testWidgets('none due: no card', (tester) async {

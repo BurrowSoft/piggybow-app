@@ -6,26 +6,36 @@ import 'package:flutter/widgets.dart';
 /// Buttons for one choice, the main one last (decisions 57 and 71): side by
 /// side at the end of the line, in [children]' order, when they all fit on
 /// it; when they don't, stacked full width, the main one on top and the
-/// others under it in reverse, [spacing] apart.
+/// others under it in reverse, [spacing] apart. With [stackInOrder] (two
+/// answers of the same weight, neither the main one), stacked in
+/// [children]' order, so they read the same in both forms.
 ///
 /// [OverflowBar] stacks too, but keeps each button its own width and the
 /// children's order, so this lays them out itself.
 class ButtonRow extends MultiChildRenderObjectWidget {
-  const ButtonRow({super.key, required super.children, this.spacing = 8});
+  const ButtonRow({
+    super.key,
+    required super.children,
+    this.spacing = 8,
+    this.stackInOrder = false,
+  });
 
   final double spacing;
+  final bool stackInOrder;
 
   @override
   RenderButtonRow createRenderObject(BuildContext context) => RenderButtonRow(
     spacing: spacing,
     textDirection: Directionality.of(context),
+    stackInOrder: stackInOrder,
   );
 
   @override
   void updateRenderObject(BuildContext context, RenderButtonRow renderObject) {
     renderObject
       ..spacing = spacing
-      ..textDirection = Directionality.of(context);
+      ..textDirection = Directionality.of(context)
+      ..stackInOrder = stackInOrder;
   }
 }
 
@@ -48,7 +58,21 @@ class RenderButtonRow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _RowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _RowParentData> {
-  RenderButtonRow({required this._spacing, required this._textDirection});
+  RenderButtonRow({
+    required this._spacing,
+    required this._textDirection,
+    bool stackInOrder = false,
+  }) : _stackInOrder = stackInOrder;
+
+  /// Stacked in the children's order instead of the main one (the last)
+  /// on top.
+  bool get stackInOrder => _stackInOrder;
+  bool _stackInOrder;
+  set stackInOrder(bool value) {
+    if (_stackInOrder == value) return;
+    _stackInOrder = value;
+    markNeedsLayout();
+  }
 
   double get spacing => _spacing;
   double _spacing;
@@ -147,9 +171,11 @@ class RenderButtonRow extends RenderBox
         maxWidth: width,
         maxHeight: constraints.maxHeight,
       );
-      // The main one (the last) on top, then the others in reverse.
+      // The main one (the last) on top, then the others in reverse; or,
+      // with [stackInOrder], in the children's order.
       var y = 0.0;
-      for (var i = buttons.length - 1; i >= 0; i--) {
+      for (var k = 0; k < buttons.length; k++) {
+        final i = _stackInOrder ? k : buttons.length - 1 - k;
         offsets[i] = Offset(0, y);
         y += layoutChild(buttons[i], each).height + spacing;
       }
