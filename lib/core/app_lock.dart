@@ -353,7 +353,12 @@ class AppLock extends ChangeNotifier {
   /// The last PIN check couldn't read the stored PIN, or couldn't keep its
   /// count (a locked iPhone): "try again in a moment", never
   /// a wrong attempt.
-  bool get couldNotCheck => false;
+  bool get couldNotCheck => _couldNotCheck;
+  bool _couldNotCheck = false;
+
+  /// The PIN was there at the start but couldn't be read (a locked iPhone):
+  /// on and locked until it's read, when the app comes back ([cameBack]).
+  bool _unreadable = false;
 
   /// The lock was on before a restore that brought no PIN: Me's row says
   /// so until it's opened ([dismissRestoreNotice]).
@@ -418,10 +423,24 @@ class AppLock extends ChangeNotifier {
   }
 
   Future<void> _read() async {
-    final pin = (await store.read(_kHash)) != null;
+    final String? hash, settings, fails;
+    try {
+      hash = await store.read(_kHash);
+      settings = await store.read(_kSettings);
+      fails = await store.read(_kFails);
+    } on SecretUnavailable {
+      // There, but closed (a locked iPhone): on and locked, never "no PIN".
+      // Read again when the app comes back (cameBack).
+      _unreadable = true;
+      _enabled = true;
+      _locked = true;
+      notifyListeners();
+      return;
+    }
+    _unreadable = false;
+    final pin = hash != null;
     _enabled = pin;
     await _checkRestore(pin: pin);
-    final settings = await store.read(_kSettings);
     if (settings != null) {
       final s = jsonDecode(settings) as Map<String, dynamic>;
       _biometricsOn = s['biometrics'] == true;
@@ -430,7 +449,6 @@ class AppLock extends ChangeNotifier {
         orElse: () => LockAfter.immediately,
       );
     }
-    final fails = await store.read(_kFails);
     if (fails != null) {
       final f = jsonDecode(fails) as Map<String, dynamic>;
       _fails = f['count'] as int? ?? 0;
@@ -538,10 +556,21 @@ class AppLock extends ChangeNotifier {
   }
 
   Future<bool> _checkPin(String pin) async {
+    _couldNotCheck = false;
     final arming = _arming;
     if (arming != null) await arming;
     if (waitRemaining != null) return false;
-    final stored = await store.read(_kHash);
+    final String? stored;
+    final String? ownSalt;
+    try {
+      stored = await store.read(_kHash);
+      ownSalt = stored == null || stored.startsWith(_v2) ? null : await store.read(_kSalt);
+    } on SecretUnavailable {
+      // Closed just now (a locked iPhone): "try again in a moment", never
+      // a wrong attempt.
+      _couldNotCheck = true;
+      return false;
+    }
     if (stored == null) return false;
     // "v2:<salt>:<hash>" since row 19; before it, the salt had its own key.
     final String? salt;
@@ -552,21 +581,34 @@ class AppLock extends ChangeNotifier {
       salt = parts[0];
       hash = parts[1];
     } else {
-      salt = await store.read(_kSalt);
+      salt = ownSalt;
       hash = stored;
     }
     if (salt == null) return false;
     final ok = await _hash(pin, base64Decode(salt)) == hash;
-    if (ok) {
-      await _saveFails(0, null);
-    } else {
-      final fails = _fails + 1;
-      DateTime? until;
-      if (fails >= maxTries) {
-        final doublings = fails - maxTries;
-        until = _now().add(firstWait * (1 << doublings.clamp(0, 10)));
+    final failsBefore = _fails;
+    final waitBefore = _waitUntil;
+    try {
+      if (ok) {
+        await _saveFails(0, null);
+      } else {
+        final fails = _fails + 1;
+        DateTime? until;
+        if (fails >= maxTries) {
+          final doublings = fails - maxTries;
+          until = _now().add(firstWait * (1 << doublings.clamp(0, 10)));
+        }
+        await _saveFails(fails, until);
       }
-      await _saveFails(fails, until);
+    } on Object {
+      // The count couldn't be kept (a locked iPhone, a full disk). A right
+      // PIN still opens; a wrong one isn't counted, and says "try again in
+      // a moment".
+      if (!ok) {
+        _fails = failsBefore;
+        _waitUntil = waitBefore;
+        _couldNotCheck = true;
+      }
     }
     return ok;
   }
@@ -666,10 +708,12 @@ class AppLock extends ChangeNotifier {
     }
   }
 
-  /// The app came back: locks when it was away at least [lockAfter].
+  /// The app came back: locks when it was away at least [lockAfter]. A PIN
+  /// that couldn't be read at the start is read now.
   void cameBack() {
     final since = _awaySince;
     _awaySince = null;
+    if (_unreadable) unawaited(_read());
     if (!on || since == null) return;
     if (_now().difference(since) >= _lockAfter.delay) {
       _locked = true;

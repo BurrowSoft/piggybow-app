@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:path_provider/path_provider.dart' show getApplicationSupportDirectory;
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app.dart';
@@ -13,6 +14,7 @@ import 'core/app_lock.dart';
 import 'core/backup.dart';
 import 'core/clock.dart';
 import 'core/device.dart';
+import 'core/file_secret_store.dart';
 import 'core/launch_actions.dart';
 import 'core/local_day.dart';
 import 'core/local_prefs.dart';
@@ -62,11 +64,17 @@ Future<void> main() async {
   final timeZoneLoad = device.timeZone();
   // Android 7 can't draw dark navigation-bar icons: its bar stays dark.
   final sdkLoad = readAndroidSdk();
+  // Where the lock and pig tips keep their secrets: Android's keystore,
+  // which an uninstall clears; on an iPhone, whose keychain keeps an app's
+  // items after it's gone, protected files in the app's own folder.
+  SecretStore secretFiles(String name, FileProtection protection) => Platform.isIOS
+      ? FileSecretStore.inside(getApplicationSupportDirectory, name, protection: protection)
+      : const KeystoreSecretStore();
   // Read before the first frame: a cold start with the lock on must never
   // render the app unlocked.
   final appLock = config.appLockEnabled
       ? AppLock(
-          store: const KeystoreSecretStore(),
+          store: secretFiles('lock', FileProtection.complete),
           biometrics: DeviceBiometrics(),
           firstRun: const PrefsFirstRunMarker(),
           mirror: const PrefsLockMirror(),
@@ -200,7 +208,7 @@ Future<void> main() async {
           // Apple's URLSession on iPhone, dart:io's client elsewhere. An iPhone
           // build reads Platform.isIOS as a constant: the other isn't built in.
           http: Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp(),
-          store: const KeystoreSecretStore(),
+          store: secretFiles('tips', FileProtection.completeUntilFirstUserAuthentication),
           clock: clock,
           language: () => session.locale.languageCode,
           requestFor: (todayWire) => tipRequestFor(journal, todayWire),

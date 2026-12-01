@@ -351,9 +351,14 @@ class _LockBodyState extends State<_LockBody> {
   Future<void> _pin(String pin) async {
     final ok = await widget.lock.unlockWithPin(pin);
     if (!mounted || ok) return;
+    final l10n = AppLocalizations.of(context);
     setState(
-      () => _error = widget.lock.waitRemaining == null
-          ? AppLocalizations.of(context).lockWrongPin
+      // The PIN couldn't be checked just now (a locked iPhone): not a
+      // wrong attempt, so no "Wrong PIN".
+      () => _error = widget.lock.couldNotCheck
+          ? l10n.lockReadRetry
+          : widget.lock.waitRemaining == null
+          ? l10n.lockWrongPin
           : null,
     );
     _startTick();

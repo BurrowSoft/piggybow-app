@@ -15,7 +15,16 @@ const protectFileMethod = 'protectFile';
 /// [protection] (a FileProtection's name) and reads it back. The class the
 /// file has now, or null when it couldn't be set or read (no such method:
 /// Android; or an error).
-Future<String?> protectFile(String path, String protection) async => null;
+Future<String?> protectFile(String path, String protection) async {
+  try {
+    return await const MethodChannel(settingsChannel).invokeMethod<String>(
+      protectFileMethod,
+      {'path': path, 'protection': protection},
+    );
+  } on Object {
+    return null;
+  }
+}
 
 /// iPhone: keeps [folder] and everything in it out of
 /// the iPhone's backups: iCloud Backup and a Mac's. Whether a Quick Start
