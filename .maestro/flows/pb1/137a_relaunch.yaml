@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 137 - a start with the journal kept (no clearState), to Home"
+tags: [pr137]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|android:id/aerr_wait"
+    timeout: 20000
+- runFlow: ../../subflows/dismiss_system_anr.yaml
+- runFlow: ../../subflows/dismiss_system_anr.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-pig
+    timeout: 20000

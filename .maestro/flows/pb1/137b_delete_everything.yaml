@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: "PR 137 - from Home, Me, Delete everything, confirmed: back to Welcome"
+tags: [pr137]
+---
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 20000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- tapOn:
+    id: me-delete
+- tapOn:
+    id: me-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 20000
