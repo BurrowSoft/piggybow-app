@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart' show MethodChannel;
-import 'package:flutter/widgets.dart' show AnimationStatus, ModalRoute;
 
 import '../../core/app_lock.dart';
 import '../../core/clock.dart';
@@ -84,25 +81,4 @@ class RatingPrompt {
       // kept, so the next ask waits its 90 days).
     }
   }
-}
-
-/// Completes once [route] has finished coming in (at once if it has), or
-/// was dismissed meanwhile.
-Future<void> transitionDone(ModalRoute<Object?> route) {
-  final animation = route.animation;
-  if (animation == null || animation.status == AnimationStatus.completed) {
-    return Future<void>.value();
-  }
-  final done = Completer<void>();
-  void listener(AnimationStatus status) {
-    if (status != AnimationStatus.completed &&
-        status != AnimationStatus.dismissed) {
-      return;
-    }
-    animation.removeStatusListener(listener);
-    done.complete();
-  }
-
-  animation.addStatusListener(listener);
-  return done.future;
 }
