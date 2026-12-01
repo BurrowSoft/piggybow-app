@@ -44,9 +44,10 @@ void main() {
     if (root.existsSync()) await root.delete(recursive: true);
   });
 
-  List<String> files() => folder.existsSync()
-      ? [for (final f in folder.listSync()) f.uri.pathSegments.last]..sort()
-      : [];
+  List<String> files() {
+    if (!folder.existsSync()) return [];
+    return [for (final f in folder.listSync()) f.uri.pathSegments.last]..sort();
+  }
 
   group('the folder', () {
     test("is marked out of the phone's own backup before the first photo is written", () async {
