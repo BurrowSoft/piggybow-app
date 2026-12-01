@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+name: "#143 Delete everything offers the phone's currency again (F-DA-1) - with Piggybow's language set to th-TH (no Thai translation, so English; the region TH): Welcome offers Thai baht; after onboarding and Delete everything, Welcome offers Thai baht again, not US dollar"
+tags: [me]
+# The row script has cleared the app and set its per-app language to th-TH.
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 30000
+- assertVisible:
+    id: onb-currency
+    text: "(?s).*Thai baht.*"
+- takeScreenshot: 143a-welcome-first
+- tapOn:
+    id: onb-start
+- tapOn:
+    id: onb-pick-save
+- tapOn:
+    id: onb-continue
+- extendedWaitUntil:
+    visible:
+      id: onb-goal-later
+    timeout: 10000
+- tapOn:
+    id: onb-goal-later
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 20000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- tapOn:
+    id: me-delete
+- tapOn:
+    id: me-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 20000
+- assertVisible:
+    id: onb-currency
+    text: "(?s).*Thai baht.*"
+- assertNotVisible:
+    id: onb-currency
+    text: "(?s).*US dollar.*"
+- takeScreenshot: 143a-welcome-after-delete
