@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/clock.dart';
 import '../money/rate.dart';
 import 'category.dart';
+import 'receipt_photos.dart';
 
 /// Spent, saved, or taken out of a goal's savings (`type`).
 enum EntryType {
@@ -148,6 +149,8 @@ class Entry {
     // Only in another currency, so a home-currency record is as before.
     if (rate != null) 'rate': rate!.toMap(),
     if (convertedMinor != null) 'home_minor': convertedMinor,
+    // Only with a photo, so a record without one is as before.
+    if (photo != null) 'photo': photo,
   };
 
   /// Null for a record this build can't read (never a half-read entry).
@@ -190,6 +193,8 @@ class Entry {
         auto: m['auto'] == true,
         rate: rate,
         convertedMinor: converted as int?,
+        // Anything but a photo id is no photo: never a path.
+        photo: ReceiptPhotos.isId(m['photo']) ? m['photo'] as String : null,
       );
     } on Object {
       return null;
