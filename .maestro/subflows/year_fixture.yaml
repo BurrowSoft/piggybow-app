@@ -2,17 +2,38 @@
 # app's clock frozen at noon UTC+7 on the fixture's day. The phone's own date
 # (in its zone) must be that day, or the app shows fixture-error; the row script
 # sets the zone and date by root first.
+# The clock jump makes the Pixel Launcher stall on CI emulators: its "isn't
+# responding" dialog covered a healthy Home in run 46561652160. So, as in
+# fresh_launch: the clear is its own step, the launch is tried twice, and
+# another app's ANR dialog is dismissed for up to two rounds (Piggybow's own
+# ANR is never dismissed, so it still fails the flow).
 # env: FIXTURE (YEAR_FULL, YEAR_NOGOAL, YEAR_NINE, YEAR_TIE, YEAR_JAN, YEAR_JAN16)
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-    arguments:
-      route: "/fixture/${FIXTURE}"
+- retry:
+    maxRetries: 1
+    commands:
+      - stopApp
+      - clearState
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - launchApp:
+          arguments:
+            route: "/fixture/${FIXTURE}"
+      - extendedWaitUntil:
+          visible:
+            id: "home-pig|fixture-error|android:id/aerr_wait"
+          timeout: 120000
+- runFlow: dismiss_system_anr.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|fixture-error|android:id/aerr_wait"
+    timeout: 60000
+- runFlow: dismiss_system_anr.yaml
 - extendedWaitUntil:
     visible:
       id: "home-pig|fixture-error"
-    timeout: 120000
+    timeout: 60000
 - assertNotVisible:
     id: fixture-error
 - waitForAnimationToEnd:

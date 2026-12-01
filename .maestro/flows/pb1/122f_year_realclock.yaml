@@ -9,6 +9,11 @@ tags: [review]
 - launchApp                      # no clearState, no route: the same journal, the real clock
 - extendedWaitUntil:
     visible:
+      id: "home-pig|android:id/aerr_wait"
+    timeout: 60000
+- runFlow: ../../subflows/dismiss_system_anr.yaml
+- extendedWaitUntil:
+    visible:
       id: home-pig
     timeout: 60000
 - runFlow:

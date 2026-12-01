@@ -31,6 +31,7 @@ day(){ # day <MMDD> <YYYY>: noon in UTC+7 on that day (05:00 UTC), zone Asia/Ban
   A shell setprop persist.sys.timezone Asia/Bangkok
   A shell date -u "${1}0500${2}.00" >/dev/null
   A shell am force-stop "$P"
+  sleep 20   # the clock jump stalls the launcher: let its ANR dialog come up now, where the launch subflow dismisses it
   echo "$(stamp) device: $(A shell date | tr -d '\r') | zone $(A shell getprop persist.sys.timezone | tr -d '\r')"
 }
 run_row(){ # run_row <row> <flow> <pass text> [maestro -e args…]
