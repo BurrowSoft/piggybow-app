@@ -457,6 +457,7 @@ class _AddWantSheetState extends State<_AddWantSheet> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       final currency = await context.services.journal.currency() ?? 'USD';
       if (mounted) setState(() => _currency = currency);
     });
