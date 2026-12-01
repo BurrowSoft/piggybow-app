@@ -24,13 +24,29 @@ enum LockAfter {
   final Duration delay;
 }
 
-/// Where the lock keeps its secrets (the keystore; a map in tests).
+/// Where the lock keeps its secrets (Android's keystore; on an iPhone, files
+/// in the app's own folder, FileSecretStore; a map in tests).
 abstract interface class SecretStore {
   /// Every key, for every id (Delete everything).
   Future<void> deleteAll();
+
+  /// [key]'s value, or null when there's none. Throws [SecretUnavailable]
+  /// when there is one that can't be read now (an iPhone that's locked).
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);
+}
+
+/// A secret that's there but can't be read now: an iPhone's file whose
+/// Data Protection keeps it closed while the phone is locked. Never the
+/// same as "none": a PIN that can't be read still locks.
+class SecretUnavailable implements Exception {
+  const SecretUnavailable(this.key);
+
+  final String key;
+
+  @override
+  String toString() => 'SecretUnavailable($key)';
 }
 
 class KeystoreSecretStore implements SecretStore {
@@ -333,6 +349,11 @@ class AppLock extends ChangeNotifier {
   Future<void>? _arming;
 
   bool get enabled => _enabled;
+
+  /// The last PIN check couldn't read the stored PIN, or couldn't keep its
+  /// count (a locked iPhone): "try again in a moment", never
+  /// a wrong attempt.
+  bool get couldNotCheck => false;
 
   /// The lock was on before a restore that brought no PIN: Me's row says
   /// so until it's opened ([dismissRestoreNotice]).

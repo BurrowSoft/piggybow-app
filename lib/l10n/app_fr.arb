@@ -39,6 +39,7 @@
   "lockEnterPin": "Saisis ton code PIN",
   "lockForgot": "Code PIN oublié ?",
   "lockWrongPin": "Code PIN incorrect. Réessaie.",
+  "lockReadRetry": "Impossible de vérifier pour l'instant. Réessaie dans un instant.",
   "lockWait": "{seconds, plural, =1{Réessaie dans 1 seconde} other{Réessaie dans {seconds} secondes}}",
   "lockUseBiometrics": "Utiliser l'empreinte ou le visage",
   "lockUseFaceId": "Utiliser Face ID",

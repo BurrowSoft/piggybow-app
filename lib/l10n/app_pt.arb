@@ -33,6 +33,7 @@
   "lockEnterPin": "Digite seu PIN",
   "lockForgot": "Esqueceu o PIN?",
   "lockWrongPin": "PIN incorreto. Tente de novo.",
+  "lockReadRetry": "Não deu para verificar agora. Tente de novo em instantes.",
   "lockWait": "{seconds, plural, =1{Tente de novo em 1 segundo} other{Tente de novo em {seconds} segundos}}",
   "lockUseBiometrics": "Usar digital ou rosto",
   "lockUseFaceId": "Usar Face ID",
