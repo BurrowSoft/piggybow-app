@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+name: "PR 146 - at 320 dp wide and font scale 2.0, the goal's name is the heading under a bar that says Goal, whole"
+tags: [pr146]
+---
+# The journal from flow 146a is kept: no clearState here
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|android:id/aerr_wait"
+    timeout: 20000
+- runFlow: ../../subflows/dismiss_system_anr.yaml
+- runFlow: ../../subflows/dismiss_system_anr.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-pig
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: goal-card
+- tapOn:
+    id: goal-card
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 10000
+- assertVisible:
+    id: goal-name-heading
+    text: ".*Unforgettable mountain holidays together.*"
+- assertVisible: "Goal"
+- takeScreenshot: 146-heading-320-x2

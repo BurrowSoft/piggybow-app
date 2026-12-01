@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: "PR 146 setup - onboarding at font scale 1.0, a goal with a 40-character name; the bar says Goal and the name is the heading, whole"
+tags: [pr146]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+# 40 characters, the most a goal's name takes; "Unforgettable" is the
+# longest word, so at 320 dp and 2.0 the text scales down for it to stay whole
+- runFlow:
+    file: ../../subflows/create_goal.yaml
+    env:
+      NAME: "Unforgettable mountain holidays together"
+      AMOUNT: "100"
+      START: "0"
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 10000
+- assertVisible:
+    id: goal-name-heading
+    text: ".*Unforgettable mountain holidays together.*"
+- assertVisible: "Goal"
+- takeScreenshot: 146-heading-1x
+- stopApp
