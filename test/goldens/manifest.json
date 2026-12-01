@@ -1,7 +1,7 @@
 {
-  "source_sha": "99d30525ed148651dbc237d69ac88729c5cbe62d",
-  "ref": "99d30525ed148651dbc237d69ac88729c5cbe62d",
-  "run_id": "46663902523",
+  "source_sha": "84efe29b5030312989d67fb9d36dcfcb42df5a77",
+  "ref": "tmp/151-goldens",
+  "run_id": "46673008711",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -560,6 +560,24 @@
       "test": "PC3 a new category in the editor (320 dp, text ×2, light)",
       "sha256": "676364771d63f49a6c73a45c447c50603a0e91ce6c2175bfbf19095d96f8bd8f",
       "bytes": 120012,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "edit-sheet_menu-keyboard_dark_320x2.png",
+      "state": "RG4",
+      "test": "RG4 the edit sheet's menu, its item focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "148169c3044668118d64b164c5c74b02989054e487a90d4da6a4e3b1c8c9ef02",
+      "bytes": 129851,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "edit-sheet_menu-keyboard_light_320x2.png",
+      "state": "RG4",
+      "test": "RG4 the edit sheet's menu, its item focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "2a84b73dd2d7b4ce489234e2f10aed623ab3bb34cdb3adf98d40b3414f1e954f",
+      "bytes": 130090,
       "width": 960,
       "height": 2340
     },
