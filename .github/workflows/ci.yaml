@@ -123,6 +123,10 @@ jobs:
       - name: The pig-tip function's tests
         working-directory: supabase/functions/pig-tip
         run: deno test --frozen --allow-env
+      # The logs check reads pig-tip's sources, to keep its list of whys whole.
+      - name: The logs check's tests
+        working-directory: supabase/functions/pig-tip
+        run: deno test --frozen --allow-read=. ../../scripts/logs-check_test.ts
       - name: The function as deployed type-checks
         working-directory: supabase/functions/pig-tip
         run: deno check --frozen index.ts
@@ -133,6 +137,7 @@ jobs:
         run: >-
           deno check --frozen ../../scripts/sql.ts ../../scripts/smoke.ts ../../scripts/tips-run.ts
           ../../scripts/settings.ts ../../scripts/auth-check.ts ../../scripts/live-guard.ts
+          ../../scripts/logs-check.ts
 
   # The migrations without pg_cron on a bare Postgres (pinned by digest), run
   # twice, then their SQL asserts: the seed, what the API's roles can't
