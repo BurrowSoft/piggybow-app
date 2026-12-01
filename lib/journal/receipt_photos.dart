@@ -2,34 +2,31 @@
 // kept only in this folder inside the app's private support folder, never in
 // the phone's own backup. On Android the backup rules name only the journal
 // and the settings, so the folder is left out already; on iOS the app marks
-// it isExcludedFromBackup through its channel (AppDelegate.swift), before
-// the first photo is written and again at every start, as a restore can
-// clear the mark. A photo the mark failed for is never written.
+// it isExcludedFromBackup, as it does the journal's folder (core/backup.dart,
+// on the settings channel AppDelegate.swift answers), before the first photo
+// is written and again at every start, as a restore can clear the mark. A
+// photo the mark failed for is never written.
 //
 // Each file is `<id>.jpg`, the id a lowercase v4 uuid: an entry keeps only
 // the id, and nothing else is ever read as one, so no name is ever a path.
 // JournalStore decides when a photo goes; this only keeps the files.
 
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
+import '../core/backup.dart' show excludeFromBackup;
 
 class ReceiptPhotos {
   ReceiptPhotos(this.folder, {Future<void> Function(String path)? exclude})
-    : _exclude = exclude ?? excludeFromBackup;
+    : _exclude = exclude ?? markOutOfBackup;
 
-  /// The folder in the app's private support folder (on Android, files/).
-  static Future<ReceiptPhotos> open() async =>
-      ReceiptPhotos(Directory('${(await getApplicationSupportDirectory()).path}/$folderName'));
+  /// The folder inside [support], the folder the journal file is in: the
+  /// app's private support folder (on Android, files/), or a test's.
+  factory ReceiptPhotos.inside(Directory support) =>
+      ReceiptPhotos(Directory('${support.path}/$folderName'));
 
   /// Its name, inside the app's support folder.
   static const folderName = 'receipt_photos';
-
-  /// iOS's side (AppDelegate.swift): marks a folder out of the phone's
-  /// backup.
-  static const channel = 'com.burrowsoft.piggybow/files';
-  static const excludeMethod = 'excludeFromBackup';
 
   final Directory folder;
   final Future<void> Function(String path) _exclude;
@@ -91,8 +88,12 @@ class ReceiptPhotos {
 }
 
 /// The system's part of keeping [path] out of the phone's own backup: iOS
-/// marks it; on Android the backup rules already leave it out.
-Future<void> excludeFromBackup(String path) async {
+/// marks it (excludeFromBackup, the journal's own), and a folder it couldn't
+/// mark is an error, so no photo is written in it; on Android the backup
+/// rules already leave it out.
+Future<void> markOutOfBackup(String path) async {
   if (!Platform.isIOS) return;
-  await const MethodChannel(ReceiptPhotos.channel).invokeMethod<void>(ReceiptPhotos.excludeMethod, path);
+  if (!await excludeFromBackup(path)) {
+    throw FileSystemException('not kept out of the backup', path);
+  }
 }

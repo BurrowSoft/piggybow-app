@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/date_symbol_data_local.dart';
@@ -9,6 +10,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'app.dart';
 import 'core/app_config.dart';
 import 'core/app_lock.dart';
+import 'core/backup.dart';
 import 'core/clock.dart';
 import 'core/device.dart';
 import 'core/launch_actions.dart';
@@ -82,15 +84,23 @@ Future<void> main() async {
   }
   // FAKE_NOW pins the time in staging test builds (ignored in prod).
   final clock = fixture?.clock ?? Clock(fixed: config.fakeNow);
+  // iPhone: the journal is in no backup, but the prefs are.
+  // Whether its file is there is read before the journal opens and makes
+  // it; a start without it forgets the prefs a backup brought back (below).
+  final journalMissing = defaultTargetPlatform == TargetPlatform.iOS
+      ? JournalStore.missingHere()
+      : Future.value(false);
   // A journal written by a newer Piggybow, in a later format, is never
   // opened (null): the app asks for an update instead. Handled from the
   // start, so it never surfaces as an uncaught error while the rest loads.
-  final journalLoad = JournalStore.open(clock: clock).then<JournalStore?>(
-    (journal) => journal,
-    onError: (Object error, StackTrace stack) => error is JournalTooNew
-        ? null
-        : Error.throwWithStackTrace(error, stack),
-  );
+  final journalLoad = journalMissing
+      .then((_) => JournalStore.open(clock: clock))
+      .then<JournalStore?>(
+        (journal) => journal,
+        onError: (Object error, StackTrace stack) => error is JournalTooNew
+            ? null
+            : Error.throwWithStackTrace(error, stack),
+      );
   // "Today" follows the phone's own time zone, read now and on every resume.
   final localDay = LocalDay(clock: clock, device: device);
   final dayLoad = localDay.refresh();
@@ -98,6 +108,12 @@ Future<void> main() async {
 
   StartupTrace.mark('prefs');
   final prefs = await prefsLoad;
+  // Before anything reads them: never "set up already" over no journal.
+  await forgetPrefsWithoutJournal(
+    journalMissing: await journalMissing,
+    prefs: prefs,
+    platform: defaultTargetPlatform,
+  );
   navIconsCanBeDark = navIconsCanBeDarkOn(await sdkLoad);
   // v0.1 runs on the phone only: no account, no server.
   StartupTrace.mark('backend');
@@ -148,6 +164,8 @@ Future<void> main() async {
       runApp(FixtureErrorApp(problem));
       return;
     }
+    // The pig's name is the phone's setting, not the journal's.
+    if (fixture.pigName case final name?) await prefs.setPigName(name);
   }
   // Until onboarding asks, the journal's currency is the phone's (else USD).
   if (await journal.currency() == null) {
@@ -241,18 +259,21 @@ Future<void> main() async {
   );
 
   // Without a DSN (dev, CI, tests, and v0.1 so far) Sentry stays off entirely.
+  // kSentryBuilt is a compile-time constant: a build without a DSN never
+  // reaches Sentry's code, so it's left out of the binary.
   await pigsLoad;
   StartupTrace.mark('run-app');
-  if (config.sentryDsn.isEmpty) {
-    runApp(app(const []));
-    StartupTrace.mark('running');
-    return;
+  if (kSentryBuilt) {
+    if (config.sentryDsn.isNotEmpty) {
+      await SentryFlutter.init(
+        (options) => configureSentry(options, config),
+        appRunner: () => runApp(app([piggybowNavigatorObserver()])),
+      );
+      StartupTrace.mark('running');
+      return;
+    }
   }
-
-  await SentryFlutter.init(
-    (options) => configureSentry(options, config),
-    appRunner: () => runApp(app([piggybowNavigatorObserver()])),
-  );
+  runApp(app(const []));
   StartupTrace.mark('running');
 }
 

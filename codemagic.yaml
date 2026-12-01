@@ -1,10 +1,17 @@
 # Codemagic: iOS builds only (Android builds run on GitHub Actions).
 #
-# Both workflows start by hand from the Codemagic UI: there is no `triggering`
+# Every workflow starts by hand from the Codemagic UI: there is no `triggering`
 # block, so a push or a PR never builds, signs or uploads anything
-# (test/ios_flavors_test.dart keeps it that way). Neither workflow submits for
-# review: ios-staging lands in TestFlight for the internal group, ios-release
-# only uploads to App Store Connect, and the owner submits it.
+# (test/ios_flavors_test.dart keeps it that way). None submits for review:
+# ios-staging lands in TestFlight for the internal group, ios-release only
+# uploads to App Store Connect, and the owner submits it. ios-compile signs
+# and uploads nothing: an unsigned release build of the prod flavor, to check
+# that a branch compiles before anything is uploaded from master.
+#
+# Every build passes BACKUP_FILE=false: the iPhone has no backup file yet,
+# and leaving it out at compile time keeps its encryption out of the binary
+# (Apple's encryption only). It's the one define not in an env file, since
+# Android builds from the same files.
 #
 # Signing: the App Store Connect API key is the team integration `piggybow_asc`
 # (set up by the owner in Codemagic); certificates and profiles live in
@@ -44,6 +51,7 @@ workflows:
           echo "version name $BUILD_NAME"
           flutter build ipa --release --flavor staging \
             --dart-define-from-file=env/staging.json \
+            --dart-define=BACKUP_FILE=false \
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
@@ -83,6 +91,7 @@ workflows:
           echo "version name $BUILD_NAME"
           flutter build ipa --release --flavor prod \
             --dart-define-from-file=env/prod.json \
+            --dart-define=BACKUP_FILE=false \
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
@@ -94,3 +103,25 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
+  ios-compile:
+    name: iOS compile only (no signing, no upload)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.47.5 # keep in step with .github/actions/flutter/action.yml
+      xcode: "26.6" # quoted: YAML would read 26.10 as 26.1
+      cocoapods: default
+    scripts:
+      - name: Packages
+        script: flutter pub get
+      - name: Compile (release, unsigned)
+        script: |
+          flutter build ios --release --no-codesign --flavor prod \
+            --dart-define-from-file=env/prod.json \
+            --dart-define=BACKUP_FILE=false \
+            --analyze-size --code-size-directory=build/code-size
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log
+      # The size analysis: what's in the binary, for the export check.
+      - build/code-size/*.json

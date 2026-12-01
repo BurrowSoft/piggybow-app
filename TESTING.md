@@ -34,6 +34,171 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #143 Delete everything: the phone's currency again, as a fresh install — 7999edce — 🟢 — 2026-12-01 09:23 UTC
+Build: staging debug built in the job from 7999edce (the post-merge head, master b6c2362f merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-143.sh` (flow 143a), flows at 4d7cc80
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46609351545) | 🟢 | `+3521: All tests passed!`, 0 failed, 0 `[E]`; analyze clean; named in `test/me_test.dart`: "Delete everything on a th_TH phone: the currency is the region's again, THB" and the de_DE one (EUR) |
+| Build line (run 46612680945) | 🟢 | `head 7999edceabc9a8344ce62126952f966473175c0b \| APK sha256 5ebe1149662a6126594cf136596b197ac08993c1c9a78b7e9aec5caca50f7c32 (built in this job)` |
+| DA-1 the currency after Delete everything | 🟢 | Piggybow's per-app language set to th-TH (logged `[th-TH]`), so its region is TH and its text stays English: the first Welcome offers "Amounts in Thai baht (฿)"; after onboarding and Delete everything → Delete everything, Welcome offers "Amounts in Thai baht (฿)" again, and no "US dollar" (shot looked at) |
+History: F-DA-1, seen on 0.2.0 (2) from Play on a phone in Thailand (the "0.2.0 (2) from Play on a phone" entry below): Thai baht at first install, "US dollar ($)" after Delete everything → fixed here.
+
+### #145 Android: Sentry's start-up provider removed — ef3ea0df — 🟢 — 2026-12-01 09:15 UTC
+Build: the store's build (`kind=prod-release`: prod, release, R8) built in the job from ef3ea0df (the post-merge head, on #144's 7c2d5023) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-145.sh` (SP-1, then `r1-net-backup.sh`: flows 95a, 95b), flows at 4d7cc80
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46609424995) | 🟢 | `+3524: All tests passed!`, 0 failed, 0 `[E]`; analyze clean; #144's 3523 plus this PR's test in `test/release_no_network_test.dart` |
+| Build line (run 46611158155) | 🟢 | `head ef3ea0df6e46f895bd099b8d550c54993adb182f \| APK sha256 46fd02a33071302649b4a3e008353ee5472be732c552aec4f894bd0e1ba493e9 (built in this job)` |
+| SP-1 the installed package's providers | 🟢 | `dumpsys package` lists two: `androidx.startup.InitializationProvider` and `dev.fluttercommunity.plus.share.ShareFileProvider` (the control that providers show at all); no `SentryPerformanceProvider`. The same as the PR's APK listing on this head (run 46609424622) |
+| R1-1, R1-1b | 🟢 | flow 95a (cold start, a spend and a save, every tab, an export, background and resume) and flow 95b (Back up and Restore's screen) |
+| R1-2 the network | 🟢 | the store build sent and received nothing: rx 0 tx 0 before and after the session, with the control seen both times |
+
+### #144 Milestones: a goal reached outranks every milestone of the same Add — 7c2d5023 — 🟢 — 2026-12-01 09:03 UTC
+Build: staging debug built in the job from 7c2d5023 (the post-merge head, on #143's 7999edce) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-144.sh` (flow 144a), flows at 4d7cc80
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46609414874) | 🟢 | `+3523: All tests passed!`, 0 failed, 0 `[E]`; analyze clean; #143's 3521 plus this PR's 2 tests in `test/milestones_test.dart` |
+| Build line (run 46611141283) | 🟢 | `head 7c2d502332e1c58ebad73dbecead2047c09ae91f \| APK sha256 4bde725774f692075472e65db3a4027d07b5e5c69294b40cc8247fb7a189d886 (built in this job)` |
+| GL-1 the goal line first | 🟢 | the first save reaches the goal "Bike": the celebration once; Home's pig delighted with "You reached Bike!" at once, and no "Your first save…" line; the same after a relaunch, with no second celebration |
+History: the same case on 0.2.1 (run 46580501967) showed "Your first save. Your rainbow has begun." in that place (the 0.2.1 entry below). Since this landed, flow 21 itself expects the goal line at once (flows at 0f8cac0, flow 144a folded into it).
+
+### #79 iPhone, first build: its own words, Open settings, the share origin, and the journal out of every backup — b6c2362f — 🟢 (the Android paths; an iPhone ⏳) — 2026-12-01 08:40 UTC
+Build: the staging flavour, release, R8 (`kind=release`) built in the job from b6c2362f (the post-merge head, master b7c3c3b2 merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-79.sh` (`pr87.sh`, then flows 00, 10, 42), flows at 9c43bc7
+| Row / check | Result | Notes |
+|---|---|---|
+| Scope | | 28 files of shared Dart (backup, the journal store, the lock, Me, all five ARBs). The iPhone-only parts are gated at compile time (`kBackupFileBuilt`, true by default) or by platform (`excludeFromBackup` returns false on Android); these rows check that Android behaves as before |
+| CI on this head, read per test (run 46592844408) | 🟢 | `+3519: All tests passed!`, 0 failed, 0 `[E]`; analyze clean; `test/platform_text_test.dart` ran; no golden changes |
+| Build line (run 46594537296) | 🟢 | `head b6c2362fba1d46d65ff2e61ad7bbf50d1f02de61 \| APK sha256 2bcc337050b34688aeb439b0daa2a8fb11474e2d897f5857e53b86cb07402283 (built in this job)` |
+| BK-1, BK-5 | 🟢 | Back up opens the share sheet with the file (701 bytes); dismissed, the screen keeps both passwords; nothing left in the cache |
+| BK-2 | 🟢 | Delete all my data → "Moving from another phone?" → the file → Restore → "Your journal is back." → the entry on Timeline |
+| BK-3, BK-6 | 🟢 | the wrong password, and a copy with one byte changed: "This password doesn't open this backup…", the password kept, no crash |
+| BK-4, BK-4c, BK-8 | 🟢 | 1 GB, 52 MB and 49 MB random files, a PNG, a CSV and an empty file: "This isn't a Piggybow backup file.", no crash or ANR; the 49 MB file not read in (Java heap +32 KB) |
+| BK-7, BK-9 | 🟢 | nothing kept from the picks; "Show password" is its own node, and it shows and hides |
+| 79-00, 79-10, 79-42 | 🟢 | flow 00 (launch), flow 10 (the journal loop: add, edit, delete), flow 42 (the lock with its PIN) |
+| ⏳ on an iPhone | | not run here: there's no iOS lane in CI yet; the tester, on the first iPhone build |
+
+### master: the 0.2.1 (3) release smoke on the store's build — a5c8e207 — 🟢 (run A: R1 and the 6c smoke, 6C-21 on its re-run; run B: the language rows and the backup rows; 0.2.1 from Play on a phone ⏳) — 2026-12-01 06:21 UTC
+Build: the store's build (`kind=prod-release`, `com.burrowsoft.piggybow`) built in each job from a5c8e207 (#141's fast-forward, `version: 0.2.1+3`); the release APK's bytes differ from job to job · Device: CI emulator, Android 14, zone UTC
+Rows: `release-smoke-a` (`r1-net-backup.sh`, `smoke6c.sh`) and `release-smoke-b` (`tips-lang.sh`, `pr87.sh`), flows at 6bcd38b; `group-6c21.sh` at acb46f6
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this sha, read per test (run 46580438150) | 🟢 | `+3494: All tests passed!`, 0 failed, 0 `[E]`; analyze clean; every job green, including "no tracking dependencies" and the staging debug APK. Every commit since 0.2.0's 9aaad272 has a noreply author and committer |
+| Build line (run A 46580501967) | 🟢 | `head a5c8e207cb369613ca0c0dd98bed4ce4326bd2fb \| APK sha256 d09d971e38ab3a5fa722b91788733759f0d13814e688ca7f35881d22c468faa4 (built in this job)` |
+| R1 (run A) | 🟢 3/0 | flow 95a (a spend, a save, every tab, an export, background and resume), flow 95b (Back up and Restore's screen); the store build sent and received nothing, rx 0 tx 0 before and after, with the control seen both times |
+| The 6c smoke (run A) | 🟢 11/0 | `versionName=0.2.1`; not debuggable; INTERNET (pig tips) and no ACCESS_NETWORK_STATE; flows 00, 10, 11, 13, 14, 30, 42; the reminder posted in the berry colour (shade looked at) |
+| 6C-21, flow 21 alone (run 46588316061, flows at acb46f6) | 🟢 1/0 | the celebration once; Home's pig delighted; after a relaunch "You reached Bike!" and no second celebration |
+| TL (run B 46580517243) | 🟢 5/0 | de-DE, pt-BR, es-ES, fr-FR show no pig-tips switch and no AI label; en-US (the control) shows the switch, "Off: your pig's built-in tips." |
+| The backup rows (run B) | 🟢 10/0 | BK-1 the share sheet with the file; BK-5 dismissed; BK-2 Delete all → restore → "Your journal is back."; BK-3 the wrong password; BK-4/4c 1 GB, 52 MB and 49 MB random files refused, not read in (Java heap +36 KB); BK-8 a PNG, a CSV and an empty file refused; BK-6 one byte changed; BK-7 nothing left in the cache; BK-9 Show/Hide password |
+| ⏳ 0.2.1 from Play on a phone | | the tester, once Play updates the test phone: versionCode 3, Play's signer, the permissions; P1 again (the Add-again snack closes by itself with #134 in this build) |
+History: 6C-21 ❌ in run A on the flow's expectation, not the app: when the first save also reached the goal, Home's line that visit was the first-save milestone (the pig-moments design then), and the goal's line came on the next visit. The flow allowed for it; its first re-run (46584937858) stopped on a YAML escape in the flow, before the app started → 🟢 in 46588316061. Since #144 the goal's line wins at once (#144's entry above).
+
+### master: 0.2.0 (2) from Play on a phone — 9aaad272 — ❌ (P1: "Added again for today" stays up on this build, fixed since by #134; P0, P2 and P5 🟢 with one finding, F-DA-1, fixed by #143; P3, P4, P6–P8 ⏳) — 2026-12-01 06:06 UTC
+Build: the store's 0.2.0 (2), installed by Play from the closed test (built from 9aaad272) · Device: a physical Android 13 phone, test data only
+Rows: read over `adb` (the package's facts, its signer and permissions, the app in front, shots); input only inside Piggybow while it's in front; the system's share sheet and file picker done by hand
+| Row / check | Result | Notes |
+|---|---|---|
+| P0 the Play install | 🟢 | versionName 0.2.0, versionCode 2, installed by Play; the signing certificate matches Play Console's app-signing key; the 8 permissions of 9aaad272's manifest, plus CHECK_LICENSE, which Play adds |
+| P2 a real install's first run | 🟢 | onboarding, a spend, a save, Timeline, Summary and Me, each shot looked at |
+| P1 "Added again for today" | ❌ | Timeline → long-press a spend → "Add again today": the snack still up at 25 s with nothing touched (shot). This build predates #134 (2ae7172a), which closes it after 4 s; see the 0.2.1 entry's ⏳ |
+| P5 the backup file round trip | 🟢 | Back up with a test password → the file saved through the share sheet → Delete everything → Restore from that file → the goal, both spends and the save back as before; the file deleted afterwards |
+| F-DA-1 the currency after Delete everything | ❌ | the first install offered Thai baht by the phone's region; after Delete everything, Welcome offered "US dollar ($)". Fixed by #143 (its entry above) |
+| ⏳ P3 the reminder, P4 the app lock, P6 Piggybow's theme against the phone's mode, P7 the themed icon, P8 TalkBack | | the tester, on this phone with 0.2.0 or 0.2.1, when it's next available |
+
+### #130 German: Gifts in full, "Geschenke & Spenden" — c80e7662 — 🟢 (device-free) — 2026-12-01 04:34 UTC
+Build: none of its own here · Device: —
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46575029498) | 🟢 | `+3485: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; master's 3483 plus the two LG2b goldens |
+| The German Add sheet's layout | 🟢 | `languages_layout_test.dart` de "the Add sheet: a spend, its category and feeling picked" at 320 × 1, 320 × 2, 360 × 1 named (360 × 2 by the count, 0 failed and 0 skipped): the whole sheet scrolled to its end, every screenful checked for whole words, no overflow and 48 dp targets |
+| LG2b the grid at Gifts | 🟢 | `add_de-gifts` light and dark at 320 × 2, byte-identical to render run 46574073477; the other 403 PNGs byte-identical to master f51704da; the manifest 405 with matching sha256s. Looked at: one column at text × 2, "Geschenke & Spenden" wraps between its words |
+
+### #135 Note suggestions scroll into view when they show — f51704da — 🟢 — 2026-12-01 04:08 UTC
+Build: staging debug built in the job from f51704da (the post-merge head on master c80ff431) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-135ns.sh` (flow 123a, then `group-ns2b.sh` unchanged), flows at 6bcd38b
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46570273439) | 🟢 | `+3483: All tests passed!`, 0 failed, 0 skipped; analyze "No issues found!"; `test/note_suggestions_test.dart` ran. No golden changes: the diff is `entry_sheet.dart`, the English ARB's descriptions and the test |
+| Build line (run 46571756449) | 🟢 | `head f51704da6b938e35bbeba855b44ce64dfdfcce7c \| APK sha256 b939d2edbf839beed6a369da05678e309a467eea7472daaf20142831913d2120 (built in this job)` |
+| NS-1 adding | 🟢 | nothing at "C"; at "Co" in Food: "Coffee with Mai", "Cookies", "Coffee beans" (newest first), no 4th; a tap fills the note |
+| NS-2 editing | 🟢 | editing "Coffee with Mai" with "Coffee" typed: "Coffee beans" offered, never the entry's own note |
+| NS-2b editing, real key input | 🟢 | the same with key events in place of the test driver's text: "Coffee beans" offered, the own note never |
+| NS-2b+1 one more character | 🟢 | "Coffee ": "Coffee beans" still offered, the own note never |
+| The chip's place | 🟢 | looked at with the keyboard up: the chip sits in full above the pinned Delete / Save changes bar (F-NS-1, under the bar before) |
+History: F-NS-1 (found on #123's 9fe3f881 and 68a16189: the edit sheet's chips built but under the pinned bar) → fixed here; an early run on 6d24fa15 was 7/7.
+
+### #122 Year in review — c80ff431 — 🟢 — 2026-12-01 03:40 UTC
+Build: staging debug built in the job from c80ff431 · Device: CI emulator, Android 14, zone Asia/Bangkok, each year fixture on its own day (the device date set by root)
+Flows: `group-122.sh` (flows 122a–f, `subflows/year_fixture.yaml`) at f3c5d88; `group-122d.sh` (flow 122b) at 6bcd38b
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46558935512) | 🟢 | `+3481: All tests passed!`, 0 failed, 0 skipped; analyze "No issues found!"; the four year test files ran (`year_fixture_test`, `year_review_test`, `summary/year_review_test`, `layout/year_review_goldens_test`) |
+| The goldens | 🟢 | 403 PNGs: 385 byte-identical to master a4a0015e; the 18 year-review PNGs byte-identical to render run 46359429118 (from df1a874); the manifest lists all 403 with matching sha256s. The share card looked at: no amount with "Show amounts" off, no goal names |
+| Build line (runs 46567000754, 46569004001) | 🟢 | `head c80ff431973d99026a6b1a00baba543508bb4fa7 \| APK sha256 b22f78a7db1746943f967409b2ede4dbbed0240b778dcbf707335ae8dca762dd (built in this job)` |
+| YR-A0 the real clock | 🟢 | YEAR_FULL's journal, then a plain launch (no fixture) on 1 Dec 2026, noon Bangkok: Home shows "Your 2026 with Pip" |
+| YR-B every card | 🟢 | YEAR_FULL: Home's card opens the review; 40 things on 40 days; $500.00 put aside; Food & drinks with 6 worth it; a goal reached (Bike); October calmest; thanks with 2027; Back and Done; "Not now" hides the card and Me keeps "Your year in review" |
+| YR-D, YR-D2 the share card | 🟢 | "2026 with Pip" with amounts hidden; "Show amounts" adds $500.00; "Share my year" puts Android's share sheet ("Sharing image", with the card) on screen (YR-D2, run 46569004001) |
+| YR-B2 the variants | 🟢 | YEAR_NOGOAL: "Trip is 15% of the way." in the goals card's place; YEAR_TIE: no worth card |
+| YR-C, YR-A2 none | 🟢 | YEAR_NINE (9 entries) and YEAR_JAN16 (16 Jan 2026): no card on Home, no row in Me |
+| YR-A1 January | 🟢 | YEAR_JAN on 10 Jan 2026: the card reviews 2025, "Your 2025 with your pig", 12 things |
+History: runs 46561652160 (0/7) and 46564849229 (4/7) failed on the flows only (the launcher's ANR dialog after the clock change; asserts that didn't allow for the scrolled Home); the app was right in their screenshots.
+
+### #124 Pig moments: the worth-it face, Nothing today, gentle milestones — a4a0015e — 🟢 — 2026-12-01 02:09 UTC
+Build: staging debug with Plus built in (`kind=plus-owned`) built in the job from a4a0015e · Device: CI emulator, Android 14, zone UTC, the device clock set by root
+Flows: `group-124.sh`, `group-124nt0.sh`
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46457754775) | 🟢 | `+3403: All tests passed!`, 0 failed, 0 `[E]`; analyze "No issues found!"; deno 37/0; the SQL asserts pass |
+| The goldens | 🟢 | 385 PNGs: 379 byte-identical to master's; the 6 new ones (the milestone, Nothing today on the week card, the worth-it moment, light and dark) byte-identical to render run 46455574435; the manifest lists exactly those 385; the 6 looked at |
+| Build line (runs 46460648477, 46465085432) | 🟢 | `head a4a0015e500f9577790f98866b35c59f1b0fe70c \| APK sha256 0882dce0c592d2cb829b9d6cc0761206f6a65f9ab953477dfe28d88f52375d3e (built in this job)` |
+| NT-0 before 18:00 | 🟢 | at 17:30 on a day with no entries: no "Nothing today" button (run 46465085432) |
+| NT-1 from 18:00 | 🟢 | the button on the week card; a tap → the pig's "A no-spend day. Nice and calm." and "Noted: a no-spend day." with Undo |
+| NT-U Undo | 🟢 | Undo clears the day's mark; the button is back |
+| NT-2 a spend the same day | 🟢 | noted again, then a spend: the mark goes, no button |
+| GM-1 milestones | 🟢 | the first save → "Your first save. Your rainbow has begun."; the 10th entry → "Your 10th entry. A lovely start."; not shown again after a relaunch |
+| NB-1, NB-2, NB-3 the night pig | 🟢 | the night line before 04:00 and the day's pig at 04:00 with no tap; the day's pig on a cold start at 05:00; "+ New goal" under the goal card |
+History: NT-0 ❌ in run 46460648477 (the row set 17:59, the launch took over a minute, and the button rightly showed at 18:00) → the row checks at 17:30, 🟢 in run 46465085432.
+
+### #125 Round-up saves — 68a16189 — 🟢 — 2026-11-30 15:39 UTC
+Build: staging debug built in the job from 68a16189 · Device: CI emulator, Android 14
+Flows: `group-125.sh` (flows 125a, 125b)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46446929662) | 🟢 | `+3299: All tests passed!`, 0 failed, 0 `[E]`; analyze "No issues found!"; deno 37/0; the SQL asserts pass |
+| The goldens | 🟢 | 379 PNGs: 371 byte-identical to master's; the 8 round-up shots (the Home offer in English and German, Me with the switch on, the pig-name dialog over the longer list) byte-identical to render run 46359133172; the manifest lists exactly those 379; the 8 looked at |
+| Build line (run 46449439510) | 🟢 | `head 68a1618912831b20b443fcf8e1563acec1fdece5 \| APK sha256 7449602afa6aa817fadf98ce7f4bc86a64c880d9bfb2b4a2013b1615ffa91fb6 (built in this job)` |
+| RU-1 offered and saved | 🟢 | switch on, a goal "Bike": a $12.40 spend → "Round up and save $0.60 toward Bike?" → Save → a $0.60 save on Timeline |
+| RU-2 a round amount | 🟢 | $12.00 → no offer |
+| RU-3 the switch off | 🟢 | $12.40 → no offer |
+| RU-4 no decimals | 🟢 | home JPY: ¥437 → ¥63 offered and saved; home KRW: ₩4,350 → ₩650 offered and saved |
+| Another currency; the switch through a backup | 🟢 | this PR's own tests (`round_up_test.dart`, `backup_snapshot_test.dart`), in the CI above |
+
+### #134 Added again for today: goes by itself after 4 seconds — 2ae7172a — 🟢 (device-free; recorded after the landing) — 2026-11-30 15:07 UTC
+Build: none of its own here · Device: —
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46444140039) | 🟢 | `+3253: All tests passed!`, 0 failed, 0 `[E]`; analyze "No issues found!"; deno 37/0; the SQL asserts pass; the base's 3250 plus this PR's 3 tests |
+| The fix's tests (`add_again_test.dart`) | 🟢 | "'Added again for today' goes by itself after its 4 seconds, with no screen reader"; the control (a snack bar with an action and no persist, as before) never closes by itself; Undo takes back only the copy; the long-press and edit-menu paths |
+| The goldens after the merge of master | 🟢 | 373 PNGs: 371 byte-identical to master's; `timeline_added-again` light and dark byte-identical to render run 46397305578; the manifest 373 with 0 mismatches; both looked at (Undo on its own row under the message) |
+| ⏳ on a device | | under the emulator's test driver the app reads a screen reader as on, where the message stays by design; the snack closing by itself rests on the widget tests. Before the fix, on 0.2.0 from the store on a real phone with no test driver, the message was still up at 25 s (see the 0.2.0 phone rows) |
+
+### #123 Add and Edit sheet: Undo after a delete, note suggestions, haptics — 9fe3f881 — 🟢 (device rows carried from 999eed8b; NS-2 waived) — 2026-11-30 14:42 UTC
+Build: staging debug built in the job from 999eed8b · Device: CI emulator, Android 14
+Flows: flow 10, flow 123a, the haptics rows HP-1/HP-2
+| Row / check | Result | Notes |
+|---|---|---|
+| Carry | 🟢 | 9fe3f881's only parent is 999eed8b, and it changes `test/note_suggestions_test.dart` only (0 files outside `test/`) |
+| CI on 9fe3f881, read per test (run 46440383002) | 🟢 | `+3244: All tests passed!`, 0 failed, 0 `[E]`; analyze "No issues found!"; deno 37/0; the SQL asserts pass |
+| Build line (run 46398471128) | 🟢 | `head 999eed8bd97ad5dd83ba12a3bae843a735808986 \| APK sha256 53572902d8b9a7109009e2b7599d255afac6f0ec9a57c0efe8641ab8f19782e7 (built in this job)` |
+| UD-1 delete with Undo | 🟢 | delete → "Deleted." with Undo → Undo brings the entry back as it was; delete again, the snack swiped away → gone, and still gone after a relaunch. The 5 s close is the widget tests' (`undo_delete_test.dart`): under the test driver the app reads a screen reader as on and keeps the snack by design |
+| NS-1 adding | 🟢 | nothing at one letter; "Co" in Food offers "Coffee with Mai", "Cookies", "Coffee beans" (newest first, at most 3; another category's "Coach fare" left out); a tap fills the note |
+| NS-2 editing | waived | the chips didn't show in the edit sheet; the widget test passes. Found as F-NS-1 (the chips under the pinned bar), fixed in #135 |
+| HP-1 a save vibrates | 🟢 | one new vibration from the app with status "finished" |
+| HP-2 touch feedback off | 🟢 | with the system's touch feedback off, the save's vibration is recorded as "ignored_for_settings"; the setting put back |
+
 ### master: groups E and the captain's risks again, and C+F's quick amounts and trip — 5fb308b4, 03bfe9b — 🟢 (RE-1..3 on 5fb308b4; RK-1..5, QA-1/2 and CU-1 on 03bfe9b, with Add tapped where it's drawn while F-AS-1 is open; by node ⏳) — 2026-11-30 00:46 UTC
 Build: staging debug (`kind=debug`), built in each job from the sha named; installed = built · Device: CI emulator, Android 14 (API 34), 1080 × 2400, 420 dpi, zone UTC, the device clock moved by root
 Rows: `group-e.sh` (run 46329925435 on 5fb308b4, flows `tests/retro` @ 50a7a75, APK c0cf8e9c…): 3/0; `e-risk.sh` (run 46183337423 on 03bfe9b, flows @ bb0ca0e, APK d877d924…): group-risk 4/0, pr57 2/0, group-f 1/0 (its group-e part ❌, then re-run on 5fb308b4)

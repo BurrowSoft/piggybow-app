@@ -1,7 +1,7 @@
 // Goldens: the app in German, whose long words are the hardest fit, at
 // 320 dp and text ×2, light and dark, for a person to look at: Home with a
 // week of data (LG1, its top and its end), the Add sheet with its grid in
-// view (LG2), and the top of Me (LG3). Their layout in every case, and in
+// view (LG2) and at its longest name, Gifts (LG2b), and the top of Me (LG3). Their layout in every case, and in
 // every new language, is checked in languages_layout_test.dart.
 @Tags(['golden'])
 library;
@@ -157,6 +157,35 @@ void main() {
         screen: 'add',
         state: 'de',
         stateId: 'LG2',
+      );
+    });
+
+    testWidgets('LG2b the Add sheet in German: the grid at Gifts, its longest '
+        'name ($c)', (tester) async {
+      await openHome(tester, c);
+      await tester.tapId('home-add');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      // "Geschenke & Spenden", the grid's longest German name, in the middle
+      // of the view with the rows around it.
+      await Scrollable.ensureVisible(
+        tester.element(byId('add-cat-gifts')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: byId('add-cat-gifts'),
+          matching: find.text('Geschenke & Spenden'),
+        ),
+        findsOneWidget,
+      );
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'add',
+        state: 'de-gifts',
+        stateId: 'LG2b',
       );
     });
 
