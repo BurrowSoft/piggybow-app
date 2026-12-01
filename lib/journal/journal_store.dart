@@ -331,7 +331,7 @@ class JournalStore extends ChangeNotifier {
   }) async {
     var changed = false;
     final shown = await _db.transaction<Milestone?>((txn) async {
-      final celebrated = _milestonesIn(
+      var celebrated = _milestonesIn(
         await _settings.record('milestones').get(txn),
       );
       final ownEntries = [
@@ -348,20 +348,24 @@ class JournalStore extends ChangeNotifier {
       ];
       final reached = milestonesReached(own, today);
       // A goal reached outranks every milestone the same Add reached: its
-      // own line shows ("You reached …"), and those milestones are kept as
-      // shown, so none comes later out of place. The goal was reached by
-      // the newest Add when it was stamped no earlier than that entry.
-      if (celebrated != null &&
-          await _newestAddReachedAGoal(txn, ownEntries)) {
-        final now = {...celebrated, ...reached};
-        if (now.length != celebrated.length) {
+      // own line shows ("You reached …"), and the milestones that Add
+      // reached are kept as shown, so none comes later out of place. Only
+      // those: one that comes due later (a month passing) still shows.
+      if (celebrated != null) {
+        final kept = await _milestonesOfAGoalReachingAdd(
+          txn,
+          ownEntries,
+          zone,
+        );
+        if (!celebrated.containsAll(kept)) {
+          final now = {...celebrated, ...kept};
           await _settings.record('milestones').put(txn, [
             for (final m in Milestone.values)
               if (now.contains(m)) m.id,
           ]);
+          celebrated = now;
           changed = true;
         }
-        return null;
       }
       if (celebrated != null && !show) return null;
       final due = celebrated == null ? null : dueMilestone(reached, celebrated);
@@ -378,21 +382,40 @@ class JournalStore extends ChangeNotifier {
     return shown;
   }
 
-  /// Whether the newest of [own] entries (by when it was added) reached a
-  /// goal: a goal stamped reached at or after it.
-  Future<bool> _newestAddReachedAGoal(
+  /// The milestones the newest of [own] entries (by when it was added)
+  /// reached itself, when that Add also reached a goal (a goal stamped
+  /// reached at or after it): those reached on its day with it, less those
+  /// reached without it. Empty when the newest Add reached no goal.
+  Future<Set<Milestone>> _milestonesOfAGoalReachingAdd(
     DatabaseClient client,
     List<Entry> own,
+    String zone,
   ) async {
-    if (own.isEmpty) return false;
-    final newest = own
-        .map((e) => e.createdAt)
-        .reduce((a, b) => a.isAfter(b) ? a : b);
+    if (own.isEmpty) return const {};
+    final newest = own.reduce(
+      (a, b) => a.createdAt.isAfter(b.createdAt) ? a : b,
+    );
+    var reachedAGoal = false;
     for (final s in await _goals.find(client)) {
       final reachedAt = Goal.fromMap(s.key, s.value)?.reachedAt;
-      if (reachedAt != null && !reachedAt.isBefore(newest)) return true;
+      if (reachedAt != null && !reachedAt.isBefore(newest.createdAt)) {
+        reachedAGoal = true;
+        break;
+      }
     }
-    return false;
+    if (!reachedAGoal) return const {};
+    MilestoneEntry of(Entry e) => MilestoneEntry(
+      id: e.id,
+      saved: e.type == EntryType.saved,
+      addedOn: Clock.localDateOf(e.createdAt, zone),
+    );
+    final day = Clock.localDateOf(newest.createdAt, zone);
+    final withIt = milestonesReached([for (final e in own) of(e)], day);
+    final without = milestonesReached([
+      for (final e in own)
+        if (e.id != newest.id) of(e),
+    ], day);
+    return withIt.difference(without);
   }
 
   // ------------------------------------------------------------- entries
