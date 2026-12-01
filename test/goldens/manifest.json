@@ -1,7 +1,7 @@
 {
-  "source_sha": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "ref": "a43f303a50ef8827b9b37c16f6ffbcfe4d643b1b",
-  "run_id": "46295677555",
+  "source_sha": "5a8e3ade34c73c7b0db8fabae914dd0fc6b6d8b8",
+  "ref": "5a8e3ade34c73c7b0db8fabae914dd0fc6b6d8b8",
+  "run_id": "46455574435",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -38,6 +38,24 @@
       "test": "TG6 a save the goal needs: lowered below it, the amount says why (320 dp, text ×2, light)",
       "sha256": "2fd7d8665bb44055aaf5053369c96e8157868e5e59a26ab4971ad78fedf2b1fb",
       "bytes": 167566,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_note-suggestions_dark_320x2.png",
+      "state": "NS1",
+      "test": "NS1 the note, with earlier notes suggested under it (320 dp, text ×2, dark)",
+      "sha256": "45d2b5a8cc22423bde35ebbbef918e4afaee0c26663f951d8e8aece5d9c5780c",
+      "bytes": 168046,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_note-suggestions_light_320x2.png",
+      "state": "NS1",
+      "test": "NS1 the note, with earlier notes suggested under it (320 dp, text ×2, light)",
+      "sha256": "99cf746b838b4362fc158387f5f15f089cedd2f81ecee221d12f3049b1202b62",
+      "bytes": 169047,
       "width": 960,
       "height": 2340
     },
@@ -524,24 +542,6 @@
       "test": "PC3 a new category in the editor (320 dp, text ×2, light)",
       "sha256": "676364771d63f49a6c73a45c447c50603a0e91ce6c2175bfbf19095d96f8bd8f",
       "bytes": 120012,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "delete-dialog_confirm_dark_320x2.png",
-      "state": "B1",
-      "test": "A7 edit, on an older day; B1 the delete dialog (320 dp, text ×2, dark)",
-      "sha256": "2d203bff7e26baf9ee7dc950e30d30f32a68148fd6e371409b095707e86e1f7d",
-      "bytes": 146534,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "delete-dialog_confirm_light_320x2.png",
-      "state": "B1",
-      "test": "A7 edit, on an older day; B1 the delete dialog (320 dp, text ×2, light)",
-      "sha256": "9fc5826e3c251fd1e928d5f044085569664dc5d0cfb759ad9676e2fc7c3c55a9",
-      "bytes": 149753,
       "width": 960,
       "height": 2340
     },
@@ -1230,6 +1230,24 @@
       "height": 2340
     },
     {
+      "file": "home_milestone_dark_320x2.png",
+      "state": "GM1",
+      "test": "GM1 Home after the 10th entry (320 dp, text ×2, dark)",
+      "sha256": "2315a8f48f73fc4a60e17be8f6eafb6f1f4e960747d3d2d59f7ce0dc1b693cfb",
+      "bytes": 171967,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_milestone_light_320x2.png",
+      "state": "GM1",
+      "test": "GM1 Home after the 10th entry (320 dp, text ×2, light)",
+      "sha256": "653d130a0985642dfcaa9ae1f7f0e49d74d30a86f935d516e3cfbbec30c987ba",
+      "bytes": 171447,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_new-goal_dark_320x2.png",
       "state": "PG1",
       "test": "PG1 Home: two goals and New goal (320 dp, text ×2, dark)",
@@ -1263,6 +1281,24 @@
       "sha256": "d9865ae553d21cc213db977a099e89d876c7746cef568f5262e25820fd9f8a22",
       "bytes": 180487,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_nothing-today_dark_320x2.png",
+      "state": "NT1",
+      "test": "NT1 the week card with Nothing today (320 dp, text ×2, dark)",
+      "sha256": "de8e0d3ab8d82cd2dcd99c8b0f2c1e49ee376fe7fb5ed5fbd9778fb8a866902c",
+      "bytes": 169793,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_nothing-today_light_320x2.png",
+      "state": "NT1",
+      "test": "NT1 the week card with Nothing today (320 dp, text ×2, light)",
+      "sha256": "0a3b1acd9a565c8a9a9bd1b4de7fb848bd4ea10ccaa739993cc1bfa0d2872fed",
+      "bytes": 171295,
+      "width": 960,
       "height": 2340
     },
     {
@@ -1392,6 +1428,42 @@
       "height": 2340
     },
     {
+      "file": "home_round-up-offer-de_dark_320x2.png",
+      "state": "RU1",
+      "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, dark)",
+      "sha256": "57fc050af06bd7437c0d59fa931472b60cef768eb12bdffb75c8a01665d3802f",
+      "bytes": 163998,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer-de_light_320x2.png",
+      "state": "RU1",
+      "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, light)",
+      "sha256": "e1b839a5cb29b7591370539bcf13316f654d3f32566c4888788fee5778132aea",
+      "bytes": 163230,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer_dark_320x2.png",
+      "state": "RU1",
+      "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, dark)",
+      "sha256": "fca55cd4634c1199d1d5042d0ff5277ea522318cbad07ac8e43a71134e88527b",
+      "bytes": 159532,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_round-up-offer_light_320x2.png",
+      "state": "RU1",
+      "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, light)",
+      "sha256": "e5f5e67c74d7132cd2cf7729940291c9af00ab8e30ef64c20ac02182b5828516",
+      "bytes": 159126,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_sleepy-end_dark_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig sleepy (contract C6) (320 dp, text ×2, dark)",
@@ -1500,6 +1572,24 @@
       "height": 2340
     },
     {
+      "file": "home_worth-moment_dark_360x1.png",
+      "state": "FW1",
+      "test": "FW1 Home at the delighted moment after \"Worth it\", dark",
+      "sha256": "26a0c326716de588abbc7077a06ab2630a947441cd4a2102505aa4a00412e3d6",
+      "bytes": 173426,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_worth-moment_light_360x1.png",
+      "state": "FW1",
+      "test": "FW1 Home at the delighted moment after \"Worth it\", light",
+      "sha256": "11d4d1a23c17e9a47cc0dddf39c6762ea964c616c5b343a306be803a5aa1c0a5",
+      "bytes": 173558,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "home_written-tip_dark_320x2.png",
       "state": "TP2",
       "test": "TP2 Home with a written tip (320 dp, text ×2, dark)",
@@ -1516,6 +1606,15 @@
       "bytes": 171350,
       "width": 960,
       "height": 2340
+    },
+    {
+      "file": "home_year-review-card_light_320x2.png",
+      "state": "YR11",
+      "test": "YR11 Home's year in review card (320 dp, text ×2, light)",
+      "sha256": "63167b5dae1b8dd16a1f6237c0d6cafba59830ded4fd1ae34fd07a6869aa9740",
+      "bytes": 21967,
+      "width": 288,
+      "height": 412
     },
     {
       "file": "home_yesterday-end_dark_320x2.png",
@@ -1989,8 +2088,8 @@
       "file": "me_pig-name_dark_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, dark",
-      "sha256": "ed49974dfd8c5e906f02d39b76254f1e9757a2a49cdb6516164e35c096b0af92",
-      "bytes": 156979,
+      "sha256": "883c1898e5bb823365d0a10af35e4b803c11a6748782989e861ce37ed173eed5",
+      "bytes": 172553,
       "width": 1080,
       "height": 2340
     },
@@ -1998,8 +2097,8 @@
       "file": "me_pig-name_light_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, light",
-      "sha256": "1d59ac75127056b122bc5f9653bd7ae5e43105f0dcbc799af19dcb84af08968a",
-      "bytes": 160706,
+      "sha256": "d777bef2094b44f481df9bc2559f29db95ae47042454cb7e75c92d362c9dbb29",
+      "bytes": 177353,
       "width": 1080,
       "height": 2340
     },
@@ -2112,6 +2211,24 @@
       "height": 2340
     },
     {
+      "file": "me_round-up-on_dark_320x2.png",
+      "state": "RU2",
+      "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, dark)",
+      "sha256": "d1d9568f689d5905711fbc099de3499efd92ffbf461b2e35b33369e71e96e561",
+      "bytes": 171377,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_round-up-on_light_320x2.png",
+      "state": "RU2",
+      "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
+      "sha256": "4825acde9f7e5b9af418d1eb002ffc7f7f54e9d75a86769d6393f3c8a2f1ed4e",
+      "bytes": 171442,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "me_tips-sheet_dark_320x2.png",
       "state": "TP1",
       "test": "TP1 the consent sheet (320 dp, text ×2, dark)",
@@ -2126,6 +2243,15 @@
       "test": "TP1 the consent sheet (320 dp, text ×2, light)",
       "sha256": "cc148f8bb72db6c0800d6f709c9de752a43a21b7de342107adefb6eb47c94cb7",
       "bytes": 207228,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_year-review-row_light_320x2.png",
+      "state": "YR12",
+      "test": "YR12 the row in Me → Your pig (320 dp, text ×2, light)",
+      "sha256": "e8e8ecdcd8eaefec0d5b18beb7b43d0d24ccc50e04ba598409b752d0b06f87b7",
+      "bytes": 168255,
       "width": 960,
       "height": 2340
     },
@@ -3150,8 +3276,8 @@
       "file": "timeline_added-again_dark_320x2.png",
       "state": "RG3",
       "test": "RG3 Added again for today, with Undo (320 dp, text ×2, dark)",
-      "sha256": "1da5a984a1b548b3300dc276b4eeb454653ca033eda87e43bffbdddf185ea56c",
-      "bytes": 200449,
+      "sha256": "725af9df76511d8b1c61aa6624492ffa4906a1dc6050a1f06bb3f22bab9ea9e5",
+      "bytes": 198942,
       "width": 960,
       "height": 2340
     },
@@ -3159,8 +3285,44 @@
       "file": "timeline_added-again_light_320x2.png",
       "state": "RG3",
       "test": "RG3 Added again for today, with Undo (320 dp, text ×2, light)",
-      "sha256": "bbedde5784882cf33688bce96178a436c98e8b5271104ce1b5158dbfee4c0f4a",
-      "bytes": 201461,
+      "sha256": "f759faaf49ae41cee7f0ec90e6dbfaa81614b5755d6cba3a1d5c9aeab5938883",
+      "bytes": 200271,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-repeat_dark_320x2.png",
+      "state": "UD2",
+      "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, dark)",
+      "sha256": "31685e9db75ed8f0e7059c2fa1d81e97a7b46863d430d0ef2cf64d98879f111a",
+      "bytes": 204082,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-repeat_light_320x2.png",
+      "state": "UD2",
+      "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, light)",
+      "sha256": "ed74e59a2060c66e0f7a86590387af19cb674ac86d1cb59a3ece7379226892ff",
+      "bytes": 204960,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo_dark_320x2.png",
+      "state": "UD1",
+      "test": "UD1 Deleted, with Undo (320 dp, text ×2, dark)",
+      "sha256": "57d6e5be6361d373c0019ea54e27c8a47d134980ac7e73f7dfcca7e2cba1cb36",
+      "bytes": 180494,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo_light_320x2.png",
+      "state": "UD1",
+      "test": "UD1 Deleted, with Undo (320 dp, text ×2, light)",
+      "sha256": "8303c247b8d64ffa63717eba8f8160b827819831629c1ae2b5ea010062cd929e",
+      "bytes": 181676,
       "width": 960,
       "height": 2340
     },
@@ -3325,6 +3487,150 @@
       "bytes": 175077,
       "width": 960,
       "height": 2340
+    },
+    {
+      "file": "year-review_calm-de_light_320x2.png",
+      "state": "YR7",
+      "test": "YR7 the calmest month in de (320 dp, text ×2, light)",
+      "sha256": "698af37d588f3e82d804a85afecd7b6872e292886aca59f80b592d324d49ad22",
+      "bytes": 142683,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_calm-es_light_320x2.png",
+      "state": "YR7",
+      "test": "YR7 the calmest month in es (320 dp, text ×2, light)",
+      "sha256": "a58c27f0528265abe4a107265198378873dbf3e6992aa0d7dd8e4291dc145c5b",
+      "bytes": 126191,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_calm-fr_light_320x2.png",
+      "state": "YR7",
+      "test": "YR7 the calmest month in fr (320 dp, text ×2, light)",
+      "sha256": "9cd9e2c2953052a028fd42ce5f7c44c7e53274370d59ecc0b73aba472e429253",
+      "bytes": 147299,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_calm-pt_light_320x2.png",
+      "state": "YR7",
+      "test": "YR7 the calmest month in pt (320 dp, text ×2, light)",
+      "sha256": "6079806355931571fd499ab6f616ae976f894138935051f7f672c764ceaad5e1",
+      "bytes": 130867,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_calm_light_320x2.png",
+      "state": "YR7",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "f6f2d00816edfeb96bd4ae4b3224efb5b0b54b59074d1c3328e97a02d17d4061",
+      "bytes": 129597,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_goal-progress_light_320x2.png",
+      "state": "YR6",
+      "test": "YR6 a goal on its way, with none reached (320 dp, text ×2, light)",
+      "sha256": "4f7e0b63c0903ffaf96f5ece440ee37a04b0d0e6beae5fd218f0efbe88df03a2",
+      "bytes": 105698,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_goals_light_320x2.png",
+      "state": "YR5",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "8d5199d654163912e9eef224191e8ac14f1168bd08bae892c5763450c52c8b8a",
+      "bytes": 159757,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_intro_light_320x2.png",
+      "state": "YR1",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "edc49a2f3e3d2460b18fa256f6e26e5faef3168cebdbd188a0cf8b1978aa5a36",
+      "bytes": 128338,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_noted_light_320x2.png",
+      "state": "YR2",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "022b6cdfa5a4feb62e90de30792938874ac250037a3a1cb921e2cac6997a58dd",
+      "bytes": 108415,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_saved_light_320x2.png",
+      "state": "YR3",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "f6116aaf2cf5ed58e887311cad1df9a28d6395bb74a3057dab825a8e4121b1f6",
+      "bytes": 87777,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_thanks-end_light_320x2.png",
+      "state": "YR8",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "779bfa6d99946cf15ac46eb1e07758ff23e0428f83d7a773289ddc20ca90d8ab",
+      "bytes": 120319,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_thanks_light_320x2.png",
+      "state": "YR8",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "caa80f8799db746638e4b27f8e9a5b397ee71cc34838adde491f04710ab48f2b",
+      "bytes": 120354,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-review_worth_light_320x2.png",
+      "state": "YR4",
+      "test": "YR1–YR8 the year in review, card by card (320 dp, text ×2, light)",
+      "sha256": "a3843f17c35b6855ebea853dbdba841dc34b00265279419d70e457fc6a1346bd",
+      "bytes": 129100,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "year-share_hidden_dark_320x2.png",
+      "state": "YR9",
+      "test": "YR9–YR10 the share card, amounts hidden then shown (320 dp, text ×2, dark)",
+      "sha256": "72c74e05f04ccfa0eb7065e1470bc8f0ede94d6247d5cb4732178a59b55aa729",
+      "bytes": 35658,
+      "width": 296,
+      "height": 619
+    },
+    {
+      "file": "year-share_hidden_light_320x2.png",
+      "state": "YR9",
+      "test": "YR9–YR10 the share card, amounts hidden then shown (320 dp, text ×2, light)",
+      "sha256": "63eef5055eb4d0ddebb69aad78336abaa082c41878c218e25e16210812a29e0c",
+      "bytes": 35410,
+      "width": 296,
+      "height": 619
+    },
+    {
+      "file": "year-share_shown_light_320x2.png",
+      "state": "YR10",
+      "test": "YR9–YR10 the share card, amounts hidden then shown (320 dp, text ×2, light)",
+      "sha256": "25e75431ba31e2777821e15021c6d775fa4d662e75f17149eaa19ea0721457e0",
+      "bytes": 44841,
+      "width": 296,
+      "height": 733
     }
   ]
 }
