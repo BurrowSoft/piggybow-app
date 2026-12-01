@@ -11,6 +11,11 @@ import 'package:piggybow/repeat/repeat.dart';
 import 'helpers.dart';
 import 'helpers/receipt_fakes.dart';
 
+/// A photo the sheet shows (decodable, so its thumbnail draws), each [n]
+/// with its own bytes.
+final _pictures = <int, Uint8List>{};
+Uint8List picture(int n) => _pictures.putIfAbsent(n, () => receiptPicture(width: 300 + n));
+
 void main() {
   late MemoryReceiptPhotos photos;
   late FakeReceiptPicker picker;
@@ -41,7 +46,7 @@ void main() {
       category: SpendCategory.food,
       note: 'Lunch',
     );
-    if (withPhoto) await app.journal.updateEntry(e.copyWith(photo: await app.journal.savePhoto(jpeg(1))));
+    if (withPhoto) await app.journal.updateEntry(e.copyWith(photo: await app.journal.savePhoto(picture(1))));
   }
 
   Future<void> pickWith(WidgetTester tester, ReceiptPick answer, {String button = 'add-photo', String source = 'photo-take'}) async {
@@ -65,7 +70,7 @@ void main() {
     final app = await open(tester);
     await startAdd(tester);
     expect(find.text('Add a receipt photo'), findsOneWidget);
-    await pickWith(tester, ReceiptPicked(jpeg(7)));
+    await pickWith(tester, ReceiptPicked(picture(7)));
     expect(picker.asked, [ReceiptSource.camera]);
     expect(byId('photo-thumb'), findsOneWidget);
     // What TalkBack reads for the thumbnail.
@@ -76,13 +81,13 @@ void main() {
     final saved = (await entries(tester, app)).single;
     expect(saved.photo, isNotNull);
     expect(photos.files.keys, [saved.photo]);
-    expect(photos.files[saved.photo], jpeg(7));
+    expect(photos.files[saved.photo], picture(7));
   });
 
   testWidgets('the sheet closed without Add: the photo picked is discarded', (tester) async {
     final app = await open(tester);
     await startAdd(tester);
-    await pickWith(tester, ReceiptPicked(jpeg(7)), source: 'photo-choose');
+    await pickWith(tester, ReceiptPicked(picture(7)), source: 'photo-choose');
     expect(picker.asked, [ReceiptSource.gallery]);
     expect(photos.files, hasLength(1));
     await tester.tapId('add-back');
@@ -95,14 +100,14 @@ void main() {
   testWidgets('Replace before Add: only the last photo is kept', (tester) async {
     final app = await open(tester);
     await startAdd(tester);
-    await pickWith(tester, ReceiptPicked(jpeg(1)));
-    await pickWith(tester, ReceiptPicked(jpeg(2)), button: 'photo-replace');
+    await pickWith(tester, ReceiptPicked(picture(1)));
+    await pickWith(tester, ReceiptPicked(picture(2)), button: 'photo-replace');
     await tester.tapId('add-submit');
     await tester.pumpAndSettle();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     final saved = (await entries(tester, app)).single;
     expect(photos.files.keys, [saved.photo]);
-    expect(photos.files[saved.photo], jpeg(2));
+    expect(photos.files[saved.photo], picture(2));
   });
 
   testWidgets('Edit: Remove photo, then Save: the photo goes; nothing asked', (tester) async {

@@ -696,7 +696,6 @@ class _EntrySheetState extends State<EntrySheet> {
           repeat: repeat,
           today: repeat == null ? null : services.localDay.todayWire,
           rate: abroad ? rate : null,
-          photo: _photo,
         );
         // The pig answers what was just added (plan §4.4).
         final reaction = !spend
@@ -738,8 +737,6 @@ class _EntrySheetState extends State<EntrySheet> {
             convertedMinor: abroad ? converted : null,
             clearRate: !abroad,
             // The store deletes the photo it replaces or removes.
-            photo: _photo,
-            clearPhoto: _photo == null,
           ),
         );
       }
@@ -749,9 +746,6 @@ class _EntrySheetState extends State<EntrySheet> {
     }
     // The photos picked here that the entry doesn't keep go now.
     _saved = true;
-    for (final id in _picked) {
-      if (id != saved.photo) unawaited(store.discardPhoto(id));
-    }
     // Felt once the store has it: light, or medium for a band or a goal.
     unawaited(feelSaved(store, saved, goalsBefore: goalsBefore));
     // An add hands back what it added: "Added" (and, after a spend, the
