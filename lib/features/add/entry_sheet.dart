@@ -361,10 +361,17 @@ class _EntrySheetState extends State<EntrySheet> {
     final picker = context.services.receiptPicker;
     if (picker == null || _busy) return;
     final l10n = AppLocalizations.of(context);
+    // The keyboard closes first (the amount or the note may have the focus),
+    // and the choices stand above whatever room it still takes while it
+    // goes: never opened behind it.
+    FocusManager.instance.primaryFocus?.unfocus();
     final source = await showModalBottomSheet<ReceiptSource>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      isScrollControlled: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -397,6 +404,7 @@ class _EntrySheetState extends State<EntrySheet> {
             ),
           ],
         ),
+      ),
       ),
     );
     if (source == null || !mounted) return;
