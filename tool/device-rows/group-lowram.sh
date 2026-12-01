@@ -50,16 +50,21 @@ anr_count(){ A logcat -d 2>/dev/null | grep -c "ANR in $P"; }
 sample_start(){ # sample_start <tag>: meminfo every second into $OUT/meminfo-<tag>.txt
   ( while :; do
       echo "== $(date -u +%T)"
-      A shell dumpsys meminfo "$P" 2>/dev/null | tr -d '\r' | grep -E 'TOTAL PSS|Java Heap|Native Heap|^ *TOTAL '
+      A shell dumpsys meminfo "$P" 2>/dev/null | tr -d '\r' | grep -E 'TOTAL PSS|Java Heap|Native Heap|^ *TOTAL |^ *(Dalvik Heap|Other mmap|Unknown|Gfx dev|GL mtrack|EGL mtrack) '
       sleep 1
     done ) > "$OUT/meminfo-$1.txt" 2>&1 &
   SAMPLER=$!
 }
 sample_stop(){ kill "$SAMPLER" 2>/dev/null; wait "$SAMPLER" 2>/dev/null; SAMPLER=; }
-peak(){ # peak <tag>: the largest TOTAL PSS (KB) seen, and the Java / native heaps at their peaks
+peak(){ # peak <tag>: the largest TOTAL PSS (KB) seen, the Java / native heaps at their peaks, and
+  # the "Unknown" and "Other mmap" rows at theirs (Dart's own heap is anonymous mmap, not malloc)
   awk '/TOTAL PSS:/ { for (i = 1; i <= NF; i++) if ($i == "PSS:") { v = $(i + 1); if (v > p) p = v } }
        /Java Heap:/ { if ($3 > j) j = $3 } /Native Heap:/ { if ($3 > n) n = $3 }
-       END { printf "TOTAL PSS %.0f MB, Java heap %.0f MB, native heap %.0f MB", p / 1024, j / 1024, n / 1024 }' "$OUT/meminfo-$1.txt"
+       /^ *Unknown / { if ($2 > u) u = $2 } /^ *Other mmap / { if ($3 > o) o = $3 }
+       END { printf "TOTAL PSS %.0f MB, Java heap %.0f MB, native heap %.0f MB, Unknown %.0f MB, other mmap %.0f MB", p / 1024, j / 1024, n / 1024, u / 1024, o / 1024 }' "$OUT/meminfo-$1.txt"
+}
+base(){ # base <tag>: the first sample's TOTAL PSS (MB): the app at rest before the step
+  awk '/TOTAL PSS:/ { for (i = 1; i <= NF; i++) if ($i == "PSS:") { printf "%.0f", $(i + 1) / 1024; exit } }' "$OUT/meminfo-$1.txt"
 }
 backup_copy(){
   local name; name=$(A shell run-as "$P" ls cache/export 2>/dev/null | tr -d '\r' | grep -E '^piggybow-backup-[0-9-]+\.piggybow$' | head -1)
@@ -86,7 +91,7 @@ sample_start backup
 if MF_NAME=142b-lr mf flows/pb1/142b_backup_here.yaml -e TAG=lowram; then
   SZ=$(backup_copy); sample_stop
   A shell input keyevent KEYCODE_BACK; sleep 3
-  PK1=$(peak backup); A1=$(anr_count)
+  PK1="$(peak backup); at rest before it $(base backup) MB"; A1=$(anr_count)
   echo "$(stamp) LR-1 the file $SZ bytes; $PK1; ANRs $A1"
   if [ "${SZ:-0}" -gt 0 ] && alive && [ "$A1" = 0 ]; then
     row LR-1 PASS "16 photos ($TOTAL bytes): Back up made a $SZ-byte file, Piggybow alive, no ANR; peaks: $PK1 (estimate 100-150 MB; samples in meminfo-backup.txt)"
@@ -101,7 +106,7 @@ fi
 sample_start restore
 if [ "${SZ:-0}" -gt 0 ] && MF_NAME=142c-lr mf flows/pb1/142c_restore.yaml -e NOTE=Noise16 -e TAG=lowram; then
   sample_stop
-  BACK=$(photos | grep -c .); PK2=$(peak restore)
+  BACK=$(photos | grep -c .); PK2="$(peak restore); at rest before it $(base restore) MB"
   echo "$(stamp) LR-2 photos back: $BACK; $PK2"
   OPEN=0
   for i in $(seq 1 $NOISE); do MF_NAME="lrv-$i" mf flows/pb1/lrv_view.yaml -e NOTE="Noise$i" && OPEN=$((OPEN + 1)); done
