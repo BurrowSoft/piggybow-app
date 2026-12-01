@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: "PR 162 - after Delete everything: Welcome in the phone's language (English), then Me's Language reads Phone's language"
+tags: [pr162]
+---
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 20000
+- assertVisible: "(?s).*Meet your money pig.*"
+- assertNotVisible: "(?s).*Lerne dein Sparschweinchen kennen.*"
+- takeScreenshot: 162-welcome-after-delete
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: me-language
+- assertVisible:
+    id: me-language
+    text: "(?s).*Phone's language.*"

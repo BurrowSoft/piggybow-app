@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+name: "PR 162 - Me, Language, then CODE (de or phone): the sheet closes"
+tags: [pr162]
+# env: CODE
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: me-language
+- tapOn:
+    id: me-language
+- extendedWaitUntil:
+    visible:
+      id: language-sheet
+    timeout: 10000
+- takeScreenshot: 162-sheet-${CODE}
+- tapOn:
+    id: language-${CODE}
+- extendedWaitUntil:
+    notVisible:
+      id: language-sheet
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000

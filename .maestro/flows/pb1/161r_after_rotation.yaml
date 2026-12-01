@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "PR 161 - after a rotation: Spent still applied (the spend shown, the save not)"
+tags: [pr161]
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: tl-filter-spent
+    timeout: 10000
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Coffee.*"
+- assertNotVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Bike fund.*"
+- takeScreenshot: 161-rotated

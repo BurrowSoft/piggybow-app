@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: "PR 162 - in TAG: the Me tab reads TABME; Timeline's 5 spend in the phone's money format ($5.00); Summary's month reads MONTH"
+tags: [pr162]
+# env: TAG, TABME (a regex for the Me tab's label), MONTH (the month's name in that language)
+---
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+      text: ${TABME}
+    timeout: 10000
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*\\$5\\.00.*"
+    timeout: 10000
+- takeScreenshot: 162-${TAG}-timeline
+- tapOn:
+    id: tab-summary
+- tapOn:
+    id: sum-month
+- extendedWaitUntil:
+    visible:
+      id: sum-period-label
+      text: "(?s).*${MONTH}.*"
+    timeout: 10000
+- takeScreenshot: 162-${TAG}-summary
+- tapOn:
+    id: tab-me

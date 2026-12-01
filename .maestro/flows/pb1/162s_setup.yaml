@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: "PR 162 setup - a first spend of 5 in Food, and the reminder turned on from its offer"
+tags: [pr162]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/add_first_spend.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-reminder-yes
+    timeout: 10000
+- tapOn:
+    id: home-reminder-yes
+# The emulator's notification permission, if Android asks (never on a phone here)
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: home-reminder-yes
+    timeout: 10000

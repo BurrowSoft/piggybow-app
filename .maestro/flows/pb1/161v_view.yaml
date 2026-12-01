@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "PR 161 - a relaunch with the journal kept, then Timeline with its filter (shot SHOT)"
+tags: [pr161]
+# env: SHOT
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-timeline|android:id/aerr_wait"
+    timeout: 30000
+- runFlow: ../../subflows/dismiss_system_anr.yaml
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: tl-filter-all
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}

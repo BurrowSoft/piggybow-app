@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+name: "PR 161 - each filter tapped: All shows both, Spent the spend, Saved the save (shots TAG-*); Spent left selected"
+tags: [pr161]
+# env: TAG. Ids and the notes only: the labels may be in any language.
+---
+- tapOn:
+    id: tl-filter-all
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Coffee.*"
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Bike fund.*"
+- takeScreenshot: ${TAG}-all
+- tapOn:
+    id: tl-filter-saved
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Bike fund.*"
+- assertNotVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Coffee.*"
+- takeScreenshot: ${TAG}-saved
+- tapOn:
+    id: tl-filter-spent
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Coffee.*"
+- assertNotVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Bike fund.*"
+- takeScreenshot: ${TAG}-spent
