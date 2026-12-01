@@ -71,6 +71,38 @@ jobs:
     expect(parseError(steps.last.$2), isNull);
   });
 
+  test("a step in another shell isn't bash's to read", () {
+    const yaml = '''
+jobs:
+  other:
+    steps:
+      - name: PowerShell
+        shell: pwsh
+        run: |
+          if (\$env:X) { Write-Host "x" }
+      - shell: python
+        run: print("hi")
+      - name: Bash
+        shell: bash
+        run: echo ok
+''';
+    expect([for (final (line, _) in runSteps(yaml)) line], [12]);
+  });
+
+  test('a folded block is read as YAML reads it: its lines joined', () {
+    const yaml = '''
+jobs:
+  folded:
+    steps:
+      - run: >
+          echo hello
+          | tr h j
+''';
+    final steps = runSteps(yaml);
+    expect(steps.single.$2.trim(), 'echo hello | tr h j');
+    expect(parseError(steps.single.$2), isNull);
+  });
+
   test('every run step in the workflows and the composite actions parses', () {
     final files = [
       for (final f in Directory('.github/workflows').listSync())
