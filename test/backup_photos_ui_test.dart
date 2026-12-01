@@ -120,6 +120,14 @@ void main() {
     expect(l10n.backupPhotosLeftOut(3), "3 receipt photos didn't fit in the backup file and weren't included.");
   });
 
+  testWidgets('before a backup, the screen says receipt photos are included, newest first, up to a size limit', (tester) async {
+    await start(tester, const []);
+    tester.expectScreen('backup-screen');
+    expect(byId('backup-photos-included'), findsOneWidget);
+    expect(find.text(l10n.backupPhotosIncluded), findsOneWidget);
+    expect(l10n.backupPhotosIncluded, 'Receipt photos are included, newest first, up to a size limit.');
+  });
+
   test('in every language, the line says the number: never a "#" left in it', () {
     for (final code in ['en', 'de', 'es', 'fr', 'pt']) {
       final words = lookupAppLocalizations(Locale(code));
