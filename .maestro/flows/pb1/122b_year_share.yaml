@@ -38,8 +38,12 @@ tags: [review]
 - takeScreenshot: 122b-share-shown
 - tapOn:
     id: yir-share-send
-- waitForAnimationToEnd:
-    timeout: 5000
+# Android's own share sheet (the intent resolver), not just the button going busy:
+# the card is drawn to a PNG first, which is slow on a CI emulator
+- extendedWaitUntil:
+    visible:
+      id: ".*(chooser|resolver).*"
+    timeout: 30000
 - takeScreenshot: 122b-share-sheet
 - back                                              # the share sheet
 - extendedWaitUntil:
