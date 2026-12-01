@@ -152,7 +152,12 @@ void main() {
     await tester.tapId('me-reminder');
     await settle(tester, byId('me-reminder-time'));
     expect(app.notifications.requests, 1);
-    expect(find.text('8:00 PM'), findsOneWidget, reason: 'plan §3.10: 20:00');
+    // The time on one line (a no-break space before PM).
+    expect(
+      find.text('8:00\u00a0PM'),
+      findsOneWidget,
+      reason: 'plan §3.10: 20:00',
+    );
   });
 
   testWidgets("notifications off: the notice, and the phone's settings", (
