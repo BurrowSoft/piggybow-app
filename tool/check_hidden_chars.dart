@@ -52,11 +52,15 @@ const hidden = <int>{
 /// What a translation file may hold, each character listed: French's
 /// no-break space (U+00A0, before ? ! : ; % and inside « », where a test
 /// checks each one's place), German's inside "Z. B." so the abbreviation
-/// never splits, and in Thai the zero-width space for line breaks. No other
-/// language needs one.
+/// never splits, and in every language the one before "→" in a path like
+/// "Me → Repeating entries", so the arrow never starts a line; in Thai, the
+/// zero-width space for line breaks.
 Set<int> allowedIn(String path) => switch (path) {
+  'lib/l10n/app_en.arb' ||
+  'lib/l10n/app_de.arb' ||
+  'lib/l10n/app_pt.arb' ||
+  'lib/l10n/app_es.arb' ||
   'lib/l10n/app_fr.arb' => {0x00A0},
-  'lib/l10n/app_de.arb' => {0x00A0},
   'lib/l10n/app_th.arb' => {0x200B},
   _ => {},
 };

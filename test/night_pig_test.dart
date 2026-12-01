@@ -130,6 +130,16 @@ void main() {
 
     testWidgets('23:00, just after an Add: the reaction', (tester) async {
       final app = await openAt(tester, '23:00');
+      // A save from before, so this one isn't the first: a first save has
+      // its own line (feature 31).
+      await tester.runAsync(
+        () => app.journal.addEntry(
+          type: EntryType.saved,
+          amountMinor: 500,
+          currency: 'THB',
+          localDate: '2026-09-01',
+        ),
+      );
       await pumpHome(tester, app);
       expect(line(nightLine), findsOneWidget);
       await tester.tapId('home-add');
