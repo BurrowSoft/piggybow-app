@@ -272,7 +272,17 @@ ThemeData buildTheme(
     // Icon buttons (back, search, the menus' ⋮…), the chips and the switch:
     // the same ring.
     iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: focusRing)),
-    chipTheme: ChipThemeData(side: WidgetStateBorderSide.resolveWith(ring)),
+    // A chip with no state at all (enabled, not picked, not pressed) gets
+    // Material 3's own outline for it, spelled out: a theme change's blend
+    // reads the side in that state and fails on none. Other states fall
+    // back to Material 3's own.
+    chipTheme: ChipThemeData(
+      side: WidgetStateBorderSide.resolveWith(
+        (states) =>
+            ring(states) ??
+            (states.isEmpty ? BorderSide(color: scheme.outlineVariant) : null),
+      ),
+    ),
     switchTheme: SwitchThemeData(
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) => ring(states)?.color,
