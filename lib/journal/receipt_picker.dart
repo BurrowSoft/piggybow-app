@@ -11,7 +11,6 @@
 // app killed halfway left is swept at every start ([sweep]).
 
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
