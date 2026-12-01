@@ -11,6 +11,7 @@ import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -19,6 +20,7 @@ import '../../journal/goal.dart';
 import '../../journal/journal_store.dart';
 import '../../journal/note_suggestions.dart';
 import '../../journal/quick_amounts.dart';
+import '../../journal/receipt_picker.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/money.dart';
@@ -34,6 +36,7 @@ import '../repeat/repeat_choice.dart';
 import 'add_again.dart';
 import 'added_snack.dart';
 import 'category_grid.dart';
+import 'receipt_viewer.dart';
 import 'save_haptics.dart';
 import 'undo_delete.dart';
 
@@ -199,6 +202,24 @@ class _EntrySheetState extends State<EntrySheet> {
   /// Editing an entry of a repeat: that repeat (kept when stopped).
   Repeat? _repeatOf;
 
+  /// The receipt photo as Save will leave it (feature 43): the entry's own,
+  /// one picked here, or none. Removing or replacing takes effect on Save,
+  /// like every other field.
+  String? _photo;
+
+  /// Its bytes, for the thumbnail and the viewer.
+  Uint8List? _photoBytes;
+
+  /// The photos picked in this sheet: kept already, but no entry names them
+  /// until Save. Each one Save doesn't leave on the entry is discarded then,
+  /// and all of them if the sheet closes without a Save.
+  final _picked = <String>{};
+  bool _saved = false;
+
+  /// A pick that failed ("Couldn't add that photo"), or the camera refused
+  /// on iPhone: said under the photo row until the next pick.
+  ReceiptPick? _photoProblem;
+
   /// Add was pressed: missing fields now say so.
   bool _tried = false;
   bool _busy = false;
@@ -225,6 +246,7 @@ class _EntrySheetState extends State<EntrySheet> {
       _custom = e.customCategory;
       _feeling = e.feeling;
       _note.text = e.note;
+      _photo = e.photo;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -272,6 +294,8 @@ class _EntrySheetState extends State<EntrySheet> {
     final floor = e == null ? 0 : await store.saveFloor(e);
     final repeatId = e?.repeatId;
     final repeat = repeatId == null ? null : await store.repeat(repeatId);
+    final photoId = _photo;
+    final photoBytes = photoId == null ? null : await store.readPhoto(photoId);
     if (!mounted) return;
     final (hidden, customs) = await _readCategories();
     if (!mounted) return;
@@ -294,6 +318,8 @@ class _EntrySheetState extends State<EntrySheet> {
           );
       _saveFloor = floor;
       _repeatOf = repeat;
+      // Only if no other photo was picked meanwhile.
+      if (_photo == photoId) _photoBytes = photoBytes;
       _today = today;
       _date = e?.date ?? today;
       if (e != null) {
@@ -330,10 +356,186 @@ class _EntrySheetState extends State<EntrySheet> {
     );
   }
 
+  /// Take a photo or Choose from gallery (or Cancel), then the app's copy,
+  /// kept at once and shown; Save names it.
+  Future<void> _pickPhoto() async {
+    final picker = context.services.receiptPicker;
+    if (picker == null || _busy) return;
+    final l10n = AppLocalizations.of(context);
+    // The keyboard closes first (the amount or the note may have the focus),
+    // and the choices stand above whatever room it still takes while it
+    // goes: never opened behind it.
+    FocusManager.instance.primaryFocus?.unfocus();
+    final source = await showModalBottomSheet<ReceiptSource>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TestId(
+              'photo-take',
+              button: true,
+              child: ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l10n.entryPhotoTake),
+                onTap: () => Navigator.of(context).pop(ReceiptSource.camera),
+              ),
+            ),
+            TestId(
+              'photo-choose',
+              button: true,
+              child: ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l10n.entryPhotoChoose),
+                onTap: () => Navigator.of(context).pop(ReceiptSource.gallery),
+              ),
+            ),
+            TestId(
+              'photo-cancel',
+              button: true,
+              child: ListTile(
+                leading: const Icon(Icons.close),
+                title: Text(l10n.cancel),
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final store = context.services.journal;
+    final pick = await picker.pick(source);
+    if (!mounted) return;
+    switch (pick) {
+      case ReceiptPicked(:final jpeg):
+        try {
+          final id = await store.savePhoto(jpeg);
+          if (!mounted) {
+            unawaited(store.discardPhoto(id));
+            return;
+          }
+          // Discarded on Save or close unless the entry keeps it.
+          _picked.add(id);
+          setState(() {
+            _photo = id;
+            _photoBytes = jpeg;
+            _photoProblem = null;
+          });
+        } on Object {
+          if (mounted) setState(() => _photoProblem = const ReceiptFailed());
+        }
+      case ReceiptCancelled():
+        break;
+      case ReceiptCameraDenied() || ReceiptFailed():
+        setState(() => _photoProblem = pick);
+    }
+  }
+
+  /// The photo row's buttons: full width, at least 48 dp tall and taller as
+  /// their words wrap (never cut off), the text from the start.
+  static final _photoButtonStyle = OutlinedButton.styleFrom(
+    minimumSize: const Size.fromHeight(48),
+    alignment: AlignmentDirectional.centerStart,
+    padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10),
+  );
+
+  /// The photo row: Add a receipt photo, or the thumbnail with Replace and
+  /// Remove. Nothing when the phone has no picker (most tests).
+  Widget _photoRow(AppLocalizations l10n, ThemeData theme) {
+    if (context.services.receiptPicker == null) return const SizedBox.shrink();
+    final bytes = _photoBytes;
+    final problem = switch (_photoProblem) {
+      ReceiptCameraDenied() => l10n.entryPhotoCameraDenied,
+      ReceiptFailed() => l10n.entryPhotoError,
+      _ => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_photo == null || bytes == null)
+          TestId(
+            'add-photo',
+            button: true,
+            // Full width, its words wrapping whole: never cut off.
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: _photoButtonStyle,
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: Text(l10n.entryPhotoAdd),
+                onPressed: _pickPhoto,
+              ),
+            ),
+          )
+        else ...[
+          TestId(
+            'photo-thumb',
+            button: true,
+            child: Semantics(
+              label: l10n.entryPhotoThumb,
+              button: true,
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => showReceiptPhoto(context, bytes),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.memory(bytes, width: 96, height: 96, fit: BoxFit.cover, gaplessPlayback: true),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Each on its own full-width line, its words wrapping whole.
+          TestId(
+            'photo-replace',
+            button: true,
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(style: _photoButtonStyle, onPressed: _pickPhoto, child: Text(l10n.entryPhotoReplace)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TestId(
+            'photo-remove',
+            button: true,
+            child: SizedBox(
+              width: double.infinity,
+              // On Save, like every other field; Cancel brings it back.
+              child: OutlinedButton(
+                style: _photoButtonStyle,
+                onPressed: () => setState(() {
+                  _photo = null;
+                  _photoBytes = null;
+                }),
+                child: Text(l10n.entryPhotoRemove),
+              ),
+            ),
+          ),
+        ],
+        if (problem != null) ...[
+          const SizedBox(height: 4),
+          Text(problem, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+        ],
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _sheetsOpen--;
     _services?.plus?.removeListener(_plusChanged);
+    if (!_saved) {
+      for (final id in _picked) {
+        unawaited(_services?.journal.discardPhoto(id));
+      }
+    }
     _amount.dispose();
     _note.dispose();
     _rate.dispose();
@@ -513,6 +715,7 @@ class _EntrySheetState extends State<EntrySheet> {
           repeat: repeat,
           today: repeat == null ? null : services.localDay.todayWire,
           rate: abroad ? rate : null,
+          photo: _photo,
         );
         // The pig answers what was just added (plan §4.4).
         final reaction = !spend
@@ -553,12 +756,20 @@ class _EntrySheetState extends State<EntrySheet> {
             rate: abroad ? rate : null,
             convertedMinor: abroad ? converted : null,
             clearRate: !abroad,
+            // The store deletes the photo it replaces or removes.
+            photo: _photo,
+            clearPhoto: _photo == null,
           ),
         );
       }
     } on Object catch (error, stack) {
       _storeFailed(error, stack);
       return;
+    }
+    // The photos picked here that the entry doesn't keep go now.
+    _saved = true;
+    for (final id in _picked) {
+      if (id != saved.photo) unawaited(store.discardPhoto(id));
     }
     // Felt once the store has it: light, or medium for a band or a goal.
     unawaited(feelSaved(store, saved, goalsBefore: goalsBefore));
@@ -812,7 +1023,7 @@ class _EntrySheetState extends State<EntrySheet> {
                         onSelected: (_) =>
                             Navigator.of(context).pop(const _AddAgain()),
                         itemBuilder: (_) => [
-                          PopupMenuItem(
+                          appMenuItem(
                             value: 'again',
                             child: TestId(
                               'edit-repeat',
@@ -1202,6 +1413,11 @@ class _EntrySheetState extends State<EntrySheet> {
                             ),
                           ],
                         ),
+                        // Feature 43: one receipt photo, on the phone only.
+                        if (context.services.receiptPicker != null) ...[
+                          const SizedBox(height: 8),
+                          _photoRow(l10n, theme),
+                        ],
                         // Adding only: whether it repeats, worded from the
                         // picked day.
                         if (!_editing) ...[

@@ -7,6 +7,7 @@ import '../../core/clock.dart';
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/percent.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -560,11 +561,11 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                       ? context.push(GoalRoutes.edit(goal.id))
                       : _end(),
                   itemBuilder: (_) => [
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'edit',
                       child: TestId('goal-edit', child: Text(l10n.goalEdit)),
                     ),
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'end',
                       child: TestId('goal-end', child: Text(l10n.goalEnd)),
                     ),
