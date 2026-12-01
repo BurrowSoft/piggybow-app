@@ -1,7 +1,7 @@
 {
-  "source_sha": "c398474660b48f47a4be274f348e2dd090343410",
-  "ref": "tmp/140-goldens",
-  "run_id": "46685434037",
+  "source_sha": "8f0066bf913eccd1fdeab2eec881e870fa265973",
+  "ref": "8f0066bf913eccd1fdeab2eec881e870fa265973",
+  "run_id": "46742686340",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1320,6 +1320,24 @@
       "height": 2340
     },
     {
+      "file": "home_letter-let-go_dark_320x2.png",
+      "state": "WL6",
+      "test": "WL6 the monthly letter: what was let go (320 dp, text ×2, dark)",
+      "sha256": "6a05892addd5585b432cc6d45aa09531d558a91bbb18b5c5b1bfc04fd2141bac",
+      "bytes": 172958,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_letter-let-go_light_320x2.png",
+      "state": "WL6",
+      "test": "WL6 the monthly letter: what was let go (320 dp, text ×2, light)",
+      "sha256": "84b909a0e9a8d220d23b457c09644b6aaba3d118b4d98b3ee503fb241433a7c9",
+      "bytes": 174064,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_letter_dark_320x2.png",
       "state": "L1",
       "test": "L1 Home with the pig's letter about September (320 dp, text ×2, dark)",
@@ -1641,6 +1659,60 @@
       "sha256": "073a5afd051c76ef6a589e6e812111c359049d62c2ea98e8560822a8fdd99b51",
       "bytes": 177307,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want-de_dark_320x2.png",
+      "state": "WL4b",
+      "test": "WL4b Home's card in German, the longest words (320 dp, text ×2, dark)",
+      "sha256": "f72edccdc5f03f50656c7abd1e21ca30276fdc7706dfd9b32e957e9e845e26cf",
+      "bytes": 188073,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want-de_light_320x2.png",
+      "state": "WL4b",
+      "test": "WL4b Home's card in German, the longest words (320 dp, text ×2, light)",
+      "sha256": "af187af000c3dec000fa2488b85bc413f8c1ab7a3664c1167caa0df48b733700",
+      "bytes": 189087,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want_dark_320x2.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (320 dp, text ×2, dark)",
+      "sha256": "21518de3837122123102526698358de701159496ca82fd95b908fd262e89094a",
+      "bytes": 189692,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want_dark_360x1.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (360 dp, text ×1, dark)",
+      "sha256": "a8ca9f6f3bbb0341d68d9e0438393775ece6311dfcdaf0465d2b8a6b238982e6",
+      "bytes": 173168,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_want_light_320x2.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (320 dp, text ×2, light)",
+      "sha256": "737d8449a893d33fe34f62fd6e61f2adf48e1cd259620c3e4b39e27779fe4fba",
+      "bytes": 191159,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want_light_360x1.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (360 dp, text ×1, light)",
+      "sha256": "e2ce616b9152baa70b7852108b1b871b996e7ce9f3d038110273e2ef5ba56eab",
+      "bytes": 176242,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -2196,8 +2268,8 @@
       "file": "me_pig-name_dark_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, dark",
-      "sha256": "883c1898e5bb823365d0a10af35e4b803c11a6748782989e861ce37ed173eed5",
-      "bytes": 172553,
+      "sha256": "0624f093d371aad4cdf975a085a1db914cddd9cb5e067251fa366d5bd9fb633d",
+      "bytes": 162107,
       "width": 1080,
       "height": 2340
     },
@@ -2205,8 +2277,8 @@
       "file": "me_pig-name_light_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, light",
-      "sha256": "d777bef2094b44f481df9bc2559f29db95ae47042454cb7e75c92d362c9dbb29",
-      "bytes": 177353,
+      "sha256": "f24120af68858592c976cbb07dd215656f035205bded3df15274af4ba46d3b87",
+      "bytes": 166153,
       "width": 1080,
       "height": 2340
     },
@@ -2322,8 +2394,8 @@
       "file": "me_round-up-on_dark_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, dark)",
-      "sha256": "d1d9568f689d5905711fbc099de3499efd92ffbf461b2e35b33369e71e96e561",
-      "bytes": 171377,
+      "sha256": "6158c59e070a634b65bf7e9468663ab7fdbe353f26bc189b7414f1ba8e46cbaa",
+      "bytes": 173667,
       "width": 960,
       "height": 2340
     },
@@ -2331,8 +2403,8 @@
       "file": "me_round-up-on_light_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
-      "sha256": "4825acde9f7e5b9af418d1eb002ffc7f7f54e9d75a86769d6393f3c8a2f1ed4e",
-      "bytes": 171442,
+      "sha256": "461b04f2b39d82b755296435175c0b55611ca74087865dc21b0528d708f7fcf0",
+      "bytes": 173429,
       "width": 960,
       "height": 2340
     },
@@ -3003,6 +3075,24 @@
       "height": 2340
     },
     {
+      "file": "summary_let-go_dark_320x2.png",
+      "state": "WL5",
+      "test": "WL5 Summary: what was let go, a line of its own (320 dp, text ×2, dark)",
+      "sha256": "c3047cabce28d2b03b9eaa4fd7296bd28dbea9c16b26293cd2d72688ecdb31b4",
+      "bytes": 189146,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_let-go_light_320x2.png",
+      "state": "WL5",
+      "test": "WL5 Summary: what was let go, a line of its own (320 dp, text ×2, light)",
+      "sha256": "b87d07cba4124f9ab76723e0f2ce0438b9df33a350131bd7bb4dccc719fd6334",
+      "bytes": 189116,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "summary_nine-at-max-end_dark_360x1.png",
       "state": "SW9",
       "test": "nine categories at the largest amount (360 dp, text ×1, dark)",
@@ -3666,6 +3756,150 @@
       "sha256": "4cdd48ec31ff3f3b95940b0f3d006438456e0dec0495deaa01043c792b6972ec",
       "bytes": 175077,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named-end_dark_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, dark)",
+      "sha256": "329d442600ea900fa29dc7b07333ba7cd925a8509559c02d3dad8db5350a3a2d",
+      "bytes": 129193,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named-end_light_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, light)",
+      "sha256": "425061dfb03a108bc03db0d44d3cd2362228d0f456b4b5321f0b2caabb319b00",
+      "bytes": 130140,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_dark_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, dark)",
+      "sha256": "504e75f576bc78b108ea5578bd1ec1174865e5018a2e270fffd94c3c3e9e6ce1",
+      "bytes": 143538,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_dark_360x1.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (360 dp, text ×1, dark)",
+      "sha256": "02a2b2529d16964baa1d3708ec281787962abef75faadcb115ed132fecbbed58",
+      "bytes": 145188,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_light_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, light)",
+      "sha256": "bc72ad635615c43053d84aa108e2909dd6e22ceb93a35947ec2abcbbd06c7e09",
+      "bytes": 144577,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_light_360x1.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (360 dp, text ×1, light)",
+      "sha256": "b3beca550236960ff7f19d667ae963f0a145526d724e9b19ed7939d0fcc957e7",
+      "bytes": 148419,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_dark_320x2.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (320 dp, text ×2, dark)",
+      "sha256": "00f908212d3bcb450b2d76ad31de304e491d3967062c902aa11042f8da05774b",
+      "bytes": 157784,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_dark_360x1.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (360 dp, text ×1, dark)",
+      "sha256": "67397aa5d0b6ed24704ecc1cef6e3b1b2aafac31f2ca952da44537eb5aa12606",
+      "bytes": 95914,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_light_320x2.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (320 dp, text ×2, light)",
+      "sha256": "c0b061d6522b584e284d417361adae198cc0a81f781548d77b5d65c09b72fcda",
+      "bytes": 157723,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_light_360x1.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (360 dp, text ×1, light)",
+      "sha256": "dbcfd0eb03576f1f578c0fe417813fc914d0728720ce46a399bd7b5ca8596df8",
+      "bytes": 96081,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_three-end_dark_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, dark)",
+      "sha256": "c55b6b052c73b7c4777424033562570243a82a78fc0518077f86cf5d9863ccbd",
+      "bytes": 182277,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three-end_light_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, light)",
+      "sha256": "3adee47b5b7bfd0b209706bcf80ee79de48921d9d32273da64d3fe2deb6c8ad7",
+      "bytes": 182930,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_dark_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, dark)",
+      "sha256": "d10fd2eddf2f9ddb1d683faa9a58ae5390759efa56e6a2a113fa1a34b91829ba",
+      "bytes": 188479,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_dark_360x1.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (360 dp, text ×1, dark)",
+      "sha256": "e3805f0b013ec9875e4ac4c01280cb7ca0e2a6294feff05c3f62a9fa1b48f7d6",
+      "bytes": 150765,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_light_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, light)",
+      "sha256": "247d33c74c022778eee98ee12e662a2c52d2488b7b0ae27c9450462222d92734",
+      "bytes": 188795,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_light_360x1.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (360 dp, text ×1, light)",
+      "sha256": "02fa399353123789225a39438ef65cb0006b1c0cdac734126c55a4206059ab79",
+      "bytes": 150929,
+      "width": 1080,
       "height": 2340
     },
     {
