@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+name: "PR 140 - in the system's picker: the test receipt (the photo picker: its first photo; the file picker: by name)"
+tags: [pr140]
+# On the API 34 image, Android's photo picker answers the app's request (its
+# header: "This app can only access the photos you select"); the test receipt
+# is the only photo, the first in Recent. The file picker stays a fallback.
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 140-picker
+- runFlow:
+    when:
+      visible: "(?i)this app can only access the photos you select"
+    commands:
+      - tapOn:
+          id: ".*:id/icon_thumbnail"
+          index: 0
+          optional: true
+      # If that id isn't this picker's: the first photo's place in the grid
+      # (pixel_6: Recent's first cell spans x 0-33%, y 27-41%)
+      - runFlow:
+          when:
+            visible: "(?i)this app can only access the photos you select"
+          commands:
+            - tapOn:
+                point: "16%,34%"
+- runFlow:
+    when:
+      visible: "Show roots"
+    commands:
+      - runFlow: 140p_docsui.yaml

@@ -36,7 +36,16 @@ install_verify || exit $?
 
 photos(){ A shell run-as "$P" ls -A "$D" 2>/dev/null | tr -d '\r' | grep . ; }
 ls_photos(){ echo "$(stamp) $1: $(A shell run-as "$P" ls -la "$D" 2>&1 | tr -d '\r' | tr '\n' '|')"; }
-focus(){ A shell dumpsys window 2>/dev/null | tr -d '\r' | grep -m1 -E 'mCurrentFocus=' ; }
+# What's in front: the top resumed activity (mCurrentFocus named the
+# launcher while the photo picker's sheet was up, in the first run)
+top_activity(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -E 'topResumedActivity=' | sed 's/^ *//'; }
+app_pid(){ A shell pidof "$P" 2>/dev/null | tr -d '\r'; }
+diag(){ # diag <tag>: what's in front, whether Piggybow's process lives, the crash buffer
+  echo "$(stamp) $1 top: $(top_activity)"
+  echo "$(stamp) $1 Piggybow pid: '$(app_pid)'"
+  A logcat -b crash -d > "$OUT/crash-$1.txt" 2>/dev/null
+  echo "$(stamp) $1 crash buffer: $(grep -c . "$OUT/crash-$1.txt") lines, $(grep -c "$P" "$OUT/crash-$1.txt") naming Piggybow"
+}
 pic_sha(){ A shell sha256sum "$PIC" 2>/dev/null | tr -d '\r' | cut -c1-64; }
 jpeg_info(){ # jpeg_info <file>: "<w>x<h> exif=<0|1> exifdesc=<0|1> comment=<0|1>"
   python3 - "$1" <<'PY'
@@ -53,13 +62,15 @@ while i + 9 < len(b) and b[i] == 0xFF:
 print(f"{w}x{h} exif={int(b'Exif' in b)} exifdesc={int(b'PB-TEST-EXIF' in b)} comment={int(b'PB-TEST-COMMENT' in b)}")
 PY
 }
-pick_from_picker(){ # pick_from_picker <row>: the picker in front → the matching flow
-  local f; f=$(focus); echo "$(stamp) $1 the window in front: $f"
-  case "$f" in
-    *providers.media*|*PhotoPicker*) PICKER="the photo picker"; MF_NAME="$1-photopicker" mf flows/pb1/140p_photopicker.yaml ;;
-    *documentsui*) PICKER="the file picker (DocumentsUI)"; MF_NAME="$1-docsui" mf flows/pb1/140p_docsui.yaml ;;
-    *) PICKER="unknown"; snap "$1-picker-unknown"; return 1 ;;
+pick_from_picker(){ # pick_from_picker <row>: logs what's up, then the pick flow
+  diag "$1-picker"
+  local t; t=$(top_activity)
+  case "$t" in
+    *providers.media*|*[Pp]hoto[Pp]icker*) PICKER="Android's photo picker" ;;
+    *documentsui*) PICKER="the file picker (DocumentsUI)" ;;
+    *) PICKER="the window in front: $t" ;;
   esac
+  MF_NAME="$1-pick" mf flows/pb1/140p_pick.yaml
 }
 
 # The test receipt, pushed and scanned; its own markers checked (the control)
@@ -68,16 +79,18 @@ A push "$SRC" "$PIC" >/dev/null
 A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$PIC" >/dev/null 2>&1
 sleep 3
 PIC0=$(pic_sha); echo "$(stamp) $PIC sha256 $PIC0"
-echo "$(stamp) MediaStore: $(A shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | tr -d '\r' | grep -c pb-receipt-test) row(s) named pb-receipt-test"
+A logcat -b crash -c >/dev/null 2>&1
+echo "$(stamp) the camera intent resolves to: $(A shell cmd package resolve-activity --brief -a android.media.action.IMAGE_CAPTURE 2>&1 | tr -d '\r' | tail -1)"
 
 # RP-1
-RP1=0
+RP1=0; PICKER="not reached"
 if MF_NAME=140a-choose mf flows/pb1/140a_pick_open.yaml -e SOURCE=photo-choose \
    && pick_from_picker RP-1 && mf flows/pb1/140b_after_pick.yaml; then
   RP1=1
   row RP-1 PASS "Add a receipt photo → Choose → $PICKER → the test receipt; the sheet shows the thumbnail, Replace, Remove; the viewer opens and closes; Add; Timeline: 'Has a receipt photo' (shots 140-*)"
 else
-  row RP-1 FAIL "the pick (picker: ${PICKER:-not reached}; the step is in the flows' logs)"
+  diag RP-1-end; snap RP-1-end
+  row RP-1 FAIL "the pick ($PICKER; the step is in the flows' logs; shot RP-1-end)"
 fi
 
 # RP-2
@@ -149,22 +162,31 @@ if MF_NAME=140a-choose-2 mf flows/pb1/140a_pick_open.yaml -e SOURCE=photo-choose
     row RP-4 FAIL "flow 137b (Delete everything; the step is in its log)"
   fi
 else
-  row RP-4 FAIL "the second pick (the step is in the flows' logs)"
+  diag RP-4-end; snap RP-4-end
+  row RP-4 FAIL "the second pick ($PICKER; the step is in the flows' logs; shot RP-4-end)"
 fi
 
-# RP-5, best effort: the emulator image's own camera app
+# RP-5, best effort for the capture on this image; Piggybow's process ending
+# is a FAIL (the first run found the launcher in front after Take a photo)
 if MF_NAME=140a-take mf flows/pb1/140a_pick_open.yaml -e SOURCE=photo-take; then
-  F=$(focus); echo "$(stamp) RP-5 the window in front: $F"
-  case "$F" in
+  diag RP-5
+  A logcat -d -t 800 2>/dev/null | grep -E "AndroidRuntime|FATAL|ActivityManager|ActivityTaskManager|$P|image_picker|ImagePicker|[Cc]amera" > "$OUT/logcat-RP-5.txt"
+  T5=$(top_activity); PID5=$(app_pid); CR5=$(grep -c "$P" "$OUT/crash-RP-5.txt")
+  case "$T5" in
     *[Cc]amera*)
       if mf flows/pb1/140cam_capture.yaml && MF_NAME=140b-camera mf flows/pb1/140b_after_pick.yaml; then
         row RP-5 PASS "Take a photo → the camera app → the shutter → Done → the sheet with its thumbnail, the viewer; Add; Timeline marks the row"
       else
-        snap RP-5-camera-end
-        row RP-5 INFO "the camera app opened ($F) but the capture didn't come back through the flows: a phone row (shot RP-5-camera-end)"
+        snap RP-5-camera-end; diag RP-5-end
+        row RP-5 INFO "the camera app opened ($T5) but the capture didn't come back through the flows (shot RP-5-camera-end): a phone row"
       fi ;;
-    *piggybow*) snap RP-5-in-app; row RP-5 INFO "no camera app took the intent on this image: Piggybow stayed in front (shot RP-5-in-app; its message, if any, in it)" ;;
-    *) snap RP-5-other; row RP-5 INFO "another window took the intent: $F (shot RP-5-other)" ;;
+    *)
+      snap RP-5-front
+      if [ -z "$PID5" ] || [ "$CR5" != 0 ]; then
+        row RP-5 FAIL "after Take a photo, Piggybow's process ended (pid '$PID5', $CR5 crash lines naming it): $T5 in front (shot RP-5-front, crash-RP-5.txt, logcat-RP-5.txt)"
+      else
+        row RP-5 INFO "after Take a photo, Piggybow alive (pid $PID5) with $T5 in front, no camera (shot RP-5-front, logcat-RP-5.txt)"
+      fi ;;
   esac
 else
   row RP-5 INFO "flow 140a with Take a photo (the step is in its log)"
