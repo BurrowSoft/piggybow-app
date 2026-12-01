@@ -507,8 +507,11 @@ class _Row extends StatelessWidget {
         Feeling.notReally => l10n.feelNotReally,
         null => null,
       };
+      // The category once. Under a note: "category · feeling". With no
+      // note the category is the title, and the feeling, if any, the only
+      // line under it (none: one line).
       title = e.note.isNotEmpty ? e.note : category;
-      subtitle = [category, ?feeling].join(' · ');
+      subtitle = e.note.isNotEmpty ? [category, ?feeling].join(' · ') : feeling;
       icon = Icon(
         categoryIcon(categoryId, customs),
         color: theme.colorScheme.onSurfaceVariant,
