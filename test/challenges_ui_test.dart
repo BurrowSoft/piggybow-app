@@ -115,6 +115,55 @@ void main() {
     tester.expectScreen('challenges-screen');
   });
 
+  testWidgets("Home's line: its text at the cards' text start, a chevron "
+      'at its end, a 48 dp row, and it says it opens the challenge', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(
+      tester,
+      seed: (app) => app.journal.startChallenge(
+        ChallengeKind.noteSevenDays,
+        today: '2026-10-02',
+      ),
+    );
+    await settle(tester, byId('home-week'));
+    await tester.revealId('home-challenge');
+    final line = en.chHomeLine(en.chProgressDays(0, 7));
+    // The cards sit 20 dp in (the list's 16 and a card's 4), and their text
+    // 16 dp further: 36 dp on a 360 dp screen.
+    expect(
+      tester.getTopLeft(textIn('home-challenge', line)).dx,
+      36,
+      reason: "the cards' inner text start",
+    );
+    final chevron = find.descendant(
+      of: byId('home-challenge'),
+      matching: find.byIcon(Icons.chevron_right),
+    );
+    expect(chevron, findsOneWidget);
+    expect(
+      tester.getTopRight(chevron).dx,
+      360 - 36,
+      reason: "the chevron ends where the cards' text does",
+    );
+    expect(
+      tester.getSize(byId('home-challenge')).height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester.getSemantics(byId('home-challenge')),
+      isSemantics(
+        label: line,
+        hint: en.chHomeLineHint,
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(en.chHomeLineHint, 'Opens the challenge');
+    semantics.dispose();
+  });
+
   testWidgets('no challenge on: no line on Home', (tester) async {
     await open(tester);
     await settle(tester, byId('home-week'));

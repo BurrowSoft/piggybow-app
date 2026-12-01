@@ -864,6 +864,8 @@
   "@chProgressWants": {"description":"Wait a day before 3 wants' progress.","placeholders":{"count":{"type":"int"}}},
   "chHomeLine": "Your challenge: {progress}",
   "@chHomeLine": {"description":"Home's quiet line under the week card while a challenge is on. {progress} is one of the chProgress lines.","placeholders":{"progress":{"type":"String"}}},
+  "chHomeLineHint": "Opens the challenge",
+  "@chHomeLineHint": {"description":"What TalkBack and VoiceOver add after Home's challenge line (chHomeLine): a tap opens the gentle challenges' page."},
   "chDone": "You did it: {challenge}.",
   "@chDone": {"description":"The pig's line when a challenge is done. {challenge} is its name.","placeholders":{"challenge":{"type":"String"}}},
   "chDoneHeader": "Done",

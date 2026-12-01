@@ -547,6 +547,7 @@
   "chProgressWeeks": "{count, plural, =1{1 de 4 semanas} other{{count} de 4 semanas}}",
   "chProgressWants": "{count, plural, =1{1 de 3 deseos esperados} other{{count} de 3 deseos esperados}}",
   "chHomeLine": "Tu reto: {progress}",
+  "chHomeLineHint": "Abre el reto",
   "chDone": "Lo lograste: {challenge}.",
   "chDoneHeader": "Logrados",
   "chWaitListLine": "Esperar cuenta para tu reto.",
