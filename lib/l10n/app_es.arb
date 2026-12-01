@@ -286,6 +286,7 @@
   "backupAction": "Crear copia",
   "backupWorking": "Creando tu copia de seguridad…",
   "backupNotMade": "No funcionó y no se creó ninguna copia de seguridad. Inténtalo de nuevo.",
+  "backupPhotosLeftOut": "{count, plural, =1{1 foto de recibo no cupo en el archivo de copia de seguridad y no se incluyó.} other{# fotos de recibos no cupieron en el archivo de copia de seguridad y no se incluyeron.}}",
   "restoreChooseBody": "Elige el archivo de copia de seguridad que guardaste desde Piggybow.",
   "restoreBody": "Escribe la contraseña de esta copia de seguridad.",
   "restoreChoose": "Elegir un archivo",

@@ -289,6 +289,7 @@
   "backupAction": "Sichern",
   "backupWorking": "Deine Sicherung wird erstellt…",
   "backupNotMade": "Das hat nicht geklappt, und es wurde keine Sicherung erstellt. Versuche es noch einmal.",
+  "backupPhotosLeftOut": "{count, plural, =1{1 Belegfoto hat nicht in die Sicherungsdatei gepasst und ist nicht enthalten.} other{# Belegfotos haben nicht in die Sicherungsdatei gepasst und sind nicht enthalten.}}",
   "restoreChooseBody": "Wähle die Sicherungsdatei, die du aus Piggybow gespeichert hast.",
   "restoreBody": "Gib das Passwort für diese Sicherung ein.",
   "restoreChoose": "Datei auswählen",

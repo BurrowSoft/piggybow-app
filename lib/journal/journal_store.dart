@@ -5,7 +5,7 @@ import 'package:sembast/sembast_io.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:uuid/uuid.dart';
 
-import '../backup/backup_snapshot.dart' show JournalSnapshot;
+import '../backup/backup_snapshot.dart' show JournalSnapshot, backupPhotosMaxBytes;
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
 import '../money/currency.dart' show supportedCurrencies;
@@ -1420,6 +1420,12 @@ class JournalStore extends ChangeNotifier {
       },
     );
   });
+
+  /// [journal] with the receipt photos a backup file carries (feature 43).
+  Future<({JournalSnapshot journal, int leftOut})> photosForBackup(
+    JournalSnapshot journal, {
+    int maxBytes = backupPhotosMaxBytes,
+  }) async => (journal: journal, leftOut: 0);
 
   /// [snapshot] as this store would write it. A [FormatException] for
   /// anything it never writes: an entry, goal or category of your own it

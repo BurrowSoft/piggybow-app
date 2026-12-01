@@ -201,9 +201,9 @@ class _BackupScreenState extends State<BackupScreen> {
     final services = context.services;
     final session = context.readSession;
     try {
-      final shared = await backUpToFile(services, session, password);
+      final made = await backUpToFile(services, session, password);
       if (!mounted) return;
-      if (shared) {
+      if (made.shared) {
         context.pop();
       } else {
         // The sheet was dismissed: nothing went anywhere. The screen stays,

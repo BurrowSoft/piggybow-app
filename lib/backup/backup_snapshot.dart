@@ -9,6 +9,8 @@
 // Plus, first-run markers and other device-only flags. It's built from named
 // fields only, never by copying a store or the shared preferences whole.
 
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../core/local_prefs.dart';
@@ -23,6 +25,11 @@ import 'backup_file.dart' show BackupTooNew, NotABackup;
 /// 27) and the gentle milestones celebrated (feature 31), so an older build
 /// says it needs updating instead of refusing the file.
 const backupSchema = 3;
+
+/// The receipt photos' share of a backup file (feature 43): at most this
+/// much JPEG, newest first. The file's own limit is 50 MB, and base64 adds
+/// about a third.
+const backupPhotosMaxBytes = 25 * 1024 * 1024;
 
 /// One older schema's step to the next: it gets schema n's JSON and returns
 /// schema n + 1's.
@@ -68,6 +75,7 @@ class JournalSnapshot {
     this.categories = const {},
     this.repeats = const {},
     required this.settings,
+    this.photos = const {},
   });
 
   /// Every entry, by id, as the store writes it.
@@ -85,6 +93,11 @@ class JournalSnapshot {
 
   /// The journal settings that travel (JournalStore.travelsWith).
   final Map<String, Object?> settings;
+
+  /// The receipt photos the backup carries (feature 43), by id, newest
+  /// first: none in JournalStore.snapshot, the backup's own from
+  /// JournalStore.photosForBackup.
+  final Map<String, Uint8List> photos;
 }
 
 /// The settings that matter outside the journal.

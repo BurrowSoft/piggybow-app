@@ -1,9 +1,12 @@
 // Feature 21's screens in every layout case: Back up to a file, empty (BK1)
 // and with its too-short line (BK2); Restore from a file, choosing (RS1), a
 // wrong password (RS2), "Replace everything?" over a journal with notes
-// (RS3), and done (RS4). Goldens at 320 dp ×2 and 360 dp ×1, light and dark.
+// (RS3), and done (RS4); and receipt photos left out of a backup (BK3,
+// feature 43). Goldens at 320 dp ×2 and 360 dp ×1, light and dark.
 @Tags(['golden'])
 library;
+
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +17,7 @@ import 'package:piggybow/router.dart';
 import '../helpers.dart';
 import '../helpers/fake_backup.dart';
 import '../helpers/fonts.dart';
+import '../helpers/receipt_fakes.dart';
 import 'layout_matrix.dart';
 
 void main() {
@@ -128,6 +132,53 @@ void main() {
         screen: 'backup',
         state: 'too-short',
         stateId: 'BK2',
+        scrollable: listIn('backup-screen'),
+      );
+    });
+
+    testWidgets('BK3 Back up: receipt photos left out ($c)', (tester) async {
+      // Feature 43: two photos, room for one; the screen stays after the
+      // share sheet and says so, with Done.
+      FakeBackup()
+        ..photosMaxBytes = 10
+        ..install();
+      setLayout(tester, c);
+      final app = TestApp(photos: MemoryReceiptPhotos())..prefs.appearance = c.appearance;
+      await tester.runAsync(app.openJournal);
+      for (final (day, id) in [
+        ('2026-09-30', '0f8fad5b-d9cb-469f-a165-70867728950e'),
+        ('2026-09-29', '7c9e6679-7425-40de-944b-e07fc1f90ae7'),
+      ]) {
+        await tester.runAsync(() async {
+          final e = await app.journal.addEntry(
+            type: EntryType.spent,
+            amountMinor: 4500,
+            currency: 'THB',
+            localDate: day,
+            category: SpendCategory.food,
+          );
+          await app.photos!.save(id, Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9, 0, 0, 0, 0]));
+          await app.journal.updateEntry(e.copyWith(photo: id));
+        });
+      }
+      await app.pump(tester, location: MeRoutes.backup);
+      await tester.enterId('backup-password', 'correct horse');
+      await tester.enterId('backup-again', 'correct horse');
+      await tester.tapId('backup-go');
+      // The file is written in a real folder: real time for it, frames
+      // between.
+      for (var i = 0; i < 300 && byId('backup-photos-left-out').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(byId('backup-photos-left-out'), findsOneWidget);
+      expect(byId('backup-done'), findsOneWidget);
+      await check(
+        tester,
+        c,
+        screen: 'backup',
+        state: 'photos-left-out',
+        stateId: 'BK3',
         scrollable: listIn('backup-screen'),
       );
     });

@@ -47,6 +47,7 @@ class BackupHooks {
     this.pickFile = pickBackupFile,
     this.share = _shareSheet,
     this.cache = getTemporaryDirectory,
+    this.photosMaxBytes = backupPhotosMaxBytes,
   });
 
   static BackupHooks _current = const BackupHooks();
@@ -68,7 +69,14 @@ class BackupHooks {
   /// Whether the file went somewhere: false when the sheet was dismissed.
   final Future<bool> Function(XFile file) share;
   final Future<Directory> Function() cache;
+
+  /// The receipt photos' share of the file (feature 43).
+  final int photosMaxBytes;
 }
+
+/// A backup made: whether the file went somewhere (false when the share
+/// sheet was dismissed), and how many receipt photos didn't fit in it.
+typedef BackupMade = ({bool shared, int photosLeftOut});
 
 Future<String> _sealInIsolate(Object? data, String password) =>
     Isolate.run(() => sealBackup(data, password));
@@ -131,8 +139,8 @@ Future<bool> _shareSheet(XFile file) async {
 /// with [password], as piggybow-backup-YYYY-MM-DD.piggybow through the share
 /// sheet with nothing else in the share. The file is deleted once the sheet
 /// returns (and swept at each start, with the CSV's: me_actions.dart).
-/// False when the sheet was dismissed: nothing went anywhere.
-Future<bool> backUpToFile(
+/// Not shared when the sheet was dismissed: nothing went anywhere.
+Future<BackupMade> backUpToFile(
   AppServices services,
   AppSession session,
   String password, {
@@ -157,9 +165,10 @@ Future<bool> backUpToFile(
   );
   await file.writeAsString(sealed);
   try {
-    return await use.share(
+    final shared = await use.share(
       XFile(file.path, mimeType: 'application/octet-stream'),
     );
+    return (shared: shared, photosLeftOut: 0);
   } finally {
     if (await file.exists()) await file.delete();
   }

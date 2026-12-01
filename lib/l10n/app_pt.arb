@@ -286,6 +286,7 @@
   "backupAction": "Fazer backup",
   "backupWorking": "Fazendo seu backup…",
   "backupNotMade": "Não deu certo, e nenhum backup foi feito. Tente de novo.",
+  "backupPhotosLeftOut": "{count, plural, =1{1 foto de recibo não coube no arquivo de backup e não foi incluída.} other{# fotos de recibos não couberam no arquivo de backup e não foram incluídas.}}",
   "restoreChooseBody": "Escolha o arquivo de backup que você salvou do Piggybow.",
   "restoreBody": "Digite a senha deste backup.",
   "restoreChoose": "Escolher um arquivo",

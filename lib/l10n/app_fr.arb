@@ -295,6 +295,7 @@
   "backupAction": "Sauvegarder",
   "backupWorking": "Création de ta sauvegarde…",
   "backupNotMade": "Ça n'a pas marché, et aucune sauvegarde n'a été créée. Réessaie.",
+  "backupPhotosLeftOut": "{count, plural, =1{1 photo de reçu ne tenait pas dans le fichier de sauvegarde et n'a pas été incluse.} other{# photos de reçus ne tenaient pas dans le fichier de sauvegarde et n'ont pas été incluses.}}",
   "restoreChooseBody": "Choisis le fichier de sauvegarde que tu as enregistré depuis Piggybow.",
   "restoreBody": "Saisis le mot de passe de cette sauvegarde.",
   "restoreChoose": "Choisir un fichier",

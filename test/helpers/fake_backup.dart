@@ -29,8 +29,13 @@ class FakeBackup {
   /// when it was dismissed.
   bool shareGoes = true;
 
+  /// The receipt photos' share of the file (feature 43): small in a test
+  /// that leaves photos out. Set it before [install].
+  int photosMaxBytes = backupPhotosMaxBytes;
+
   void install() {
     BackupHooks.current = BackupHooks(
+      photosMaxBytes: photosMaxBytes,
       seal: (data, password) async =>
           jsonEncode({'password': password, 'data': data}),
       open: (text, password) async {
