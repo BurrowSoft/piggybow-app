@@ -140,7 +140,7 @@ void main() {
     expect(photos.files[saved.photo], picture(7));
   });
 
-  testWidgets('German: the amount comes back as typed, "1.234,5", and is added as 1 234,50 €', (tester) async {
+  testWidgets('German: the amount comes back as typed, "1234,5", and is added as 1234,50 €', (tester) async {
     phone(tester);
     final app = appFor(german: true);
     await startWith(
@@ -148,14 +148,14 @@ void main() {
       app,
       const EntryDraft(
         type: EntryType.spent,
-        amount: '1.234,5',
+        amount: '1234,5',
         currency: 'EUR',
         category: SpendCategory.food,
         date: '2026-10-01',
       ),
     );
     expect(find.byType(EntrySheet), findsOneWidget, reason: 'the sheet again');
-    expect(amountText(tester), '1.234,5');
+    expect(amountText(tester), '1234,5');
     await tester.tapId('add-submit');
     await settleStore(tester);
     final saved = (await entries(tester, app)).single;

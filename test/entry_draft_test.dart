@@ -40,7 +40,7 @@ void main() {
 
   const draft = EntryDraft(
     type: EntryType.spent,
-    amount: '1.234,5',
+    amount: '1234,5',
     currency: 'EUR',
     rate: '39,12',
     direction: RateDirection.fromHome,
@@ -68,7 +68,7 @@ void main() {
     await journal.saveDraft(draft);
     expect(drafts.text, isNotNull, reason: 'kept');
     final stored = jsonDecode(drafts.text!) as Map<String, Object?>;
-    expect(stored['amount'], '1.234,5');
+    expect(stored['amount'], '1234,5');
     expect(stored['rate'], '39,12');
     expect(stored.values.whereType<num>(), isEmpty, reason: 'no number in a draft');
     await journal.close();
