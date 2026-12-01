@@ -8,6 +8,7 @@ import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 
 import 'helpers.dart';
+import 'helpers/fonts.dart';
 import 'layout/layout_matrix.dart' show expectWholeWords;
 
 /// Timeline's All / Spent / Saved, the add sheet's Spent / Saved and
@@ -16,8 +17,12 @@ import 'layout/layout_matrix.dart' show expectWholeWords;
 /// choices as chips at full size, wrapping onto more lines. Decided by
 /// measuring, per row: every language at 320 and 360 dp, text ×1, ×1.3 and
 /// ×2, against the scale the pill really draws at (read with the pill
-/// forced). The same ids, selection and semantics either way.
+/// forced), in the app's own fonts. The same ids, selection and semantics
+/// either way.
 void main() {
+  // The test font draws every letter 1 em wide, far wider than the app's:
+  // the forms below are the app's only in its own fonts.
+  setUpAll(loadAppFonts);
   const countries = {'en': 'US', 'de': 'DE', 'pt': 'BR', 'es': 'ES', 'fr': 'FR'};
   const rows = {
     'Timeline': ['tl-filter-all', 'tl-filter-spent', 'tl-filter-saved'],
@@ -116,12 +121,14 @@ void main() {
   bool selected(WidgetTester tester, String id) =>
       tester.getSemantics(byId(id)).getSemanticsData().flagsCollection.isSelected == Tristate.isTrue;
 
-  for (final (where, language, width, textScale) in [
-    ('chips', 'es', 320.0, 2.0),
-    ('a pill', 'en', 360.0, 1.0),
+  for (final (where, language, width, textScale, shown) in [
+    // Summary's Week / Month are a pill in every language and size.
+    ('chips', 'de', 320.0, 2.0, ['Timeline', 'the add sheet']),
+    ('a pill', 'en', 360.0, 1.0, rows.keys.toList()),
   ]) {
     testWidgets('as $where: the same selection, read the same way, and a tap picks', (tester) async {
-      for (final MapEntry(key: what, value: ids) in rows.entries) {
+      for (final what in shown) {
+        final ids = rows[what]!;
         await show(tester, language, width, textScale, what);
         expect(chips(ids.first), where == 'chips', reason: '$what as $where');
         expect([for (final id in ids) selected(tester, id)], [true, for (final _ in ids.skip(1)) false], reason: what);
