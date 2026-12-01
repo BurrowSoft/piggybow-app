@@ -1,7 +1,7 @@
 {
-  "source_sha": "55154814e004cafcf18dc4305eb2d5df89b4f3bf",
-  "ref": "55154814e004cafcf18dc4305eb2d5df89b4f3bf",
-  "run_id": "46578386140",
+  "source_sha": "86c4aa05e2166d4b7ce3c847511eb5e0c8cc069b",
+  "ref": "tmp/149-goldens-2",
+  "run_id": "46673480854",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3378,6 +3378,51 @@
       "sha256": "f759faaf49ae41cee7f0ec90e6dbfaa81614b5755d6cba3a1d5c9aeab5938883",
       "bytes": 200271,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once-de_light_320x2.png",
+      "state": "TC1",
+      "test": "TC1 the category once, in German (320 dp, text ×2, light)",
+      "sha256": "17c69387cf931eda58c79de5806510ae7ff7570be00dae7c25a1bf17408daf59",
+      "bytes": 194162,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_dark_320x2.png",
+      "state": "TC1",
+      "test": "TC1 the category once (320 dp, text ×2, dark)",
+      "sha256": "ce7d1ac140b99f9cc3d4ffedf489f11e14e667cf0237259c9e327d0cfaf6bc86",
+      "bytes": 181002,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_dark_360x1.png",
+      "state": "TC1",
+      "test": "TC1 the category once (360 dp, text ×1, dark)",
+      "sha256": "67fa0b23bccd61d09bc1b7e27539bf0a9527659da289c227c475a3cf703c868e",
+      "bytes": 120519,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_light_320x2.png",
+      "state": "TC1",
+      "test": "TC1 the category once (320 dp, text ×2, light)",
+      "sha256": "760ca6db2c8daf3f2a66d53603b69639cd6f68fe6033aadc159351005baad31f",
+      "bytes": 181998,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_light_360x1.png",
+      "state": "TC1",
+      "test": "TC1 the category once (360 dp, text ×1, light)",
+      "sha256": "7d0bd3d85519d758ede75da5b1b8623b059452767164bd999632f6468f1b82ab",
+      "bytes": 121149,
+      "width": 1080,
       "height": 2340
     },
     {
