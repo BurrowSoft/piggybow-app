@@ -599,25 +599,11 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                   // The gentle challenge on (feature 41): a quiet line, no
                   // card, no nudges.
                   if (data.challenge case final on?)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TestId(
-                        'home-challenge',
-                        button: true,
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            foregroundColor: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                          onPressed: () => unawaited(openChallenges(context)),
-                          child: ButtonLabel(
-                            l10n.chHomeLine(
-                              challengeProgressText(l10n, on.kind, on.steps),
-                            ),
-                          ),
-                        ),
+                    _ChallengeLine(
+                      text: l10n.chHomeLine(
+                        challengeProgressText(l10n, on.kind, on.steps),
                       ),
+                      onTap: () => unawaited(openChallenges(context)),
                     ),
                   if (data.unfeltYesterday.isNotEmpty) ...[
                     const SizedBox(height: 16),
@@ -942,6 +928,58 @@ class _NoGoalCard extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Home's line while a gentle challenge is on (feature 41): a line, not a
+/// card. Its text starts where the cards' text does (a card's 4 dp margin
+/// and 16 dp padding), a chevron at its end says a tap opens the page, the
+/// row is at least 48 dp tall, and TalkBack and VoiceOver hear "Opens the
+/// challenge" after it.
+class _ChallengeLine extends StatelessWidget {
+  const _ChallengeLine({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: TestId(
+        'home-challenge',
+        button: true,
+        child: Semantics(
+          hint: AppLocalizations.of(context).chHomeLineHint,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: WholeWordsText(
+                        text,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -538,7 +538,7 @@
   "chNoSpendWeekend": "Fim de semana sem gastos",
   "chNoSpendWeekendHow": "Marque um sábado e um domingo com \"Nada hoje\".",
   "chSaveWeekly": "Guardar algo toda semana por 4 semanas",
-  "chSaveWeeklyHow": "Contam as semanas com uma economia, seguidas ou não. Economias recorrentes também contam.",
+  "chSaveWeeklyHow": "Contam as semanas em que você guardou algo, seguidas ou não. Valores guardados que se repetem também contam.",
   "chNoteWeek": "Anotar 7 dias",
   "chNoteWeekHow": "Contam os dias com um registro ou \"Nada hoje\", seguidos ou não.",
   "chWaitWants": "Esperar um dia antes de 3 desejos",
