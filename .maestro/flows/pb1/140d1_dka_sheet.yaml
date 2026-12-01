@@ -1,0 +1,48 @@
+appId: ${APP_ID}
+name: "PR 140 RP-7 setup - Timeline, Add: a 12 spend in Food with the note Lunch receipt, then Add a receipt photo: the choice up"
+tags: [pr140]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: "tl-empty-add|tl-add"
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env:
+      ID: add-amount
+      TEXT: "12"
+      EXPECT: ".*12.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-cat-food
+- tapOn:
+    id: add-cat-food
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-note
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env:
+      ID: add-note
+      TEXT: "Lunch receipt"
+      EXPECT: ".*Lunch receipt.*"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env:
+      ID: add-photo
+- takeScreenshot: 140-dka-before
+- tapOn:
+    id: add-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 10000

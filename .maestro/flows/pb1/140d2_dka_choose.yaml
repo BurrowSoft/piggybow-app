@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+name: "PR 140 RP-7 - Choose a photo, with Don't keep activities on"
+tags: [pr140]
+---
+- tapOn:
+    id: photo-choose
+- waitForAnimationToEnd:
+    timeout: 5000

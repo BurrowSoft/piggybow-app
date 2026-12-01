@@ -17,6 +17,9 @@
 #         the original untouched
 #   RP-6  F-140-1: the amount's keyboard still up, Add a receipt photo shows
 #         the Take / Choose / Cancel sheet (3 tries)
+#   RP-7  INFO for UX: "Don't keep activities" on while the picker is up;
+#         back in Piggybow, the sheet, its draft, the photo, any crash, and
+#         the photo folder before and after a restart
 #   RP-5  the camera (best effort on this image): Take a photo → the camera
 #         app → the shutter → Done → back on the sheet with the photo
 . "$(dirname "$0")/lib.sh"
@@ -27,6 +30,7 @@ PIC=/sdcard/Pictures/pb-receipt-test.jpg
 D=files/receipt_photos
 cleanup(){
   A shell rm -f "$PIC" >/dev/null 2>&1
+  A shell settings put global always_finish_activities "${DKA0:-0}" >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
   rows_exit
 }
@@ -191,6 +195,49 @@ if [ "$OK6" = 3 ]; then
 else
   row RP-6 FAIL "F-140-1: with the amount's keyboard up ($KB6 of 3 tries logged it shown), the choice sheet showed $OK6 of 3 (shots RP-6-try*, 140-kb-before):$NOTE6"
 fi
+
+# RP-7 (INFO, evidence for UX): "Don't keep activities" on while the photo
+# picker is up. Back in Piggybow: the screen (the sheet and its draft, the
+# photo), any crash, and the photo folder before and after a restart. The
+# setting is 1 only from the choice sheet to the pick's return, then put back
+# (and again in cleanup).
+DKA0=$(A shell settings get global always_finish_activities | tr -d '\r'); [ "$DKA0" = 1 ] || DKA0=0
+echo "$(stamp) RP-7 always_finish_activities before: $DKA0"
+A logcat -b crash -c >/dev/null 2>&1
+NOTE7="the setup flow failed"
+if MF_NAME=140d1 mf flows/pb1/140d1_dka_sheet.yaml; then
+  A shell settings put global always_finish_activities 1
+  echo "$(stamp) RP-7 always_finish_activities now: $(A shell settings get global always_finish_activities | tr -d '\r')"
+  NOTE7="Choose failed"
+  if MF_NAME=140d2 mf flows/pb1/140d2_dka_choose.yaml; then
+    MA=$(A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -c "$P/.*MainActivity")
+    diag RP-7-picker
+    echo "$(stamp) RP-7 while the picker is up: $MA activity records of Piggybow's MainActivity in the stack"
+    if MF_NAME=140d-pick mf flows/pb1/140p_pick.yaml; then PK=picked; else PK="the pick flow failed"; fi
+    sleep 5
+    diag RP-7-back; snap RP-7-back
+    A shell settings put global always_finish_activities "$DKA0"
+    A shell uiautomator dump /sdcard/rp7.xml >/dev/null 2>&1
+    A pull /sdcard/rp7.xml "$OUT/rp7-ui.xml" >/dev/null 2>&1; A shell rm -f /sdcard/rp7.xml
+    UI=$(tr '>' '\n' < "$OUT/rp7-ui.xml" 2>/dev/null | grep -F "package=\"$P\"")
+    IDS=$(printf '%s\n' "$UI" | grep -oE 'resource-id="[a-z][a-z0-9-]*"' | sed 's/resource-id=//; s/"//g' | sort -u | tr '\n' ' ')
+    TXT=$(printf '%s\n' "$UI" | grep -oE '(text|content-desc)="[^"]*(12|Lunch receipt|receipt photo)[^"]*"' | sort -u | tr '\n' ' ')
+    echo "$(stamp) RP-7 back in Piggybow, ids: $IDS"
+    echo "$(stamp) RP-7 back in Piggybow, texts: $TXT"
+    ls_photos "RP-7 the folder, back from the picker"
+    F7A=$(photos | tr '\n' ' ')
+    CR7=$(grep -c "$P" "$OUT/crash-RP-7-back.txt" 2>/dev/null)
+    if MF_NAME=140d-restart mf flows/pb1/137a_relaunch.yaml; then
+      sleep 2; ls_photos "RP-7 the folder, after a restart"; F7B=$(photos | tr '\n' ' ')
+    else
+      F7B="(the restart flow failed)"
+    fi
+    NOTE7="the pick: $PK; MainActivity records while the picker was up: $MA; back: top $(top_activity | grep -oE '[a-z.]+/[A-Za-z.]+' | head -1), pid '$(app_pid)', crash lines naming Piggybow: ${CR7:-0}; ids on screen: ${IDS:-none}; texts: ${TXT:-none}; the photo folder back: ${F7A:-empty}; after a restart: ${F7B:-empty}"
+  fi
+fi
+A shell settings put global always_finish_activities "$DKA0"
+echo "$(stamp) RP-7 always_finish_activities after: $(A shell settings get global always_finish_activities | tr -d '\r')"
+row RP-7 INFO "Don't keep activities on while the photo picker was up: $NOTE7 (shot RP-7-back, rp7-ui.xml)"
 
 # RP-5, best effort for the capture on this image; Piggybow's process ending
 # is a FAIL (the first run found the launcher in front after Take a photo)
