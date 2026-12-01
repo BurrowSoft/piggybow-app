@@ -83,6 +83,11 @@ jobs:
             gradle-${{ runner.os }}-apk-
       # No cache in this job, which holds the upload key: it downloads the
       # SDK and checks it every time, and the packages download fresh.
+      # The NDK, before Gradle would fetch it once with no retry: installed and
+      # checked every time here, with no cache (as the Flutter SDK is).
+      - uses: ./.github/actions/android-ndk
+        with:
+          cache: false
       - uses: ./.github/actions/flutter
       # 15 Nov: build 12 was killed twice (exit 143 in bundleProdRelease, then in
       # verifyNoTrackingDeps' configure). android/gradle.properties asks for
@@ -173,7 +178,7 @@ jobs:
           grep 'SHA256:' "$RUNNER_TEMP/cert.txt"
       - name: Permissions = store/play-data-safety.md (android/expected-permissions.txt)
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/bundletool.jar" \
+          curl -sSfL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/bundletool.jar" \
             https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
           # The sha256 of that release asset (32505571 bytes, uploaded 2025-03-06
           # and never replaced; GitHub shows no digest for it). Checked before it runs.
