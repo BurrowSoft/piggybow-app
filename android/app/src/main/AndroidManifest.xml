@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Crash reports (Sentry), sent only by a build with a DSN. Release
-         builds remove it (src/release) while none has one. -->
+    <!-- The network: pig tips, once the person turns them on (the only code
+         that opens a connection: release_no_network_test), release builds
+         included; and crash reports, only in a build with a Sentry DSN,
+         which none has. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- The daily reminder: the plugin re-schedules its notifications after a
          restart or an app update. No exact-alarm permission. -->
