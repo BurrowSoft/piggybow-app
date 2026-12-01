@@ -1,7 +1,7 @@
 {
-  "source_sha": "5a8e3ade34c73c7b0db8fabae914dd0fc6b6d8b8",
-  "ref": "5a8e3ade34c73c7b0db8fabae914dd0fc6b6d8b8",
-  "run_id": "46455574435",
+  "source_sha": "c5e0eef2a804d9b0d02a5c98200d7c225b09c524",
+  "ref": "c5e0eef2a804d9b0d02a5c98200d7c225b09c524",
+  "run_id": "46574073477",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -272,6 +272,24 @@
       "test": "MC1 a spend in euros: its rate and the amount at home (320 dp, text ×2, light)",
       "sha256": "e039839f6c5e9a9eb0c607e111c21ad1457759299986aeb48ff7dddcf23fa64a",
       "bytes": 139521,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add_de-gifts_dark_320x2.png",
+      "state": "LG2b",
+      "test": "LG2b the Add sheet in German: the grid at Gifts, its longest name (320 dp, text ×2, dark)",
+      "sha256": "a9ce4e1716cbaee02f419d6479da20a982fa4b96613dbbb8e0432be61a64d1a4",
+      "bytes": 150470,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add_de-gifts_light_320x2.png",
+      "state": "LG2b",
+      "test": "LG2b the Add sheet in German: the grid at Gifts, its longest name (320 dp, text ×2, light)",
+      "sha256": "509a3d1694a494b75653e541189e4f1efbc825e92d96dd20073044e203f2a599",
+      "bytes": 149883,
       "width": 960,
       "height": 2340
     },
