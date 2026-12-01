@@ -3,7 +3,9 @@
 // region, and which other known whys appeared. Never a volume: the run log
 // is public, so no count, no total and no 200 figure is ever printed, only
 // "0" or "1+" and the names of whys from a closed list ("other" for any
-// other). It fails when a 5xx or a region refusal appeared.
+// other). It fails when a 5xx or a region refusal appeared (exit 1), and
+// a window with no lines at all is inconclusive (exit 3), never held: a
+// filter that matched nothing would look the same.
 //
 // Read-only, with the project's token: one call lists the project's
 // functions to find pig-tip's id (exactly one, or it stops), then one call
@@ -124,13 +126,28 @@ function wholeNumber(v: unknown): number | null {
   return typeof v === "string" && /^\d{1,15}$/.test(v) ? Number(v) : null;
 }
 
+/** How a run ends: held (no 5xx, no region refusal), not held, or
+ * inconclusive (no lines at all, which a filter matching nothing would
+ * also give).
+ */
+export type Outcome = "held" | "not_held" | "inconclusive";
+
+/** The exit code for each outcome. */
+export const EXIT = { held: 0, notHeld: 1, inconclusive: 3 } as const;
+
 /** The report from the endpoint's [rows]: problems as 0 / 1+, the other
- * whys seen by name, and whether it holds (no 5xx, no region refusal).
+ * whys seen by name, and its outcome. No rows at all is inconclusive.
  * Null when the rows aren't exactly {status, why, calls} groups, each
  * status a whole number and each count a whole number above 0: then
  * nothing is printed. */
-export function reportOf(rows: unknown): { lines: string[]; held: boolean } | null {
+export function reportOf(rows: unknown): { lines: string[]; outcome: Outcome } | null {
   if (!Array.isArray(rows)) return null;
+  if (rows.length === 0) {
+    return {
+      outcome: "inconclusive",
+      lines: ["- no pig-tip lines in the window: inconclusive (a quiet window, or the filter matches nothing)"],
+    };
+  }
   let fiveXx = false;
   let region = false;
   const seen = new Set<string>();
@@ -147,7 +164,7 @@ export function reportOf(rows: unknown): { lines: string[]; held: boolean } | nu
   }
   const names = [...seen].sort();
   return {
-    held: !fiveXx && !region,
+    outcome: !fiveXx && !region ? "held" : "not_held",
     lines: [
       `- 5xx: ${fiveXx ? "1+" : "0"}`,
       `- 204 region: ${region ? "1+" : "0"}`,
@@ -193,6 +210,12 @@ if (import.meta.main) {
   }
   console.log(`pig-tip's own log lines, ${window.start} to ${window.end}:`);
   for (const line of report.lines) console.log(line);
-  console.log(report.held ? "Held: no 5xx, no region refusal." : "NOT held: a 5xx or a region refusal appeared.");
-  if (!report.held) Deno.exit(1);
+  const said = {
+    held: "Held: no 5xx, no region refusal.",
+    not_held: "NOT held: a 5xx or a region refusal appeared.",
+    inconclusive: "Inconclusive: nothing to judge.",
+  } as const;
+  console.log(said[report.outcome]);
+  if (report.outcome === "not_held") Deno.exit(EXIT.notHeld);
+  if (report.outcome === "inconclusive") Deno.exit(EXIT.inconclusive);
 }

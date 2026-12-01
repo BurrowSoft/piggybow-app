@@ -28,7 +28,8 @@ name: Supabase prod
 #           an hour before now by default, 24 hours at most), checked for
 #           problems only: any 5xx, any 204 "region" (each 0 or 1+), and
 #           the names of the other whys seen. Never a volume, as the log is
-#           public. Fails on a 5xx or a region refusal
+#           public. Fails on a 5xx or a region refusal, and a window
+#           with no lines at all is inconclusive (exit 3), never held
 #           (supabase/scripts/logs-check.ts).
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
