@@ -9,7 +9,15 @@ tags: [review]
     file: ../../subflows/reveal.yaml
     env: { ID: home-year-review }
 - assertVisible: "(?s).*Your 2026 with Pip.*"
-- takeScreenshot: 122a-home-card
+# Home's end: the card is the last thing on Home; is its button clear of the Add button? (a shot for PB UX & PM)
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- takeScreenshot: 122a-home-card-end
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-open }
 - tapOn:
     id: home-year-review-open
 - extendedWaitUntil:
@@ -71,10 +79,12 @@ tags: [review]
     id: yir-card-thanks
 - tapOn:
     id: yir-done
-- extendedWaitUntil:
+- extendedWaitUntil:                # back on Home, still scrolled down to the card (the pig is off the top)
     visible:
-      id: home-pig
+      id: tab-home
     timeout: 10000
+- assertNotVisible:
+    id: yir-screen
 # Not now: the card goes; Me keeps the row
 - runFlow:
     file: ../../subflows/reveal.yaml

@@ -10,6 +10,9 @@ tags: [review]
     env: { ID: home-year-review }
 - assertVisible: "(?s).*Your 2025 with your pig.*"
 - takeScreenshot: 122e-jan-card
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-open }       # the card's title can show while its buttons are still below the fold
 - tapOn:
     id: home-year-review-open
 - extendedWaitUntil:

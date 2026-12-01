@@ -19,7 +19,5 @@ tags: [review]
 - runFlow:
     file: ../../subflows/reveal.yaml
     env: { ID: home-year-review }
-- assertVisible:
-    id: home-year-review
-    text: "(?s).*Your 2026 with Pip.*"
+- assertVisible: "(?s).*Your 2026 with Pip.*"    # the text is a child of the card's container node, not on it
 - takeScreenshot: 122f-realclock-card
