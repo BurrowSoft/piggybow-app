@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/theme.dart';
+
 /// A popup menu's item with the app's keyboard focus ring around it while it
 /// has keyboard focus (Flutter's own focus overlay alone is too faint to
 /// see), and nothing when the menu is used by touch. Flutter's padding for
@@ -43,13 +45,23 @@ class _KeyboardFocusRingState extends State<KeyboardFocusRing> {
 
   @override
   Widget build(BuildContext context) {
-    // The stub: no ring at all (the tests come first).
+    final shown =
+        Focus.of(context).hasPrimaryFocus &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
       alignment: AlignmentDirectional.centerStart,
       // Flutter's own padding for a Material 3 menu item.
       padding: const EdgeInsets.symmetric(horizontal: 12),
+      foregroundDecoration: shown
+          ? ShapeDecoration(
+              shape: RoundedRectangleBorder(
+                side: keyboardFocusSide(context),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            )
+          : null,
       child: widget.child,
     );
   }
