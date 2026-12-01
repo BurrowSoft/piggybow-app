@@ -47,7 +47,8 @@ dependencies:
   # Receipt photos (feature 43): the system's own photo picker and camera
   # app, with no permission on Android, through image_picker's Android and
   # iOS implementations and its platform interface (not the app-facing
-  # package, whose desktop implementations bring file_selector); and the
+  # package, whose desktop implementations bring a file picker that copies
+  # every pick into the cache); and the
   # app's copy made in pure Dart, with no metadata (image). Pinned exactly.
   image_picker_android: 0.8.13+25
   image_picker_ios: 0.8.13+16
