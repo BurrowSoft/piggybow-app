@@ -147,6 +147,8 @@ Future<void> main() async {
       runApp(FixtureErrorApp(problem));
       return;
     }
+    // The pig's name is the phone's setting, not the journal's.
+    if (fixture.pigName case final name?) await prefs.setPigName(name);
   }
   // Until onboarding asks, the journal's currency is the phone's (else USD).
   if (await journal.currency() == null) {
@@ -216,8 +218,14 @@ Future<void> main() async {
   unawaited(services.reminders.listen());
   // So does the home-screen shortcut, "Add a spend" (on Home, on Spent).
   unawaited(services.launchActions.listen());
-  // The pig's reaction to an Add lasts until the app goes to the background.
-  AppLifecycleListener(onHide: () => services.lastAdd.value = null);
+  // The pig's reaction to an Add, and a milestone reached (feature 31), last
+  // until the app goes to the background.
+  AppLifecycleListener(
+    onHide: () {
+      services.lastAdd.value = null;
+      services.lastMilestone.value = null;
+    },
+  );
 
   Widget app(List<NavigatorObserver> observers) => PiggybowApp(
     config: config,

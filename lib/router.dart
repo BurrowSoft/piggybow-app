@@ -12,6 +12,7 @@ import 'features/me/reached_goals_screen.dart';
 import 'features/onboarding/onboarding_screens.dart';
 import 'features/plus/plus_screen.dart';
 import 'features/repeat/repeats_screen.dart';
+import 'features/review/year_review_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'features/start/start_screen.dart';
 import 'features/summary/patterns_view.dart';
@@ -120,6 +121,12 @@ abstract final class PlusRoutes {
   static const paywall = '/plus';
 }
 
+/// The year in review (feature 45), over whichever tab opened it: Home's
+/// card or its row in Me.
+abstract final class ReviewRoutes {
+  static const review = '/review';
+}
+
 GoRouter buildRouter({
   required AppSession session,
   String initialLocation = Routes.home,
@@ -161,6 +168,7 @@ GoRouter buildRouter({
           AppTab.values.any((t) => t.matches(location)) ||
           location == Routes.start ||
           location == PlusRoutes.paywall ||
+          location == ReviewRoutes.review ||
           CategoryRoutes.contains(location) ||
           OnboardingRoutes.contains(location);
       // Anything unknown is treated as Home; never a raw "not found" page.
@@ -202,6 +210,11 @@ GoRouter buildRouter({
         path: PlusRoutes.paywall,
         builder: (context, state) =>
             const ScaffoldMessenger(child: PlusScreen()),
+      ),
+      GoRoute(
+        path: ReviewRoutes.review,
+        builder: (context, state) =>
+            const ScaffoldMessenger(child: YearReviewScreen()),
       ),
       GoRoute(
         path: CategoryRoutes.create,

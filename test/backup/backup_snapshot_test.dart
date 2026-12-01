@@ -72,6 +72,8 @@ void main() {
     await s.setYesterdayFeelOn(false);
     await s.setLettersOn(false);
     await s.dismissLetter('2026-10');
+    // Me → Money's Round-up saves (feature 28), on.
+    await s.setRoundUpOn(true);
     await s.putCustomCategory(
       CustomCategory(
         id: 'c:bubble',
@@ -136,6 +138,14 @@ void main() {
       localDate: '2026-11-27',
       category: SpendCategory.food,
       rate: const Rate(units: 3912, scale: 2, direction: RateDirection.toHome),
+    );
+    // A day noted "Nothing today" (feature 27): no spend on it.
+    await s.markNothingDay('2026-11-26');
+    // The gentle milestones checked (feature 31): the first save is in.
+    await s.celebrateMilestones(
+      show: false,
+      today: DateTime(2026, 11, 28),
+      zone: 'Asia/Bangkok',
     );
   }
 
@@ -419,6 +429,7 @@ void main() {
           'letter_dismissed',
           '2026-13',
         ),
+        'a round-up switch that isn\'t a flag': withSetting('round_up_on', 1),
         // Schema 2: repeats (E) and money in another currency (#74), as the
         // store writes them.
         'an unreadable repeat': withRepeat((m) => m['kind'] = 'yearly'),
@@ -461,6 +472,32 @@ void main() {
           'soon',
         ),
         'seen ids that aren\'t ids': withSetting('repeats_seen_ids', [1]),
+        // Feature 27: the days noted "Nothing today", as the store writes
+        // them.
+        'a Nothing today day that isn\'t a real day': withSetting(
+          'nothing_days',
+          ['2026-02-30'],
+        ),
+        'a Nothing today day that isn\'t a date': withSetting('nothing_days', [
+          20261126,
+        ]),
+        'a Nothing today day noted twice': withSetting('nothing_days', [
+          '2026-11-26',
+          '2026-11-26',
+        ]),
+        'Nothing today days that aren\'t a list': withSetting(
+          'nothing_days',
+          '2026-11-26',
+        ),
+        // Feature 31: the milestones celebrated, as the store writes them.
+        'a milestone this build doesn\'t know': withSetting('milestones', [
+          'notes_7',
+        ]),
+        'a milestone celebrated twice': withSetting('milestones', [
+          'first_save',
+          'first_save',
+        ]),
+        'milestones that aren\'t a list': withSetting('milestones', 'first_save'),
       };
       for (final MapEntry(key: what, value: snapshot) in bad.entries) {
         await expectLater(
@@ -535,6 +572,14 @@ void main() {
       expect(json, contains('"pig_name":"Oink"'));
     });
 
+    test("the year review's put-away year: a season on this phone", () async {
+      await fill(store);
+      await store.hideYearReview(2026);
+      final snapshot = await store.snapshot();
+      expect(snapshot.settings.containsKey('year_review_hidden'), isFalse);
+      expect(JournalStore.staysOnPhone, contains('year_review_hidden'));
+    });
+
     test('every journal setting the store writes is classified: it travels '
         'or stays on the phone', () {
       final source = File('lib/journal/journal_store.dart').readAsStringSync();
@@ -568,6 +613,55 @@ void main() {
           m[1]!,
       };
       expect(stores, JournalStore.backedUpStores);
+    });
+  });
+
+  group('schema 3', () {
+    test('the journal settings that travel, pinned', () {
+      // A setting that starts to travel raises the schema (with its step),
+      // and is added here.
+      expect(backupSchema, 3);
+      expect(JournalStore.travels, {
+        'currency',
+        'picks',
+        'plan_minor',
+        'onboarded',
+        'reminder_offer',
+        'hidden_categories',
+        'yesterday_feel_off',
+        'letters_off',
+        'letter_dismissed',
+        'repeats_seen_at',
+        'repeats_seen_ids',
+        'rates',
+        // Schema 3: features 28, 27 and 31.
+        'round_up_on',
+        'nothing_days',
+        'milestones',
+      });
+      expect(JournalStore.travels, hasLength(15));
+    });
+
+    test('a schema 2 file, from before round-up saves, still restores: '
+        'with round-up off', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final two =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      two['schema'] = 2;
+      ((two['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          ..remove('round_up_on')
+          ..remove('nothing_days')
+          ..remove('milestones');
+      final back = BackupSnapshot.fromJson(two);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.roundUpOn(), isFalse);
+      expect((await target.entries()).length, full.entries.length);
     });
   });
 
@@ -652,6 +746,40 @@ void main() {
         () => BackupSnapshot.fromJson(json(), schema: next, migrations: const {}),
         throwsA(isA<NotABackup>()),
       );
+    });
+
+    test('a schema 2 file, from before Nothing today and milestones, still '
+        'restores: without them, and its milestones then pass quietly', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final two =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      two['schema'] = 2;
+      final settings =
+          (two['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>;
+      settings
+        ..remove('round_up_on')
+        ..remove('nothing_days')
+        ..remove('milestones');
+      final back = BackupSnapshot.fromJson(two);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.nothingDays(), isEmpty);
+      expect(await target.milestones(), isNull, reason: 'never checked here');
+      expect(
+        await target.celebrateMilestones(
+          show: true,
+          today: DateTime(2026, 11, 28),
+          zone: 'Asia/Bangkok',
+        ),
+        isNull,
+        reason: 'the first check is quiet',
+      );
+      expect((await target.entries()).length, full.entries.length);
     });
 
     test('a schema 1 file, from before repeats, still reads: no repeats and '
