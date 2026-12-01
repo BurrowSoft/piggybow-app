@@ -339,6 +339,37 @@ void main() {
     expect(find.text('Saves'), findsNothing);
   });
 
+  testWidgets("the bar says Goal; the goal's name is the heading, whole", (
+    tester,
+  ) async {
+    const name = 'A new bike for long summer rides outside';
+    final semantics = tester.ensureSemantics();
+    await openHome(
+      tester,
+      seed: (app) => app.journal.putGoal(
+        Goal(id: 'g1', name: name, targetMinor: 100000, createdAt: t, updatedAt: t),
+      ),
+    );
+    await tester.tapId('goal-card');
+    await settle(tester, byId('goal-screen'));
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Goal')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text(name)),
+      findsNothing,
+      reason: "a bar's title is one line, cut",
+    );
+    final heading = find.descendant(
+      of: byId('goal-name-heading'),
+      matching: find.text(name),
+    );
+    expect(heading, findsOneWidget);
+    expect(tester.getSemantics(heading), isSemantics(isHeader: true));
+    semantics.dispose();
+  });
+
   testWidgets('reached at creation, with no saves: no "Saves" header either', (
     tester,
   ) async {
