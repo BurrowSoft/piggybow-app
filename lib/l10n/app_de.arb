@@ -330,6 +330,8 @@
   "themeLight": "Hell",
   "themeDark": "Dunkel",
   "meTheme": "Design",
+  "meLanguage": "Sprache",
+  "meLanguagePhone": "Gerätesprache",
   "themeStrawberry": "Erdbeere",
   "themePlum": "Pflaume",
   "themeApricot": "Aprikose",

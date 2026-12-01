@@ -160,7 +160,7 @@ class TestApp {
     Clock? clock,
   }) : clock = clock ?? testClock,
        prefs = MemoryLocalPrefs(
-         localeCode: chosenLocale,
+         language: chosenLocale,
          deviceAccount: deviceAccount,
        ),
        device = FakeDevice(

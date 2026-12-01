@@ -219,7 +219,7 @@ void main() {
     final oldId = app.session.user!.id;
     await tester.tapId('me-reminder');
     await tester.tapId('me-theme-dark');
-    await app.prefs.setLocaleCode('en');
+    await app.prefs.setLanguage('en');
     await app.prefs.setWelcomeSeen();
     // What a plugin may leave in the app's cache: a copy in a folder named
     // by a random id, and anything else.
@@ -243,7 +243,7 @@ void main() {
     expect(app.reminders.cancels, greaterThan(0));
     expect(app.reminders.scheduled, isEmpty);
     expect(app.prefs.appearance, isNull);
-    expect(app.prefs.localeCode, isNull);
+    expect(app.prefs.language, isNull);
     expect(app.prefs.palette, isNull);
     expect(app.prefs.welcomeSeen, isFalse);
     expect(app.prefs.sessionEndedNoEmail, isFalse);
