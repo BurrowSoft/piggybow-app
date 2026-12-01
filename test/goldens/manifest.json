@@ -1,7 +1,7 @@
 {
-  "source_sha": "64fa725747b7c7e546bab11119225dcfff8404ac",
-  "ref": "64fa725747b7c7e546bab11119225dcfff8404ac",
-  "run_id": "46675431859",
+  "source_sha": "fc782b374d9e9c19ea4e9c000a5c84baf2aac1c8",
+  "ref": "fc782b374d9e9c19ea4e9c000a5c84baf2aac1c8",
+  "run_id": "46692038039",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -9,8 +9,8 @@
       "file": "add-sheet_edit-locked_dark_320x2.png",
       "state": "TG5",
       "test": "TG5 a save the goal needs: Delete tapped, the sheet says why (320 dp, text ×2, dark)",
-      "sha256": "eec8f553c8689d7f69f8aa842f5f52c1bb7e7c448e92db64ce2edf5016fd5938",
-      "bytes": 179324,
+      "sha256": "e0b569b2b92ea8216e1f8baeba4e1dee8184afd1ca3ddd1e9d78934fc3cb6702",
+      "bytes": 177356,
       "width": 960,
       "height": 2340
     },
@@ -18,8 +18,8 @@
       "file": "add-sheet_edit-locked_light_320x2.png",
       "state": "TG5",
       "test": "TG5 a save the goal needs: Delete tapped, the sheet says why (320 dp, text ×2, light)",
-      "sha256": "e0a0525a958cbe25bbc13f8d812b7b72ad34f61bb36d2affa4180ed4a87c3e85",
-      "bytes": 178564,
+      "sha256": "3d2aa6e5a42461ef973de6096d6ea9a72c1450072eae657b9777dfb0e341354b",
+      "bytes": 179220,
       "width": 960,
       "height": 2340
     },
@@ -27,8 +27,8 @@
       "file": "add-sheet_edit-lowered_dark_320x2.png",
       "state": "TG6",
       "test": "TG6 a save the goal needs: lowered below it, the amount says why (320 dp, text ×2, dark)",
-      "sha256": "aee6e3e917e626e5ffb9e9c28126fbccbfc13f3cfffd2ac03d08a2bc6781f106",
-      "bytes": 167669,
+      "sha256": "d4bcfc0404d915cc554dc1ece94d126f3f12d3feb4e97b13c4f6447877a02190",
+      "bytes": 166422,
       "width": 960,
       "height": 2340
     },
@@ -36,8 +36,8 @@
       "file": "add-sheet_edit-lowered_light_320x2.png",
       "state": "TG6",
       "test": "TG6 a save the goal needs: lowered below it, the amount says why (320 dp, text ×2, light)",
-      "sha256": "c8133c0482ddfb14cd2a1c4552e760f3ba0e146565248ad067b7af1a792cc12a",
-      "bytes": 167496,
+      "sha256": "0ecb951457730f5d43879c27378c6a67045bc7570dc9510fa7d59c6512feba83",
+      "bytes": 168081,
       "width": 960,
       "height": 2340
     },
@@ -243,8 +243,8 @@
       "file": "add-sheet_travel-rate-error_dark_320x2.png",
       "state": "MC2",
       "test": "MC2 a rate with a grouping mark: its line at once (320 dp, text ×2, dark)",
-      "sha256": "413c0c1de0de01c98253c4135b65625c23cb364291141de7ca12fa4340903ad0",
-      "bytes": 143217,
+      "sha256": "22d12ee25670899b3b556072cb6a6092dd2609e59eedf482b863201acf456ab5",
+      "bytes": 142283,
       "width": 960,
       "height": 2340
     },
@@ -252,8 +252,8 @@
       "file": "add-sheet_travel-rate-error_light_320x2.png",
       "state": "MC2",
       "test": "MC2 a rate with a grouping mark: its line at once (320 dp, text ×2, light)",
-      "sha256": "44ccfc3a2c5a2f2d1a530520edb62b9d2dd98aa146909d0906069cca5308a123",
-      "bytes": 143394,
+      "sha256": "5308f2ecc8c783d0c71f3402e280b6d123252c1afa2788360f3ee0a367c79c5a",
+      "bytes": 143498,
       "width": 960,
       "height": 2340
     },
@@ -423,8 +423,8 @@
       "file": "backup_too-short-end_dark_320x2.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (320 dp, text ×2, dark)",
-      "sha256": "75ce1ddc07d047bc9efa4bcf68cf0b835e199ea55f2e0858fed6557c09de8cd3",
-      "bytes": 177863,
+      "sha256": "915c3c5b9f6869001fa8b5ac977d37df6ac38653aaebcabe4e5d4e333ff06c16",
+      "bytes": 177081,
       "width": 960,
       "height": 2340
     },
@@ -432,8 +432,8 @@
       "file": "backup_too-short-end_light_320x2.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (320 dp, text ×2, light)",
-      "sha256": "e96217745c6bdf46973d1b6269ba9034f54ed9f2c7297e2e60422413c1e1256d",
-      "bytes": 177665,
+      "sha256": "30e10c2f94943b81dd16662b620f23f086a74a0c511f6235e0efa963c81c72c1",
+      "bytes": 177795,
       "width": 960,
       "height": 2340
     },
@@ -450,8 +450,8 @@
       "file": "backup_too-short_dark_360x1.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (360 dp, text ×1, dark)",
-      "sha256": "3bcd6f7e58ab596e54ac8d85ae304194c6ffae7a692566145353319911fbf0e6",
-      "bytes": 174581,
+      "sha256": "9832304553c5b1f2868207945aa482805d872156b66901e68e31e1bc1f2d2725",
+      "bytes": 174246,
       "width": 1080,
       "height": 2340
     },
@@ -468,8 +468,8 @@
       "file": "backup_too-short_light_360x1.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (360 dp, text ×1, light)",
-      "sha256": "e758a5f4f9284fcc90b3411be6e6bbd96bfcafa9c675023829fb3901409cd5df",
-      "bytes": 174641,
+      "sha256": "19a8651b9c70d9b774a2fda12b44053c1394e36d6da067ee1180dbc0b0d807f5",
+      "bytes": 174821,
       "width": 1080,
       "height": 2340
     },
@@ -636,11 +636,29 @@
       "height": 2340
     },
     {
+      "file": "goal-create_errors-apricot_dark_360x1.png",
+      "state": "G2a",
+      "test": "the goal form's errors in Apricot, dark",
+      "sha256": "85b05b02f35e9102e404014a92fab89044e71de79d6e5302ff1617995ffca8de",
+      "bytes": 99740,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "goal-create_errors-apricot_light_360x1.png",
+      "state": "G2a",
+      "test": "the goal form's errors in Apricot, light",
+      "sha256": "e9235b6e0a347674d21d84f41c1953c20ab66b1bbaa040cc40f1c4cc4489fc72",
+      "bytes": 100840,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "goal-create_errors-end_dark_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, dark)",
-      "sha256": "b4cef15b3bdf8ce6d16a85127224712a96ba69876a93f57da72becd39ca77cd0",
-      "bytes": 152634,
+      "sha256": "9775073300488fa6d6a0e918ceec1584d10f33ea5a330ac086097e29284a1de8",
+      "bytes": 150748,
       "width": 960,
       "height": 2340
     },
@@ -648,8 +666,8 @@
       "file": "goal-create_errors-end_light_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, light)",
-      "sha256": "5db65fb5451e0d311c6d61cf61fc3ab13dd9cc5a9a558499a7f8a4804c50f013",
-      "bytes": 153222,
+      "sha256": "35c59fc634963fa8be6b30bed602ace623cd8ae3db2cdcd06aa9b7d976edac63",
+      "bytes": 153485,
       "width": 960,
       "height": 2340
     },
@@ -657,18 +675,36 @@
       "file": "goal-create_errors_dark_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, dark)",
-      "sha256": "ff2842fd5b907357c433963ee040702acdaba6c3bd07e1fd318d29d3f5927d99",
-      "bytes": 142175,
+      "sha256": "d43fbd1f03fed90326ad08d65fc19ab062a7deab4fb90d5fd9bb9b32db54c0ff",
+      "bytes": 140374,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-create_errors_dark_360x1.png",
+      "state": "G2",
+      "test": "G1 the goal form with its errors (360 dp, text ×1, dark)",
+      "sha256": "3fe569565970d20c2109ac78fd307a8dd8e7061a37d6ff8813005c2abaf874e8",
+      "bytes": 99469,
+      "width": 1080,
       "height": 2340
     },
     {
       "file": "goal-create_errors_light_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, light)",
-      "sha256": "36c378ba8275e482a18f87fcbe0d49a5c91af892c9c53526bef77ffc0245565f",
-      "bytes": 142518,
+      "sha256": "f96182d876d866f7b8c322eceed6d1f4a2d727ab30dfb64c8362d82108ef42a8",
+      "bytes": 142892,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-create_errors_light_360x1.png",
+      "state": "G2",
+      "test": "G1 the goal form with its errors (360 dp, text ×1, light)",
+      "sha256": "a0599504750d875b90cc3a9be05218ecc7c324a381a7699d2ae100aa1422f4e4",
+      "bytes": 100813,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -945,8 +981,8 @@
       "file": "goal-edit_start-locked_dark_320x2.png",
       "state": "TG7",
       "test": "TG7 the goal's editor: Already saved below what was taken out beyond its saves (320 dp, text ×2, dark)",
-      "sha256": "f74439e4d043e0e6dce43d60c0e888500e39531fc5e49a961f4fce6979531d95",
-      "bytes": 172902,
+      "sha256": "b22c572bf7a443ec99812261813fb7e4252a1c6e4f1baac11c0c66ed8e37c763",
+      "bytes": 170979,
       "width": 960,
       "height": 2340
     },
@@ -954,8 +990,8 @@
       "file": "goal-edit_start-locked_light_320x2.png",
       "state": "TG7",
       "test": "TG7 the goal's editor: Already saved below what was taken out beyond its saves (320 dp, text ×2, light)",
-      "sha256": "a6e65fe779f1a5d7bc020edf1ff86c21323a46f9a39d767ab0b3d7d0f860c6c0",
-      "bytes": 172933,
+      "sha256": "66084d1be1928f41ed573e7611c2670ec430a1987c11c20df041abb2c740f813",
+      "bytes": 173652,
       "width": 960,
       "height": 2340
     },
@@ -1775,6 +1811,24 @@
       "test": "L5 a new PIN, after the phone screen lock (320 dp, text ×2, light)",
       "sha256": "7991a13d0d399c489dcbda6aa777ce3aa0e1d453a47291a385e3c9e99ebda4d5",
       "bytes": 121854,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock_pin-wrong_dark_320x2.png",
+      "state": "L1b",
+      "test": "L1b a wrong PIN, said gently (320 dp, text ×2, dark)",
+      "sha256": "99824118edddc5d2e613efc15c42aea4465090beb8da65b220bc627cd075c8c5",
+      "bytes": 125304,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock_pin-wrong_light_320x2.png",
+      "state": "L1b",
+      "test": "L1b a wrong PIN, said gently (320 dp, text ×2, light)",
+      "sha256": "9b23e1fc2cd607d45dc1bf3a57cd17fef3a2a480644add2c784fd72280d94566",
+      "bytes": 122994,
       "width": 960,
       "height": 2340
     },
@@ -2781,8 +2835,8 @@
       "file": "restore_wrong-password-end_dark_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, dark)",
-      "sha256": "5e1aa6b5c2a1078717cdb63947c1a3d6207c545ec50c5066cf94a59e4fd6e98f",
-      "bytes": 200594,
+      "sha256": "04521c7b87f01f02e834728dd6d4990dfdf2abff4c80835b5f7676096dcf0c1b",
+      "bytes": 199303,
       "width": 960,
       "height": 2340
     },
@@ -2790,8 +2844,8 @@
       "file": "restore_wrong-password-end_light_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, light)",
-      "sha256": "058bdb3ef50224d2412de0ef106c01c3b396baf18430a3c84c572b6a8a1de6ba",
-      "bytes": 200072,
+      "sha256": "aede4875a41756df69b870fe79af8bf92a481ae0fc6e99daef1a9eb609c17818",
+      "bytes": 200568,
       "width": 960,
       "height": 2340
     },
@@ -2799,8 +2853,8 @@
       "file": "restore_wrong-password_dark_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, dark)",
-      "sha256": "6f9d2fa3af820bade4e7175d02feac4ddabcf92ede665951e50b6f3dde1dbd00",
-      "bytes": 203175,
+      "sha256": "b8f70b92923520156ae46916c2611265822b3b700d3ec65a634998cbb2393fb7",
+      "bytes": 201808,
       "width": 960,
       "height": 2340
     },
@@ -2808,8 +2862,8 @@
       "file": "restore_wrong-password_dark_360x1.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (360 dp, text ×1, dark)",
-      "sha256": "ece4dc7091acf4e22fc5f9f53323fcd17fd725531050e5924f4a8cb92153687c",
-      "bytes": 132394,
+      "sha256": "72015d9fd1047a407440718f27c042e899420d3ade093e2a9ba27d34cf3e0885",
+      "bytes": 131742,
       "width": 1080,
       "height": 2340
     },
@@ -2817,8 +2871,8 @@
       "file": "restore_wrong-password_light_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, light)",
-      "sha256": "63bda52bc3ce0d8452a847fce49a3b28bb46552b94054152ce6e1e8014d9b37d",
-      "bytes": 202103,
+      "sha256": "6187377f476a48021403d072afdbf0c0622bd9f4b7b0c099caca421f7f06fa68",
+      "bytes": 202547,
       "width": 960,
       "height": 2340
     },
@@ -2826,8 +2880,8 @@
       "file": "restore_wrong-password_light_360x1.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (360 dp, text ×1, light)",
-      "sha256": "b464fb374a6fd934eda288661aadc6fa3d712a1af476b724270c7384303ffe33",
-      "bytes": 132369,
+      "sha256": "f2a5b7646aa8a7c3a5e5aa48604082ce0eb60445a71214e6c8589a6e8b36473d",
+      "bytes": 132445,
       "width": 1080,
       "height": 2340
     },
@@ -3114,8 +3168,8 @@
       "file": "take-out_too-much_dark_320x2.png",
       "state": "TG1",
       "test": "TG1 the take-out sheet: more than you've saved (320 dp, text ×2, dark)",
-      "sha256": "8d0bac501934053282aae3f9b1c0994a8e2023257351a38a201b0598b24dc79f",
-      "bytes": 125541,
+      "sha256": "090bef4ad780d05bd5b5392142ab5ac2bb038237a7b58239751f7c6704547cfc",
+      "bytes": 124311,
       "width": 960,
       "height": 2340
     },
@@ -3123,8 +3177,8 @@
       "file": "take-out_too-much_light_320x2.png",
       "state": "TG1",
       "test": "TG1 the take-out sheet: more than you've saved (320 dp, text ×2, light)",
-      "sha256": "51ca067dc3c9f2ac72a4524c7334101f63f6720724a4db5201eccd827ba3d386",
-      "bytes": 125556,
+      "sha256": "95669021c7b4c95185ca9eceb990184df87a86a12860190a5bc7bf4c60f33da8",
+      "bytes": 125694,
       "width": 960,
       "height": 2340
     },
