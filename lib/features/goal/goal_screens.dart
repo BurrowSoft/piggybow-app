@@ -243,7 +243,9 @@ class _GoalEditScreenState extends State<GoalEditScreen> {
     return TestId.container(
       onboarding ? 'onb-goal' : 'goal-edit-screen',
       child: Scaffold(
-        appBar: AppBar(title: onboarding ? null : Text(l10n.goalTitle)),
+        appBar: AppBar(
+          title: onboarding ? null : AppBarTitle(l10n.goalTitle),
+        ),
         body: SafeArea(
           child: currency == null
               ? const SizedBox.shrink()
@@ -545,7 +547,9 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
         // The bar says "Goal": its title is one line, cut with "…", so the
         // goal's name, which can be long, is the heading under it, whole.
         appBar: AppBar(
-          title: Text(l10n.goalTitle),
+          // One line, all of it, scaled to fit beside the menu at large
+          // text.
+          title: AppBarTitle(l10n.goalTitle),
           actions: [
             if (goal != null && goal.status == GoalStatus.active)
               TestId(

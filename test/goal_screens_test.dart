@@ -339,7 +339,7 @@ void main() {
     expect(find.text('Saves'), findsNothing);
   });
 
-  testWidgets("the bar says Goal; the goal's name is the heading, whole", (
+  testWidgets("the bar says Savings goal; the goal's name is the heading, whole", (
     tester,
   ) async {
     const name = 'A new bike for long summer rides outside';
@@ -353,7 +353,10 @@ void main() {
     await tester.tapId('goal-card');
     await settle(tester, byId('goal-screen'));
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Goal')),
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Savings goal'),
+      ),
       findsOneWidget,
     );
     expect(
