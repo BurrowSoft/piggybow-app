@@ -30,8 +30,6 @@ class ReceiptPhotoRefused implements Exception {
 /// The copy of [input], as described above. A [ReceiptPhotoRefused] when it
 /// can't be read, or if its bytes would carry any metadata segment.
 Uint8List compressReceipt(Uint8List input) {
-  // STUB for the control run: the input as it came.
-  if (input.isNotEmpty) return input;
   final decoded = img.decodeImage(input);
   if (decoded == null) throw const ReceiptPhotoRefused('not an image');
   var image = img.bakeOrientation(decoded);
@@ -56,17 +54,21 @@ Uint8List compressReceipt(Uint8List input) {
 /// (EXIF, XMP, ICC, maker data…) and COM. APP0 (JFIF: the format's own
 /// header, no metadata) isn't one. Read up to the image data; a file that
 /// isn't a JPEG counts as one segment ("not a JPEG"), so it's never kept.
+///
+/// It checks the app's saved copy, never a phone's original: the copy is
+/// encoded here, so its headers all come before the image data and it ends
+/// at the end of its image (tested), while an original can carry blocks
+/// after that, which this doesn't read and which never reach the copy.
 List<String> jpegMetadataSegments(Uint8List bytes) {
-  // STUB for the control run: nothing found.
-  if (bytes.isNotEmpty) return const [];
   if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return ['not a JPEG'];
   final found = <String>[];
   var i = 2;
-  while (i + 4 <= bytes.length) {
+  while (i + 2 <= bytes.length) {
     if (bytes[i] != 0xFF) return [...found, 'not a JPEG'];
     final marker = bytes[i + 1];
     // Start of scan or end of image: no more headers.
     if (marker == 0xDA || marker == 0xD9) return found;
+    if (i + 4 > bytes.length) break;
     // Markers without a length.
     if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7) || marker == 0xFF) {
       i += marker == 0xFF ? 1 : 2;

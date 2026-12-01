@@ -426,6 +426,14 @@ class _EntrySheetState extends State<EntrySheet> {
     }
   }
 
+  /// The photo row's buttons: full width, at least 48 dp tall and taller as
+  /// their words wrap (never cut off), the text from the start.
+  static final _photoButtonStyle = OutlinedButton.styleFrom(
+    minimumSize: const Size.fromHeight(48),
+    alignment: AlignmentDirectional.centerStart,
+    padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10),
+  );
+
   /// The photo row: Add a receipt photo, or the thumbnail with Replace and
   /// Remove. Nothing when the phone has no picker (most tests).
   Widget _photoRow(AppLocalizations l10n, ThemeData theme) {
@@ -440,66 +448,66 @@ class _EntrySheetState extends State<EntrySheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_photo == null || bytes == null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TestId(
-              'add-photo',
-              button: true,
-              child: ActionChip(
-                avatar: const Icon(Icons.receipt_long_outlined, size: 18),
+          TestId(
+            'add-photo',
+            button: true,
+            // Full width, its words wrapping whole: never cut off.
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: _photoButtonStyle,
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
                 label: Text(l10n.entryPhotoAdd),
                 onPressed: _pickPhoto,
               ),
             ),
           )
-        else
-          Row(
-            children: [
-              TestId(
-                'photo-thumb',
-                button: true,
-                child: Semantics(
-                  label: l10n.entryPhotoThumb,
-                  button: true,
-                  excludeSemantics: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => showReceiptPhoto(context, bytes),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.memory(bytes, width: 64, height: 64, fit: BoxFit.cover, gaplessPlayback: true),
-                    ),
-                  ),
+        else ...[
+          TestId(
+            'photo-thumb',
+            button: true,
+            child: Semantics(
+              label: l10n.entryPhotoThumb,
+              button: true,
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => showReceiptPhoto(context, bytes),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.memory(bytes, width: 96, height: 96, fit: BoxFit.cover, gaplessPlayback: true),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    TestId(
-                      'photo-replace',
-                      button: true,
-                      child: ActionChip(label: Text(l10n.entryPhotoReplace), onPressed: _pickPhoto),
-                    ),
-                    TestId(
-                      'photo-remove',
-                      button: true,
-                      // On Save, like every other field; Cancel brings it back.
-                      child: ActionChip(
-                        label: Text(l10n.entryPhotoRemove),
-                        onPressed: () => setState(() {
-                          _photo = null;
-                          _photoBytes = null;
-                        }),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
+          const SizedBox(height: 8),
+          // Each on its own full-width line, its words wrapping whole.
+          TestId(
+            'photo-replace',
+            button: true,
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(style: _photoButtonStyle, onPressed: _pickPhoto, child: Text(l10n.entryPhotoReplace)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TestId(
+            'photo-remove',
+            button: true,
+            child: SizedBox(
+              width: double.infinity,
+              // On Save, like every other field; Cancel brings it back.
+              child: OutlinedButton(
+                style: _photoButtonStyle,
+                onPressed: () => setState(() {
+                  _photo = null;
+                  _photoBytes = null;
+                }),
+                child: Text(l10n.entryPhotoRemove),
+              ),
+            ),
+          ),
+        ],
         if (problem != null) ...[
           const SizedBox(height: 4),
           Text(problem, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
@@ -696,6 +704,7 @@ class _EntrySheetState extends State<EntrySheet> {
           repeat: repeat,
           today: repeat == null ? null : services.localDay.todayWire,
           rate: abroad ? rate : null,
+          photo: _photo,
         );
         // The pig answers what was just added (plan §4.4).
         final reaction = !spend
@@ -737,6 +746,8 @@ class _EntrySheetState extends State<EntrySheet> {
             convertedMinor: abroad ? converted : null,
             clearRate: !abroad,
             // The store deletes the photo it replaces or removes.
+            photo: _photo,
+            clearPhoto: _photo == null,
           ),
         );
       }
@@ -746,6 +757,9 @@ class _EntrySheetState extends State<EntrySheet> {
     }
     // The photos picked here that the entry doesn't keep go now.
     _saved = true;
+    for (final id in _picked) {
+      if (id != saved.photo) unawaited(store.discardPhoto(id));
+    }
     // Felt once the store has it: light, or medium for a band or a goal.
     unawaited(feelSaved(store, saved, goalsBefore: goalsBefore));
     // An add hands back what it added: "Added" (and, after a spend, the

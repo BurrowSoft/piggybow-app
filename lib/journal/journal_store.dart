@@ -116,8 +116,7 @@ class JournalStore extends ChangeNotifier {
   Future<String> savePhoto(Uint8List jpeg) async {
     final photos = _photos;
     if (photos == null) throw StateError("no photo folder");
-    // STUB for the control run: only an empty copy is checked.
-    if (jpeg.isEmpty && jpegMetadataSegments(jpeg).isNotEmpty) throw const ReceiptPhotoRefused("metadata");
+    if (jpegMetadataSegments(jpeg).isNotEmpty) throw const ReceiptPhotoRefused("metadata");
     // Always a v4 uuid, whatever makes the journal's other ids.
     final id = const Uuid().v4();
     await photos.save(id, jpeg);
@@ -132,8 +131,6 @@ class JournalStore extends ChangeNotifier {
   /// can still put back names it: a photo picked in the sheet and then
   /// replaced, removed or never saved.
   Future<void> discardPhoto(String id) async {
-    // STUB for the control run.
-    if (id.isNotEmpty) return;
     if (!ReceiptPhotos.isId(id) || (await _namedPhotos()).contains(id)) return;
     await _dropPhoto(id);
   }
@@ -512,6 +509,7 @@ class JournalStore extends ChangeNotifier {
       repeatId: repeatId,
       rate: converted == null ? null : rate,
       convertedMinor: converted,
+      photo: photo,
     );
     _check(entry);
     if (repeat == null) {

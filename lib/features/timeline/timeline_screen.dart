@@ -659,7 +659,7 @@ class _Row extends StatelessWidget {
                                   ),
                                 // Feature 43: a small receipt mark when the
                                 // entry has a photo (never the photo here).
-                                if (e.photo != null && e.photo == 'stub')
+                                if (e.photo != null)
                                   WidgetSpan(
                                     alignment: PlaceholderAlignment.middle,
                                     child: Padding(
