@@ -11,6 +11,7 @@ import '../../data/device_backend.dart';
 import '../../export/csv_export.dart';
 import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../money/currency.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
 
@@ -173,6 +174,14 @@ Future<bool> deleteEverything(
   await step(() => clearCache(cache: cache));
   await step(() async => services.plus?.forget());
   if (!journalGone) return false;
+  // As a fresh install: the phone's currency first, read again from its
+  // region (main does the same at a first start), never left as the old
+  // journal's, nor USD for want of one.
+  await step(
+    () => services.journal.setCurrency(
+      defaultCurrency(session.device.localeName),
+    ),
+  );
   await step(() async => services.appLock?.eraseAll());
   await step(() async => services.pigTips?.eraseEnd(tipsDelete));
   await step(session.prefs.clear);
