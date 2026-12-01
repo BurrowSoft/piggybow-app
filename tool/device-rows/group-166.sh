@@ -7,8 +7,8 @@
 #   KF-1  Tab down the sheet until Worth it has the focus: the chip's bottom
 #         plus 8 dp sits above both the list's bottom and Add (the ring whole)
 #   KF-2  the touch control: Worth it brought just into view by a scroll,
-#         then tapped by touch: nothing on the sheet moves (add-note's top
-#         the same before and after)
+#         then tapped by touch: nothing on the sheet moves (the chip's own
+#         top the same before and after)
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 cleanup(){
