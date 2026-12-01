@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "PR 166 setup - a fresh start, Home, Add: the sheet up on a spend, the keyboard closed"
+tags: [pr166]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: home-add
+- extendedWaitUntil:
+    visible:
+      id: add-seg-spent
+    timeout: 10000
+- tapOn:
+    id: add-seg-spent
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000

@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: "PR 166 control - Worth it brought just into view by a scroll, then tapped by touch (the row script compares the sheet before and after)"
+tags: [pr166]
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-feel-worth }
+- waitForAnimationToEnd:
+    timeout: 2000
