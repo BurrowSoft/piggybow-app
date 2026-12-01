@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../challenges/challenges.dart' show ChallengeKind;
 import '../../core/app_dates.dart';
 import '../../core/app_dialog.dart';
 import '../../core/button_label.dart';
@@ -36,6 +37,9 @@ class WantsScreen extends StatefulWidget {
 
 class _WantsScreenState extends State<WantsScreen> {
   List<Want>? _waiting;
+
+  /// Wait a day before 3 wants is on (feature 41): a line says so.
+  bool _counts = false;
   AppServices? _services;
 
   @override
@@ -58,9 +62,16 @@ class _WantsScreenState extends State<WantsScreen> {
   }
 
   Future<void> _load() async {
-    final all = await _services?.journal.wants();
-    if (all == null || !mounted) return;
-    setState(() => _waiting = [for (final w in all) if (w.waiting) w]);
+    final store = _services?.journal;
+    if (store == null) return;
+    final all = await store.wants();
+    final counts =
+        (await store.activeChallenge())?.kind == ChallengeKind.waitWants;
+    if (!mounted) return;
+    setState(() {
+      _waiting = [for (final w in all) if (w.waiting) w];
+      _counts = counts;
+    });
   }
 
   /// Remove: off the list, with Undo in a snack bar.
@@ -111,6 +122,17 @@ class _WantsScreenState extends State<WantsScreen> {
                       child: WholeWordsText(l10n.waitIntro, style: muted),
                     ),
                   ),
+                  if (_counts)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: TestId.container(
+                        'wants-challenge',
+                        child: WholeWordsText(
+                          l10n.chWaitListLine,
+                          style: muted,
+                        ),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Align(
