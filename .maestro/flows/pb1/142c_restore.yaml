@@ -46,6 +46,15 @@ tags: [pr142]
     env: { ID: restore-password, TEXT: "correct horse battery", EXPECT: ".*" }
 - tapOn:
     id: restore-go
+# "Replace everything?" shows only over a journal that isn't blank (not after
+# Delete all my data); confirmed if it ever does
+- runFlow:
+    when:
+      visible:
+        id: restore-replace
+    commands:
+      - tapOn:
+          id: restore-replace
 - extendedWaitUntil:
     visible:
       id: restore-done
