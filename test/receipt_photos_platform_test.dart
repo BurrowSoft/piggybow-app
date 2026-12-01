@@ -33,12 +33,21 @@ void main() {
     }
   });
 
-  test('iOS: the folder is marked out of the backup through its channel; no photo-library permission', () {
+  test('iOS: the folder is marked out of the backup as the journal\'s is, a failure '
+      'stops the photo; no photo-library permission', () {
+    // The journal's own mark (core/backup.dart, the settings channel), and
+    // false from it is an error here: no photo is written in that folder.
+    final photos = read('lib/journal/receipt_photos.dart');
+    expect(photos, contains("import '../core/backup.dart' show excludeFromBackup;"));
+    expect(photos, contains('_exclude = exclude ?? markOutOfBackup'));
+    expect(photos, contains('if (!await excludeFromBackup(path)) {'));
+    expect(markOutOfBackup, isA<Future<void> Function(String)>());
     final delegate = read('ios/Runner/AppDelegate.swift');
-    expect(delegate, contains('name: "${ReceiptPhotos.channel}"'));
-    expect(delegate, contains('call.method == "${ReceiptPhotos.excludeMethod}"'));
+    expect(delegate, contains('case AppDelegate.excludeFromBackup:'));
     expect(delegate, contains('values.isExcludedFromBackup = true'));
     expect(delegate, contains('try url.setResourceValues(values)'));
+    // One channel for it: no second one of the photos' own.
+    expect(delegate, isNot(contains('piggybow/files')));
     final plist = read('ios/Runner/Info.plist');
     expect(plist, isNot(contains('NSPhotoLibrary')));
   });

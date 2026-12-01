@@ -19,7 +19,7 @@ import '../onboarding/onboarding_screens.dart' show onboardedAtStart;
 /// Whether this build offers the backup file at all (AppConfig: never a
 /// release build until the privacy policy and Help describe it).
 bool backupOffered(BuildContext context) =>
-    ConfigScope.of(context).backupFileEnabled;
+    kBackupFileBuilt && ConfigScope.of(context).backupFileEnabled;
 
 /// Whether it offers restoring one: Android only in version 1 (Android to
 /// Android, plan §9), with the picker in MainActivity.

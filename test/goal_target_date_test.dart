@@ -357,6 +357,11 @@ void main() {
     });
 
     testWidgets('a date that has passed: no line', (tester) async {
+      // A phone's height: the goal's name heads the screen, so Add savings
+      // sits below the test's default 600 dp.
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
+      addTearDown(tester.view.reset);
       await open(
         tester,
         location: GoalRoutes.detail('g1'),

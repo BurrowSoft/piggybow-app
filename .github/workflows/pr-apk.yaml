@@ -82,4 +82,34 @@ jobs:
           echo "== backup"
           "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" \
             | grep -E 'allowBackup|fullBackupContent|dataExtractionRules'
+      # What a native change merges into the manifest besides permissions
+      # (a library's activities, services, receivers, providers, and the
+      # other apps it asks to see): each component with its name, whether
+      # it's exported, and a provider's authorities; then everything under
+      # <queries>. Printed only, for the review of that change.
+      - name: The merged manifest's components and queries
+        run: |
+          APK=build/app/outputs/flutter-apk/app-staging-debug.apk
+          AAPT2="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt2"
+          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" > manifest-tree.txt
+          awk '
+            function depth(line) { match(line, /^ */); return RLENGTH }
+            /^ *E: / {
+              d = depth($0); el = $0
+              sub(/^ *E: /, "", el); sub(/ .*/, "", el)
+              if (inq && d <= qd) inq = 0
+              show = 0
+              if (el == "queries") { inq = 1; qd = d; print "queries"; next }
+              if (inq) { show = 1; ep = "  "; for (i = qd + 2; i < d; i++) ep = ep " "; print ep el; next }
+              if (el ~ /^(activity|activity-alias|service|receiver|provider)$/) { show = 1; ep = ""; print el }
+              next
+            }
+            /^ *A: / && show {
+              if (match($0, /android:(name|exported|authorities|scheme|host|mimeType)\(0x[0-9a-f]+\)=.*/)) {
+                kv = substr($0, RSTART + 8, RLENGTH - 8)
+                sub(/\(0x[0-9a-f]+\)=/, "=", kv); sub(/ \(Raw: .*\)$/, "", kv)
+                print ep "    " kv
+              }
+            }
+          ' manifest-tree.txt
       # No APK is uploaded (the repo is public): a run that needs one builds it.

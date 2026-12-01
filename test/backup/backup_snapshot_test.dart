@@ -572,6 +572,14 @@ void main() {
       expect(json, contains('"pig_name":"Oink"'));
     });
 
+    test("the year review's put-away year: a season on this phone", () async {
+      await fill(store);
+      await store.hideYearReview(2026);
+      final snapshot = await store.snapshot();
+      expect(snapshot.settings.containsKey('year_review_hidden'), isFalse);
+      expect(JournalStore.staysOnPhone, contains('year_review_hidden'));
+    });
+
     test('every journal setting the store writes is classified: it travels '
         'or stays on the phone', () {
       final source = File('lib/journal/journal_store.dart').readAsStringSync();
