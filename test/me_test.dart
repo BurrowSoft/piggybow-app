@@ -387,6 +387,8 @@ void main() {
     await tester.runAsync(app.openJournal);
     await app.pump(tester, location: '/me');
     await settle(tester, byId('me-happy'));
+    // Me builds lazily: its Privacy rows are further down.
+    await tester.revealId('me-lock');
     final notice = find.text('Off after a restore. Turn it on again.');
     expect(notice, findsOneWidget);
     await tester.tapId('me-lock');
@@ -408,6 +410,8 @@ void main() {
     await tester.runAsync(app.openJournal);
     await app.pump(tester, location: '/me');
     await settle(tester, byId('me-happy'));
+    // Me builds lazily: its Privacy rows are further down.
+    await tester.revealId('me-lock');
     Finder row(String state) {
       return find.descendant(of: byId('me-lock'), matching: find.text(state));
     }

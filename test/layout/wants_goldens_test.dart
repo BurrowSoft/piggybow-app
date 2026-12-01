@@ -64,7 +64,7 @@ void main() {
   /// Three wants: one due today, one asking tomorrow, one in a week.
   Future<void> three(TestApp app) async {
     await app.journal.addWant(
-      name: 'New noise-cancelling headphones for the bus',
+      name: 'Noise-cancelling headphones for the bus',
       amountMinor: 249000,
       currency: 'THB',
       waitDays: 1,
@@ -88,7 +88,7 @@ void main() {
   /// Two due: Home asks about the first, with one more waiting.
   Future<void> twoDue(TestApp app) async {
     await app.journal.addWant(
-      name: 'New noise-cancelling headphones for the bus',
+      name: 'Noise-cancelling headphones for the bus',
       amountMinor: 249000,
       currency: app.currency,
       waitDays: 1,
