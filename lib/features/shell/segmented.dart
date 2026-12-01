@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/segment_label.dart';
 import '../../core/semantics_id.dart';
 import '../../theme/theme.dart';
 
@@ -51,19 +52,15 @@ class PiggybowSegmented<T> extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           // One line that shrinks to fit at large text, never
-                          // broken mid-word ("Calend / ar", 03 M15).
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              softWrap: false,
-                              style: text?.copyWith(
-                                color: value == selected
-                                    ? palette.onAccent
-                                    : palette.text,
-                              ),
+                          // broken mid-word ("Calend / ar", 03 M15), every
+                          // segment's at one size.
+                          child: SegmentLabel(
+                            label,
+                            all: [for (final (_, l, _) in segments) l],
+                            style: text?.copyWith(
+                              color: value == selected
+                                  ? palette.onAccent
+                                  : palette.text,
                             ),
                           ),
                         ),
