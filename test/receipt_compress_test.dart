@@ -89,6 +89,13 @@ void main() {
     expect((small.width, small.height), (300, 200));
   });
 
+  test('the saved copy ends at the end of its image: nothing a phone appended after it survives', () {
+    final appended = Uint8List.fromList([...phonePhoto(), ...'trailing metadata block, Bangkok'.codeUnits]);
+    final copy = compressReceipt(appended);
+    expect(copy.sublist(copy.length - 2), [0xFF, 0xD9]);
+    expect(String.fromCharCodes(copy).contains('trailing'), isFalse);
+  });
+
   test('the segment reader: headers then the end of the image is a JPEG with no metadata', () {
     expect(jpegMetadataSegments(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xD9])), isEmpty);
     expect(
