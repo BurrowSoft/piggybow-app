@@ -476,7 +476,9 @@ class _EntrySheetState extends State<EntrySheet> {
     try {
       pick = await picker.pick(source);
     } finally {
-      unawaited(store.dropDraft());
+      // Gone before anything else runs: a next pick's draft is never the
+      // one deleted.
+      await store.dropDraft();
     }
     if (!mounted) return;
     switch (pick) {
