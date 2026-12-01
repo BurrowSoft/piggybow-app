@@ -114,7 +114,26 @@ void main() {
       );
       expect(tester.widget<FilledButton>(save).onPressed, isNull,
           reason: 'nothing to save without a name');
+      // The count shows only over the last 10 characters.
+      await tester.enterId('want-name', 'x' * 29);
+      expect(textIn('want-sheet', '29/40'), findsNothing);
+      await tester.enterId('want-name', 'x' * 30);
+      expect(textIn('want-sheet', '30/40'), findsOneWidget);
+      // The amount's label always floats: no band under a wrapped one.
+      expect(
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: byId('want-amount'),
+                matching: find.byType(TextField),
+              ),
+            )
+            .decoration!
+            .floatingLabelBehavior,
+        FloatingLabelBehavior.always,
+      );
       await tester.enterId('want-name', '  Desk lamp ');
+      expect(textIn('want-sheet', '9/40'), findsNothing);
       expect(textIn('want-sheet', en.waitNameHint), findsOneWidget);
       await tester.enterId('want-amount', '45');
       await tester.tapId('want-wait-7');

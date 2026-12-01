@@ -425,6 +425,9 @@ Future<void> askWantTomorrow(BuildContext context, Want want) {
   );
 }
 
+/// The name's count shows over its last this many characters.
+const wantCountFrom = 10;
+
 /// "Add something": what it is, about how much (optional), and how long to
 /// wait (a day, the default, or a week).
 Future<void> showAddWantSheet(BuildContext context) =>
@@ -554,6 +557,19 @@ class _AddWantSheetState extends State<_AddWantSheet> {
                       textInputAction: TextInputAction.next,
                       inputFormatters: const [LineBreaksAsSpaces()],
                       maxLength: Want.nameMax,
+                      // The count only over the last 10 characters: until
+                      // then the example under the field has its full
+                      // width. The limit holds either way, and TalkBack
+                      // still hears it (the field's own max length).
+                      buildCounter: (
+                        context, {
+                        required currentLength,
+                        required isFocused,
+                        required maxLength,
+                      }) => maxLength != null &&
+                              currentLength >= maxLength - wantCountFrom
+                          ? Text('$currentLength/$maxLength')
+                          : null,
                       style: context.inputText,
                       onChanged: (_) => setState(() {}),
                       decoration: decoration,
@@ -565,7 +581,11 @@ class _AddWantSheetState extends State<_AddWantSheet> {
                   'want-amount',
                   child: LabeledField(
                     label: l10n.waitAmount,
+                    // Always floating: the label sits small above the
+                    // input, so an empty field keeps no band under a
+                    // wrapped full-size label.
                     decoration: InputDecoration(
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
                       errorText: _amountError(l10n),
                       errorMaxLines: 3,
                     ),
