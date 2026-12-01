@@ -48,28 +48,30 @@ class LabeledField extends StatelessWidget {
   Widget _build(BuildContext context, double width) {
     final style = Theme.of(context).textTheme.bodyLarge;
     final fits = _fits(context, width, style);
-    // One node for screen readers, the field's: a label above it is merged
-    // into it as its name. (A label in the decoration, even an empty one,
-    // would keep a floating label's band in the field.) Merged in both forms,
-    // so the field keeps its place in the tree across them.
-    return MergeSemantics(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!fits)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(label, style: style),
-            ),
-          // Keyed: typed text and focus survive a rotation across the two
-          // forms.
-          KeyedSubtree(
-            key: const ValueKey('field'),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!fits)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            // Spoken with the field, as its name (below), not as a stop.
+            child: ExcludeSemantics(child: Text(label, style: style)),
+          ),
+        // Keyed: typed text and focus survive a rotation across the two forms.
+        KeyedSubtree(
+          key: const ValueKey('field'),
+          // Above the field, the label names it for screen readers here, not
+          // in its decoration: a field with any label, even an empty one,
+          // keeps a floating label's band. Not a merge, which would fold the
+          // field's own buttons (a password's eye) into it. The same widget
+          // in both forms, so the field keeps its place in the tree.
+          child: Semantics(
+            label: fits ? null : label,
             child: field(fits ? decoration.copyWith(labelText: label) : decoration),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
