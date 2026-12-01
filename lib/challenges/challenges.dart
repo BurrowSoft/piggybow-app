@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/clock.dart';
 import '../journal/entry.dart';
+import '../summary/summary.dart' show PeriodKind, periodContaining;
 import '../wants/want.dart';
 
 /// Gentle challenges (feature 41): opt-in, one at a time. Every step is
@@ -119,4 +120,47 @@ int challengeSteps(
   ChallengeKind kind, {
   required String startedOn,
   required ChallengeFacts facts,
-}) => throw UnimplementedError();
+}) {
+  bool since(String day) => day.compareTo(startedOn) >= 0;
+  final steps = switch (kind) {
+    ChallengeKind.noSpendWeekend => _bestWeekend(startedOn, facts),
+    ChallengeKind.saveWeekly => {
+      for (final e in facts.entries)
+        if (e.type == EntryType.saved && since(e.localDate))
+          periodContaining(PeriodKind.week, e.localDate).start,
+    }.length,
+    ChallengeKind.noteSevenDays => {
+      for (final e in facts.entries)
+        if (!e.auto && since(e.localDate)) e.localDate,
+      for (final day in facts.nothingDays)
+        if (since(day)) day,
+    }.length,
+    ChallengeKind.waitWants => [
+      for (final w in facts.wants)
+        if (since(w.addedOn) &&
+            w.status != WantStatus.waiting &&
+            w.decidedOn != null &&
+            w.decidedOn!.compareTo(w.dueOn) >= 0)
+          w,
+    ].length,
+  };
+  return steps > kind.target ? kind.target : steps;
+}
+
+/// The weekend with the most of its two days marked "Nothing today" since
+/// [startedOn], each with no spend on it: 0, 1 or 2.
+int _bestWeekend(String startedOn, ChallengeFacts facts) {
+  final spent = {
+    for (final e in facts.entries)
+      if (e.type == EntryType.spent) e.localDate,
+  };
+  final perWeek = <String, int>{};
+  for (final day in facts.nothingDays) {
+    if (day.compareTo(startedOn) < 0 || spent.contains(day)) continue;
+    final date = parseWireDate(day);
+    if (date == null || date.weekday < DateTime.saturday) continue;
+    final week = periodContaining(PeriodKind.week, day).start;
+    perWeek[week] = (perWeek[week] ?? 0) + 1;
+  }
+  return perWeek.values.fold(0, (best, n) => n > best ? n : best);
+}
