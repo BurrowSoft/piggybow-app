@@ -53,7 +53,7 @@ tags: [pb1, goal]
 # checked after the relaunch below.
 - assertVisible:
     id: home-pig-line
-    text: ".*(You reached Bike!|Your first save\. Your rainbow has begun\.).*"
+    text: ".*(You reached Bike!|Your first save\\. Your rainbow has begun\\.).*"
 # A new save attaches to no goal
 - tapOn:
     id: home-add
