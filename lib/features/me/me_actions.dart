@@ -185,6 +185,8 @@ Future<bool> deleteEverything(
   await step(() async => services.appLock?.eraseAll());
   await step(() async => services.pigTips?.eraseEnd(tipsDelete));
   await step(session.prefs.clear);
+  // Me → Language back to the phone's, at once (the prefs above held it).
+  await step(() => session.chooseLanguage(null));
   await step(() async {
     final backend = session.account;
     if (backend is DeviceBackend) {

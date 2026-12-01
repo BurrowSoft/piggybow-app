@@ -104,7 +104,8 @@ class PrefsSnapshot {
     required bool reminderOn,
     required ReminderTime reminderTime,
   }) => PrefsSnapshot(
-    localeCode: prefs.language,
+    // Me → Language is this phone's setting (feature 33): never in a file.
+    localeCode: null,
     appearance: prefs.appearance,
     palette: prefs.palette,
     reminderTime: reminderTime,
