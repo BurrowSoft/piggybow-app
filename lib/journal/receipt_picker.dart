@@ -54,7 +54,7 @@ class ReceiptFailed extends ReceiptPick {
 /// The picker's own files, by name, where image_picker 0.8.13 writes them
 /// (read from its sources):
 /// - Android, in Context.getCacheDir():
-///   - a camera photo: File.createTempFile(<uuid>, <ext>), so
+///   - a camera photo: `File.createTempFile(<uuid>, <ext>)`, so
 ///     `<uuid><digits><ext>` (ImagePickerDelegate.createTemporaryWritableFile);
 ///   - a gallery pick: copied into a folder `<uuid>/` there, as
 ///     `<uuid>/<its name>` (FileUtils.getPathFromUri);
