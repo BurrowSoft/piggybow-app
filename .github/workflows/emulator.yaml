@@ -121,7 +121,7 @@ jobs:
             echo "rows=$ROWS"; echo "zone=$ZONE"; echo "fake_now=$FAKE_NOW"; echo "app_id=$APP_ID"
             echo "target=$TARGET"; echo "ram_size=$RAM_SIZE"
           } >> "$GITHUB_OUTPUT"
-          echo "head $HEAD_SHA | flows $FLOWS_REF | kind $KIND ($APP_ID) | rows ${ROWS:-none} | tags $TAGS | zone $ZONE | fake_now ${FAKE_NOW:-none} | ram ${RAM_SIZE:-the profile's own}"
+          echo "head $HEAD_SHA | flows $FLOWS_REF | kind $KIND ($APP_ID) | rows ${ROWS:-none} | tags $TAGS | zone $ZONE | fake_now ${FAKE_NOW:-none} | ram ${RAM_SIZE:-the device profile default}"
       # The runner's ~14 GB disk fills during the native-lib strip.
       # The build, Maestro, the system image and the emulator's data all need
       # room: what this job never uses goes first.
