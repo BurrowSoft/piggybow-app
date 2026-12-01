@@ -104,11 +104,14 @@ tags: [takeout]
       ID: takeout-delete
 - tapOn:
     id: takeout-delete
-- tapOn:
-    id: takeout-delete-confirm
+# Since "Undo after a delete" (29 Nov) there's no confirmation: the take-out
+# goes at once, with "Deleted." and Undo on the goal's detail
 - extendedWaitUntil:
     visible:
       id: goal-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Deleted\\."
     timeout: 10000
 - assertNotVisible: "(?s)Taken out\\s+Today.*"
 - assertVisible: ".*\\$200\\.00 of \\$500\\.00.*"
