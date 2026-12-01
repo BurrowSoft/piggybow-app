@@ -5,6 +5,7 @@ import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/features/pig/pig_view.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
+import 'package:piggybow/journal/goal.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/pig/milestones.dart';
@@ -312,6 +313,48 @@ void main() {
       await settle(tester);
       expect(line('Your first save. Your rainbow has begun.'), findsOneWidget);
       expect(face(tester), PigMood.delighted);
+    });
+
+    testWidgets("the first save that also reaches a goal: the goal's line, "
+        'and the first save never shows after', (tester) async {
+      final app = await openHome(
+        tester,
+        seed: (app) async {
+          final t = DateTime.utc(2026, 9, 20);
+          await app.journal.putGoal(
+            Goal(
+              id: 'g1',
+              name: 'Bike',
+              targetMinor: 2000,
+              createdAt: t,
+              updatedAt: t,
+            ),
+          );
+        },
+      );
+      const firstSave = 'Your first save. Your rainbow has begun.';
+      await tester.tapId('home-add');
+      await tester.tapId('add-seg-saved');
+      await tester.enterId('add-amount', '20');
+      await tester.tapId('add-submit');
+      await settle(tester);
+      // The goal's own celebration first, then Home.
+      expect(find.text('You did it!'), findsOneWidget);
+      await tester.tapId('goal-done-close');
+      await settle(tester);
+      expect(line('You reached Bike!'), findsOneWidget);
+      expect(line(firstSave), findsNothing);
+      expect(
+        await tester.runAsync(app.journal.milestones),
+        contains(Milestone.firstSave),
+        reason: 'kept as shown, so it never comes later out of place',
+      );
+      // Another visit: still not.
+      await hide(tester, app);
+      await tester.tapId('tab-timeline');
+      await tester.tapId('tab-home');
+      await settle(tester);
+      expect(line(firstSave), findsNothing);
     });
 
     testWidgets('a month since the first entry: on Home, at its read', (
