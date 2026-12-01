@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -371,6 +372,35 @@ void main() {
     expect(heading, findsOneWidget);
     expect(tester.getSemantics(heading), isSemantics(isHeader: true));
     semantics.dispose();
+  });
+
+  testWidgets("at normal text, the goal's name stands out over the bar's "
+      'title', (tester) async {
+    await openHome(
+      tester,
+      seed: (app) => app.journal.putGoal(
+        Goal(id: 'g1', name: 'Bike', targetMinor: 100000, createdAt: t, updatedAt: t),
+      ),
+    );
+    await tester.tapId('goal-card');
+    await settle(tester, byId('goal-screen'));
+    double size(Finder text) => tester
+        .renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)).first,
+        )
+        .text
+        .style!
+        .fontSize!;
+    final name = size(
+      find.descendant(of: byId('goal-name-heading'), matching: find.text('Bike')),
+    );
+    final bar = size(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Savings goal'),
+      ),
+    );
+    expect(name, greaterThan(bar), reason: 'name $name, bar $bar');
   });
 
   testWidgets('reached at creation, with no saves: no "Saves" header either', (
