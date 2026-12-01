@@ -1562,6 +1562,40 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Every want let go with an amount (feature 35): the day it was let go
+  /// and its amount in the journal's currency. One in another currency
+  /// counts at that currency's last rate, and is left out without one (or
+  /// when it converts to nothing). Summary and the monthly letter sum them
+  /// by period; they're never part of Spent.
+  Future<List<({String day, int homeMinor})>> letGoAmounts() async {
+    final home = await currency() ?? 'USD';
+    final rates = <String, Rate?>{};
+    return [
+      for (final w in await wants())
+        if (w.status == WantStatus.letGo &&
+            w.decidedOn != null &&
+            w.amountMinor != null)
+          if (w.currency == home)
+            (day: w.decidedOn!, homeMinor: w.amountMinor!)
+          else if (await _inHome(w, home, rates) case final minor?)
+            (day: w.decidedOn!, homeMinor: minor),
+    ];
+  }
+
+  Future<int?> _inHome(Want w, String home, Map<String, Rate?> rates) async {
+    final rate = rates.containsKey(w.currency)
+        ? rates[w.currency]
+        : rates[w.currency] = await lastRate(w.currency);
+    return rate == null
+        ? null
+        : toHomeMinor(
+            amountMinor: w.amountMinor!,
+            currency: w.currency,
+            home: home,
+            rate: rate,
+          );
+  }
+
   /// [day] (a wire date) [days] days later; an [ArgumentError] when [day]
   /// isn't a date.
   static String _plusDays(String day, int days) {

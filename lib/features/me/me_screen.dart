@@ -72,6 +72,9 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
   bool _yesterdayFeel = true;
   bool _letters = true;
   bool _roundUp = false;
+
+  /// How many wants are waiting on the wait list (feature 35).
+  int _waiting = 0;
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -122,6 +125,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final roundUp = await store.roundUpOn();
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
+    final waiting = [for (final w in await store.wants()) if (w.waiting) w].length;
     final reviewYear = reviewYearFor(
       today: services.localDay.today,
       entries: await store.entries(),
@@ -136,6 +140,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _roundUp = roundUp;
       _granted = granted;
       _reached = reached;
+      _waiting = waiting;
       _reviewYear = reviewYear;
     });
   }
@@ -375,6 +380,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     id: 'me-repeats',
                     title: l10n.meRepeats,
                     onTap: () => context.push(MeRoutes.repeats),
+                  ),
+                  // The wait list (feature 35): give a want a day or a week.
+                  _Row(
+                    id: 'me-wants',
+                    title: l10n.meWaitList,
+                    subtitle: l10n.meWaitListSub(_waiting),
+                    onTap: () => context.push(MeRoutes.wants),
                   ),
                   // Round-up saves (feature 28): after a spend, the offer to
                   // save the difference up to a round amount toward the goal
