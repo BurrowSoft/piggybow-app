@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: PR 3 goal reached - the celebration shows once, Home shows Reached, the goal is read-only, no second celebration after a relaunch
+name: "PR 3 goal reached - the celebration shows once, Home says You reached Bike! at once and never the first-save line, the goal is read-only, no second celebration after a relaunch"
 tags: [pb1, goal]
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
@@ -47,13 +47,12 @@ tags: [pb1, goal]
 - assertVisible:
     id: home-pig
     text: "(?i).*delighted.*"          # the label: "Your pig looks delighted."
-# #124: a gentle milestone reached in this visit takes the line over
-# everything until the app goes to the background; this first save also
-# reached the goal, so either line shows now. The goal's own line is
-# checked after the relaunch below.
+# #144: the goal reached outranks every milestone of the same Add, so the
+# goal's own line shows at once and the first-save milestone never does.
 - assertVisible:
     id: home-pig-line
-    text: ".*(You reached Bike!|Your first save\\. Your rainbow has begun\\.).*"
+    text: ".*You reached Bike!.*"
+- assertNotVisible: ".*Your first save.*"
 # A new save attaches to no goal
 - tapOn:
     id: home-add
@@ -89,3 +88,4 @@ tags: [pb1, goal]
 - assertVisible:                    # a new visit: the goal reached in the last 24 h keeps its line
     id: home-pig-line
     text: ".*You reached Bike!.*"
+- assertNotVisible: ".*Your first save.*"
