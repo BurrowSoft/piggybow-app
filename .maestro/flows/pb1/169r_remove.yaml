@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+name: "PR 169 - remove the lock: App lock off, Me reads Off; a cold start opens Home with no lock screen"
+tags: [pr169, lock]
+# From Home with the lock on (PIN 2468, as flow 169c leaves it), unlocked.
+---
+- runFlow:
+    when:
+      visible:
+        id: lock-screen
+    commands:
+      - runFlow:
+          file: ../../subflows/pin.yaml
+          env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+    timeout: 10000
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: false
+    timeout: 10000
+- tapOn:
+    text: "Back"
+    above:
+      id: me-app-lock
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- assertVisible:
+    id: me-lock
+    text: ".*Off.*"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-home|lock-screen"
+    timeout: 20000
+- assertNotVisible:
+    id: lock-screen
+- takeScreenshot: 169-no-lock

@@ -1,0 +1,82 @@
+appId: ${APP_ID}
+name: "PR 169 - change the PIN: App lock off, then on with 2468; a cold start refuses the old 1357 and opens with 2468"
+tags: [pr169, lock]
+# From Home with the lock on (PIN 1357), as flow 42 ends.
+---
+# Lock after is Immediately: if the app locked between the flows, 1357 first
+- runFlow:
+    when:
+      visible:
+        id: lock-screen
+    commands:
+      - runFlow:
+          file: ../../subflows/pin.yaml
+          env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+    timeout: 10000
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: false
+    timeout: 10000
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: pin-setup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "Enter it again"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- assertVisible:
+    id: pin-error
+- takeScreenshot: 169-old-pin-refused
+- extendedWaitUntil:
+    visible:
+      id: pin-key-1
+      enabled: true
+    timeout: 45000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 10000
+- assertNotVisible:
+    id: lock-screen
