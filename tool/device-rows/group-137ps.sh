@@ -69,10 +69,15 @@ if ! listed "$ID1.jpg"; then
 elif mf flows/pb1/137b_delete_everything.yaml; then
   sleep 2
   echo "$(stamp) PS-3 after Delete everything:"; ls_photos
+  # wipe() deletes the folder itself; it comes back empty at the next start,
+  # so either is right: absent, or there and empty
+  N=$(count)
   if listed "$ID1.jpg"; then
     row PS-3 FAIL "Delete everything: the planted photo is still there"
+  elif [ "$N" != 0 ]; then
+    row PS-3 FAIL "Delete everything: the photo is gone, but the folder holds $N other entries"
   else
-    row PS-3 PASS "Delete everything: the planted photo is gone (the folder: $(dir_txt), $(count) entries)"
+    row PS-3 PASS "Delete everything: the planted photo is gone; the folder is $(dir_txt) (absent or empty, both right)"
   fi
 else
   row PS-3 FAIL "flow 137b (Delete everything; the step is in its log)"
