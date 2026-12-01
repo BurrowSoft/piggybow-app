@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,16 @@ import 'helpers.dart';
 /// switch off, with no goal, for a round amount, after a save, an edit or
 /// Add again.
 void main() {
+  test('"Added." leading the offer is "Added" with a full stop, in every '
+      'language', () {
+    for (final lang in const ['en', 'de', 'es', 'fr', 'pt']) {
+      final arb =
+          jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync())
+              as Map<String, Object?>;
+      expect(arb['addedSnackLead'], '${arb['addedSnack']}.', reason: lang);
+    }
+  });
+
   // Tests run on Friday 2 October 2026, 08:30 in Bangkok; the journal is
   // in baht.
   String thb(int minor) => formatMoney(minor, 'THB', 'en_US');
@@ -85,13 +96,14 @@ void main() {
     return app;
   }
 
-  /// Home's + → [amount] → Food → Add, until "Added" is up.
+  /// Home's + → [amount] → Food → Add, until its snack bar is up ("Added",
+  /// or "Added." leading the offer).
   Future<void> addSpend(WidgetTester tester, String amount) async {
     await tester.tapId('home-add');
     await tester.enterId('add-amount', amount);
     await tester.tapId('add-cat-food');
     await tester.tapId('add-submit');
-    await settle(tester, find.text('Added'));
+    await settle(tester, find.byType(SnackBar));
   }
 
   Future<List<Entry>> saves(WidgetTester tester, TestApp app) async => [
@@ -115,12 +127,18 @@ void main() {
         final app = await open(tester, goals: [goal('g1', 'Bike')]);
         await addSpend(tester, '120.40');
 
-        // One snack bar: "Added", the offer under it, and its button.
+        // One snack bar: "Added.", a sentence of its own, the offer under
+        // it, and its button.
         final snack = find.byType(SnackBar);
         expect(snack, findsOneWidget);
         expect(
-          find.descendant(of: snack, matching: find.text('Added')),
+          find.descendant(of: snack, matching: find.text('Added.')),
           findsOneWidget,
+        );
+        expect(
+          find.descendant(of: snack, matching: find.text('Added')),
+          findsNothing,
+          reason: 'not run on into the offer',
         );
         expect(
           find.descendant(of: snack, matching: find.text(offerLine(60, 'Bike'))),
