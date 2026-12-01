@@ -156,20 +156,23 @@ void main() {
           )
           .evaluate();
 
-      Widget inTestId({required bool plain}) => Align(
+      // As the app uses it (the backup's password field): the id a
+      // container around the whole LabeledField, the field built bare.
+      Widget inTestId({required bool plain, Widget? suffix}) => Align(
         alignment: Alignment.topCenter,
         child: plain
-            ? const TestId(
+            ? const TestId.container(
                 'the-field',
                 child: TextField(
                   decoration: InputDecoration(labelText: _label),
                 ),
               )
-            : LabeledField(
-                label: _label,
-                field: (decoration) => TestId(
-                  'the-field',
-                  child: TextField(decoration: decoration),
+            : TestId.container(
+                'the-field',
+                child: LabeledField(
+                  label: _label,
+                  decoration: InputDecoration(suffixIcon: suffix),
+                  field: (decoration) => TextField(decoration: decoration),
                 ),
               ),
       );
@@ -211,6 +214,37 @@ void main() {
           semantics.dispose();
         });
       }
+
+      testWidgets("a label moved above the field keeps the field's own "
+          'buttons their own nodes (a password\'s eye)', (tester) async {
+        final semantics = tester.ensureSemantics();
+        screen(tester, 320, 2);
+        await tester.pumpWidget(
+          page(
+            inTestId(
+              plain: false,
+              suffix: IconButton(
+                tooltip: 'Show password',
+                icon: const Icon(Icons.visibility),
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(decorationOf(tester).labelText, isNull);
+        expect(fieldNode().label, _label);
+        expect(
+          tester.getSemantics(find.byType(IconButton)),
+          isSemantics(tooltip: 'Show password', isButton: true),
+          reason: 'not folded into the field',
+        );
+        expect(
+          tester.getSemantics(find.byType(IconButton)).getSemanticsData().label,
+          isNot(contains(_label)),
+        );
+        semantics.dispose();
+      });
     },
   );
 
