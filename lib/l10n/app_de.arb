@@ -544,7 +544,7 @@
   "waitLetGoneSnack": "Losgelassen. {amount} nicht ausgegeben.",
   "waitLetGoneSnackPlain": "Losgelassen.",
   "sumLetGo": "Losgelassene Wünsche: {amount}",
-  "letterLetGo": "Du hast Wünsche über {amount} losgelassen.",
+  "letterLetGo": "Du hast Wünsche im Wert von {amount} losgelassen.",
   "meRepeatsNone": "Noch keine. Schalte „Wiederholen“ ein, wenn du eine Ausgabe oder Einzahlung hinzufügst.",
   "repeatChangesNote": "Änderungen gelten ab dem nächsten Eintrag. Bereits hinzugefügte Einträge bleiben, wie sie sind.",
   "repeatStop": "Nicht mehr wiederholen",

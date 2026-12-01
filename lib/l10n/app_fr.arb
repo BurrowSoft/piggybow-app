@@ -541,7 +541,7 @@
   "waitLetGo": "Laisser filer",
   "waitLater": "Redemande-moi demain",
   "waitMore": "{count, plural, =1{1 autre en attente} other{{count} autres en attente}}",
-  "waitLetGoneSnack": "Laissé filer. {amount} non dépensés.",
+  "waitLetGoneSnack": "Laissé filer. Non dépensé : {amount}",
   "waitLetGoneSnackPlain": "Laissé filer.",
   "sumLetGo": "Envies laissées filer : {amount}",
   "letterLetGo": "Tu as laissé filer {amount} d'envies.",

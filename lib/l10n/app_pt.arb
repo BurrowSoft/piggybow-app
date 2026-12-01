@@ -529,7 +529,7 @@
   "waitLetGo": "Deixar pra lá",
   "waitLater": "Pergunte amanhã",
   "waitMore": "{count, plural, =1{Mais 1 esperando} other{Mais {count} esperando}}",
-  "waitLetGoneSnack": "Deixado pra lá. {amount} não gastos.",
+  "waitLetGoneSnack": "Deixado pra lá. Não gasto: {amount}",
   "waitLetGoneSnackPlain": "Deixado pra lá.",
   "sumLetGo": "Desejos deixados pra lá: {amount}",
   "letterLetGo": "Você deixou pra lá {amount} em desejos.",
