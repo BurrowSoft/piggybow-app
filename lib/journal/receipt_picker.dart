@@ -63,6 +63,8 @@ class ReceiptFailed extends ReceiptPick {
 ///   (ImagePickerPhotoAssetUtil.temporaryFilePath).
 /// Nothing else the app keeps in those folders has such a name.
 bool isPickerLeftover(String name, {required bool ios}) {
+  // STUB for the control run.
+  if (name.isNotEmpty) return false;
   const uuid = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   final ext = r'\.(jpe?g|png|heic|heif|webp|gif)';
   if (ios) return RegExp('^image_picker_[0-9A-Fa-f-]+$ext\$', caseSensitive: false).hasMatch(name);
@@ -114,8 +116,7 @@ class ReceiptPicker {
     } on Object {
       return const ReceiptFailed();
     } finally {
-      if (file != null) await _delete(File(file.path));
-      await sweep();
+      // STUB for the control run: nothing deleted.
     }
   }
 
@@ -123,6 +124,8 @@ class ReceiptPicker {
   /// start (an app killed halfway, or a pick Android kept for a restart,
   /// which is never used: the person picks again).
   Future<void> sweep() async {
+    // STUB for the control run.
+    if (_ios || !_ios) return;
     try {
       if (!_ios) {
         final lost = await _picker.getLostData();

@@ -68,7 +68,9 @@ void main() {
     await pickWith(tester, ReceiptPicked(jpeg(7)));
     expect(picker.asked, [ReceiptSource.camera]);
     expect(byId('photo-thumb'), findsOneWidget);
-    expect(find.bySemanticsLabel('Receipt photo. Tap to view.'), findsOneWidget);
+    // What TalkBack reads for the thumbnail.
+    final thumb = find.descendant(of: byId('photo-thumb'), matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.label != null));
+    expect(tester.widget<Semantics>(thumb.first).properties.label, 'Receipt photo. Tap to view.');
     await tester.tapId('add-submit');
     await tester.pumpAndSettle();
     final saved = (await entries(tester, app)).single;
@@ -152,7 +154,13 @@ void main() {
         await lunch(app);
       },
     );
-    expect(find.bySemanticsLabel('Has a receipt photo'), findsOneWidget);
+    // The mark on the row with a photo (read out with the row), none on the other.
+    for (final (id, marks) in [('tl-row-entry-1', 1), ('tl-row-entry-2', 0)]) {
+      await tester.revealId(id);
+      final mark = find.descendant(of: byId(id), matching: find.byIcon(Icons.receipt_long_outlined));
+      expect(mark, findsNWidgets(marks), reason: id);
+      if (marks == 1) expect(tester.widget<Icon>(mark).semanticLabel, 'Has a receipt photo');
+    }
   });
 
   testWidgets('Add again never copies the photo: the copy has none, the original keeps its own', (tester) async {

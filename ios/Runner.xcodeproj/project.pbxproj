@@ -73,10 +73,6 @@
 		203CFA88E714BF632FCBDDB1 /* Release-prod.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release-prod.xcconfig; path = Flutter/Release-prod.xcconfig; sourceTree = "<group>"; };
 		E976A52B1247B00431016FBC /* Profile-prod.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Profile-prod.xcconfig; path = Flutter/Profile-prod.xcconfig; sourceTree = "<group>"; };
 		7B1D0A032F0000000A0B1C2D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		7B1D0A042F0000000A0B1C2D /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		7B1D0A052F0000000A0B1C2D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		7B1D0A062F0000000A0B1C2D /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		7B1D0A072F0000000A0B1C2D /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -228,10 +224,6 @@
 			knownRegions = (
 				en,
 				Base,
-				de,
-				es,
-				fr,
-				pt,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
@@ -354,10 +346,6 @@
 			isa = PBXVariantGroup;
 			children = (
 				7B1D0A032F0000000A0B1C2D /* en */,
-				7B1D0A042F0000000A0B1C2D /* de */,
-				7B1D0A052F0000000A0B1C2D /* es */,
-				7B1D0A062F0000000A0B1C2D /* fr */,
-				7B1D0A072F0000000A0B1C2D /* pt */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";

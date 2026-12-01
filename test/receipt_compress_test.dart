@@ -89,6 +89,14 @@ void main() {
     expect((small.width, small.height), (300, 200));
   });
 
+  test('the segment reader: headers then the end of the image is a JPEG with no metadata', () {
+    expect(jpegMetadataSegments(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xD9])), isEmpty);
+    expect(
+      jpegMetadataSegments(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xD9])),
+      ['APP1'],
+    );
+  });
+
   test('anything that is not an image is refused', () {
     expect(() => compressReceipt(Uint8List.fromList([1, 2, 3])), throwsA(isA<ReceiptPhotoRefused>()));
     expect(jpegMetadataSegments(Uint8List.fromList([1, 2, 3, 4])), ['not a JPEG']);

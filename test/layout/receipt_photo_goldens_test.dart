@@ -120,7 +120,8 @@ void main() {
 
       testWidgets('RC4 a Timeline row\'s receipt mark$lang ($c)', (tester) async {
         await open(tester, c, german: german);
-        expect(find.bySemanticsLabel(german ? 'Hat ein Belegfoto' : 'Has a receipt photo'), findsOneWidget);
+        final mark = find.descendant(of: byId('tl-row-entry-1'), matching: find.byIcon(Icons.receipt_long_outlined));
+        expect(tester.widget<Icon>(mark).semanticLabel, german ? 'Hat ein Belegfoto' : 'Has a receipt photo');
         await expectLayoutGolden(tester, c, screen: 'timeline', state: 'receipt-mark$suffix', stateId: 'RC4');
       });
     }
