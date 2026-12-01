@@ -117,6 +117,7 @@
   "addNoGoal": "Aún no hay meta. Aun así, cuenta como ahorro.",
   "addSubmit": "Agregar",
   "addedSnack": "Agregado",
+  "addedSnackLead": "Agregado.",
   "addedRoundUp": "¿Redondear y ahorrar {amount} para {goalName}?",
   "addedRoundUpSave": "Ahorrar {amount}",
   "meRoundUp": "Redondear y ahorrar",
