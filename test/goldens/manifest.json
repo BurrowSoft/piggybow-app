@@ -1,7 +1,7 @@
 {
-  "source_sha": "23bded6272c8558d14a40cbff7e07efeb22ae5f5",
-  "ref": "23bded6272c8558d14a40cbff7e07efeb22ae5f5",
-  "run_id": "46721537416",
+  "source_sha": "78f8cb666035288660b283dbed96928156de4278",
+  "ref": "78f8cb666035288660b283dbed96928156de4278",
+  "run_id": "46752178964",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -873,8 +873,8 @@
       "file": "goal-detail_reached-end_dark_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, dark)",
-      "sha256": "2da3cebfcc0f3bd1bb3b1d15ba05e6a790889e3ec9710da11ccbdb2977983b63",
-      "bytes": 199553,
+      "sha256": "23e788c0bc37cbfe8b04a6497f51a24dadaa1cab05ab8e2084fdd0512daa669a",
+      "bytes": 199256,
       "width": 960,
       "height": 2340
     },
@@ -882,8 +882,8 @@
       "file": "goal-detail_reached-end_light_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, light)",
-      "sha256": "dd34b317b1eed2f6399fbfbdc4aab28ad187d20b18046467a4785e3a42b72267",
-      "bytes": 193967,
+      "sha256": "74a03c85e374507da99a844890151c78c1ee321c99964070364f138b21f1f6ba",
+      "bytes": 193225,
       "width": 960,
       "height": 2340
     },
@@ -891,8 +891,8 @@
       "file": "goal-detail_reached_dark_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, dark)",
-      "sha256": "67ac87d6094e115144762a0cf2db0c3da157908f814dd457f33e04a34522ceed",
-      "bytes": 207218,
+      "sha256": "75d5db7bd523db055672bc02a928387e1833126120ac6654edd3a16008bfe745",
+      "bytes": 208185,
       "width": 960,
       "height": 2340
     },
@@ -900,8 +900,8 @@
       "file": "goal-detail_reached_light_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, light)",
-      "sha256": "46763b8c8e334cf919e892a0f73a4e35ea1f48512be593c334c52d5585908f10",
-      "bytes": 200749,
+      "sha256": "eb16779ecdee792893f26026edc87125d869626ba9623f8ba895770b7dcc2145",
+      "bytes": 202093,
       "width": 960,
       "height": 2340
     },
@@ -981,8 +981,8 @@
       "file": "goal-done_celebration-end_dark_320x2.png",
       "state": "X1",
       "test": "G3 the celebration (320 dp, text ×2, dark)",
-      "sha256": "31317fde6c080085c5f4bd9e2335caf2d8eb6da9ac392fec63ee858b2020dd10",
-      "bytes": 200116,
+      "sha256": "95bf437f2a14857596d1c43720d28b9b08a7bd22a07e0b48969bac909dd36592",
+      "bytes": 181188,
       "width": 960,
       "height": 2340
     },
@@ -990,8 +990,8 @@
       "file": "goal-done_celebration-end_light_320x2.png",
       "state": "X1",
       "test": "G3 the celebration (320 dp, text ×2, light)",
-      "sha256": "4a8e88efaaf474474477916c9a8f9d08597add11c1f39940f2e5e63602b8f7cd",
-      "bytes": 193572,
+      "sha256": "7866ae38e6e2a2d8570f67454f8f0a373fbc132bac8f7b28f85f53ec7d6c6c03",
+      "bytes": 180024,
       "width": 960,
       "height": 2340
     },
@@ -1083,6 +1083,150 @@
       "sha256": "e9d474869d1c4120662533e5b68b40bc872ac109f34d115138c5838992277870",
       "bytes": 175352,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-off-end_dark_320x2.png",
+      "state": "GS1",
+      "test": "GS1 the preview, amounts off (320 dp, text ×2, dark)",
+      "sha256": "b85bec9ab97501ee946462ba6985d0ccf02c9dafb8559195ed61660afdd8c612",
+      "bytes": 144971,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-off-end_light_320x2.png",
+      "state": "GS1",
+      "test": "GS1 the preview, amounts off (320 dp, text ×2, light)",
+      "sha256": "9f5fd2e27bbc675b91c0cb8a004ef3b30fd132ef554d80983910728a3f92d190",
+      "bytes": 145196,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-off_dark_320x2.png",
+      "state": "GS1",
+      "test": "GS1 the preview, amounts off (320 dp, text ×2, dark)",
+      "sha256": "b1fe6c4f4a125570ed8c3e46667c6b7fff9dffdf3219cbc59a0cb18913e3350d",
+      "bytes": 175177,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-off_dark_360x1.png",
+      "state": "GS1",
+      "test": "GS1 the preview, amounts off (360 dp, text ×1, dark)",
+      "sha256": "5ac93c71046d10aa5e2d9a6253520efcefdf68315df1ed2b86d05ca679cdf797",
+      "bytes": 158460,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-off_light_320x2.png",
+      "state": "GS1",
+      "test": "GS1 the preview, amounts off (320 dp, text ×2, light)",
+      "sha256": "03b7d34feba4e9d5aecfde0d472ecf8a5fc65565441d15e1b469d32272bf6bb4",
+      "bytes": 167501,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-off_light_360x1.png",
+      "state": "GS1",
+      "test": "GS1 the preview, amounts off (360 dp, text ×1, light)",
+      "sha256": "86df11bcc31030b1838b9b1722841f2ee9686953c078da63a90c7363ba32d6a8",
+      "bytes": 150348,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on-de-end_dark_320x2.png",
+      "state": "GS1b",
+      "test": "GS1b the preview in German, amounts on (320 dp, text ×2, dark)",
+      "sha256": "351195f7042fd9e7a4c10c974221ba8df3b342e2e32d6338a1bb6f10e29c9ec6",
+      "bytes": 141572,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on-de-end_light_320x2.png",
+      "state": "GS1b",
+      "test": "GS1b the preview in German, amounts on (320 dp, text ×2, light)",
+      "sha256": "d2738c1e40c6d9506b89695bb37a73886cd48ae31ba074c468080aa4e848f171",
+      "bytes": 141777,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on-de_dark_320x2.png",
+      "state": "GS1b",
+      "test": "GS1b the preview in German, amounts on (320 dp, text ×2, dark)",
+      "sha256": "621fd9dd95b156d1df56a860738471e0b301206cb2433e95ac907d2d87d6136f",
+      "bytes": 168494,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on-de_light_320x2.png",
+      "state": "GS1b",
+      "test": "GS1b the preview in German, amounts on (320 dp, text ×2, light)",
+      "sha256": "0efdb7c8260a17108aa2a21e750f6c16f9724d27e009e7a627e909b6df556c64",
+      "bytes": 160666,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on-end_dark_320x2.png",
+      "state": "GS2",
+      "test": "GS2 the preview, amounts on (320 dp, text ×2, dark)",
+      "sha256": "8cd04ed982333a99c1f6a6f4f23e4bc549a556edfd5184c74b3b34c9198845a8",
+      "bytes": 144939,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on-end_light_320x2.png",
+      "state": "GS2",
+      "test": "GS2 the preview, amounts on (320 dp, text ×2, light)",
+      "sha256": "354c8a72b8ab43766903a232e33e7aa1100b086a4dd1017dc413eaee5eaecb8f",
+      "bytes": 145328,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on_dark_320x2.png",
+      "state": "GS2",
+      "test": "GS2 the preview, amounts on (320 dp, text ×2, dark)",
+      "sha256": "b1fe6c4f4a125570ed8c3e46667c6b7fff9dffdf3219cbc59a0cb18913e3350d",
+      "bytes": 175177,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on_dark_360x1.png",
+      "state": "GS2",
+      "test": "GS2 the preview, amounts on (360 dp, text ×1, dark)",
+      "sha256": "28877860a33f361866d3b010a77b713c7279247fb03d1f3e81016fe6ade18c34",
+      "bytes": 168207,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on_light_320x2.png",
+      "state": "GS2",
+      "test": "GS2 the preview, amounts on (320 dp, text ×2, light)",
+      "sha256": "03b7d34feba4e9d5aecfde0d472ecf8a5fc65565441d15e1b469d32272bf6bb4",
+      "bytes": 167501,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-share_amounts-on_light_360x1.png",
+      "state": "GS2",
+      "test": "GS2 the preview, amounts on (360 dp, text ×1, light)",
+      "sha256": "e4c55c21bfc924e81a3b703d73f98c7991b428d2c7eb223592265176970a7425",
+      "bytes": 159987,
+      "width": 1080,
       "height": 2340
     },
     {
