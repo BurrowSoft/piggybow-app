@@ -57,21 +57,26 @@ class AdaptiveChoice<T> extends StatelessWidget {
           style: style ?? Theme.of(context).textTheme.labelLarge,
         );
         if (debugForcePill || scale >= minPillScale) return pill(context);
-        return ChipWrap(
-          chips: (rowWidth) => [
-            for (final (id, label, value) in choices)
-              TestId(
-                id,
-                button: true,
-                selected: value == selected,
-                child: ChoiceChip(
-                  label: ChipLabel(label, rowWidth: rowWidth),
+        // From the row's start edge, like the screen's other rows, never
+        // centred by a column around it.
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ChipWrap(
+            chips: (rowWidth) => [
+              for (final (id, label, value) in choices)
+                TestId(
+                  id,
+                  button: true,
                   selected: value == selected,
-                  showCheckmark: false,
-                  onSelected: (_) => onSelected(value),
+                  child: ChoiceChip(
+                    label: ChipLabel(label, rowWidth: rowWidth),
+                    selected: value == selected,
+                    showCheckmark: false,
+                    onSelected: (_) => onSelected(value),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         );
       },
     );
