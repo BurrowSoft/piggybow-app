@@ -77,7 +77,7 @@ Future<void> addAgainAndSay(
         // The copy goes for good: nothing to put back after this Undo.
         onAction: () async {
           await services.journal.deleteEntry(copy.id);
-          services.journal.forgetDeleted(copy.id);
+          await services.journal.forgetDeleted(copy.id);
         },
         closeAfter: addAgainUndoFor,
       ),
