@@ -30,7 +30,9 @@ fi
 
 # The memory every row ran with (the low-RAM rows set it with the ram input):
 # the AVD's hw.ramSize, what the device reports, and an app's heap limits.
-avd_ram=$(grep -E '^hw\.ramSize' "$HOME/.android/avd/test.avd/config.ini" 2>/dev/null | tr -d ' \r' | cut -d= -f2 || true)
+# The action appends its own hw.ramSize after any the profile wrote: the
+# last one is the one it applies.
+avd_ram=$(grep -E '^hw\.ramSize' "$HOME/.android/avd/test.avd/config.ini" 2>/dev/null | tail -1 | tr -d ' \r' | cut -d= -f2 || true)
 meminfo=$(A shell cat /proc/meminfo | tr -d '\r')
 mem_total=$(awk '/^MemTotal:/ {print $2 " kB"}' <<< "$meminfo")
 echo "memory: hw.ramSize ${avd_ram:-unset} | MemTotal ${mem_total:-unknown} | dalvik.vm.heapgrowthlimit $(prop dalvik.vm.heapgrowthlimit) | dalvik.vm.heapsize $(prop dalvik.vm.heapsize)"
