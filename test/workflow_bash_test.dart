@@ -8,7 +8,54 @@ import 'package:flutter_test/flutter_test.dart';
 /// parse fails its run in a second; and a step that only runs on dispatch
 /// (the emulator's) is never run by a pull request's CI otherwise.
 void main() {
-  /// Each `run:` step in [yaml]: the line its key is on, and its script.
+  int indentOf(String line) => line.length - line.trimLeft().length;
+
+  /// The `shell:` of the step whose `run:` is on line [run] (its key at
+  /// column [key]), when it has one: a key of the same step, before or
+  /// after `run:`.
+  String? shellOf(List<String> lines, int run, int key) {
+    var start = run;
+    while (start >= 0) {
+      final line = lines[start];
+      if (line.trim().isNotEmpty && indentOf(line) == key - 2 && line.trimLeft().startsWith('- ')) break;
+      if (line.trim().isNotEmpty && indentOf(line) < key - 2) return null;
+      start--;
+    }
+    if (start < 0) return null;
+    for (var j = start; j < lines.length; j++) {
+      final line = lines[j];
+      if (j > start && line.trim().isNotEmpty && indentOf(line) <= key - 2) break;
+      final shell = RegExp(r'^\s*(?:-\s+)?shell:\s*(\S+)').firstMatch(line);
+      if (shell != null && line.indexOf('shell:') == key) return shell[1];
+    }
+    return null;
+  }
+
+  /// A folded (`>`) block as YAML reads it: lines joined by a space, a
+  /// blank line a line break, a more-indented line kept on its own.
+  String fold(List<String> lines) {
+    final out = StringBuffer();
+    var previous = '';
+    for (final line in lines) {
+      if (line.isEmpty) {
+        out.write('\n');
+        previous = '';
+        continue;
+      }
+      final indented = line.startsWith(' ') || line.startsWith('\t');
+      if (previous == 'text' && !indented) {
+        out.write(' ');
+      } else if (previous.isNotEmpty) {
+        out.write('\n');
+      }
+      out.write(line);
+      previous = indented ? 'indented' : 'text';
+    }
+    return '$out';
+  }
+
+  /// Each `run:` step in [yaml] that bash runs (no `shell:`, or bash or sh):
+  /// the line its key is on, and its script.
   List<(int, String)> runSteps(String yaml) {
     final lines = yaml.replaceAll('\r\n', '\n').split('\n');
     final steps = <(int, String)>[];
@@ -16,6 +63,7 @@ void main() {
       final match = RegExp(r'^\s*(?:-\s+)?run:\s*(.*)$').firstMatch(lines[i]);
       if (match == null) continue;
       final key = lines[i].indexOf('run:');
+      if (shellOf(lines, i, key) case final shell? when !RegExp(r'^(bash|sh)\b').hasMatch(shell)) continue;
       final rest = match[1]!;
       var script = rest;
       if (RegExp(r'^[|>][-+]?\s*$').hasMatch(rest)) {
@@ -34,7 +82,8 @@ void main() {
             if (line.trim().isNotEmpty) line.length - line.trimLeft().length,
         ];
         final indent = indents.isEmpty ? 0 : indents.reduce((a, b) => a < b ? a : b);
-        script = [for (final line in body) line.length >= indent ? line.substring(indent) : line].join('\n');
+        final unindented = [for (final line in body) line.length >= indent ? line.substring(indent) : line];
+        script = rest.startsWith('>') ? fold(unindented) : unindented.join('\n');
       }
       steps.add((i + 1, script.replaceAll(RegExp(r'\$\{\{[^}]*\}\}'), 'X')));
     }
