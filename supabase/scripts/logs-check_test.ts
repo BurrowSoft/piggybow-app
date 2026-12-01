@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "../functions/pig-tip/test_util.ts";
-import { KNOWN_WHYS, MAX_WINDOW, nameOf, pigTipId, queryFor, reportOf, windowOf } from "./logs-check.ts";
+import { EXIT, KNOWN_WHYS, MAX_WINDOW, nameOf, pigTipId, queryFor, reportOf, windowOf } from "./logs-check.ts";
 
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const NOW = new Date("2026-12-01T03:30:00Z");
@@ -66,7 +66,7 @@ Deno.test("the report: problems as 0 or 1+, names only, never a volume", () => {
     { status: "204", why: "made_up_why", calls: "1" },
     { status: "429", why: "cap", calls: "1" },
   ])!;
-  assertEquals(ok.held, true);
+  assertEquals(ok.outcome, "held");
   assertEquals(ok.lines, ["- 5xx: 0", "- 204 region: 0", "- other whys seen: cap, filter_long, other, used"]);
   // No number from the rows is ever printed.
   for (const line of ok.lines) assert(!/41|\b3\b|\b2\b/.test(line), line);
@@ -75,10 +75,17 @@ Deno.test("the report: problems as 0 or 1+, names only, never a volume", () => {
     { status: "503", why: "TypeError", calls: "7" },
     { status: "204", why: "region", calls: "2" },
   ])!;
-  assertEquals(bad.held, false);
+  assertEquals(bad.outcome, "not_held");
   assertEquals(bad.lines, ["- 5xx: 1+", "- 204 region: 1+", "- other whys seen: other"]);
 
-  assertEquals(reportOf([])!.lines, ["- 5xx: 0", "- 204 region: 0", "- other whys seen: none"]);
+});
+
+Deno.test("no lines in the window is never held: a filter that matches nothing looks the same", () => {
+  assertEquals(reportOf([]), {
+    outcome: "inconclusive",
+    lines: ["- no pig-tip lines in the window: inconclusive (a quiet window, or the filter matches nothing)"],
+  });
+  assertEquals(EXIT, { held: 0, notHeld: 1, inconclusive: 3 });
 });
 
 Deno.test("anything but exactly the counted groups prints nothing", () => {
