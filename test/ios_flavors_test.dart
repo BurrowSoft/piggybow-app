@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
 
 /// iOS flavors must stay in step with the Android productFlavors (same ids,
 /// same names) and with codemagic.yaml. There is no Mac here, so these file
@@ -154,9 +155,10 @@ void main() {
   });
 
   group('the languages iOS declares', () {
-    // Only what the app offers: the App Store lists these. v0.1 is English
-    // only; a language joins this list when it ships.
-    const regions = ['en'];
+    // Only what the app offers: the App Store lists these. The languages
+    // the app ships (AppConfig.shippedLanguages), English first; a language
+    // joins this list when it ships.
+    const regions = ['en', 'de', 'es', 'fr', 'pt'];
 
     List<String> strings(String block) => RegExp(r'<string>([^<]+)</string>')
         .allMatches(block)
@@ -173,7 +175,7 @@ void main() {
           .group(1)!;
       expect(
         known.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty),
-        ['en', 'Base'],
+        ['en', 'Base', 'de', 'es', 'fr', 'pt'],
       );
       final lprojs = Directory('ios/Runner')
           .listSync()
@@ -181,7 +183,9 @@ void main() {
           .where((n) => n.endsWith('.lproj'))
           .toList()
         ..sort();
-      expect(lprojs, ['Base.lproj', 'en.lproj']);
+      expect(lprojs, ['Base.lproj', 'de.lproj', 'en.lproj', 'es.lproj', 'fr.lproj', 'pt.lproj']);
+      // The same languages as the app ships.
+      expect({...regions}, {...AppConfig.shippedLanguages});
     });
 
     test('each has the Face ID sentence, in the app bundle', () {

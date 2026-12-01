@@ -2,33 +2,29 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
 
 /// Feature 43: the picker's own file is deleted right after the app's copy
 /// is made, whatever happened, and whatever else it left is swept then and
 /// at every start; nothing else in the folder is touched.
-class _FakePicker extends ImagePicker {
+class _FakePicker extends ImagePickerPlatform {
   _FakePicker(this.onPick, {this.lost = const []});
   final Future<XFile?> Function(ImageSource source) onPick;
   final List<XFile> lost;
   final calls = <String>[];
 
   @override
-  Future<XFile?> pickImage({
+  Future<XFile?> getImageFromSource({
     required ImageSource source,
-    double? maxWidth,
-    double? maxHeight,
-    int? imageQuality,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    bool requestFullMetadata = true,
+    ImagePickerOptions options = const ImagePickerOptions(),
   }) {
-    calls.add('$source $maxWidth $maxHeight $imageQuality $requestFullMetadata');
+    calls.add('$source ${options.maxWidth} ${options.maxHeight} ${options.imageQuality} ${options.requestFullMetadata}');
     return onPick(source);
   }
 
   @override
-  Future<LostDataResponse> retrieveLostData() async =>
+  Future<LostDataResponse> getLostData() async =>
       lost.isEmpty ? LostDataResponse.empty() : LostDataResponse(files: lost, type: RetrieveType.image);
 }
 
@@ -91,6 +87,24 @@ void main() {
       await pickerWith(_FakePicker((_) async => throw PlatformException(code: 'no_available_camera'))).pick(ReceiptSource.camera),
       isA<ReceiptFailed>(),
     );
+  });
+
+  test("the sweep removes a file at each of image_picker's own places, and only there", () async {
+    // Android, in the cache folder: a camera photo (createTempFile), a
+    // gallery pick's copy in its own uuid folder, a resized copy.
+    write('${uuid}3141592653589793.jpg');
+    Directory('${dir.path}/7c9e6679-7425-40de-944b-e07fc1f90ae7').createSync();
+    write('7c9e6679-7425-40de-944b-e07fc1f90ae7/IMG_2041.jpg');
+    write('scaled_IMG_2041.jpg');
+    // What the app itself keeps in its cache stays.
+    write('export.csv');
+    Directory('${dir.path}/receipt_photos').createSync();
+    await pickerWith(_FakePicker((_) async => null)).sweep();
+    expect(names(), ['export.csv', 'receipt_photos']);
+    // iPhone, in tmp: image_picker_<ProcessInfo.globallyUniqueString>.jpg.
+    write('image_picker_4F2A9C1E-7B3D-4E8A-9C21-5D6E7F8091A2-1234-0000ABCD12345EF6.jpg');
+    await pickerWith(_FakePicker((_) async => null), ios: true).sweep();
+    expect(names(), ['export.csv', 'receipt_photos']);
   });
 
   test('at start: what an app killed halfway left goes, and a pick Android kept is never used', () async {

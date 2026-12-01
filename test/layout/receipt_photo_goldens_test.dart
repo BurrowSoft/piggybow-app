@@ -1,7 +1,7 @@
 // Goldens: receipt photos (feature 43) at 320 dp ×2, light and dark, in
-// English and German: the Add sheet's "Add a receipt photo" row (RP1); the
-// edit sheet with a photo, its thumbnail, Replace and Remove (RP2); the
-// photo full screen (RP3); and a Timeline row's receipt mark (RP4).
+// English and German: the Add sheet's "Add a receipt photo" row (RC1); the
+// edit sheet with a photo, its thumbnail, Replace and Remove (RC2); the
+// photo full screen (RC3); and a Timeline row's receipt mark (RC4).
 @Tags(['golden'])
 library;
 
@@ -87,27 +87,27 @@ void main() {
       final lang = german ? ' in German' : '';
       final suffix = german ? '-de' : '';
 
-      testWidgets('RP1 the Add sheet\'s receipt photo row$lang ($c)', (tester) async {
+      testWidgets('RC1 the Add sheet\'s receipt photo row$lang ($c)', (tester) async {
         await open(tester, c, german: german, photo: false);
         await tester.tapId('tl-add');
         await settle(tester, byId('add-amount'));
         await tester.scrollUntilVisible(byId('add-photo'), 120, scrollable: sheetList());
         await tester.pumpAndSettle();
         expect(find.text(german ? 'Belegfoto hinzufügen' : 'Add a receipt photo'), findsOneWidget);
-        await expectLayoutGolden(tester, c, screen: 'add-sheet', state: 'receipt-photo-row$suffix', stateId: 'RP1');
+        await expectLayoutGolden(tester, c, screen: 'add-sheet', state: 'receipt-photo-row$suffix', stateId: 'RC1');
       });
 
-      testWidgets('RP2 the edit sheet with a receipt photo$lang ($c)', (tester) async {
+      testWidgets('RC2 the edit sheet with a receipt photo$lang ($c)', (tester) async {
         await open(tester, c, german: german);
         await tester.tapId('tl-row-entry-1');
         await settle(tester, byId('photo-thumb'));
         await tester.scrollUntilVisible(byId('photo-remove'), 120, scrollable: sheetList());
         await decodePhotos(tester);
         expect(find.text(german ? 'Foto entfernen' : 'Remove photo'), findsOneWidget);
-        await expectLayoutGolden(tester, c, screen: 'add-sheet', state: 'receipt-photo$suffix', stateId: 'RP2');
+        await expectLayoutGolden(tester, c, screen: 'add-sheet', state: 'receipt-photo$suffix', stateId: 'RC2');
       });
 
-      testWidgets('RP3 the receipt photo full screen$lang ($c)', (tester) async {
+      testWidgets('RC3 the receipt photo full screen$lang ($c)', (tester) async {
         await open(tester, c, german: german);
         await tester.tapId('tl-row-entry-1');
         await settle(tester, byId('photo-thumb'));
@@ -115,13 +115,13 @@ void main() {
         await tester.tapId('photo-thumb');
         await settle(tester, byId('receipt-viewer'));
         await decodePhotos(tester);
-        await expectLayoutGolden(tester, c, screen: 'receipt-viewer', state: 'open$suffix', stateId: 'RP3');
+        await expectLayoutGolden(tester, c, screen: 'receipt-viewer', state: 'open$suffix', stateId: 'RC3');
       });
 
-      testWidgets('RP4 a Timeline row\'s receipt mark$lang ($c)', (tester) async {
+      testWidgets('RC4 a Timeline row\'s receipt mark$lang ($c)', (tester) async {
         await open(tester, c, german: german);
         expect(find.bySemanticsLabel(german ? 'Hat ein Belegfoto' : 'Has a receipt photo'), findsOneWidget);
-        await expectLayoutGolden(tester, c, screen: 'timeline', state: 'receipt-mark$suffix', stateId: 'RP4');
+        await expectLayoutGolden(tester, c, screen: 'timeline', state: 'receipt-mark$suffix', stateId: 'RC4');
       });
     }
   }

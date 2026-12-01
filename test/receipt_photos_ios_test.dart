@@ -43,9 +43,9 @@ void main() {
       for (final w in expected) {
         expect(line![1], contains(w), reason: '$lang: $w');
       }
-      // Only the camera's key beyond English's Face ID line.
+      // Face ID's line and the camera's, in every language: nothing else.
       final keys = RegExp(r'^"(\w+)" =', multiLine: true).allMatches(strings).map((m) => m[1]).toSet();
-      expect(keys, lang == 'en' ? {'NSFaceIDUsageDescription', 'NSCameraUsageDescription'} : {'NSCameraUsageDescription'});
+      expect(keys, {'NSFaceIDUsageDescription', 'NSCameraUsageDescription'}, reason: lang);
     }
   });
 

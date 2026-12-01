@@ -47,8 +47,28 @@ void main() {
     expect(decoded.iccProfile, isNull);
   });
 
+  /// The width and height a JPEG's own frame header (SOF0 or SOF2) says:
+  /// what the file holds, before any decoder turns it by an EXIF tag.
+  (int, int) frameSize(Uint8List jpeg) {
+    var i = 2;
+    while (i + 9 < jpeg.length) {
+      final marker = jpeg[i + 1];
+      final length = (jpeg[i + 2] << 8) | jpeg[i + 3];
+      if (marker == 0xC0 || marker == 0xC2) {
+        return ((jpeg[i + 7] << 8) | jpeg[i + 8], (jpeg[i + 5] << 8) | jpeg[i + 6]);
+      }
+      i += 2 + length;
+    }
+    throw StateError('no frame header');
+  }
+
   test('the orientation is baked into the pixels: a photo taken turned (6) comes out upright', () {
-    final decoded = img.decodeJpg(compressReceipt(phonePhoto()))!;
+    final copy = compressReceipt(phonePhoto());
+    // The file itself is 20×40: the decoder's own turning (by an EXIF tag)
+    // can't make an unturned copy look right.
+    expect(frameSize(phonePhoto()), (40, 20));
+    expect(frameSize(copy), (20, 40));
+    final decoded = img.decodeJpg(copy)!;
     // 40×20 turned a quarter clockwise is 20×40, and the left half (red)
     // is now the top half.
     expect((decoded.width, decoded.height), (20, 40));

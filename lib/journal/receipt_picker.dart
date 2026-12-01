@@ -9,12 +9,16 @@
 // own copy from it (compressReceipt, off the UI thread), and the picker's
 // file, and anything else the picker left, is deleted right then; what an
 // app killed halfway left is swept at every start ([sweep]).
+//
+// Through image_picker's own Android and iOS implementations and its
+// platform interface, not the app-facing package, whose desktop ones bring
+// file_selector (which copies every pick into the cache).
 
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'receipt_compress.dart';
@@ -47,11 +51,17 @@ class ReceiptFailed extends ReceiptPick {
   const ReceiptFailed();
 }
 
-/// The picker's own files, by name, in the folder it writes to: on iPhone
-/// `image_picker_<uuid>.<ext>` in tmp; on Android, in the cache folder, a
-/// camera photo `<uuid><digits>.<ext>`, a gallery copy's folder `<uuid>`,
-/// and a resized copy `scaled_<name>`. Nothing else the app keeps there
-/// has such a name.
+/// The picker's own files, by name, where image_picker 0.8.13 writes them
+/// (read from its sources):
+/// - Android, in Context.getCacheDir():
+///   - a camera photo: File.createTempFile(<uuid>, <ext>), so
+///     `<uuid><digits><ext>` (ImagePickerDelegate.createTemporaryWritableFile);
+///   - a gallery pick: copied into a folder `<uuid>/` there, as
+///     `<uuid>/<its name>` (FileUtils.getPathFromUri);
+///   - a resized copy: `scaled_<name>` (ImageResizer).
+/// - iPhone, in NSTemporaryDirectory(): `image_picker_<a unique string><ext>`
+///   (ImagePickerPhotoAssetUtil.temporaryFilePath).
+/// Nothing else the app keeps in those folders has such a name.
 bool isPickerLeftover(String name, {required bool ios}) {
   // STUB for the control run.
   if (name.isNotEmpty) return false;
@@ -65,11 +75,11 @@ bool isPickerLeftover(String name, {required bool ios}) {
 
 class ReceiptPicker {
   ReceiptPicker({
-    ImagePicker? picker,
+    ImagePickerPlatform? picker,
     Future<Directory> Function()? leftovers,
     bool? ios,
     Future<Uint8List> Function(Uint8List)? compress,
-  }) : _picker = picker ?? ImagePicker(),
+  }) : _picker = picker ?? ImagePickerPlatform.instance,
        _ios = ios ?? Platform.isIOS,
        // Where the picker writes: Android's cache folder (path_provider's
        // temporary one); on iPhone the app's tmp folder (Dart's systemTemp),
@@ -77,7 +87,7 @@ class ReceiptPicker {
        _leftovers = leftovers ?? ((ios ?? Platform.isIOS) ? () async => Directory.systemTemp : getTemporaryDirectory),
        _compress = compress ?? ((bytes) => compute(compressReceipt, bytes));
 
-  final ImagePicker _picker;
+  final ImagePickerPlatform _picker;
   final Future<Directory> Function() _leftovers;
   final bool _ios;
   final Future<Uint8List> Function(Uint8List) _compress;
@@ -87,15 +97,17 @@ class ReceiptPicker {
   Future<ReceiptPick> pick(ReceiptSource source) async {
     XFile? file;
     try {
-      file = await _picker.pickImage(
+      file = await _picker.getImageFromSource(
         source: source == ReceiptSource.camera ? ImageSource.camera : ImageSource.gallery,
-        // The picker makes it small first (and an iPhone's HEIC a JPEG), so
-        // the copy never decodes a full-size photo.
-        maxWidth: receiptMaxSide.toDouble(),
-        maxHeight: receiptMaxSide.toDouble(),
-        imageQuality: 100,
-        // No photo-library access on iPhone: the picker alone.
-        requestFullMetadata: false,
+        options: ImagePickerOptions(
+          // The picker makes it small first (and an iPhone's HEIC a JPEG),
+          // so the copy never decodes a full-size photo.
+          maxWidth: receiptMaxSide.toDouble(),
+          maxHeight: receiptMaxSide.toDouble(),
+          imageQuality: 100,
+          // No photo-library access on iPhone: the picker alone.
+          requestFullMetadata: false,
+        ),
       );
       if (file == null) return const ReceiptCancelled();
       return ReceiptPicked(await _compress(await file.readAsBytes()));
@@ -116,7 +128,7 @@ class ReceiptPicker {
     if (_ios || !_ios) return;
     try {
       if (!_ios) {
-        final lost = await _picker.retrieveLostData();
+        final lost = await _picker.getLostData();
         for (final f in lost.files ?? const <XFile>[]) {
           await _delete(File(f.path));
         }
