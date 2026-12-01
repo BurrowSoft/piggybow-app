@@ -164,7 +164,13 @@ void main() {
       await app.pump(tester, location: MeRoutes.backup);
       await tester.enterId('backup-password', 'correct horse');
       await tester.enterId('backup-again', 'correct horse');
-      await tester.tapId('backup-go');
+      // In view first (at large text it's below the fold, not built yet),
+      // then a plain tap: the button's spinner turns until the file work is
+      // done, so the screen never settles before it.
+      await tester.revealId('backup-go');
+      await tester.pumpAndSettle();
+      await tester.tap(byId('backup-go'));
+      await tester.pump();
       // The file is written in a real folder: real time for it, frames
       // between.
       for (var i = 0; i < 300 && byId('backup-photos-left-out').evaluate().isEmpty; i++) {
@@ -172,6 +178,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
       expect(byId('backup-photos-left-out'), findsOneWidget);
+      // Done, under it: at large text, below the fold until scrolled to.
+      await tester.revealId('backup-done');
       expect(byId('backup-done'), findsOneWidget);
       await check(
         tester,

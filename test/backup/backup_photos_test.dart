@@ -110,7 +110,7 @@ void main() {
       expect(made.journal.photos[b], jpegOf(10));
       // Nothing on the phone changed: the entry left out keeps its photo here.
       expect((await store.entry(oldest.id))!.photo, a);
-      expect(files(), ['$a.jpg', '$b.jpg', '$c.jpg']);
+      expect(files(), ['$a.jpg', '$b.jpg', '$c.jpg']..sort());
     });
 
     test('strictly newest first: once one doesn\'t fit, every older one stays out, '
