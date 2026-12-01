@@ -1,8 +1,9 @@
 // Goldens: a row of choices (SG1), as chips where its pill's labels would
-// shrink below 0.75, and as a pill where they don't. At 320 dp ×2, light,
-// as chips: Timeline's All / Spent / Saved in Spanish and German, the add
-// sheet's Spent / Saved in German, Summary's Week / Month in French. At
-// 360 dp ×1, light, in English, the three as pills, as before.
+// shrink below 0.75, and as a pill where they don't. Light, as chips: at
+// 320 dp ×2 Timeline's All / Spent / Saved in Spanish and German and the
+// add sheet's Spent / Saved in German, at 320 dp ×1 Timeline's in German.
+// At 360 dp ×1, in English, the three as pills, as before. (Summary's Week
+// / Month are a pill in every language and size.)
 @Tags(['golden'])
 library;
 
@@ -18,8 +19,11 @@ import 'layout_matrix.dart';
 
 void main() {
   setUpAll(loadAppFonts);
-  const countries = {'en': 'US', 'de': 'DE', 'es': 'ES', 'fr': 'FR'};
+  const countries = {'en': 'US', 'de': 'DE', 'es': 'ES'};
   final chipsCase = layoutCases.singleWhere((c) => c.takesGolden && c.brightness == Brightness.light);
+  final chipsAt1 = layoutCases.singleWhere(
+    (c) => c.width == 320 && c.textScale == 1 && c.brightness == Brightness.light,
+  );
   final pillCase = layoutCases.singleWhere(
     (c) => c.width == 360 && c.textScale == 1 && c.brightness == Brightness.light,
   );
@@ -65,9 +69,9 @@ void main() {
     await expectLayoutGolden(tester, chipsCase, screen: 'add-sheet', state: 'choice-chips-de', stateId: 'SG1');
   });
 
-  testWidgets('SG1 Summary as chips, in French ($chipsCase)', (tester) async {
-    await open(tester, chipsCase, 'fr', '/summary');
-    await expectLayoutGolden(tester, chipsCase, screen: 'summary', state: 'choice-chips-fr', stateId: 'SG1');
+  testWidgets('SG1 Timeline as chips, in German ($chipsAt1)', (tester) async {
+    await open(tester, chipsAt1, 'de', '/timeline');
+    await expectLayoutGolden(tester, chipsAt1, screen: 'timeline', state: 'choice-chips-de', stateId: 'SG1');
   });
 
   testWidgets('SG1 Timeline as a pill ($pillCase)', (tester) async {
