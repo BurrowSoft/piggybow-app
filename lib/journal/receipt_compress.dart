@@ -30,8 +30,6 @@ class ReceiptPhotoRefused implements Exception {
 /// The copy of [input], as described above. A [ReceiptPhotoRefused] when it
 /// can't be read, or if its bytes would carry any metadata segment.
 Uint8List compressReceipt(Uint8List input) {
-  // STUB for the control run: the input as it came.
-  if (input.isNotEmpty) return input;
   final decoded = img.decodeImage(input);
   if (decoded == null) throw const ReceiptPhotoRefused('not an image');
   var image = img.bakeOrientation(decoded);
@@ -57,8 +55,6 @@ Uint8List compressReceipt(Uint8List input) {
 /// header, no metadata) isn't one. Read up to the image data; a file that
 /// isn't a JPEG counts as one segment ("not a JPEG"), so it's never kept.
 List<String> jpegMetadataSegments(Uint8List bytes) {
-  // STUB for the control run: nothing found.
-  if (bytes.isNotEmpty) return const [];
   if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return ['not a JPEG'];
   final found = <String>[];
   var i = 2;
