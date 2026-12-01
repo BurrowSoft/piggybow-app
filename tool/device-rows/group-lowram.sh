@@ -5,7 +5,9 @@
 # 24859680 bytes: just under the 25 MiB cap). `dumpsys meminfo` sampled every
 # second in the background while each step runs; the peaks against PB Mobile
 # Dev's 100-150 MB estimate (a peak well above it is a finding even when the
-# row passes).
+# row passes). Dart's own heap and image decoding live mostly in native
+# memory, so TOTAL PSS is the number that matters, not the Java heap.
+# This image raises RAM below 2560 MB to 2560 (seen with ram=2048).
 #   LR-1  Back up with a password: the file made (its size logged; copied
 #         from cache/export while the share sheet is up), Piggybow alive, no
 #         ANR; the peak TOTAL PSS
@@ -23,8 +25,24 @@ cleanup(){
   rows_exit
 }
 trap cleanup EXIT
+# LR_HEAP (set by group-lowram128.sh): the per-app heap limit lowered, as a
+# cheaper phone's, on this throwaway CI emulator only: root, setprop, then the
+# framework restarted so new processes take it
+if [ -n "${LR_HEAP:-}" ]; then
+  A root >/dev/null 2>&1 || { sleep 3; A wait-for-device; A root >/dev/null 2>&1; }
+  sleep 3; A wait-for-device
+  echo "$(stamp) heapgrowthlimit before: $(A shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r')"
+  A shell setprop dalvik.vm.heapgrowthlimit "$LR_HEAP"
+  A shell stop; sleep 3; A shell start
+  for k in $(seq 1 60); do
+    [ "$(A shell service check package 2>/dev/null | tr -d '\r')" = "Service package: found" ] && [ -n "$(A shell pidof com.android.systemui 2>/dev/null | tr -d '\r')" ] && break
+    sleep 3
+  done
+  sleep 20
+  echo "$(stamp) heapgrowthlimit now: $(A shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r') (the framework restarted)"
+fi
 install_verify || exit $?
-echo "$(stamp) the emulator: $(A shell cat /proc/meminfo | tr -d '\r' | grep -E 'MemTotal' ) | $(A shell getprop ro.boot.qemu.ram 2>/dev/null | tr -d '\r')"
+echo "$(stamp) the emulator: $(A shell cat /proc/meminfo | tr -d '\r' | grep -E 'MemTotal' ) | heapgrowthlimit $(A shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r') | heapsize $(A shell getprop dalvik.vm.heapsize | tr -d '\r')"
 
 photos(){ A shell run-as "$P" ls -A files/receipt_photos 2>/dev/null | tr -d '\r' | grep -E '\.jpg$'; }
 alive(){ [ -n "$(A shell pidof "$P" | tr -d '\r')" ]; }
