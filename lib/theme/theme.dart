@@ -217,6 +217,12 @@ ThemeData buildTheme(
     extensions: [palette],
     // Hints and placeholders muted in every field (typed text: inputText).
     inputDecorationTheme: InputDecorationTheme(hintStyle: textTheme.bodyLarge),
+    // Snack bars float above the + button instead of lifting it over the
+    // content under it: the button stays where it is, and nothing it would
+    // cover is hidden while a message shows.
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+    ),
     pageTransitionsTheme: disableAnimations
         ? const PageTransitionsTheme(
             builders: {

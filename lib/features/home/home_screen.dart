@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
+import '../../core/chip_label.dart';
 import '../../core/clock.dart' show Clock, wireDate;
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
@@ -1207,10 +1208,8 @@ class _YesterdayCard extends StatelessWidget {
                         },
                       ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
+                      ChipWrap(
+                        chips: (rowWidth) => [
                           for (final (feeling, label) in [
                             (Feeling.worthIt, l10n.feelWorth),
                             (Feeling.notSure, l10n.feelNotSure),
@@ -1220,7 +1219,7 @@ class _YesterdayCard extends StatelessWidget {
                               'home-yesterday-${spend.id}-${feeling.id}',
                               button: true,
                               child: ChoiceChip(
-                                label: Text(label),
+                                label: ChipLabel(label, rowWidth: rowWidth),
                                 selected: false,
                                 onSelected: (_) => onAnswer(spend, feeling),
                               ),
