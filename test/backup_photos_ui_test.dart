@@ -116,7 +116,18 @@ void main() {
   });
 
   test('the line, as settled: one photo, or photos', () {
-    expect(l10n.backupPhotosLeftOut(1), "1 receipt photo didn't fit in the backup file and weren't included.");
+    expect(l10n.backupPhotosLeftOut(1), "1 receipt photo didn't fit in the backup file and wasn't included.");
     expect(l10n.backupPhotosLeftOut(3), "3 receipt photos didn't fit in the backup file and weren't included.");
+  });
+
+  test('in every language, the line says the number: never a "#" left in it', () {
+    for (final code in ['en', 'de', 'es', 'fr', 'pt']) {
+      final words = lookupAppLocalizations(Locale(code));
+      for (final count in [1, 3]) {
+        final line = words.backupPhotosLeftOut(count);
+        expect(line, startsWith('$count '), reason: '$code $count');
+        expect(line, isNot(contains('#')), reason: '$code $count');
+      }
+    }
   });
 }

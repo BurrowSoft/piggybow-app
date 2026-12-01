@@ -423,7 +423,7 @@
   "backupAction": "Back up",
   "backupWorking": "Making your backup…",
   "backupNotMade": "That didn't work, and no backup was made. Try again.",
-  "backupPhotosLeftOut": "{count, plural, =1{1 receipt photo} other{# receipt photos}} didn't fit in the backup file and weren't included.",
+  "backupPhotosLeftOut": "{count, plural, =1{1 receipt photo didn't fit in the backup file and wasn't included.} other{{count} receipt photos didn't fit in the backup file and weren't included.}}",
   "@backupPhotosLeftOut": {"description": "After a backup that went somewhere: the oldest receipt photos were left out of the file (it holds up to 25 MB of photos, newest first).", "placeholders": {"count": {"type": "int"}}},
   "restoreChooseBody": "Choose the backup file you saved from Piggybow.",
   "restoreBody": "Enter the password for this backup.",
