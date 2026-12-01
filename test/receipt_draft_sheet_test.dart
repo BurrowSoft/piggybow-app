@@ -194,7 +194,7 @@ void main() {
     expect(sheet, findsOneWidget, reason: 'the sheet again');
     expect(tester.widget<EntrySheet>(sheet).editing?.id, lunch.id);
     expect(noteText(tester), 'Lunch with Ana');
-    await tester.tapId('add-submit');
+    await tester.tapId('edit-save');
     await settleStore(tester);
     final saved = (await entries(tester, app)).single;
     expect(saved.id, lunch.id);
