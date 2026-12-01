@@ -126,6 +126,7 @@
   "addNoGoal": "Pas encore d'objectif. Ça compte quand même comme de l'épargne.",
   "addSubmit": "Ajouter",
   "addedSnack": "C'est ajouté",
+  "addedSnackLead": "C'est ajouté.",
   "addedRoundUp": "Arrondir et épargner {amount} pour {goalName}\u00a0?",
   "addedRoundUpSave": "Épargner {amount}",
   "meRoundUp": "Arrondir et épargner",
@@ -572,5 +573,15 @@
   "pigMilestoneFirstSave": "Ta première épargne. Ton arc-en-ciel a commencé.",
   "pigMilestoneMonth": "Un mois entier à noter. Merci.",
   "entryDeleted": "C'est supprimé.",
-  "noteSuggestionUse": "Utiliser la note {note}"
+  "noteSuggestionUse": "Utiliser la note {note}",
+  "entryPhotoAdd": "Ajouter une photo du reçu",
+  "entryPhotoTake": "Prendre une photo",
+  "entryPhotoChoose": "Choisir dans la galerie",
+  "entryPhotoThumb": "Photo du reçu. Touche pour l'afficher.",
+  "entryPhotoReplace": "Remplacer la photo",
+  "entryPhotoRemove": "Retirer la photo",
+  "entryPhotoClose": "Fermer",
+  "tlRowHasPhoto": "A une photo du reçu",
+  "entryPhotoError": "Impossible d'ajouter cette photo. Essaie-en une autre.",
+  "entryPhotoCameraDenied": "Piggybow ne peut pas utiliser l'appareil photo. Tu peux l'autoriser dans Réglages."
 }

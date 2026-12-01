@@ -1,7 +1,7 @@
 {
-  "source_sha": "8d7390adf1eccf85b9bdb3636ebfdb0bf0ee8220",
-  "ref": "8d7390adf1eccf85b9bdb3636ebfdb0bf0ee8220",
-  "run_id": "46671892639",
+  "source_sha": "22d781a3d7e94ca61cc8edc29208e6a9a618de83",
+  "ref": "tmp/149-goldens-3",
+  "run_id": "46715159290",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -93,6 +93,78 @@
       "sha256": "3373637a690f9ca703d7372aa4613195f4607d7bc8c26055080d62ebbcfebce2",
       "bytes": 153616,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo-de_dark_320x2.png",
+      "state": "RC2",
+      "test": "RC2 the edit sheet with a receipt photo in German (320 dp, text ×2, dark)",
+      "sha256": "b0c0bdbb4614b25ab4d7567548d1b491c48494486131ff50dbdda375a8f94bc3",
+      "bytes": 157455,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo-de_light_320x2.png",
+      "state": "RC2",
+      "test": "RC2 the edit sheet with a receipt photo in German (320 dp, text ×2, light)",
+      "sha256": "31a5ed29ea4bc871dc649659315d04fc4439ad59063f6741f65e1cd972a6ee01",
+      "bytes": 158527,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo-row-de_dark_320x2.png",
+      "state": "RC1",
+      "test": "RC1 the Add sheet's receipt photo row in German (320 dp, text ×2, dark)",
+      "sha256": "6a9602fc6360ae0394010d31eedee2392cf8ffcc8a4dfdcaaa345f2fe24e7824",
+      "bytes": 147028,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo-row-de_light_320x2.png",
+      "state": "RC1",
+      "test": "RC1 the Add sheet's receipt photo row in German (320 dp, text ×2, light)",
+      "sha256": "b259dabf58daed4c683e7afc9a58fb0b833db3d7c01a6619e5b761dc1b88527c",
+      "bytes": 148075,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo-row_dark_320x2.png",
+      "state": "RC1",
+      "test": "RC1 the Add sheet's receipt photo row (320 dp, text ×2, dark)",
+      "sha256": "6131ec5445edfcc3b7d437206692ee294ded731f992e87d71063b14668f432b9",
+      "bytes": 145020,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo-row_light_320x2.png",
+      "state": "RC1",
+      "test": "RC1 the Add sheet's receipt photo row (320 dp, text ×2, light)",
+      "sha256": "703dfa121a0ba95d985e3ab152ecb50b9b01ea16c58c1e494dcb525e4c2b12eb",
+      "bytes": 145775,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo_dark_320x2.png",
+      "state": "RC2",
+      "test": "RC2 the edit sheet with a receipt photo (320 dp, text ×2, dark)",
+      "sha256": "d590de2f53939a0ca7215441fe8397168b2cd5b8c23c3ea5b4087d7c2fb8f620",
+      "bytes": 154255,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_receipt-photo_light_320x2.png",
+      "state": "RC2",
+      "test": "RC2 the edit sheet with a receipt photo (320 dp, text ×2, light)",
+      "sha256": "a1f1cb2f113ea6396fbdcc3a1e36d5009fac6485330fd2ec92917a3be405e747",
+      "bytes": 154667,
+      "width": 960,
       "height": 2340
     },
     {
@@ -1467,8 +1539,8 @@
       "file": "home_round-up-offer-de_dark_320x2.png",
       "state": "RU1",
       "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, dark)",
-      "sha256": "b2ce85cd08502c24e68b02c7c444ba455c1ec3f84fae7d66dc67ae025b85fdc5",
-      "bytes": 161833,
+      "sha256": "f6f1c813a742d62dcff605cd4f33ad3854ea705a87429c8d7c8b02e15d9b19cf",
+      "bytes": 164231,
       "width": 960,
       "height": 2340
     },
@@ -1476,8 +1548,8 @@
       "file": "home_round-up-offer-de_light_320x2.png",
       "state": "RU1",
       "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, light)",
-      "sha256": "13c2811b0070cd9a0d6bf78c10bd23bc58701c24e4cb165816fda06d615d95cd",
-      "bytes": 161018,
+      "sha256": "0106b97100b42a5cbed6db285e2b77688ca5d16d4333d0d6ff887489e66e0296",
+      "bytes": 163477,
       "width": 960,
       "height": 2340
     },
@@ -1485,8 +1557,8 @@
       "file": "home_round-up-offer_dark_320x2.png",
       "state": "RU1",
       "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, dark)",
-      "sha256": "a9049e2991e685922e282cf07a0dbfa7000bc2344e570e3f5f5621e1afb05690",
-      "bytes": 163477,
+      "sha256": "2bd0b34765573d942e1a6912ee5a8b5759385af72b705ee510cbfde8181520c7",
+      "bytes": 159820,
       "width": 960,
       "height": 2340
     },
@@ -1494,8 +1566,8 @@
       "file": "home_round-up-offer_light_320x2.png",
       "state": "RU1",
       "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, light)",
-      "sha256": "28b0801c9d5c4cef8e10dc241bb85ae2dfd7b9d0114ded9b438bcef00ec5c823",
-      "bytes": 162343,
+      "sha256": "807c53369c04b3eecdbfe8fbf9eb1fbf416f5bdff7f256efe8f452d8317668d9",
+      "bytes": 159412,
       "width": 960,
       "height": 2340
     },
@@ -2616,6 +2688,42 @@
       "height": 2340
     },
     {
+      "file": "receipt-viewer_open-de_dark_320x2.png",
+      "state": "RC3",
+      "test": "RC3 the receipt photo full screen in German (320 dp, text ×2, dark)",
+      "sha256": "396718e36d14bc56e281694690154b5c9803788364ab274edac835d2ba2c05a6",
+      "bytes": 113040,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "receipt-viewer_open-de_light_320x2.png",
+      "state": "RC3",
+      "test": "RC3 the receipt photo full screen in German (320 dp, text ×2, light)",
+      "sha256": "f8a5114101fa8a2ce6cf2756db677c05d2f3d2a6ec653dbe1d72bf0ca22fd699",
+      "bytes": 113399,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "receipt-viewer_open_dark_320x2.png",
+      "state": "RC3",
+      "test": "RC3 the receipt photo full screen (320 dp, text ×2, dark)",
+      "sha256": "396718e36d14bc56e281694690154b5c9803788364ab274edac835d2ba2c05a6",
+      "bytes": 113040,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "receipt-viewer_open_light_320x2.png",
+      "state": "RC3",
+      "test": "RC3 the receipt photo full screen (320 dp, text ×2, light)",
+      "sha256": "f8a5114101fa8a2ce6cf2756db677c05d2f3d2a6ec653dbe1d72bf0ca22fd699",
+      "bytes": 113399,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "repeat_page-end_dark_320x2.png",
       "state": "RP5",
       "test": "RP5 a repeat's page, and RP6 its stop dialog (320 dp, text ×2, dark)",
@@ -3327,6 +3435,51 @@
       "height": 2340
     },
     {
+      "file": "timeline_category-once-de_light_320x2.png",
+      "state": "TC1",
+      "test": "TC1 the category once, in German (320 dp, text ×2, light)",
+      "sha256": "17c69387cf931eda58c79de5806510ae7ff7570be00dae7c25a1bf17408daf59",
+      "bytes": 194162,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_dark_320x2.png",
+      "state": "TC1",
+      "test": "TC1 the category once (320 dp, text ×2, dark)",
+      "sha256": "ce7d1ac140b99f9cc3d4ffedf489f11e14e667cf0237259c9e327d0cfaf6bc86",
+      "bytes": 181002,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_dark_360x1.png",
+      "state": "TC1",
+      "test": "TC1 the category once (360 dp, text ×1, dark)",
+      "sha256": "67fa0b23bccd61d09bc1b7e27539bf0a9527659da289c227c475a3cf703c868e",
+      "bytes": 120519,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_light_320x2.png",
+      "state": "TC1",
+      "test": "TC1 the category once (320 dp, text ×2, light)",
+      "sha256": "760ca6db2c8daf3f2a66d53603b69639cd6f68fe6033aadc159351005baad31f",
+      "bytes": 181998,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_category-once_light_360x1.png",
+      "state": "TC1",
+      "test": "TC1 the category once (360 dp, text ×1, light)",
+      "sha256": "7d0bd3d85519d758ede75da5b1b8623b059452767164bd999632f6468f1b82ab",
+      "bytes": 121149,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "timeline_deleted-repeat_dark_320x2.png",
       "state": "UD2",
       "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, dark)",
@@ -3413,6 +3566,42 @@
       "test": "C2 three days with the stress data (320 dp, text ×2, light)",
       "sha256": "f0f7cf1b824dd7db98d7fa3353a37b324f884501e28db9853366a0b8456bb4eb",
       "bytes": 215144,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_receipt-mark-de_dark_320x2.png",
+      "state": "RC4",
+      "test": "RC4 a Timeline row's receipt mark in German (320 dp, text ×2, dark)",
+      "sha256": "85402404e9819f427d03979ca04b573a09c98ff8c2e1e15aa8de486c669009ba",
+      "bytes": 156688,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_receipt-mark-de_light_320x2.png",
+      "state": "RC4",
+      "test": "RC4 a Timeline row's receipt mark in German (320 dp, text ×2, light)",
+      "sha256": "38654a6adc3cae67205a33cef451ddc417ad60fcb93d26fdede346286442e3a0",
+      "bytes": 157955,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_receipt-mark_dark_320x2.png",
+      "state": "RC4",
+      "test": "RC4 a Timeline row's receipt mark (320 dp, text ×2, dark)",
+      "sha256": "efc97107368ee7ab49c8157d2466435306ac43e8dbc086c2dca70b63a7644f90",
+      "bytes": 146955,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_receipt-mark_light_320x2.png",
+      "state": "RC4",
+      "test": "RC4 a Timeline row's receipt mark (320 dp, text ×2, light)",
+      "sha256": "973f3f9de30958a939be815249973e34f1da30d75ba65ccee481eb65970f04c5",
+      "bytes": 147465,
       "width": 960,
       "height": 2340
     },
