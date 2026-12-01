@@ -184,6 +184,7 @@ class _BackupScreenState extends State<BackupScreen> {
 
   @override
   void dispose() {
+    if (_file case final file?) discardPicked(file.path);
     _password.dispose();
     _again.dispose();
     super.dispose();
@@ -344,7 +345,9 @@ class RestoreScreen extends StatefulWidget {
 class _RestoreScreenState extends State<RestoreScreen> {
   final _password = TextEditingController();
   final _focus = FocusNode();
-  ({String name, String text})? _file;
+  /// The picked file: its name, and its copy in the cache, deleted when
+  /// another is picked, once it's restored, and when the screen closes.
+  PickedBackup? _file;
   bool _shown = false;
   bool _busy = false;
   String? _error;
@@ -368,12 +371,20 @@ class _RestoreScreenState extends State<RestoreScreen> {
     final l10n = AppLocalizations.of(context);
     try {
       final file = await BackupHooks.current.pickFile();
-      if (!mounted || file == null) return;
+      if (file == null) return;
+      if (!mounted) {
+        await discardPicked(file.path);
+        return;
+      }
+      final before = _file;
       setState(() {
         _file = file;
         _error = null;
       });
       _focus.requestFocus();
+      if (before != null && before.path != file.path) {
+        await discardPicked(before.path);
+      }
     } on Object catch (error) {
       if (mounted) setState(() => _error = _why(l10n, error));
     }
@@ -391,7 +402,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
     });
     try {
       // All of it is opened and checked before anything is touched.
-      final backup = await readBackup(file.text, _password.text);
+      final backup = await readBackup(file.path, _password.text);
       if (!mounted) return;
       final blank = await services.journal.isBlank();
       if (!mounted) return;
@@ -402,6 +413,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
         setState(() => _busy = true);
       }
       await restoreBackup(services, session, backup);
+      // Restored: its copy isn't needed again.
+      await discardPicked(file.path);
       if (mounted) {
         setState(() {
           _busy = false;

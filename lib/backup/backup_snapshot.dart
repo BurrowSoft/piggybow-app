@@ -10,6 +10,7 @@
 // fields only, never by copying a store or the shared preferences whole.
 
 import 'dart:convert';
+import 'dart:io' show File;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -17,7 +18,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../core/local_prefs.dart';
 import '../data/models.dart' show ReminderTime;
 import '../pig/pig_name.dart' show normalizePigName;
-import 'backup_file.dart' show BackupTooNew, NotABackup;
+import 'backup_file.dart' show BackupBytes, BackupTooNew, NotABackup;
 
 /// The plaintext's schema this build writes and the newest it reads. 2:
 /// repeats (E), entries in another currency with their rate and home amount
@@ -164,12 +165,33 @@ class PrefsSnapshot {
       (on: false, time: reminderTime);
 }
 
+/// A receipt photo a backup being made carries: its file, read only when
+/// the sealing reaches it (BackupBytes), so one photo is in memory at a
+/// time. Its bytes go in the file as a photo's always have.
+class BackupJpeg extends BackupBytes {
+  const BackupJpeg(this.path);
+
+  final String path;
+
+  @override
+  Uint8List read() => File(path).readAsBytesSync();
+}
+
 /// A whole backup's plaintext.
 class BackupSnapshot {
-  const BackupSnapshot({required this.journal, required this.prefs});
+  const BackupSnapshot({
+    required this.journal,
+    required this.prefs,
+    this.photoFiles = const {},
+  });
 
   final JournalSnapshot journal;
   final PrefsSnapshot prefs;
+
+  /// The receipt photos a backup being made carries, as their files, newest
+  /// first (JournalStore.photosForBackup), after any in [journal]'s own
+  /// photos (a restored file's, as bytes).
+  final Map<String, BackupJpeg> photoFiles;
 
   Map<String, Object?> toJson() => {
     'schema': backupSchema,
@@ -182,6 +204,8 @@ class BackupSnapshot {
       'photos': [
         for (final MapEntry(:key, :value) in journal.photos.entries)
           {'id': key, 'jpeg': base64.encode(value)},
+        for (final MapEntry(:key, :value) in photoFiles.entries)
+          {'id': key, 'jpeg': value},
       ],
     },
     'prefs': {

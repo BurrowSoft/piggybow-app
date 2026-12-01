@@ -36,6 +36,16 @@ void main() {
   );
   const fast = BackupKdf(memoryKiB: 64, iterations: 1, parallelism: 1);
 
+  /// A backup made of [journal] and its [photos] (JournalStore.photosForBackup),
+  /// as a restore reads it: through the file's JSON, each photo read from its
+  /// file then.
+  JournalSnapshot restored(JournalSnapshot journal, Map<String, BackupJpeg> photos) =>
+      BackupSnapshot.fromJson(
+        jsonDecode(
+          jsonEncode(BackupSnapshot(journal: journal, photoFiles: photos, prefs: prefs).toJson()),
+        ),
+      ).journal;
+
   /// A JPEG with no metadata, [size] bytes long: its start and its end,
   /// then [fill] the segment reader never reaches.
   Uint8List jpegOf(int size, [int fill = 0]) {
@@ -101,13 +111,14 @@ void main() {
       final middle = await spend('2026-11-10', photo: c, size: 10);
       final none = await spend('2026-11-25');
       final made = await store.photosForBackup(await store.snapshot(), maxBytes: 25);
-      expect(made.journal.photos.keys, [b, c]);
+      expect(made.photos.keys, [b, c]);
       expect(made.leftOut, 1);
       expect(entryOf(made.journal, newest.id)['photo'], b);
       expect(entryOf(made.journal, middle.id)['photo'], c);
       expect(entryOf(made.journal, oldest.id).containsKey('photo'), isFalse);
       expect(entryOf(made.journal, none.id).containsKey('photo'), isFalse);
-      expect(made.journal.photos[b], jpegOf(10));
+      expect(made.photos[b]!.read(), jpegOf(10));
+      expect(made.journal.photos, isEmpty, reason: 'its files, not its bytes');
       // Nothing on the phone changed: the entry left out keeps its photo here.
       expect((await store.entry(oldest.id))!.photo, a);
       expect(files(), ['$a.jpg', '$b.jpg', '$c.jpg']..sort());
@@ -119,7 +130,7 @@ void main() {
       await spend('2026-11-10', photo: b, size: 20);
       await spend('2026-11-01', photo: c, size: 4);
       final made = await store.photosForBackup(await store.snapshot(), maxBytes: 25);
-      expect(made.journal.photos.keys, [a]);
+      expect(made.photos.keys, [a]);
       expect(made.leftOut, 2);
     });
 
@@ -128,7 +139,7 @@ void main() {
       clock.now = clock.now.add(const Duration(minutes: 5));
       await spend('2026-11-20', photo: b, size: 10);
       final made = await store.photosForBackup(await store.snapshot(), maxBytes: 15);
-      expect(made.journal.photos.keys, [b]);
+      expect(made.photos.keys, [b]);
       expect(made.leftOut, 1);
     });
 
@@ -137,7 +148,7 @@ void main() {
       await spend('2026-11-10', photo: b, size: 4);
       await spend('2026-11-01', photo: c, size: 4);
       final made = await store.photosForBackup(await store.snapshot());
-      expect(made.journal.photos.keys, [a, b]);
+      expect(made.photos.keys, [a, b]);
       expect(made.leftOut, 1);
     });
 
@@ -145,7 +156,7 @@ void main() {
       final e = await spend('2026-11-20', photo: a);
       File('${folder.path}/$a.jpg').deleteSync();
       final made = await store.photosForBackup(await store.snapshot());
-      expect(made.journal.photos, isEmpty);
+      expect(made.photos, isEmpty);
       expect(made.leftOut, 0);
       expect(entryOf(made.journal, e.id).containsKey('photo'), isFalse);
     });
@@ -155,7 +166,7 @@ void main() {
       await spend('2026-11-20', photo: b, size: 8, fill: 2);
       final made = await store.photosForBackup(await store.snapshot());
       final json =
-          jsonDecode(jsonEncode(BackupSnapshot(journal: made.journal, prefs: prefs).toJson()))
+          jsonDecode(jsonEncode(BackupSnapshot(journal: made.journal, photoFiles: made.photos, prefs: prefs).toJson()))
               as Map<String, Object?>;
       expect(json['schema'], 4);
       expect((json['journal']! as Map<String, Object?>)['photos'], [
@@ -195,9 +206,9 @@ void main() {
           app.session,
           'correct horse',
           hooks: BackupHooks(
-            seal: (data, password) async {
-              sealed = data;
-              return 'sealed';
+            seal: (data, password, path) async {
+              // Each photo as the file has it: read from its file, in base64.
+              sealed = jsonDecode(jsonEncode(data));
             },
             cache: () async => cache,
             share: (XFile file) async => true,
@@ -215,8 +226,13 @@ void main() {
   });
 
   group('reading a file', () {
-    Map<String, Object?> fileJson(JournalSnapshot journal) =>
-        jsonDecode(jsonEncode(BackupSnapshot(journal: journal, prefs: prefs).toJson()))
+    Map<String, Object?> fileJson(
+      JournalSnapshot journal, [
+      Map<String, BackupJpeg> photos = const {},
+    ]) =>
+        jsonDecode(
+              jsonEncode(BackupSnapshot(journal: journal, photoFiles: photos, prefs: prefs).toJson()),
+            )
             as Map<String, Object?>;
 
     test('a schema 3 file, from before receipt photos, still opens and restores', () async {
@@ -234,7 +250,8 @@ void main() {
 
     test('a photos part this build can\'t read: not a backup', () async {
       await spend('2026-11-20', photo: a);
-      final good = fileJson((await store.photosForBackup(await store.snapshot())).journal);
+      final made = await store.photosForBackup(await store.snapshot());
+      final good = fileJson(made.journal, made.photos);
       Map<String, Object?> edited(void Function(Map<String, Object?> journal) change) {
         final m = jsonDecode(jsonEncode(good)) as Map<String, Object?>;
         change(m['journal']! as Map<String, Object?>);
@@ -329,8 +346,9 @@ void main() {
         await other.updateEntry(e.copyWith(photo: id));
       }
       final made = await other.photosForBackup(await other.snapshot());
+      final back = restored(made.journal, made.photos);
       await other.close();
-      return made.journal;
+      return back;
     }
 
     test('the folder ends up holding exactly the file\'s photos; the old journal\'s go', () async {
@@ -348,7 +366,7 @@ void main() {
       await spend('2026-11-20', photo: a, fill: 1);
       await spend('2026-11-21', photo: b, fill: 2);
       final made = await store.photosForBackup(await store.snapshot());
-      await store.replaceWith(made.journal);
+      await store.replaceWith(restored(made.journal, made.photos));
       expect(files(), ['$a.jpg', '$b.jpg']);
       expect({for (final e in await store.entries()) e.photo}, {a, b});
       expect(await store.readPhoto(b), jpegOf(4, 2));
@@ -408,7 +426,7 @@ void main() {
       final made = await store.photosForBackup(await store.snapshot());
       expect(made.leftOut, 0);
       final sealed = await sealBackup(
-        BackupSnapshot(journal: made.journal, prefs: prefs).toJson(),
+        BackupSnapshot(journal: made.journal, photoFiles: made.photos, prefs: prefs).toJson(),
         'correct horse',
         kdf: fast,
       );

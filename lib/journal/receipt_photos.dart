@@ -64,6 +64,13 @@ class ReceiptPhotos {
     return await file.exists() ? file.readAsBytes() : null;
   }
 
+  /// Photo [id]'s file, or null when it isn't there: a backup reads it
+  /// itself, one photo at a time, as the file is written.
+  Future<File?> file(String id) async {
+    final file = _file(id);
+    return await file.exists() ? file : null;
+  }
+
   /// Deletes photo [id]; one that isn't there is fine.
   Future<void> delete(String id) async {
     final file = _file(id);
