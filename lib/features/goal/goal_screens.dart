@@ -25,7 +25,6 @@ import '../../session/session_scope.dart';
 import '../../theme/theme.dart';
 import '../add/entry_sheet.dart';
 import '../pig/pig_view.dart';
-import '../rating/rating_prompt.dart' show transitionDone;
 import 'rainbow.dart';
 import 'take_out_sheet.dart';
 
@@ -849,7 +848,10 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
     final route = ModalRoute.of(context);
     final rating = context.services.rating;
     if (route == null || _goal == null) return;
-    unawaited(transitionDone(route).then((_) => rating.goalReached()));
+    // Once the route is disposed, its exit finished: a status listener on
+    // its animation can be dropped as the route is finalized, so this waits
+    // on the route's own future instead.
+    unawaited(route.completed.then((_) => rating.goalReached()));
   }
 
   @override
