@@ -18,9 +18,10 @@ import 'backup_file.dart' show BackupTooNew, NotABackup;
 
 /// The plaintext's schema this build writes and the newest it reads. 2:
 /// repeats (E), entries in another currency with their rate and home amount
-/// (#74), and the pig's name. 3: a journal setting that travels, the
-/// round-up switch (feature 28), so an older build says it needs updating
-/// instead of refusing the file.
+/// (#74), and the pig's name. 3: three journal settings that travel, the
+/// round-up switch (feature 28), the days noted "Nothing today" (feature
+/// 27) and the gentle milestones celebrated (feature 31), so an older build
+/// says it needs updating instead of refusing the file.
 const backupSchema = 3;
 
 /// One older schema's step to the next: it gets schema n's JSON and returns
@@ -34,8 +35,10 @@ const Map<int, BackupMigration> backupMigrations = {
   2: _schema2To3,
 };
 
-/// Schema 2 → 3: a schema 2 file has no round-up switch among its
-/// settings, so it's off; everything else reads as it is.
+/// Schema 2 → 3: a schema 2 file has no round-up switch (so it's off), no
+/// "Nothing today" days and no milestones among its settings; everything
+/// else reads as it is. Restored, its journal checks milestones for the
+/// first time, quietly.
 Map<String, Object?> _schema2To3(Map<String, Object?> m) {
   if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
   return {...m, 'schema': 3};

@@ -514,7 +514,7 @@ class _EntrySheetState extends State<EntrySheet> {
           rate: abroad ? rate : null,
         );
         // The pig answers what was just added (plan §4.4).
-        services.lastAdd.value = !spend
+        final reaction = !spend
             ? PigReaction.save
             : switch (_feeling) {
                 Feeling.worthIt => PigReaction.worth,
@@ -522,6 +522,16 @@ class _EntrySheetState extends State<EntrySheet> {
                 Feeling.notReally => PigReaction.notReally,
                 null => PigReaction.spend,
               };
+        // First, while lastAdd is still the last Add's: Home works out the
+        // face it showed just before this one (feature 7).
+        services.justAdded.value = JustAdded(
+          entryId: saved.id,
+          reaction: reaction,
+        );
+        // A new Add's reaction takes over from a milestone shown this visit
+        // (feature 31); one this Add reaches shows once the sheet has closed.
+        services.lastMilestone.value = null;
+        services.lastAdd.value = reaction;
       } else {
         saved = await store.updateEntry(
           editing.copyWith(
