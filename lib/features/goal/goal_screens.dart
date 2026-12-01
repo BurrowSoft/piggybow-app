@@ -588,7 +588,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                         child: WholeWordsText(
                           goal.name,
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.titleLarge,
+                          style: theme.textTheme.headlineSmall,
                         ),
                       ),
                     ),
