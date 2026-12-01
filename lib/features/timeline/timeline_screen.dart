@@ -657,6 +657,24 @@ class _Row extends StatelessWidget {
                                       ),
                                     ),
                                   ),
+                                // Feature 43: a small receipt mark when the
+                                // entry has a photo (never the photo here).
+                                if (e.photo != null && e.photo == 'stub')
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                        start: 6,
+                                      ),
+                                      child: Icon(
+                                        Icons.receipt_long_outlined,
+                                        size: 16,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                        semanticLabel: l10n.tlRowHasPhoto,
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                             style: titleStyle,

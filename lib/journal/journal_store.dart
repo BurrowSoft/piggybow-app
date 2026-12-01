@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sembast/sembast_io.dart';
@@ -17,6 +18,7 @@ import '../repeat/schedule.dart';
 import 'category.dart';
 import 'entry.dart';
 import 'goal.dart';
+import 'receipt_compress.dart';
 import 'receipt_photos.dart';
 
 /// The longest note, in characters as a person counts them (graphemes).
@@ -105,6 +107,35 @@ class JournalStore extends ChangeNotifier {
     } on Object {
       // Tried again at the next start.
     }
+  }
+
+  /// Keeps [jpeg], the app's copy (compressReceipt), as a new photo that
+  /// no entry names yet: an Add or an edit names it on Save, and until then
+  /// [discardPhoto] deletes it (or the next start's sweep does). A copy with
+  /// any metadata is refused here too, never kept.
+  Future<String> savePhoto(Uint8List jpeg) async {
+    final photos = _photos;
+    if (photos == null) throw StateError("no photo folder");
+    // STUB for the control run: only an empty copy is checked.
+    if (jpeg.isEmpty && jpegMetadataSegments(jpeg).isNotEmpty) throw const ReceiptPhotoRefused("metadata");
+    // Always a v4 uuid, whatever makes the journal's other ids.
+    final id = const Uuid().v4();
+    await photos.save(id, jpeg);
+    return id;
+  }
+
+  /// Photo [id]'s bytes, or null.
+  Future<Uint8List?> readPhoto(String id) async =>
+      ReceiptPhotos.isId(id) ? await _photos?.read(id) : null;
+
+  /// Deletes photo [id], unless an entry names it or a deleted entry Undo
+  /// can still put back names it: a photo picked in the sheet and then
+  /// replaced, removed or never saved.
+  Future<void> discardPhoto(String id) async {
+    // STUB for the control run.
+    if (id.isNotEmpty) return;
+    if (!ReceiptPhotos.isId(id) || (await _namedPhotos()).contains(id)) return;
+    await _dropPhoto(id);
   }
 
   /// Deletes photo [id]; a failure leaves it for the next start's sweep.
@@ -443,8 +474,12 @@ class JournalStore extends ChangeNotifier {
     RepeatSchedule? repeat,
     String? today,
     Rate? rate,
+    String? photo,
   }) async {
     // Out of a goal, within what it has: takeOut.
+    if (photo != null && !ReceiptPhotos.isId(photo)) {
+      throw ArgumentError.value(photo, "photo", "not a photo id");
+    }
     if (type == EntryType.withdraw) {
       throw ArgumentError.value(type, 'type', 'a withdrawal goes through takeOut');
     }
@@ -590,8 +625,11 @@ class JournalStore extends ChangeNotifier {
       // A spend now on a day noted "Nothing today" (feature 27).
       await _spendClearsNothingDay(txn, updated);
     });
-    // A photo replaced or removed goes, once the entry no longer names it.
-    if (old.photo != updated.photo) await _dropPhoto(old.photo);
+    // A photo replaced or removed goes, once nothing names it any more.
+    final oldPhoto = old.photo;
+    if (oldPhoto != null && oldPhoto != updated.photo && !(await _namedPhotos()).contains(oldPhoto)) {
+      await _dropPhoto(oldPhoto);
+    }
     if (updated.rate != null) await _keepRate(updated.currency, updated.rate!);
     await _advance(old.goalId);
     if (updated.goalId != old.goalId) await _advance(updated.goalId);

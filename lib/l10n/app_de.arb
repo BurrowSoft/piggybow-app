@@ -539,5 +539,15 @@
   "pigMilestoneFirstSave": "Deine erste Einzahlung. Dein Regenbogen hat begonnen.",
   "pigMilestoneMonth": "Ein ganzer Monat voller Einträge. Danke dir.",
   "entryDeleted": "Gelöscht.",
-  "noteSuggestionUse": "Notiz {note} verwenden"
+  "noteSuggestionUse": "Notiz {note} verwenden",
+  "entryPhotoAdd": "Belegfoto hinzufügen",
+  "entryPhotoTake": "Foto aufnehmen",
+  "entryPhotoChoose": "Aus der Galerie wählen",
+  "entryPhotoThumb": "Belegfoto. Tippe zum Ansehen.",
+  "entryPhotoReplace": "Foto ersetzen",
+  "entryPhotoRemove": "Foto entfernen",
+  "entryPhotoClose": "Schließen",
+  "tlRowHasPhoto": "Hat ein Belegfoto",
+  "entryPhotoError": "Dieses Foto konnte nicht hinzugefügt werden. Versuche ein anderes.",
+  "entryPhotoCameraDenied": "Piggybow kann die Kamera nicht verwenden. Du kannst es in den Einstellungen erlauben."
 }

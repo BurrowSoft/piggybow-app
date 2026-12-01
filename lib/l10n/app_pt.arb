@@ -527,5 +527,15 @@
   "pigMilestoneFirstSave": "Seu primeiro valor guardado. Seu arco-íris começou.",
   "pigMilestoneMonth": "Um mês inteiro anotando. Valeu!",
   "entryDeleted": "Excluído.",
-  "noteSuggestionUse": "Usar a nota {note}"
+  "noteSuggestionUse": "Usar a nota {note}",
+  "entryPhotoAdd": "Adicionar foto do recibo",
+  "entryPhotoTake": "Tirar uma foto",
+  "entryPhotoChoose": "Escolher da galeria",
+  "entryPhotoThumb": "Foto do recibo. Toque para ver.",
+  "entryPhotoReplace": "Substituir foto",
+  "entryPhotoRemove": "Remover foto",
+  "entryPhotoClose": "Fechar",
+  "tlRowHasPhoto": "Tem uma foto do recibo",
+  "entryPhotoError": "Não foi possível adicionar essa foto. Tente outra.",
+  "entryPhotoCameraDenied": "O Piggybow não pode usar a câmera. Você pode permitir isso em Ajustes."
 }

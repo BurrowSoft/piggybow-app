@@ -29,6 +29,7 @@ import 'features/reminder/reminder_scheduler.dart';
 import 'features/start/journal_too_new_app.dart';
 import 'fixtures/launch_fixture.dart';
 import 'journal/journal_store.dart';
+import 'journal/receipt_picker.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'money/currency.dart';
 import 'router.dart';
@@ -198,8 +199,11 @@ Future<void> main() async {
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
+    receiptPicker: ReceiptPicker(),
     onboarded: await onboardedAtStart(journal),
   );
+  // What the photo picker left when the app was closed halfway goes now.
+  unawaited(services.receiptPicker?.sweep());
   // Whether tips are on, and what's still to send: at launch and on every
   // resume.
   if (pigTips != null) {
