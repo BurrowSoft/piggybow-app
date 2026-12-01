@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/backup/backup_file.dart';
 import 'package:piggybow/backup/backup_snapshot.dart';
+import 'package:piggybow/challenges/challenges.dart';
 import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/core/local_prefs.dart';
 import 'package:piggybow/data/models.dart' show ReminderTime;
@@ -172,6 +173,18 @@ void main() {
     );
     final first = (await s.entries()).first;
     await s.wantAdded(mug.id, entryId: first.id, today: '2026-11-27');
+    final scarf = await s.addWant(
+      name: 'A scarf',
+      currency: 'THB',
+      waitDays: 1,
+      today: '2026-11-26',
+    );
+    await s.letWantGo(scarf.id, today: '2026-11-28');
+    // Schema 5: a gentle challenge done (three wants waited for) and one on
+    // (feature 41).
+    await s.startChallenge(ChallengeKind.waitWants, today: '2026-11-20');
+    await s.finishChallenge(today: '2026-11-28');
+    await s.startChallenge(ChallengeKind.noSpendWeekend, today: '2026-11-28');
   }
 
   /// Another journal, so a restore has something to replace.
@@ -215,7 +228,7 @@ void main() {
       expect(before.goals, hasLength(3));
       expect(before.categories.keys, ['c:bubble']);
       expect(before.repeats, hasLength(1));
-      expect(before.wants, hasLength(3), reason: 'the wait list, every status');
+      expect(before.wants, hasLength(4), reason: 'the wait list, every status');
       expect(
         before.entries.values.where((e) => e['home_minor'] == 48274),
         hasLength(1),
@@ -465,6 +478,14 @@ void main() {
         'a want over the cap': withWant(
           (m) => m['amount_minor'] = maxAmountMinor + 1,
         ),
+        // The gentle challenges (feature 41), as the store writes them.
+        'a challenge this build lacks': withSetting('challenge', {
+          'id': 'run_a_marathon',
+          'started_on': '2026-11-28',
+        }),
+        'a challenge done on no day': withSetting('challenges_done', [
+          {'id': 'wait_wants'},
+        ]),
         'an entry over the cap': withEntry(
           (m) => m['amount_minor'] = maxAmountMinor + 1,
         ),
@@ -678,8 +699,8 @@ void main() {
     test('the journal settings that travel, pinned', () {
       // A setting that starts to travel raises the schema (with its step),
       // and is added here. Schema 4 added the wait list's store (feature
-      // 35), no setting.
-      expect(backupSchema, 4);
+      // 35), no setting; schema 5 the gentle challenges (feature 41).
+      expect(backupSchema, 5);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -697,8 +718,11 @@ void main() {
         'round_up_on',
         'nothing_days',
         'milestones',
+        // Schema 5: feature 41.
+        'challenge',
+        'challenges_done',
       });
-      expect(JournalStore.travels, hasLength(15));
+      expect(JournalStore.travels, hasLength(17));
     });
 
     test('a schema 2 file, from before round-up saves, still restores: '
@@ -721,6 +745,28 @@ void main() {
       await target.replaceWith(back.journal);
       expect(await target.roundUpOn(), isFalse);
       expect((await target.entries()).length, full.entries.length);
+    });
+
+    test('a schema 4 file, from before the gentle challenges, still '
+        'restores: with none on and none done (feature 41)', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final four =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      four['schema'] = 4;
+      ((four['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          ..remove('challenge')
+          ..remove('challenges_done');
+      final back = BackupSnapshot.fromJson(four);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.activeChallenge(), isNull);
+      expect(await target.challengesDone(), isEmpty);
+      expect((await target.wants()).length, full.wants.length);
     });
 
     test('a schema 3 file, from before the wait list, still restores: with '

@@ -8,6 +8,7 @@ import 'package:sembast/sembast_memory.dart';
 import 'package:uuid/uuid.dart';
 
 import '../backup/backup_snapshot.dart' show JournalSnapshot;
+import '../challenges/challenges.dart';
 import '../core/backup.dart';
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
@@ -1602,6 +1603,19 @@ class JournalStore extends ChangeNotifier {
     final d = parseWireDate(day) ?? (throw ArgumentError.value(day, 'today'));
     return wireDate(DateTime(d.year, d.month, d.day + days));
   }
+
+  // ----------------------------------------------------------- challenges
+
+  // Feature 41's tests first: not built yet.
+  Future<ActiveChallenge?> activeChallenge() => throw UnimplementedError();
+  Future<List<DoneChallenge>> challengesDone() => throw UnimplementedError();
+  Future<void> startChallenge(ChallengeKind kind, {required String today}) =>
+      throw UnimplementedError();
+  Future<void> stopChallenge() => throw UnimplementedError();
+  Future<({ActiveChallenge challenge, int steps})?> challengeProgress() =>
+      throw UnimplementedError();
+  Future<ChallengeKind?> finishChallenge({required String today}) =>
+      throw UnimplementedError();
 
   // ---------------------------------------------------------------- all
 
