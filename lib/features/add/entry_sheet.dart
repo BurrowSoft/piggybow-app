@@ -11,6 +11,7 @@ import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -812,7 +813,7 @@ class _EntrySheetState extends State<EntrySheet> {
                         onSelected: (_) =>
                             Navigator.of(context).pop(const _AddAgain()),
                         itemBuilder: (_) => [
-                          PopupMenuItem(
+                          appMenuItem(
                             value: 'again',
                             child: TestId(
                               'edit-repeat',
