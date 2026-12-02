@@ -254,7 +254,8 @@ void main() {
       findsOneWidget,
       reason: "the day's total spent",
     );
-    await tester.pageBack();
+    // A sheet has no Back button: the system back closes it.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     await tester.tapId('cal-day-2026-10-02');
@@ -267,7 +268,8 @@ void main() {
       en.calDayMarked(en.nothingTodayButton),
       'You marked this day "Nothing today".',
     );
-    await tester.pageBack();
+    // A sheet has no Back button: the system back closes it.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     await tester.tapId('cal-prev');
@@ -276,7 +278,8 @@ void main() {
     await settle(tester, byId('cal-day-sheet'));
     expect(textIn('cal-day-sheet', en.calDayEmpty), findsOneWidget);
     expect(en.calDayEmpty, 'Nothing noted this day.');
-    await tester.pageBack();
+    // A sheet has no Back button: the system back closes it.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     await tester.tapId('cal-next');
