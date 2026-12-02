@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:piggybow/app.dart';
@@ -352,6 +353,48 @@ extension Driver on WidgetTester {
 
   void expectScreen(String id) =>
       expect(byId(id), findsOneWidget, reason: 'expected $id');
+
+  /// The focus of [id]'s control: the first [Focus] under it (its InkWell's,
+  /// its button's).
+  FocusNode focusOfId(String id) {
+    final focus = find
+        .descendant(of: byId(id), matching: find.byType(Focus))
+        .first;
+    return Focus.of(
+      element(
+        find
+            .descendant(of: focus, matching: find.byWidgetPredicate((_) => true))
+            .first,
+      ),
+    );
+  }
+
+  /// [id]'s control used with the keyboard: a key first (the phone is then
+  /// used by keys, as after Tab), the control focused, then Enter.
+  Future<void> pressId(String id) async {
+    await revealId(id);
+    await pumpAndSettle();
+    await sendKeyEvent(LogicalKeyboardKey.tab);
+    await pump();
+    focusOfId(id).requestFocus();
+    await pump();
+    await sendKeyEvent(LogicalKeyboardKey.enter);
+    await pumpAndSettle();
+  }
+
+  /// Whether the keyboard focus is on [f] or inside it.
+  bool focusIn(Finder f) {
+    final at = FocusManager.instance.primaryFocus?.context;
+    if (at == null) return false;
+    final targets = f.evaluate().toSet();
+    if (targets.contains(at)) return true;
+    var inside = false;
+    at.visitAncestorElements((e) {
+      inside = targets.contains(e);
+      return !inside;
+    });
+    return inside;
+  }
 }
 
 /// A clock a test moves by hand.
