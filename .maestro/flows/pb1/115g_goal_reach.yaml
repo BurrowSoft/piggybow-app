@@ -4,6 +4,8 @@ tags: [pr115]
 # env: NAME
 ---
 - runFlow: ../../subflows/dismiss_system_anr.yaml
+- launchApp:
+    stopApp: false
 - extendedWaitUntil:
     visible:
       id: tab-home
