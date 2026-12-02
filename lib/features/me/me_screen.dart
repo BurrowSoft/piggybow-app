@@ -10,6 +10,7 @@ import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../data/models.dart' show ReminderTime;
+import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../l10n/platform_text.dart';
 import '../../lock_rules/lock_rules.dart';
@@ -77,8 +78,11 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
   /// How many wants are waiting on the wait list (feature 35).
   int _waiting = 0;
 
-  /// How many categories have a monthly plan (feature 37).
-  int _categoryPlans = 0;
+  /// The category plans (feature 37), and what the count needs to match
+  /// the page: the hidden built-ins and your own categories.
+  Map<String, int> _categoryPlans = const {};
+  Set<SpendCategory> _hiddenBuiltIns = const {};
+  List<CustomCategory> _customs = const [];
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -130,7 +134,9 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
     final waiting = [for (final w in await store.wants()) if (w.waiting) w].length;
-    final categoryPlans = (await store.categoryPlans()).length;
+    final categoryPlans = await store.categoryPlans();
+    final hiddenBuiltIns = await store.hiddenBuiltIns();
+    final customs = await store.customCategories();
     final reviewYear = reviewYearFor(
       today: services.localDay.today,
       entries: await store.entries(),
@@ -147,6 +153,8 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _reached = reached;
       _waiting = waiting;
       _categoryPlans = categoryPlans;
+      _hiddenBuiltIns = hiddenBuiltIns;
+      _customs = customs;
       _reviewYear = reviewYear;
     });
   }
@@ -205,6 +213,15 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     if (result == null) return;
     await session.setPigName(result.name);
   }
+
+  /// The plans the Category plans page lists (feature 37): those for the
+  /// categories a new spend can go to now. A hidden category's plan stays
+  /// stored, and counts again once it's shown.
+  int _shownPlans() => usableCategories(
+    hidden: _hiddenBuiltIns,
+    customs: _customs,
+    plus: context.services.plus?.active ?? false,
+  ).where(_categoryPlans.containsKey).length;
 
   Future<void> _editPlan(String currency, String locale) async {
     final services = context.services;
@@ -406,7 +423,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                   _Row(
                     id: 'me-category-plans',
                     title: l10n.catPlansMeRow,
-                    subtitle: l10n.catPlansMeRowSub(_categoryPlans),
+                    subtitle: l10n.catPlansMeRowSub(_shownPlans()),
                     onTap: () => context.push(MeRoutes.plans),
                   ),
                   // Round-up saves (feature 28): after a spend, the offer to
