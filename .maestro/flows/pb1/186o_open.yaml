@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+name: "PR 186 - Me → App icon: the sheet (shot 186-sheet-TAG)"
+tags: [pr186]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-app-icon }
+- tapOn:
+    id: me-app-icon
+- extendedWaitUntil:
+    visible:
+      id: app-icon-sheet
+    timeout: 10000
+- takeScreenshot: 186-sheet-${TAG}

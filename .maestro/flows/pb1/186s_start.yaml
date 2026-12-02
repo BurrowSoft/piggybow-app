@@ -1,0 +1,7 @@
+appId: ${APP_ID}
+name: "PR 186 - a fresh start, a first spend (the journal to find again later)"
+tags: [pr186]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/add_first_spend.yaml

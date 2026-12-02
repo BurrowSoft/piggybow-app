@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+name: "PR 186 - Plus on: pick ICON in the open sheet; Me's row reads NAME at once (shot 186-picked-ICON)"
+tags: [pr186]
+# env: ICON (happy, calm, delighted, sleepy), NAME (its label)
+---
+- tapOn:
+    id: "app-icon-${ICON}"
+- runFlow:
+    when:
+      visible:
+        id: app-icon-sheet
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: me-app-icon
+      text: "(?s).*${NAME}.*"
+    timeout: 10000
+- takeScreenshot: 186-picked-${ICON}

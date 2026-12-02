@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "PR 186 - Me → Delete all my data, then onboarding again to Home"
+tags: [pr186]
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- tapOn:
+    id: me-delete
+- tapOn:
+    id: me-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 20000
+- runFlow: ../../subflows/to_home.yaml

@@ -81,6 +81,19 @@ mf(){ # mf <path under .maestro> [extra maestro args…]   (MF_NAME=… names th
 # Any mismatch stops the run before a row.
 install_verify(){
   local S IS B
+  # upgrade_from (the workflow): the older APK goes on first; the rows call
+  # upgrade_to_head for the update in place
+  if [ -n "${UPGRADE_APK:-}" ]; then
+    [ -f "$UPGRADE_APK" ] || { echo "UPGRADE_APK missing: $UPGRADE_APK"; return 2; }
+    S=$(sha256sum < "$UPGRADE_APK" | cut -c1-64)
+    echo "upgrade_from: the old APK sha256 $S (built in this job); the head's APK sha256 $(sha256sum < "$APK" | cut -c1-64)"
+    A uninstall "$P" >/dev/null 2>&1
+    echo "the old APK | install: $(A install "$UPGRADE_APK" | tail -1)"
+    B=$(A shell pm path "$P" | head -1 | cut -d: -f2 | tr -d '\r')
+    A pull "$B" "$T/installed.apk" >/dev/null 2>&1
+    IS=$(sha256sum < "$T/installed.apk" | cut -c1-64); rm -f "$T/installed.apk"
+    if [ "$IS" = "$S" ]; then echo "INSTALLED = the old APK ($IS)"; return 0; else echo "INSTALLED $IS DIFFERS from the old APK: STOP"; return 8; fi
+  fi
   [ -f "$APK" ] || { echo "APK missing: $APK"; return 2; }
   S=$(sha256sum < "$APK" | cut -c1-64)
   echo "head $HEAD_SHA | APK sha256 $S (built in this job)"
@@ -114,3 +127,21 @@ all_bytes(){
 
 # The app's private files, as a sorted list (debuggable builds only).
 app_files(){ A shell run-as "$P" find . -type f 2>/dev/null | tr -d '\r' | sort; }
+
+# replace_with <apk> <label>: `install -r` over what's installed (an update in
+# place: the data and the uid kept); 0 when installed = that APK and the uid
+# didn't change
+replace_with(){
+  local f=$1 label=$2 S IS B U0 U1
+  [ -f "$f" ] || { echo "$label missing: $f"; return 2; }
+  S=$(sha256sum < "$f" | cut -c1-64)
+  U0=$(A shell "dumpsys package $P | grep -m1 -oE 'userId=[0-9]+'" | tr -d '\r')
+  echo "$(stamp) $label | install -r: $(A install -r "$f" | tail -1)"
+  B=$(A shell pm path "$P" | head -1 | cut -d: -f2 | tr -d '\r')
+  A pull "$B" "$T/installed.apk" >/dev/null 2>&1
+  IS=$(sha256sum < "$T/installed.apk" | cut -c1-64); rm -f "$T/installed.apk"
+  U1=$(A shell "dumpsys package $P | grep -m1 -oE 'userId=[0-9]+'" | tr -d '\r')
+  echo "$(stamp) $label: installed $IS (want $S); $U0 -> $U1"
+  [ "$IS" = "$S" ] && [ -n "$U0" ] && [ "$U0" = "$U1" ]
+}
+upgrade_to_head(){ replace_with "$APK" "the head's APK"; }

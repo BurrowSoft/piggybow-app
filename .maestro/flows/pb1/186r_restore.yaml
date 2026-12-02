@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+name: "PR 186 - a fresh install: Restore from the backup in Downloads straight from onboarding; Your journal is back"
+tags: [pr186]
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 60000
+- tapOn:
+    id: onb-restore
+- extendedWaitUntil:
+    visible:
+      id: restore-screen
+    timeout: 10000
+- tapOn:
+    id: restore-choose
+- runFlow:
+    file: ../../subflows/pick_download.yaml
+    env: { FILE: "piggybow-backu" }
+- extendedWaitUntil:
+    visible:
+      id: restore-password
+    timeout: 15000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: restore-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- tapOn:
+    id: restore-go
+- runFlow:
+    when:
+      visible:
+        id: restore-replace
+    commands:
+      - tapOn:
+          id: restore-replace
+- extendedWaitUntil:
+    visible:
+      id: restore-done
+    timeout: 120000
+- tapOn:
+    id: restore-finish
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 15000

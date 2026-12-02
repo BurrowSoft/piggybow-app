@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 186 - the same journal: Piggybow in front, Timeline shows the first spend"
+tags: [pr186]
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-timeline
+    timeout: 15000
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+    timeout: 10000
