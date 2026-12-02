@@ -174,34 +174,39 @@ class _WantRow extends StatelessWidget {
       today: services.localDay.todayWire,
     );
     final amount = want.amountMinor;
-    return TestId(
+    // The id on a container, not a merge: the row stays one button (its
+    // name, amount and when it asks; a tap answers it) and the ⋮ menu keeps
+    // a node of its own, so a screen reader reaches Remove.
+    return TestId.container(
       'want-row-${want.id}',
-      button: true,
-      child: ListTile(
-        title: WholeWordsText(want.name),
-        subtitle: WholeWordsText(
-          [
-            if (amount != null)
-              formatMoney(amount, want.currency, session.device.localeName),
-            asks,
-          ].join(' · '),
-        ),
-        onTap: onTap,
-        trailing: TestId(
-          'want-row-menu-${want.id}',
-          button: true,
-          child: PopupMenuButton<String>(
-            tooltip: l10n.waitRemove,
-            onSelected: (_) => onRemove(),
-            itemBuilder: (_) => [
-              appMenuItem(
-                value: 'remove',
-                child: TestId(
-                  'want-remove-${want.id}',
-                  child: Text(l10n.waitRemove),
+      child: Semantics(
+        button: true,
+        child: ListTile(
+          title: WholeWordsText(want.name),
+          subtitle: WholeWordsText(
+            [
+              if (amount != null)
+                formatMoney(amount, want.currency, session.device.localeName),
+              asks,
+            ].join(' · '),
+          ),
+          onTap: onTap,
+          trailing: TestId(
+            'want-row-menu-${want.id}',
+            button: true,
+            child: PopupMenuButton<String>(
+              tooltip: l10n.waitRemove,
+              onSelected: (_) => onRemove(),
+              itemBuilder: (_) => [
+                appMenuItem(
+                  value: 'remove',
+                  child: TestId(
+                    'want-remove-${want.id}',
+                    child: Text(l10n.waitRemove),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
