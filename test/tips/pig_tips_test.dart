@@ -210,11 +210,11 @@ void main() {
     expect(http.paths, isEmpty);
   });
 
-  test('French, with no approved texts yet: turned on in English, then the app in French: '
-      "the static tip, nothing is sent, and it can't be turned on in French", () async {
-    expect(PolicyVersions.tipsTexts.containsKey('fr'), isFalse);
+  test('a language with no approved texts: turned on in English, then the app in it: '
+      "the static tip, nothing is sent, and it can't be turned on in it", () async {
+    expect(PolicyVersions.tipsTexts.containsKey('th'), isFalse);
     final on = await turnedOn();
-    language = 'fr';
+    language = 'th';
     expect(on.offered, isFalse);
     expect(await on.tipFor('2026-12-02'), staticToday);
     expect(http.paths, isEmpty);
@@ -476,10 +476,11 @@ void main() {
   });
 
   // Feature 47: a language is offered tips once its consent texts are
-  // approved (PolicyVersions.tipsTexts: all but French, today). These tests
-  // give German and French texts of their own, as an approval would.
+  // approved (PolicyVersions.tipsTexts: all five, today). These tests give
+  // German and French texts of their own, as an approval would, starting
+  // from English's alone.
   group('in other languages', () {
-    final withGerman = {...PolicyVersions.tipsTexts, 'de': (ai: 'ai-de-1', age18: 'age18-de-1')};
+    final withGerman = {'en': PolicyVersions.tipsTexts['en']!, 'de': (ai: 'ai-de-1', age18: 'age18-de-1')};
     final withFrench = {...withGerman, 'fr': (ai: 'ai-fr-1', age18: 'age18-fr-1')};
 
     /// A new client on the same phone, its session loaded: the app started
@@ -490,19 +491,20 @@ void main() {
       return again;
     }
 
-    test('approved texts today: English, German, Spanish and Portuguese, with their versions; French not yet', () {
+    test('approved texts today: all five languages, with their versions; any other has none', () {
       expect(PolicyVersions.tipsTexts, {
         'en': (ai: PolicyVersions.ai, age18: PolicyVersions.age18),
         'de': (ai: 'ai-tips-de-2026-12-02', age18: 'age18-de-2026-12-02'),
         'es': (ai: 'ai-tips-es-2026-12-02', age18: 'age18-es-2026-12-02'),
+        'fr': (ai: 'ai-tips-fr-2026-12-02', age18: 'age18-fr-2026-12-02'),
         'pt': (ai: 'ai-tips-pt-2026-12-02', age18: 'age18-pt-2026-12-02'),
       });
-      for (final l in ['de', 'es', 'pt']) {
+      for (final l in ['de', 'es', 'fr', 'pt']) {
         language = l;
         expect(tips().offered, isTrue, reason: l);
         expect(tips().consentTexts, PolicyVersions.tipsTexts[l], reason: l);
       }
-      language = 'fr';
+      language = 'th';
       expect(tips().offered, isFalse);
       expect(tips().consentTexts, isNull);
     });

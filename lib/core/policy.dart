@@ -18,13 +18,13 @@ abstract final class PolicyVersions {
 
   /// Each language's approved versions of the consent sheet's two texts:
   /// pig tips are offered in a language only once it's here. English's are
-  /// [ai] and [age18]; German's, Spanish's and Portuguese's translations were
-  /// approved on 2 Dec 2026. French joins once its tips pass their staging
-  /// run, with versions of its own.
+  /// [ai] and [age18]; German's, Spanish's, French's and Portuguese's
+  /// translations were approved on 2 Dec 2026.
   static const tipsTexts = <String, ({String ai, String age18})>{
     'en': (ai: ai, age18: age18),
     'de': (ai: 'ai-tips-de-2026-12-02', age18: 'age18-de-2026-12-02'),
     'es': (ai: 'ai-tips-es-2026-12-02', age18: 'age18-es-2026-12-02'),
+    'fr': (ai: 'ai-tips-fr-2026-12-02', age18: 'age18-fr-2026-12-02'),
     'pt': (ai: 'ai-tips-pt-2026-12-02', age18: 'age18-pt-2026-12-02'),
   };
 
