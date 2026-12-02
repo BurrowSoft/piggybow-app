@@ -6,7 +6,7 @@
 // supabase/contracts/no-guilt.json; the other lists are languages.ts's.
 
 import noGuilt from "../../contracts/no-guilt.json" with { type: "json" };
-import { commonWordCounts, ENGLISH_ONLY, LANGUAGES, RULES, type TipLanguage, wholeWords, wordsOf } from "./languages.ts";
+import { commonWordCounts, LANGUAGES, RULES, type TipLanguage, wholeWords, wordsOf } from "./languages.ts";
 
 /** The prompt asks for 140 characters at most; 160 leaves a margin. */
 export const MAX_TIP_CHARS = 160;
@@ -47,7 +47,10 @@ const label = /_|\bpicks\b|\bnot really\b/i;
 
 export type Verdict = { ok: true; tip: string } | { ok: false; why: string };
 
-const englishOnly = new Set(ENGLISH_ONLY);
+/** English's frequent words: none is a word in the other four (a test
+ * checks their lists), so one in a tip asked in those is an English word
+ * slipped in (a Spanish staging tip began "Maybe puedes…"). */
+const englishOnly = new Set(RULES.en.common);
 
 /** Whether [tip] reads as [language]: Latin letters (accents included), no
  * English word in a tip in another language, and no other language's

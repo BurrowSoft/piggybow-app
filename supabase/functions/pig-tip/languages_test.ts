@@ -1,7 +1,8 @@
 import contract from "../../contracts/pig-tip-request.json" with { type: "json" };
 import noGuilt from "../../contracts/no-guilt.json" with { type: "json" };
 import { checkTip, inLanguage } from "./filter.ts";
-import { commonWordCounts, ENGLISH_ONLY, genderedWords, LANGUAGES, RULES, type TipLanguage, wordsOf } from "./languages.ts";
+import staging from "../../fixtures/tips-staging-texts.json" with { type: "json" };
+import { commonWordCounts, genderedWords, LANGUAGES, RULES, type TipLanguage, wordsOf } from "./languages.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 // Feature 47: tips in the five languages the app ships. Each language has
@@ -213,12 +214,26 @@ Deno.test("an English word in a tip in another language holds it back; the list 
   ] as const) {
     assertEquals(checkTip(slipped, language), { ok: false, why: "language" }, language);
   }
-  // Words every language uses are not on the list, and neither is any of theirs.
-  for (const w of ["plan", "or", "nice", "a", "no", "e", "o"]) assert(!ENGLISH_ONLY.includes(w), w);
+  // English's frequent words are the list: none is in another language's,
+  // nor a word they all use.
+  for (const w of ["plan", "a", "no", "e", "o"]) assert(!RULES.en.common.includes(w), w);
   for (const language of LANGUAGES) {
     if (language === "en") continue;
-    for (const w of ENGLISH_ONLY) assert(!RULES[language].common.includes(w), `${language}: ${w}`);
+    for (const w of RULES.en.common) assert(!RULES[language].common.includes(w), `${language}: ${w}`);
   }
   // English itself is never held back for its own words.
   assertEquals(checkTip("Maybe keep one evening this week for something that feels worth it.", "en").ok, true);
+});
+
+Deno.test("the staging tips: every one passes the filter but the two with an English word slipped in", () => {
+  const held = staging.tips.filter((t) => !checkTip(t.text, t.language as TipLanguage).ok);
+  assertEquals(staging.tips.length, 139);
+  assertEquals(
+    held.map((t) => [t.language, checkTip(t.text, t.language as TipLanguage)]),
+    [
+      ["es", { ok: false, why: "language" }],
+      ["fr", { ok: false, why: "language" }],
+    ],
+  );
+  for (const t of held) assert(wordsOf(t.text).includes("maybe"), t.text);
 });
