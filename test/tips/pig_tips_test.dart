@@ -210,6 +210,18 @@ void main() {
     expect(http.paths, isEmpty);
   });
 
+  test('French, with no approved texts yet: turned on in English, then the app in French: '
+      "the static tip, nothing is sent, and it can't be turned on in French", () async {
+    expect(PolicyVersions.tipsTexts.containsKey('fr'), isFalse);
+    final on = await turnedOn();
+    language = 'fr';
+    expect(on.offered, isFalse);
+    expect(await on.tipFor('2026-12-02'), staticToday);
+    expect(http.paths, isEmpty);
+    await expectLater(tips().turnOn(aiVersion: 'ai-1', age18Version: 'age-1'), throwsA(isA<PigTipsUnavailable>()));
+    expect(http.paths, isEmpty);
+  });
+
   test('on: the week goes with the publishable key, the token and the region; its tip is kept for the day', () async {
     final t = await turnedOn();
     http.answer(tipPath, tipAnswer());
@@ -464,7 +476,7 @@ void main() {
   });
 
   // Feature 47: a language is offered tips once its consent texts are
-  // approved (PolicyVersions.tipsTexts: English only, today). These tests
+  // approved (PolicyVersions.tipsTexts: all but French, today). These tests
   // give German and French texts of their own, as an approval would.
   group('in other languages', () {
     final withGerman = {...PolicyVersions.tipsTexts, 'de': (ai: 'ai-de-1', age18: 'age18-de-1')};
@@ -478,13 +490,21 @@ void main() {
       return again;
     }
 
-    test('today only English has approved texts', () {
-      expect(PolicyVersions.tipsTexts, {'en': (ai: PolicyVersions.ai, age18: PolicyVersions.age18)});
-      for (final l in ['de', 'es', 'fr', 'pt']) {
+    test('approved texts today: English, German, Spanish and Portuguese, with their versions; French not yet', () {
+      expect(PolicyVersions.tipsTexts, {
+        'en': (ai: PolicyVersions.ai, age18: PolicyVersions.age18),
+        'de': (ai: 'ai-tips-de-2026-12-02', age18: 'age18-de-2026-12-02'),
+        'es': (ai: 'ai-tips-es-2026-12-02', age18: 'age18-es-2026-12-02'),
+        'pt': (ai: 'ai-tips-pt-2026-12-02', age18: 'age18-pt-2026-12-02'),
+      });
+      for (final l in ['de', 'es', 'pt']) {
         language = l;
-        expect(tips().offered, isFalse, reason: l);
-        expect(tips().consentTexts, isNull, reason: l);
+        expect(tips().offered, isTrue, reason: l);
+        expect(tips().consentTexts, PolicyVersions.tipsTexts[l], reason: l);
       }
+      language = 'fr';
+      expect(tips().offered, isFalse);
+      expect(tips().consentTexts, isNull);
     });
 
     test("a language with approved texts is offered, with that language's versions", () {
