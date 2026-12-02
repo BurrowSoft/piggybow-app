@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+name: "PR 165 - a Remove kept: the row's menu, Remove, the snack left to close; the row stays gone, also after a relaunch (shots 165-removed-kept, 165-gone-relaunch)"
+tags: [pr165]
+# env: ID (the want's id)
+---
+- tapOn:
+    id: "want-row-menu-${ID}"
+- extendedWaitUntil:
+    visible:
+      id: "want-remove-${ID}"
+    timeout: 5000
+- tapOn:
+    id: "want-remove-${ID}"
+- extendedWaitUntil:
+    visible:
+      id: wants-undo
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: wants-undo
+    timeout: 15000
+- assertNotVisible:
+    id: "want-row-${ID}"
+- takeScreenshot: 165-removed-kept
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-wants }
+- tapOn:
+    id: me-wants
+- extendedWaitUntil:
+    visible:
+      id: wants-screen
+    timeout: 10000
+- assertNotVisible:
+    id: "want-row-${ID}"
+- takeScreenshot: 165-gone-relaunch

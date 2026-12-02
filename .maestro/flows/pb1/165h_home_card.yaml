@@ -5,13 +5,20 @@ tags: [pr165]
 ---
 - tapOn:
     id: tab-home
+# The name, then the card's bottom (Let it go), not the card itself: with
+# the reminder nudge and the goal card above it, a 14 px sliver of home-want
+# above the tab bar counts as visible and nothing scrolls (run 46877990540,
+# 5 Dec).
 - runFlow:
     file: ../../subflows/reveal.yaml
-    env: { ID: home-want }
+    env: { ID: home-want-name }
 - extendedWaitUntil:
     visible:
       id: home-want-name
       text: "(?s).*${NAME}.*"
     timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-want-let-go }
 - assertVisible: "(?s).*Still want it\\?.*"
 - takeScreenshot: 165-card-${NAME}

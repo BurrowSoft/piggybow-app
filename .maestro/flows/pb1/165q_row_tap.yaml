@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: "PR 165 - a tap on the want's row (not its menu): the question dialog, not the menu; Back closes it (shot 165-row-tap)"
+tags: [pr165]
+# env: ID (the want's id)
+---
+- tapOn:
+    id: "want-row-${ID}"
+- extendedWaitUntil:
+    visible:
+      id: want-dialog
+    timeout: 5000
+- assertNotVisible:
+    id: "want-remove-${ID}"
+- takeScreenshot: 165-row-tap
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: want-dialog
+    timeout: 5000
+- assertVisible:
+    id: "want-row-${ID}"
