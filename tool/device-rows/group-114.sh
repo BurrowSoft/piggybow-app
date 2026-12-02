@@ -134,7 +134,7 @@ add_on_spent(){ # add_on_spent <tag>: the Add sheet is up with Spent selected (w
 }
 
 # RA-1, per language
-# RA_PART (group-114b.sh): all (default), 1 (RA-1 only), 2tl (RA-2t and RA-2l only): one job has 60 minutes, and each reminder takes about 5
+# RA_PART: all (default), 1 (RA-1 only, group-114a), 2tl (RA-2t and RA-2l, group-114b), 2wcl (RA-2w, RA-2c, RA-2l, group-114c): one job has 60 minutes, and each reminder takes about 5
 PART=${RA_PART:-all}
 if [ "$PART" = all ] || [ "$PART" = 1 ]; then
 for L in en-US de-DE es-ES fr-FR pt-BR; do
@@ -168,7 +168,7 @@ if ! MF_NAME=114r-ra2 mf flows/pb1/114r_reminder_on.yaml; then
   row RA-2 FAIL "flow 114r (the English set-up)"; exit 1
 fi
 
-if [ "$PART" = all ]; then
+if [ "$PART" = all ] || [ "$PART" = 2wcl ]; then
 # RA-2w warm: in the background, the action
 A shell input keyevent KEYCODE_HOME; sleep 1
 if fire_next ra2w && shade_tap ra2w-shade "Add a spend"; then
@@ -194,13 +194,15 @@ else row RA-2c FAIL "cold: the reminder didn't post"; fi
 snap ra2c-add
 fi
 
-# RA-2t the reminder's own tap
+# RA-2t the reminder's own tap (not in the 2wcl part)
+if [ "$PART" != 2wcl ]; then
 A shell input keyevent KEYCODE_BACK; sleep 1; A shell input keyevent KEYCODE_HOME; sleep 1
 # the body text, not "Piggybow" (the shade's header carries the app's name too, and tapping that only expands)
 if fire_next ra2t && shade_tap ra2t-shade "$(text_of ra2t)"; then
   S=$(add_on_spent ra2t-add)
   case "$S" in spent|add-but-not-spent) row RA-2t PASS "the reminder's own tap opened the Add sheet ($S)" ;; *) row RA-2t FAIL "the reminder's own tap: $S" ;; esac
 else row RA-2t FAIL "the reminder or its tap (see the log)"; fi
+fi
 
 # RA-2l with the lock on
 if MF_NAME=114l mf flows/pb1/114l_lock_on.yaml; then
