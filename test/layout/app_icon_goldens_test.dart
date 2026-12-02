@@ -1,7 +1,8 @@
 // Goldens: feature 44, the app icon, at 320 dp ×2, light and dark: the
 // picker without Plus on Android (the four pigs, a "Plus" beside three, the
-// Android line), in English and in German (its longest name under its
-// picture), and Me's row once Plus has ended with Delighted chosen.
+// Android line), in English and in German (its longest names, every one
+// beside its picture), and Me's row once Plus has ended with Delighted
+// chosen.
 @Tags(['golden'])
 library;
 
