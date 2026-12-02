@@ -457,7 +457,7 @@ class _RowItem extends _Item {
 
 /// Today, Yesterday or the date, with that day's totals.
 class TimelineDayHeader extends StatelessWidget {
-  const TimelineDayHeader({required this.date, required this.entries, required this.home});
+  const TimelineDayHeader({super.key, required this.date, required this.entries, required this.home});
 
   final DateTime date;
   final List<Entry> entries;
@@ -518,6 +518,7 @@ class TimelineDayHeader extends StatelessWidget {
 
 class TimelineRow extends StatelessWidget {
   const TimelineRow({
+    super.key,
     required this.entry,
     required this.goal,
     required this.customs,

@@ -102,8 +102,7 @@ CalendarDay _day(
     markedNothing: marked,
     hasEntries: any.contains(date),
     felt: {
-      for (final f in Feeling.values)
-        if (counts[f] case final n?) f: n,
+      for (final f in Feeling.values) f: ?counts[f],
     },
     isToday: date == today,
     future: date.compareTo(today) > 0,
