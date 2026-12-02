@@ -158,10 +158,12 @@ Deno.test("Spanish says the word for the goal, and a used-up plan is complete, n
 Deno.test("Spanish and French say only what this week shows; Portuguese, German and English are as they ran", async () => {
   const lines = {
     es: 'Say only what this week ("esta semana") shows; claim nothing about earlier weeks or habits.',
-    fr: 'Say only what this week ("cette semaine") shows; claim nothing about earlier weeks or habits.',
+    fr: 'Say only what this week ("cette semaine") shows; claim nothing about earlier weeks, habits, or why the goal or plan stands where it does.',
   };
   assertEquals(onlyThisWeek(RULES.es.thisWeek!), lines.es);
-  assertEquals(onlyThisWeek(RULES.fr.thisWeek!), lines.fr);
+  assertEquals(onlyThisWeek(RULES.fr.thisWeek!, RULES.fr.noCauses), lines.fr);
+  // Spanish's line is the one its round 7 passed with: no causes clause.
+  assertEquals(RULES.es.noCauses, undefined);
   assert(languageBlock("es").endsWith(` ${appWords(RULES.es.glossary!)} ${lines.es}`));
   assert(languageBlock("fr").endsWith(` ${gentleForms(RULES.fr.name, RULES.fr.gentle!)} ${lines.fr} ${RULES.fr.note}`));
   for (const language of ["de", "pt"] as const) {
