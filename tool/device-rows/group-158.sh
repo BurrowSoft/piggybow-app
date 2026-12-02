@@ -93,7 +93,9 @@ PY
   dA=$(dark "$OUT/fr-$row-on.raw" "$B"); dB=$(dark "$OUT/fr-$row-off.raw" "$B")
   per=$(echo "$B" | awk -F, '{ print 2 * (($3 - $1) + ($4 - $2)) }')
   echo "$(stamp) $row: focused $want at $B after $t Tab(s); dark px focused $dA, after the next Tab ($(echo "${B2%% *}")) $dB; the box then ${A2:-gone}; perimeter $per"
-  if [ "$A2" != "$B" ]; then
+  # moved: any edge more than 8 px away (a focused chip's box grows a few px: run 46830075474)
+  MOVED=$(awk -v a="$A2" -v b="$B" 'BEGIN { n = split(a, x, ","); split(b, y, ","); if (n != 4) { print 1; exit } for (i = 1; i <= 4; i++) { d = x[i] - y[i]; if (d < 0) d = -d; if (d > 8) { print 1; exit } } print 0 }')
+  if [ "$MOVED" = 1 ]; then
     row "$row" INFO "$label focused by Tab ($t) (shot 158-$row): the next Tab moved it, so the pixel check is skipped; the shot decides"
   elif [ $((dA - dB)) -ge "$per" ]; then
     row "$row" PASS "$label focused by Tab ($t): a ring drawn round it (dark px $dA focused, $dB after the next Tab; perimeter $per; shot 158-$row)"
