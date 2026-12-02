@@ -248,13 +248,20 @@ class _DayCell extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '${date.day}',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: day.future
-                  ? theme.colorScheme.onSurfaceVariant
-                  : theme.colorScheme.onSurface,
+          // One line always: at large text in a narrow column, a little
+          // smaller rather than "2" over "6".
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${date.day}',
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: day.future
+                    ? theme.colorScheme.onSurfaceVariant
+                    : theme.colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(height: 3),
