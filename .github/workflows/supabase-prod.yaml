@@ -30,9 +30,7 @@ name: Supabase prod
 #           the names of the other whys seen. Never a volume, as the log is
 #           public. Fails on a 5xx or a region refusal, and a window
 #           with no lines at all is inconclusive (exit 3), never held
-#           (supabase/scripts/logs-check.ts). With lang, only the lines
-#           that name that tip language; a call turned away before its
-#           request was read names none, so run once without it too.
+#           (supabase/scripts/logs-check.ts).
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
 # token and the publishable key, and gives them to master runs only.
@@ -59,9 +57,10 @@ on:
         type: string
         default: ""
       lang:
-        description: "For logs only: one tip language's lines (en, de, es, fr or pt; default: every line)"
-        type: string
-        default: ""
+        description: "For logs only: one tip language's lines (all: every line; a call turned away before its request was read names no language)"
+        type: choice
+        options: [all, en, de, es, fr, pt]
+        default: all
 
 permissions:
   contents: read
