@@ -319,7 +319,7 @@
   "tipReportThanks": "Thanks. We'll use this to make tips better.",
   "@tipReportThanks": {"description": "Snackbar after a report. The tip is replaced by one of the app's own for the rest of the day."},
   "mePigTips": "Pig tips",
-  "@mePigTips": {"description": "Me → Your pig: the switch for tips the AI writes (decision 90). Shown only where they're offered (English, for now)."},
+  "@mePigTips": {"description": "Me → Your pig: the switch for tips the AI writes. Shown only where they're offered: in each language once its consent texts are approved."},
   "mePigTipsOn": "On: one idea a day from your pig's AI",
   "@mePigTipsOn": {"description": "Under Me's Pig tips switch while it's on."},
   "mePigTipsOff": "Off: your pig's built-in tips",

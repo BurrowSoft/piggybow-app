@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/app_lock.dart' show SecretStore;
 import '../core/clock.dart';
+import '../core/policy.dart';
 import '../data/models.dart' show ConsentItem, ConsentKind;
 import 'tip_request.dart' show TipRequest;
 import 'tips.dart' show tipForDay;
@@ -109,10 +110,15 @@ final class StaticTip extends TipOfDay {
 }
 
 abstract interface class PigTips {
-  /// This build asks for tips (AI_TIPS_ENABLED and an endpoint) and the app
-  /// is in English: only English is offered tips for now. False: no Me row,
-  /// no sheet, the static tips only.
+  /// This build asks for tips (AI_TIPS_ENABLED and an endpoint) and the
+  /// app's language has approved consent texts ([consentTexts]): each
+  /// language is offered tips once its approved texts are given a
+  /// version. False: no Me row, no sheet, the static tips only.
   bool get offered;
+
+  /// The versions of the consent sheet's texts in the app's language
+  /// (PolicyVersions.tipsTexts), or null where tips aren't offered in it.
+  ({String ai, String age18})? get consentTexts;
 
   /// On: the consents recorded and an anonymous id on this phone.
   ValueListenable<bool> get on;
@@ -162,6 +168,7 @@ class PigTipsService implements PigTips {
     required this._language,
     required this._requestFor,
     required this._recordConsents,
+    this._texts = PolicyVersions.tipsTexts,
   });
 
   final bool _enabled;
@@ -170,14 +177,19 @@ class PigTipsService implements PigTips {
   final SecretStore _store;
   final Clock _clock;
   final String Function() _language;
-  final Future<TipRequest> Function(String todayWire) _requestFor;
+  /// The week's request for [todayWire], in the language the tip is asked in.
+  final Future<TipRequest> Function(String todayWire, String language) _requestFor;
   final Future<void> Function(List<ConsentItem> consents) _recordConsents;
+
+  /// Each language's approved consent texts: where tips are offered.
+  final Map<String, ({String ai, String age18})> _texts;
 
   /// The anonymous session: its tokens, when the access token runs out, and
   /// the AI consent's version (for its withdrawal).
   static const sessionKey = 'pig_tips_session';
 
-  /// The day's answer: a written tip, or none (the static tip).
+  /// The day's answer: a written tip, or none (the static tip), with the
+  /// language it was asked in.
   static const dayKey = 'pig_tips_day';
 
   /// A turned-off session whose server delete is still to send.
@@ -200,15 +212,20 @@ class PigTipsService implements PigTips {
 
   final _on = ValueNotifier<bool>(false);
 
-  /// The day being asked, so a second call that day waits for the first.
+  /// The day being asked, and in which language, so a second call that day
+  /// in that language waits for the first.
   String? _askingDay;
+  String? _askingLanguage;
   Future<TipOfDay>? _asking;
 
   /// Queue and delete work, one at a time.
   Future<void>? _tail;
 
   @override
-  bool get offered => _enabled && _endpoint != null && _language() == 'en';
+  bool get offered => _enabled && _endpoint != null && _texts.containsKey(_language());
+
+  @override
+  ({String ai, String age18})? get consentTexts => _texts[_language()];
 
   @override
   ValueListenable<bool> get on => _on;
@@ -298,9 +315,10 @@ class PigTipsService implements PigTips {
 
   @override
   Future<TipOfDay> tipFor(String todayWire) {
-    final asking = _asking;
-    if (asking != null && _askingDay == todayWire) return asking;
+    final asking = _asking, language = _language();
+    if (asking != null && _askingDay == todayWire && _askingLanguage == language) return asking;
     _askingDay = todayWire;
+    _askingLanguage = language;
     return _asking = _tipFor(todayWire);
   }
 
@@ -309,24 +327,27 @@ class PigTipsService implements PigTips {
     final fallback = StaticTip(tipForDay(day ?? DateTime(2001)));
     try {
       if (day == null || !offered || !_on.value) return fallback;
-      final answered = await _readDay(todayWire);
+      // The day's tip is in the language it was asked in: after a switch
+      // that day, the static tip (in the new language), and no second ask.
+      final language = _language();
+      final answered = await _readDay(todayWire, language);
       if (answered != null) return answered.tip ?? fallback;
       // At most once a local day on this phone, whatever comes back and
       // whatever happened since (tips off and on again, a new id).
       if (await _store.read(askedKey) == todayWire) return fallback;
       await _store.write(askedKey, todayWire);
-      await _writeDay(todayWire, null);
-      final tip = await _ask(todayWire);
+      await _writeDay(todayWire, null, language);
+      final tip = await _ask(todayWire, language);
       if (tip == null) return fallback;
-      await _writeDay(todayWire, tip);
+      await _writeDay(todayWire, tip, language);
       return tip;
     } on Object {
       return fallback;
     }
   }
 
-  Future<WrittenTip?> _ask(String todayWire) async {
-    final request = await _requestFor(todayWire);
+  Future<WrittenTip?> _ask(String todayWire, String language) async {
+    final request = await _requestFor(todayWire, language);
     final res = await _call(sessionKey, '/functions/v1/pig-tip', jsonEncode(request.toJson()), tipTimeout);
     if (res == null || res.status != 200) return null;
     final json = _decode(res.body);
@@ -353,8 +374,9 @@ class PigTipsService implements PigTips {
   /// A reported tip: its day keeps no written tip any more, so the day's
   /// static tip shows for the rest of it, and that day is never asked again.
   Future<void> _setAside(WrittenTip tip) async {
-    final answered = await _readDay(tip.day);
-    if (answered?.tip == tip) await _writeDay(tip.day, null);
+    final language = _language();
+    final answered = await _readDay(tip.day, language);
+    if (answered?.tip == tip) await _writeDay(tip.day, null, language);
     if (_askingDay == tip.day) {
       _askingDay = null;
       _asking = null;
@@ -464,15 +486,19 @@ class PigTipsService implements PigTips {
 
   Future<_Session?> _readSession(String key) async => _Session.fromJson(_decode(await _store.read(key)));
 
-  Future<({WrittenTip? tip})?> _readDay(String todayWire) async {
+  /// [todayWire]'s answer, or null if that day isn't answered. A written
+  /// tip only in [language], the one it was asked in (English for a day
+  /// kept before languages were kept).
+  Future<({WrittenTip? tip})?> _readDay(String todayWire, String language) async {
     final json = _decode(await _store.read(dayKey));
     if (json is! Map || json['day'] != todayWire) return null;
+    if ((json['language'] ?? 'en') != language) return (tip: null);
     final tip = WrittenTip.fromJson(json['tip']);
     return (tip: tip != null && tip.day == todayWire ? tip : null);
   }
 
-  Future<void> _writeDay(String todayWire, WrittenTip? tip) =>
-      _store.write(dayKey, jsonEncode({'day': todayWire, 'tip': tip?.toJson()}));
+  Future<void> _writeDay(String todayWire, WrittenTip? tip, String language) =>
+      _store.write(dayKey, jsonEncode({'day': todayWire, 'language': language, 'tip': tip?.toJson()}));
 
   Future<List<Map<String, String>>> _readQueue() async {
     final json = _decode(await _store.read(reportsKey));
@@ -556,12 +582,21 @@ class _Session {
 
 /// For tests and fixtures: answers as set, sends nothing.
 class FakePigTips implements PigTips {
-  FakePigTips({this.offered = true, bool on = false, TipOfDay? tip, this.unavailable = false})
+  FakePigTips({
+    this.offered = true,
+    bool on = false,
+    TipOfDay? tip,
+    this.unavailable = false,
+    this.consentTexts = (ai: PolicyVersions.ai, age18: PolicyVersions.age18),
+  })
     : _on = ValueNotifier(on),
       tip = tip ?? const StaticTip(1);
 
   @override
   final bool offered;
+
+  @override
+  final ({String ai, String age18})? consentTexts;
 
   final ValueNotifier<bool> _on;
 

@@ -144,11 +144,11 @@ TipRequest buildTipRequest({
 
 /// The request for [todayWire] from the journal: this week so far, its plan,
 /// the goal saves go to by default, how many goals are active, and the
-/// picks. In English: tips are offered only in English for now.
-Future<TipRequest> tipRequestFor(JournalStore journal, String todayWire) async {
+/// picks, in [language]: the app's, which the tip is written in.
+Future<TipRequest> tipRequestFor(JournalStore journal, String todayWire, {required String language}) async {
   final goal = await journal.activeGoal();
   return buildTipRequest(
-    language: 'en',
+    language: language,
     todayWire: todayWire,
     entries: await journal.entries(),
     planMinor: await journal.planMinor(),
