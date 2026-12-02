@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
@@ -10,12 +11,14 @@ import '../../data/device_backend.dart';
 import '../../export/csv_export.dart';
 import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../money/currency.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
 
-/// The folders in the app's own cache that hold export files: ours, and the
-/// one share_plus copies a file into for the share sheet.
-const _exportFolders = ['export', 'share_plus'];
+/// The folders in the app's own cache that hold export files: ours, the
+/// one share_plus copies a file into for the share sheet, and the one
+/// MainActivity copies a backup file picked to restore into.
+const _exportFolders = ['export', 'share_plus', 'restore'];
 
 /// A folder named by a random id (8-4-4-4-12 hex), as plugins name the copy
 /// they make of a picked or shared file.
@@ -95,13 +98,15 @@ Future<String> journalCsv(
 
 /// Me → Export my data: the file piggybow-YYYY-MM-DD.csv (UTF-8 with a BOM)
 /// goes through the share sheet, with nothing else in the share (no subject,
-/// no text), and is deleted once the sheet returns. On an iPad the sheet will
-/// need an origin rect (sharePositionOrigin) when iOS ships.
+/// no text), and is deleted once the sheet returns. [origin] is the Export
+/// row's place on screen: on an iPad the sheet points from it (Piggybow is an
+/// iPhone app, but iPads run iPhone apps too).
 Future<void> exportJournal(
   AppServices services, {
   AppLocalizations? l10n,
   Future<Directory> Function()? cache,
-  Future<void> Function(XFile file)? share,
+  Future<void> Function(XFile file, Rect? origin)? share,
+  Rect? origin,
 }) async {
   final root = await (cache ?? getTemporaryDirectory)();
   final folder = Directory('${root.path}/export');
@@ -112,14 +117,15 @@ Future<void> exportJournal(
   await file.writeAsString(await journalCsv(services, l10n: l10n));
   try {
     final xfile = XFile(file.path, mimeType: 'text/csv');
-    await (share ?? _shareSheet)(xfile);
+    await (share ?? _shareSheet)(xfile, origin);
   } finally {
     if (await file.exists()) await file.delete();
   }
 }
 
-Future<void> _shareSheet(XFile file) =>
-    SharePlus.instance.share(ShareParams(files: [file]));
+Future<void> _shareSheet(XFile file, Rect? origin) => SharePlus.instance.share(
+  ShareParams(files: [file], sharePositionOrigin: origin),
+);
 
 /// Me → Delete all my data (plan §3.8, the §4.7 wipe list, decision 67):
 /// the journal; the scheduled reminders; the app lock's secure storage,
@@ -169,6 +175,14 @@ Future<bool> deleteEverything(
   await step(() => clearCache(cache: cache));
   await step(() async => services.plus?.forget());
   if (!journalGone) return false;
+  // As a fresh install: the phone's currency first, read again from its
+  // region (main does the same at a first start), never left as the old
+  // journal's, nor USD for want of one.
+  await step(
+    () => services.journal.setCurrency(
+      defaultCurrency(session.device.localeName),
+    ),
+  );
   await step(() async => services.appLock?.eraseAll());
   await step(() async => services.pigTips?.eraseEnd(tipsDelete));
   await step(session.prefs.clear);

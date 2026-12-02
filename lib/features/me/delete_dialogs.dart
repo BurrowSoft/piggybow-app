@@ -5,9 +5,9 @@ import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../l10n/platform_text.dart';
 import '../../session/app_session.dart';
 import '../plus/plus_entitlement.dart';
-import '../plus/plus_store.dart';
 import 'me_actions.dart';
 
 /// The two dialogs of Delete everything (plan §3.8, decision 67), shared by
@@ -84,11 +84,7 @@ class PlusKeepsRunning extends StatelessWidget {
       children: [
         TestId.container(
           '$idPrefix-plus-line',
-          child: Text(
-            plus.source == PlusSource.apple
-                ? l10n.deleteAllPlusApple
-                : l10n.deleteAllPlusPlay,
-          ),
+          child: Text(deleteAllPlusLine(l10n, plus.source)),
         ),
         TestId(
           '$idPrefix-plus-manage',

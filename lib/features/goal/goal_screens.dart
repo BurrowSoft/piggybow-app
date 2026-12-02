@@ -7,6 +7,7 @@ import '../../core/clock.dart';
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/percent.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -243,7 +244,9 @@ class _GoalEditScreenState extends State<GoalEditScreen> {
     return TestId.container(
       onboarding ? 'onb-goal' : 'goal-edit-screen',
       child: Scaffold(
-        appBar: AppBar(title: onboarding ? null : Text(l10n.goalTitle)),
+        appBar: AppBar(
+          title: onboarding ? null : AppBarTitle(l10n.goalTitle),
+        ),
         body: SafeArea(
           child: currency == null
               ? const SizedBox.shrink()
@@ -542,8 +545,12 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
     return TestId.container(
       'goal-screen',
       child: Scaffold(
+        // The bar says "Goal": its title is one line, cut with "…", so the
+        // goal's name, which can be long, is the heading under it, whole.
         appBar: AppBar(
-          title: Text(goal?.name ?? l10n.goalTitle),
+          // One line, all of it, scaled to fit beside the menu at large
+          // text.
+          title: AppBarTitle(l10n.goalTitle),
           actions: [
             if (goal != null && goal.status == GoalStatus.active)
               TestId(
@@ -554,11 +561,11 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                       ? context.push(GoalRoutes.edit(goal.id))
                       : _end(),
                   itemBuilder: (_) => [
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'edit',
                       child: TestId('goal-edit', child: Text(l10n.goalEdit)),
                     ),
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'end',
                       child: TestId('goal-end', child: Text(l10n.goalEnd)),
                     ),
@@ -573,6 +580,20 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
+                    // The goal's name, whole: as many lines as its words
+                    // need, read out as the screen's heading.
+                    TestId(
+                      'goal-name-heading',
+                      child: Semantics(
+                        header: true,
+                        child: WholeWordsText(
+                          goal.name,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Builder(
                       builder: (context) {
                         final percent = goalPercent(

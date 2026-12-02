@@ -147,10 +147,25 @@ gradle.taskGraph.whenReady {
 // that would use the network for more (a Sentry DSN, or Plus with Play
 // Billing) stops here, so that file and those texts change in the same
 // reviewed PR.
+//
+// The one exception, the Plus probe's closed-test build: PLUS_ENABLED in a
+// release only with PLUS_TEST_TRACK and a versionName ending in -plusprobe,
+// all three at once. PLUS_TEST_TRACK and that suffix only ever come
+// together, in any build. lib/core/app_config.dart (plusProbeBuild) refuses
+// the same combinations.
 gradle.taskGraph.whenReady {
     val release = allTasks.any { it.name.contains("Release") }
     val dsn = dartDefines["SENTRY_DSN"].orEmpty().isNotBlank()
-    val plus = dartDefines["PLUS_ENABLED"] == "true"
+    val testTrack = dartDefines["PLUS_TEST_TRACK"] == "true"
+    val probeName = android.defaultConfig.versionName.orEmpty().endsWith("-plusprobe")
+    if (testTrack != probeName) {
+        throw GradleException(
+            "PLUS_TEST_TRACK and a versionName ending in -plusprobe go together " +
+                "(the Plus probe's closed-test build), never one without the other",
+        )
+    }
+    val probe = testTrack && probeName
+    val plus = dartDefines["PLUS_ENABLED"] == "true" && !probe
     if (release && (dsn || plus)) {
         throw GradleException(
             "this release build would use the network for more than pig tips (" +

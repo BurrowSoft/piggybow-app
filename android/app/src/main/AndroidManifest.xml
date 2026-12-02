@@ -1,6 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Crash reports (Sentry), sent only by a build with a DSN. Release
-         builds remove it (src/release) while none has one. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The network: pig tips, once the person turns them on (the only code
+         that opens a connection: release_no_network_test), release builds
+         included; and crash reports, only in a build with a Sentry DSN,
+         which none has. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- The daily reminder: the plugin re-schedules its notifications after a
          restart or an app update. No exact-alarm permission. -->
@@ -46,6 +49,13 @@
                  this activity, never a link (res/xml/shortcuts.xml). -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity>
+        <!-- Sentry's start-up provider records app start timings for its
+             performance tracing, which is off (tracesSampleRate 0, and no build
+             has a DSN): removed, so no unused code runs at every start. Turning
+             Sentry on is a decision of its own, with its privacy text. -->
+        <provider
+            android:name="io.sentry.android.core.SentryPerformanceProvider"
+            tools:node="remove" />
         <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
