@@ -360,10 +360,11 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                           context.services.journal.setLettersOn(on),
                     ),
                   ),
-                  // Pig tips (decision 90): only where they're offered. On
-                  // asks first (the consent sheet); off is at once.
-                  if (context.services.pigTips case final tips?
-                      when tips.offered)
+                  // Pig tips: turned on only where they're offered (the
+                  // consent sheet first); once on, the switch shows in every
+                  // language, so they can always be turned off, as the sheet
+                  // promises. Off is at once.
+                  if (context.services.pigTips case final tips?)
                     _PigTipsSwitch(tips: tips),
                   _Section(l10n.meSecMoney),
                   _Row(
@@ -771,7 +772,9 @@ class MeLockPage extends StatelessWidget {
 }
 
 /// Me → Your pig → Pig tips: the switch follows the client's own state, so
-/// it shows on only once tips really are on.
+/// it shows on only once tips really are on. Where tips aren't offered (a
+/// language without approved texts), it shows only while they're on, to
+/// turn them off.
 class _PigTipsSwitch extends StatelessWidget {
   const _PigTipsSwitch({required this.tips});
 
@@ -782,7 +785,9 @@ class _PigTipsSwitch extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return ValueListenableBuilder<bool>(
       valueListenable: tips.on,
-      builder: (context, on, _) => TestId(
+      builder: (context, on, _) => !on && !tips.offered
+          ? const SizedBox.shrink()
+          : TestId(
         'me-pig-tips',
         child: SwitchListTile(
           title: Text(l10n.mePigTips),
@@ -809,8 +814,10 @@ class PrivacyScreen extends StatelessWidget {
     final lines = [
       privacyStorage(l10n, theme.platform),
       l10n.privacy2,
-      // Pig tips: only where they're offered (decision 90).
-      if (context.services.pigTips?.offered ?? false) l10n.privacyTips,
+      // Pig tips: where they're offered, and whenever they're on (what they
+      // send, in every language, while they can be turned off).
+      if (context.services.pigTips case final tips? when tips.offered || tips.on.value)
+        l10n.privacyTips,
       if (config.sentryDsn.isNotEmpty) l10n.privacy3,
       l10n.privacy4,
       l10n.privacy5,
