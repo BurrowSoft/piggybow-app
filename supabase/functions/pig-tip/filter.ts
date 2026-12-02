@@ -6,7 +6,7 @@
 // supabase/contracts/no-guilt.json; the other lists are languages.ts's.
 
 import noGuilt from "../../contracts/no-guilt.json" with { type: "json" };
-import { commonWordCounts, LANGUAGES, RULES, type TipLanguage, wholeWords } from "./languages.ts";
+import { commonWordCounts, ENGLISH_ONLY, LANGUAGES, RULES, type TipLanguage, wholeWords, wordsOf } from "./languages.ts";
 
 /** The prompt asks for 140 characters at most; 160 leaves a margin. */
 export const MAX_TIP_CHARS = 160;
@@ -47,13 +47,17 @@ const label = /_|\bpicks\b|\bnot really\b/i;
 
 export type Verdict = { ok: true; tip: string } | { ok: false; why: string };
 
-/** Whether [tip] reads as [language]: Latin letters (accents included), and
- * no other language's frequent words outnumbering its own. A tip with none
- * of anyone's frequent words isn't held back for that. */
+const englishOnly = new Set(ENGLISH_ONLY);
+
+/** Whether [tip] reads as [language]: Latin letters (accents included), no
+ * English word in a tip in another language, and no other language's
+ * frequent words outnumbering its own. A tip with none of anyone's frequent
+ * words isn't held back for that. */
 export function inLanguage(tip: string, language: TipLanguage): boolean {
   const letters = tip.match(/\p{L}/gu) ?? [];
   const latin = letters.filter((c) => /\p{Script=Latin}/u.test(c)).length;
   if (letters.length === 0 || latin / letters.length < 0.95) return false;
+  if (language !== "en" && wordsOf(tip).some((w) => englishOnly.has(w))) return false;
   const counts = commonWordCounts(tip);
   return LANGUAGES.every((other) => counts[other] <= counts[language]);
 }

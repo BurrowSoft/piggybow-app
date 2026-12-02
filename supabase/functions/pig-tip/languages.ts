@@ -335,6 +335,16 @@ export const RULES: Record<TipLanguage, LanguageRules> = {
   pt: portuguese,
 };
 
+/** English words that are never words in German, Spanish, French or
+ * Portuguese: one in a tip asked in those is an English word slipped in (a
+ * Spanish staging tip began "Maybe puedes…"), and the tip is held back. Not
+ * "plan", "or" (French), "nice" (the city) or anything else those use. */
+export const ENGLISH_ONLY = [
+  "the", "and", "you", "your", "you're", "it's", "this", "that", "with", "for", "could", "maybe",
+  "might", "week", "day", "days", "some", "something", "little", "feel", "felt", "what", "about",
+  "how", "just", "keep", "now", "can", "if", "is", "it", "to", "be", "of",
+];
+
 /** [alternatives] as one pattern that matches only whole words, where a
  * word ends at any letter or digit (JavaScript's \b sees only ASCII). */
 export function wholeWords(alternatives: string[]): RegExp {

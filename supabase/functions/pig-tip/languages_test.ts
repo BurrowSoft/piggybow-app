@@ -1,7 +1,7 @@
 import contract from "../../contracts/pig-tip-request.json" with { type: "json" };
 import noGuilt from "../../contracts/no-guilt.json" with { type: "json" };
 import { checkTip, inLanguage } from "./filter.ts";
-import { commonWordCounts, genderedWords, LANGUAGES, RULES, type TipLanguage, wordsOf } from "./languages.ts";
+import { commonWordCounts, ENGLISH_ONLY, genderedWords, LANGUAGES, RULES, type TipLanguage, wordsOf } from "./languages.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 // Feature 47: tips in the five languages the app ships. Each language has
@@ -199,4 +199,26 @@ Deno.test("the gendered words about a person: listed for es, fr and pt; each exa
   assertEquals(genderedWords("Tes petites mises de côté avancent tranquillement.", "fr"), []);
   // Listed, never held back: the filter doesn't read these.
   assertEquals(checkTip("Quizás podrías guardar un poco para una semana tranquila.", "es").ok, true);
+});
+
+Deno.test("an English word in a tip in another language holds it back; the list holds none of theirs", () => {
+  // The Spanish staging tip, as the model wrote it.
+  const tip = "Empezar la semana con un ahorro ya es un buen comienzo. Maybe puedes anotar cómo te sientes con cada gasto que vaya llegando.";
+  assertEquals(checkTip(tip, "es"), { ok: false, why: "language" });
+  assertEquals(checkTip(tip.replace("Maybe puedes", "Quizás puedas"), "es").ok, true);
+  for (const [language, slipped] of [
+    ["de", "Vielleicht gönnst du dir this Woche einen ruhigen Abend."],
+    ["fr", "Tu pourrais garder une soirée tranquille pour toi, maybe ce week-end."],
+    ["pt", "Talvez você possa guardar um pouco for algo que valha a pena."],
+  ] as const) {
+    assertEquals(checkTip(slipped, language), { ok: false, why: "language" }, language);
+  }
+  // Words every language uses are not on the list, and neither is any of theirs.
+  for (const w of ["plan", "or", "nice", "a", "no", "e", "o"]) assert(!ENGLISH_ONLY.includes(w), w);
+  for (const language of LANGUAGES) {
+    if (language === "en") continue;
+    for (const w of ENGLISH_ONLY) assert(!RULES[language].common.includes(w), `${language}: ${w}`);
+  }
+  // English itself is never held back for its own words.
+  assertEquals(checkTip("Maybe keep one evening this week for something that feels worth it.", "en").ok, true);
 });
