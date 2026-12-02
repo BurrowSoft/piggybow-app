@@ -6,12 +6,12 @@
 // supabase/contracts/no-guilt.json; the other lists are languages.ts's.
 
 import noGuilt from "../../contracts/no-guilt.json" with { type: "json" };
-import { commonWordCounts, LANGUAGES, RULES, type TipLanguage, wholeWords } from "./languages.ts";
+import { commonWordCounts, LANGUAGES, RULES, type TipLanguage, wholeWords, wordsOf } from "./languages.ts";
 
 /** The prompt asks for 140 characters at most; 160 leaves a margin. */
 export const MAX_TIP_CHARS = 160;
 
-type Lists = { guilt: RegExp[]; numberWords: RegExp; advice: RegExp };
+type Lists = { guilt: RegExp[]; numberWords: RegExp; advice: RegExp; elision?: RegExp };
 
 /** English's lists, exactly as before the other languages came (ASCII \b). */
 function englishLists(): Lists {
@@ -31,6 +31,7 @@ function otherLists(language: Exclude<TipLanguage, "en">): Lists {
     guilt: noGuilt.by_language[language].map((p) => new RegExp(p.pattern, "i")),
     numberWords: wholeWords(rules.numberWords),
     advice: wholeWords(rules.advice),
+    elision: rules.elision === undefined ? undefined : new RegExp(rules.elision, "iu"),
   };
 }
 
@@ -47,13 +48,22 @@ const label = /_|\bpicks\b|\bnot really\b/i;
 
 export type Verdict = { ok: true; tip: string } | { ok: false; why: string };
 
-/** Whether [tip] reads as [language]: Latin letters (accents included), and
- * no other language's frequent words outnumbering its own. A tip with none
- * of anyone's frequent words isn't held back for that. */
+/** Per language, English's frequent words that aren't also its own words
+ * (LanguageRules.alsoOurs): one in a tip asked in that language is an
+ * English word slipped in (a Spanish staging tip began "Maybe puedes…"). */
+const englishOnly = Object.fromEntries(
+  LANGUAGES.map((l) => [l, new Set(RULES.en.common.filter((w) => !(RULES[l].alsoOurs ?? []).includes(w)))]),
+) as Record<TipLanguage, Set<string>>;
+
+/** Whether [tip] reads as [language]: Latin letters (accents included), no
+ * English word in a tip in another language, and no other language's
+ * frequent words outnumbering its own. A tip with none of anyone's frequent
+ * words isn't held back for that. */
 export function inLanguage(tip: string, language: TipLanguage): boolean {
   const letters = tip.match(/\p{L}/gu) ?? [];
   const latin = letters.filter((c) => /\p{Script=Latin}/u.test(c)).length;
   if (letters.length === 0 || latin / letters.length < 0.95) return false;
+  if (language !== "en" && wordsOf(tip).some((w) => englishOnly[language].has(w))) return false;
   const counts = commonWordCounts(tip);
   return LANGUAGES.every((other) => counts[other] <= counts[language]);
 }
@@ -75,5 +85,6 @@ export function checkTip(raw: string, language: TipLanguage = "en"): Verdict {
   if (lists.guilt.some((r) => r.test(tip))) return { ok: false, why: "guilt" };
   if (lists.advice.test(tip)) return { ok: false, why: "advice" };
   if (!inLanguage(tip, language)) return { ok: false, why: "language" };
+  if (lists.elision?.test(tip)) return { ok: false, why: "elision" };
   return { ok: true, tip };
 }

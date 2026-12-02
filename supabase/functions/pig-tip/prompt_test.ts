@@ -55,13 +55,21 @@ Deno.test("each block ends with the reading rules: only what the summary shows, 
  * stays byte for byte as it was. */
 const GERMAN_BLOCK_SHA256 = "07283c00f815fb1791b46856e9a53378e4a48f3ad58dc6c132cd79e1eeee6243";
 
-Deno.test("the gender note: Spanish, French and Portuguese end with it and their own example; German's block is as it was", async () => {
+Deno.test("the gender note: Spanish, French and Portuguese have it with their own example; German's block is as it was", async () => {
   for (const language of ["es", "fr", "pt"] as const) {
     const example = RULES[language].gender!.example;
-    assert(languageBlock(language).endsWith(` ${GENDER} (${example}).`), language);
+    assert(languageBlock(language).includes(` ${GENDER} (${example}).`), language);
   }
+  assert(languageBlock("es").endsWith(`(${RULES.es.gender!.example}).`));
+  assert(languageBlock("pt").endsWith(`(${RULES.pt.gender!.example}).`));
   assert(!languageBlock("de").includes(GENDER));
   assertEquals(RULES.de.gender, undefined);
   assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
   assert(!SYSTEM_PROMPT.includes(GENDER));
+});
+
+Deno.test("French's block ends with its elision line; no other block has a note", () => {
+  assertEquals(RULES.fr.note, 'Use French elision: "t\'offrir", "l\'idée", "s\'il".');
+  assert(languageBlock("fr").endsWith(` ${RULES.fr.note}`));
+  for (const language of ["de", "es", "pt"] as const) assertEquals(RULES[language].note, undefined, language);
 });
