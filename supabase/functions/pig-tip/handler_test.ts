@@ -437,3 +437,40 @@ Deno.test("no detail on a tip that goes out, or one held for anything else", asy
     assertEquals(res.headers.get("x-tip-why-detail"), null, text);
   }
 });
+
+Deno.test("a line names the tip's language only once its request was read, and only on its way to a tip", async () => {
+  const de = { ...week, language: "de" };
+  // None: turned away before the request was read, a failure, a report, a forget.
+  const none: Array<[string, () => Request, Partial<Deps>]> = [
+    ["405", () => new Request("http://localhost/pig-tip", { method: "GET" }), {}],
+    ["503 no admin key", () => post("/pig-tip", de), { admin: false }],
+    ["401", () => post("/pig-tip", de, "Bearer bad"), {}],
+    ["400", () => post("/pig-tip", { ...week, language: "it" }), {}],
+    ["503 failure", () => post("/pig-tip", de), {
+      takeTip: async () => {
+        throw new Error("connection failed");
+      },
+    }],
+    ["report", () => post("/pig-tip/report", { tip: TIP, reason: "other", model: "claude-haiku-5-5", sig: SIG }), {}],
+    ["forget", () => post("/pig-tip/forget"), {}],
+  ];
+  for (const [what, req, over] of none) {
+    const { deps, logs } = fake(over);
+    await handle(req(), deps);
+    assertEquals(logs.length, 1, what);
+    assert(!("lang" in logs[0]), `${what}: ${JSON.stringify(logs[0])}`);
+  }
+  // Read: the line names it, whatever happens next.
+  const named: Array<[string, Partial<Deps>]> = [
+    ["off", { settings: async () => null }],
+    ["503 no signing key", { signer: null }],
+    ["cap", { takeTip: async () => "cap" }],
+    ["the filter", {}],
+    ["a tip", { ask: answering(IN_LANGUAGE.de, []) }],
+  ];
+  for (const [what, over] of named) {
+    const { deps, logs } = fake(over);
+    await handle(post("/pig-tip", de), deps);
+    assertEquals(logs.map((l) => l.lang), ["de"], `${what}: ${JSON.stringify(logs)}`);
+  }
+});
