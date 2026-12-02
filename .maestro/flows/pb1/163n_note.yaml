@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "PR 163 - after a restore: Timeline shows the entry with the note NOTE"
+tags: [pr163]
+# env: NOTE
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*${NOTE}.*"
+    timeout: 10000
