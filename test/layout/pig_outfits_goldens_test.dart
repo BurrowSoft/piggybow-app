@@ -59,7 +59,7 @@ void main() {
       const cell = 64.0;
       const columns = 7;
       tester.view.devicePixelRatio = 3;
-      tester.view.physicalSize = const Size(
+      tester.view.physicalSize = Size(
         (columns * cell + 16) * 3,
         (PigMood.values.length * cell + 16) * 3,
       );
