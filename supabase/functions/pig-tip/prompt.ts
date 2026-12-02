@@ -46,9 +46,7 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
 
 /** The system prompt for a tip in [language]. */
 export function systemPrompt(language: TipLanguage): string {
-  return language === "en" ? SYSTEM_PROMPT : `${SYSTEM_PROMPT}
-
-${languageBlock(language)}`;
+  return language === "en" ? SYSTEM_PROMPT : `${SYSTEM_PROMPT}\n\n${languageBlock(language)}`;
 }
 
 /** The user's turn: the week's summary, exactly as the app sent it. */
