@@ -2,7 +2,7 @@
 
 The written pig tips' server: `supabase/functions/pig-tip`.
 
-- **The request body** is `pig-tip-request.json`.
+- **The request body** is `pig-tip-request.json`. Its `language` (en, de, es, fr or pt: the app's language) is the language the tip is written in.
 - **The no-guilt filter** is `no-guilt.json`.
 
 Every call sends:
@@ -28,7 +28,7 @@ A **204 from `/pig-tip`** happens when:
 - the day's cap for everyone is reached;
 - this person's tip for the day is used;
 - the model declines or fails;
-- the filter holds the tip back: over 160 characters; numbers or counts, in digits or words; money signs; the summary's own labels; guilt words; advice topics; or another language.
+- the filter holds the tip back: over 160 characters; numbers or counts, in digits or words; money signs; the summary's own labels; guilt words; advice topics (each checked in the week's language); or a tip that isn't in the week's language.
 
 **503** means the server's own error, including a server without its signing key (then it gives no tips at all). For 204, 503, 429, any other 5xx or a timeout, the app shows its own tip for the day and asks again only the next local day.
 

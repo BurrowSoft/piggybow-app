@@ -371,8 +371,9 @@ void main() {
       await tester.tapId('goal-submit');
       expect(find.text('Give your goal a name.'), findsOneWidget);
       await checkScrolled(tester, listIn('goal-edit-screen'), 'G1');
-      if (c.takesGolden) {
-        // Create tapped with nothing filled: the name error (G2).
+      // Create tapped with nothing filled: the name error (G2), also at
+      // 360 dp and text ×1, the errors' colour at normal size.
+      if (c.takesGolden || (c.width == 360 && c.textScale == 1)) {
         await expectLayoutGoldens(
           tester,
           c,

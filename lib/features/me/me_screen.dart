@@ -9,6 +9,7 @@ import '../../core/app_config.dart';
 import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/time_text.dart';
 import '../../data/models.dart' show ReminderTime;
 import '../../l10n/gen/app_localizations.dart';
 import '../../l10n/platform_text.dart';
@@ -29,6 +30,7 @@ import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
 import 'backup_screens.dart' show backupOffered, restoreOffered;
 import 'delete_dialogs.dart';
+import 'language_picker.dart';
 import 'me_actions.dart';
 import 'me_app_lock_section.dart';
 import 'pig_name_dialog.dart';
@@ -159,6 +161,18 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     await context.readSession.updateReminder(on: on, time: time);
     if (on) await services.notifications.request();
     await _load();
+  }
+
+  /// Me → Language (feature 33): applied at once, the whole app with it.
+  Future<void> _pickLanguage() async {
+    final session = context.readSession;
+    final picked = await pickLanguage(
+      context,
+      chosen: session.chosenLanguage,
+      shipped: session.shippedLocales,
+    );
+    if (picked == null || !mounted) return;
+    await session.chooseLanguage(picked.code);
   }
 
   /// Me → Theme: Strawberry at once; a Plus theme through Plus (the
@@ -414,13 +428,14 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     _Row(
                       id: 'me-reminder-time',
                       title: l10n.meReminderTime,
-                      subtitle: MaterialLocalizations.of(context)
-                          .formatTimeOfDay(
-                            TimeOfDay(
-                              hour: reminderTime.hour,
-                              minute: reminderTime.minute,
-                            ),
+                      subtitle: timeOnOneLine(
+                        MaterialLocalizations.of(context).formatTimeOfDay(
+                          TimeOfDay(
+                            hour: reminderTime.hour,
+                            minute: reminderTime.minute,
                           ),
+                        ),
+                      ),
                       onTap: () => _pickTime(reminderTime),
                     ),
                   if (reminderRow(on: reminderOn, permissionGranted: _granted) ==
@@ -528,6 +543,12 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       ),
                       onTap: _pickTheme,
                     ),
+                  _Row(
+                    id: 'me-language',
+                    title: l10n.meLanguage,
+                    subtitle: languageRowSubtitle(l10n, session.chosenLanguage),
+                    onTap: _pickLanguage,
+                  ),
                   _Section(l10n.meSecAbout),
                   _Row(
                     id: 'me-privacy',

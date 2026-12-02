@@ -1,4 +1,5 @@
-// One call to the model for one tip: the fixed system prompt, the week as
+// One call to the model for one tip: the system prompt in the week's
+// language (English's as it was, or with that language's block), the week as
 // the user's turn, effort from the settings, and a structured reply {tip}.
 // No sampling parameters and no prefill (these models refuse both). The
 // reply is read by block type (thinking can come first), and only after
@@ -6,7 +7,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { TipRequest } from "./contract.ts";
-import { SYSTEM_PROMPT, TIP_SCHEMA, userTurn } from "./prompt.ts";
+import { systemPrompt, TIP_SCHEMA, userTurn } from "./prompt.ts";
 
 /** The models the settings may name. Anything else asks nothing. */
 export const MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"] as const;
@@ -46,7 +47,7 @@ export function tipParams(
   const params: Record<string, unknown> = {
     model: settings.model,
     max_tokens: MAX_TOKENS,
-    system: SYSTEM_PROMPT,
+    system: systemPrompt(request.language),
     messages: [{ role: "user", content: userTurn(request) }],
     output_config: {
       effort: settings.effort,

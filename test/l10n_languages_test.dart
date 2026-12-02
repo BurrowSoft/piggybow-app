@@ -170,6 +170,21 @@ void main() {
     }
   });
 
+  test('French pig tips are "astuces"; "conseil" means only financial '
+      'advice', () {
+    final fr = messages('fr');
+    final financial = RegExp(r'conseils? financiers?', caseSensitive: false);
+    for (final MapEntry(:key, :value) in fr.entries) {
+      final rest = value.replaceAll(financial, '');
+      expect(
+        rest.toLowerCase().contains('conseil'),
+        isFalse,
+        reason: 'fr $key: "$value"',
+      );
+    }
+    expect(fr['mePigTips'], 'Astuces du petit cochon');
+  });
+
   test("Android shows the app's own words in each language", () {
     const long = {
       'de': 'Ausgabe hinzufügen',

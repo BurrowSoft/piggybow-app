@@ -19,7 +19,9 @@ class LabeledField extends StatelessWidget {
   /// Everything but the label.
   final InputDecoration decoration;
 
-  /// Builds the field with the decoration to use.
+  /// Builds the field with the decoration to use. Build it bare and put any
+  /// test id around the whole LabeledField: an id inside, around the field,
+  /// leaves the field's spoken name empty when the label is above it.
   final Widget Function(InputDecoration decoration) field;
 
   /// The field's width, only where it can't be asked for: an [AlertDialog]
@@ -55,21 +57,20 @@ class LabeledField extends StatelessWidget {
         if (!fits)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            // Spoken with the field, as a floating label is.
+            // Spoken with the field, as its name (below), not as a stop.
             child: ExcludeSemantics(child: Text(label, style: style)),
           ),
         // Keyed: typed text and focus survive a rotation across the two forms.
         KeyedSubtree(
           key: const ValueKey('field'),
-          child: field(
-            fits
-                ? decoration.copyWith(labelText: label)
-                : decoration.copyWith(
-                    label: Semantics(
-                      label: label,
-                      child: const SizedBox.shrink(),
-                    ),
-                  ),
+          // Above the field, the label names it for screen readers here, not
+          // in its decoration: a field with any label, even an empty one,
+          // keeps a floating label's band. Not a merge, which would fold the
+          // field's own buttons (a password's eye) into it. The same widget
+          // in both forms, so the field keeps its place in the tree.
+          child: Semantics(
+            label: fits ? null : label,
+            child: field(fits ? decoration.copyWith(labelText: label) : decoration),
           ),
         ),
       ],

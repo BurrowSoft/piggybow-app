@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -188,6 +189,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(await wants(tester, app), [boots]);
       expect(byId('want-row-${boots.id}'), findsOneWidget);
+    });
+
+    testWidgets('for a screen reader, the row and its menu are two stops: the '
+        'row says the want and opens it; the menu is a button of its own', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      late Want boots;
+      await open(
+        tester,
+        location: '/me/wants',
+        seed: (app) async =>
+            boots = await want(app, 'Boots', amount: 120000, wait: 7),
+      );
+      await settle(tester, byId('want-row-${boots.id}'));
+
+      /// The node the platform gets for [id]: one, not merged into another.
+      /// Its data, as sent: a TestId's id sits on a node merged into it.
+      SemanticsFinder stop(String id) => find.semantics.byPredicate(
+        (n) => !n.isMergedIntoParent && n.getSemanticsData().identifier == id,
+      );
+      SemanticsData only(String id) {
+        final nodes = stop(id).evaluate().toList();
+        expect(nodes, hasLength(1), reason: id);
+        return nodes.single.getSemanticsData();
+      }
+
+      final row = only('want-row-${boots.id}');
+      expect(row.label, startsWith('Boots\n'));
+      expect(row.label, contains(thb(120000)));
+      expect(row.flagsCollection.isButton, isTrue);
+      expect(row.hasAction(SemanticsAction.tap), isTrue);
+      expect(row.tooltip, isEmpty, reason: "the menu's isn't the row's");
+
+      final menu = only('want-row-menu-${boots.id}');
+      expect(menu.flagsCollection.isButton, isTrue);
+      expect(menu.hasAction(SemanticsAction.tap), isTrue);
+      expect(menu.tooltip, en.waitRemove);
+
+      // Reached through the screen reader's own node: Remove is offered.
+      tester.semantics.tap(stop('want-row-menu-${boots.id}'));
+      await tester.pumpAndSettle();
+      expect(byId('want-remove-${boots.id}'), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('answered early from the list: let go, and said so', (

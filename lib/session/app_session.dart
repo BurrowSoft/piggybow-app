@@ -285,15 +285,32 @@ class AppSession extends ChangeNotifier {
   /// sign-out and a new signup.
   String? _pendingPassword;
 
-  /// The UI language (decision 97): the phone's, Android's per-app language
-  /// included, when this build ships it, else English. Nothing is stored and
-  /// the app has no picker: the phone's setting is the one switch.
+  /// The UI language: the one chosen in Me → Language (feature 33), else the
+  /// phone's, Android's per-app language included, when this build ships it
+  /// (decision 97), else English. Only the words and dates follow it; money
+  /// and numbers keep the phone's own format (DeviceContext.localeName).
   Locale get locale {
-    final code = device.languageCode;
+    final code = chosenLanguage ?? device.languageCode;
     return Locale(shippedLocales.contains(code) ? code : shippedLocales.first);
   }
 
-  /// There's no language to choose: the app follows the phone (decision 97).
+  /// Me → Language's choice, when this build ships it; null: the phone's.
+  String? get chosenLanguage {
+    final code = prefs.language;
+    return shippedLocales.contains(code) ? code : null;
+  }
+
+  /// Me → Language: [code], or the phone's language for null (the stored
+  /// choice removed). Applies at once: whatever is in the app's language
+  /// follows, the reminders' text included.
+  Future<void> chooseLanguage(String? code) async {
+    await prefs.setLanguage(code);
+    _lastLocale = locale;
+    notifyListeners();
+  }
+
+  /// The onboarding's old Language step never shows: Me → Language is the
+  /// app's own choice, and the phone's language is the default.
   bool get languageChosen => true;
 
   /// The phone's language changed (its per-app setting too): whatever is in

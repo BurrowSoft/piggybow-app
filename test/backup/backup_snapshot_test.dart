@@ -148,7 +148,7 @@ void main() {
       today: DateTime(2026, 11, 28),
       zone: 'Asia/Bangkok',
     );
-    // Schema 4: the wait list (feature 35), one want waiting, one let go
+    // Schema 5: the wait list (feature 35), one want waiting, one let go
     // and one answered by a spend. Last, so the ids above stay as they are.
     await s.addWant(
       name: 'New headphones',
@@ -610,7 +610,8 @@ void main() {
   });
 
   group('never in a backup', () {
-    test('the lock, the device account and device-only flags', () async {
+    test('the lock, the device account, device-only flags and the '
+        'language', () async {
       const pinHash = 'v2:c2FsdHNhbHQ=:aGFzaGhhc2g=';
       SharedPreferences.setMockInitialValues({
         'app_lock.on': true,
@@ -620,7 +621,9 @@ void main() {
         'device.account': jsonEncode({'v': 1, 'id': 'device-id-7f3a'}),
         'device.account_on_device': true,
         'device.welcome_seen': true,
+        // The seed's old key and Me → Language's (feature 33).
         'device.locale': 'th',
+        'device.language': 'fr',
         'device.appearance': 'dark',
         'device.pig_name': 'Oink',
       });
@@ -646,7 +649,10 @@ void main() {
       ]) {
         expect(json.contains(never), isFalse, reason: never);
       }
-      expect(json, contains('"locale":"th"'));
+      // The language is this phone's: the file keeps the key, always null.
+      expect(json, contains('"locale":null'));
+      expect(json, isNot(contains('"th"')));
+      expect(json, isNot(contains('"fr"')));
       expect(json, contains('"appearance":"dark"'));
       expect(json, contains('"pig_name":"Oink"'));
     });
@@ -698,9 +704,10 @@ void main() {
   group('schema 3', () {
     test('the journal settings that travel, pinned', () {
       // A setting that starts to travel raises the schema (with its step),
-      // and is added here. Schema 4 added the wait list's store (feature
-      // 35), no setting; schema 5 the gentle challenges (feature 41).
-      expect(backupSchema, 5);
+      // and is added here. Schema 4 (receipt photos, feature 43) and schema 5
+      // (the wait list's store, feature 35) added no setting; schema 6 the
+      // gentle challenges (feature 41).
+      expect(backupSchema, 6);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -747,8 +754,30 @@ void main() {
       expect((await target.entries()).length, full.entries.length);
     });
 
-    test('a schema 4 file, from before the gentle challenges, still '
+    test('a schema 5 file, from before the gentle challenges, still '
         'restores: with none on and none done (feature 41)', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final five =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      five['schema'] = 5;
+      ((five['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          ..remove('challenge')
+          ..remove('challenges_done');
+      final back = BackupSnapshot.fromJson(five);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.activeChallenge(), isNull);
+      expect(await target.challengesDone(), isEmpty);
+      expect((await target.wants()).length, full.wants.length);
+    });
+
+    test('a schema 4 file, from before the wait list, still restores: with '
+        'no wants (feature 35)', () async {
       await fill(store);
       final full = await store.snapshot();
       final four =
@@ -757,30 +786,8 @@ void main() {
               )
               as Map<String, Object?>;
       four['schema'] = 4;
-      ((four['journal']! as Map<String, Object?>)['settings']!
-              as Map<String, Object?>)
-          ..remove('challenge')
-          ..remove('challenges_done');
+      (four['journal']! as Map<String, Object?>).remove('wants');
       final back = BackupSnapshot.fromJson(four);
-      final target = await other();
-      await target.replaceWith(back.journal);
-      expect(await target.activeChallenge(), isNull);
-      expect(await target.challengesDone(), isEmpty);
-      expect((await target.wants()).length, full.wants.length);
-    });
-
-    test('a schema 3 file, from before the wait list, still restores: with '
-        'no wants (feature 35)', () async {
-      await fill(store);
-      final full = await store.snapshot();
-      final three =
-          jsonDecode(
-                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
-              )
-              as Map<String, Object?>;
-      three['schema'] = 3;
-      (three['journal']! as Map<String, Object?>).remove('wants');
-      final back = BackupSnapshot.fromJson(three);
       expect(back.journal.wants, isEmpty);
       final target = await other();
       await target.replaceWith(back.journal);
