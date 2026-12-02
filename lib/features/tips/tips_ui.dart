@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
 import '../../core/button_label.dart';
+import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../tips/pig_tips.dart';
@@ -101,7 +102,10 @@ class _TipsConsentSheetState extends State<_TipsConsentSheet> {
             children: [
               Semantics(
                 header: true,
-                child: Text(
+                // Whole words: a word wider than the line (German's
+                // "Schweinchen" at 320 dp, text ×2) scales the title down
+                // just enough; every other title keeps its size.
+                child: ScreenTitle(
                   l10n.tipsSheetTitle,
                   style: theme.textTheme.titleLarge,
                 ),

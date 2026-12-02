@@ -210,7 +210,7 @@
   "tipsSheetIntro": "Dein Schweinchen kann mithilfe von KI eine Idee am Tag vorschlagen, die dazu passt, wie deine Woche läuft.",
   "tipsSheetSends": "Es sendet einen kurzen Überblick in Zahlen mit einer zufälligen ID, nie deinen Namen, deine Notizen, deine Beträge oder das, was du eingetippt hast.",
   "tipsSheetWho": "Unser Server (Supabase) und Anthropic, das KI-Unternehmen, beide in den USA, verarbeiten den Überblick. Damit wird keine KI trainiert.",
-  "tipsSheetAdvice": "Tipps sind Ideen, keine Finanzberatung. Für Erwachsene ab 18.",
+  "tipsSheetAdvice": "Tipps sind Ideen, keine Beratung in Finanzfragen. Für Erwachsene ab 18.",
   "tipsSheetOff": "Du kannst sie jederzeit unter „Ich“ ausschalten.",
   "tipsSheetYes": "Ja, Tipps einschalten",
   "tipsSheetNotNow": "Nicht jetzt",

@@ -109,6 +109,46 @@ void main() {
         tester.expectScreen('tip-report-sheet');
         await checkScrolled(tester, 'tip-report-sheet', 'TL3 $locale');
       });
+
+      testWidgets('TL4 tips turned off: the snackbar ($locale, $c)', (tester) async {
+        await open(tester, c, locale: locale, tips: FakePigTips(on: true), location: '/me');
+        await centre(tester, 'me-pig-tips');
+        await tester.tapId('me-pig-tips');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 750));
+        expect(find.text(l10n.pigTipsOffNote), findsOneWidget, reason: 'the snackbar in $locale');
+        await expectSoundLayout(tester, reason: 'TL4 $locale');
+      });
     }
+  }
+
+  // The consent sheet's title: whole words always. German's "Schweinchen" is
+  // wider than the line at 320 dp, text ×2, so that title alone scales down,
+  // just enough; at 360 dp, and in English, it keeps the text's size.
+  double titleScale(WidgetTester tester, String title) =>
+      tester.widget<Text>(find.text(title)).textScaler!.scale(1);
+
+  for (final (locale, width, scaled) in [('de', 320.0, true), ('de', 360.0, false), ('en', 320.0, false)]) {
+    testWidgets('TL5 the sheet title in $locale at ${width.toInt()} dp, text ×2: '
+        '${scaled ? '"Schweinchen" whole, the title a little smaller' : 'its size'}', (tester) async {
+      final title = lookupAppLocalizations(Locale(locale)).tipsSheetTitle;
+      await open(
+        tester,
+        LayoutCase(width, 2, Brightness.light),
+        locale: locale,
+        tips: FakePigTips(),
+        location: '/me',
+      );
+      await tester.tapId('me-pig-tips');
+      tester.expectScreen('tips-sheet');
+      final scale = titleScale(tester, title);
+      if (scaled) {
+        expect(scale, lessThan(2));
+        expect(scale, greaterThan(1.75), reason: 'just enough, not much');
+      } else {
+        expect(scale, 2);
+      }
+      await expectSoundLayout(tester, reason: 'TL5 $locale $width');
+    });
   }
 }
