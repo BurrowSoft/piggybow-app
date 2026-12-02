@@ -184,7 +184,6 @@ class _BackupScreenState extends State<BackupScreen> {
 
   @override
   void dispose() {
-    if (_file case final file?) discardPicked(file.path);
     _password.dispose();
     _again.dispose();
     super.dispose();
@@ -355,6 +354,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
 
   @override
   void dispose() {
+    if (_file case final file?) discardPicked(file.path);
     _password.dispose();
     _focus.dispose();
     super.dispose();
