@@ -20,6 +20,7 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
@@ -150,13 +151,18 @@ Future<String> sealBackup(
     nonce: nonce,
     aad: _aad(header),
   );
-  return jsonEncode({
-    ...header,
-    'payload': base64.encode([...box.cipherText, ...box.mac.bytes]),
-  });
+  // The ciphertext and the tag, joined in one byte buffer of their length: a
+  // list built by spreading them holds every byte as an int (8 bytes each),
+  // about 8 times the payload, at the backup's peak.
+  final cipherText = box.cipherText;
+  final tag = box.mac.bytes;
+  final sealed = Uint8List(cipherText.length + tag.length)
+    ..setRange(0, cipherText.length, cipherText)
+    ..setRange(cipherText.length, cipherText.length + tag.length, tag);
+  return jsonEncode({...header, 'payload': base64.encode(sealed)});
 }
 
-List<int> _bytes(Object? value) {
+Uint8List _bytes(Object? value) {
   if (value is! String) throw const NotABackup();
   try {
     return base64.decode(value);
@@ -207,13 +213,14 @@ Future<Object?> openBackup(String file, String password) async {
   if (salt.length < 16 || salt.length > 64) throw const NotABackup();
   if (nonce.length != 12 || sealed.length < 16) throw const NotABackup();
 
+  // Views into the payload's bytes, not copies of them.
   final List<int> clear;
   try {
     clear = await _aes.decrypt(
       SecretBox(
-        sealed.sublist(0, sealed.length - 16),
+        Uint8List.sublistView(sealed, 0, sealed.length - 16),
         nonce: nonce,
-        mac: Mac(sealed.sublist(sealed.length - 16)),
+        mac: Mac(Uint8List.sublistView(sealed, sealed.length - 16)),
       ),
       secretKey: await _key(password, salt, kdf),
       aad: _aad(_header(version, kdf, salt, nonce)),
