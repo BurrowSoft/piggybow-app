@@ -168,7 +168,7 @@ void main() {
       final json =
           jsonDecode(jsonEncode(BackupSnapshot(journal: made.journal, photoFiles: made.photos, prefs: prefs).toJson()))
               as Map<String, Object?>;
-      expect(json['schema'], 4);
+      expect(json['schema'], backupSchema);
       expect((json['journal']! as Map<String, Object?>)['photos'], [
         {'id': b, 'jpeg': base64.encode(jpegOf(8, 2))},
         {'id': a, 'jpeg': base64.encode(jpegOf(6, 1))},
