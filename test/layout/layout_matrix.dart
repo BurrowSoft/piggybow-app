@@ -195,13 +195,14 @@ extension LayoutGolden on LayoutCase {
 /// brightness are in the name). Most screens take them in the
 /// [LayoutGolden.takesGolden] cases; a screen may name others. [stateId] is
 /// the state's id in PB Mobile Tester's list. The file that calls it is
-/// tagged golden.
+/// tagged golden. [keyboardFocus]: as a keyboard leaves it (expectGolden).
 Future<void> expectLayoutGolden(
   WidgetTester tester,
   LayoutCase c, {
   required String screen,
   required String state,
   required String stateId,
+  bool keyboardFocus = false,
 }) {
   return expectGolden(
     tester,
@@ -212,6 +213,7 @@ Future<void> expectLayoutGolden(
     brightness: c.brightness,
     width: c.width.toInt(),
     textScale: c.textScale.toInt(),
+    keyboardFocus: keyboardFocus,
   );
 }
 

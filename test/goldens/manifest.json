@@ -1,10 +1,28 @@
 {
-  "source_sha": "22d781a3d7e94ca61cc8edc29208e6a9a618de83",
-  "ref": "tmp/149-goldens-3",
-  "run_id": "46715159290",
+  "source_sha": "43829f08450f4d9861c838f0ec1ad6b0fcfeaa7f",
+  "ref": "tmp/158-goldens-3",
+  "run_id": "46781858576",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
+    {
+      "file": "add-sheet_chip-keyboard_dark_320x2.png",
+      "state": "FR2",
+      "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "f24fe85984b66ac9bd0dfa30ed6cbb4e3a4ba5ce6439dd83e735500fd9de8cf6",
+      "bytes": 138353,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_chip-keyboard_light_320x2.png",
+      "state": "FR2",
+      "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "21db8733f8d7433a92fd27b9046e5cfeb9c9a3a49c15a472cabe6e869c8f85c0",
+      "bytes": 138446,
+      "width": 960,
+      "height": 2340
+    },
     {
       "file": "add-sheet_edit-locked_dark_320x2.png",
       "state": "TG5",
@@ -441,8 +459,8 @@
       "file": "backup_empty-end_dark_320x2.png",
       "state": "BK1",
       "test": "BK1 Back up to a file (320 dp, text ×2, dark)",
-      "sha256": "70ce0c6530cdbbc8a504f844643733156460d97ed377a67e2ab039db9717d217",
-      "bytes": 167857,
+      "sha256": "b5054ab4a8354314881b784d3ea1fc25603642ab3deab5cb72cdb6a9c4e65213",
+      "bytes": 189370,
       "width": 960,
       "height": 2340
     },
@@ -450,8 +468,8 @@
       "file": "backup_empty-end_light_320x2.png",
       "state": "BK1",
       "test": "BK1 Back up to a file (320 dp, text ×2, light)",
-      "sha256": "59ef0deaab44b27a31459eb7234668072d9de33a8eea85b4e9e3793c618a87af",
-      "bytes": 168081,
+      "sha256": "a8ecbe158b2d001fb9f4a240ea48e28e48a3ae253bb35d6789e52786d1b9486d",
+      "bytes": 189316,
       "width": 960,
       "height": 2340
     },
@@ -468,8 +486,8 @@
       "file": "backup_empty_dark_360x1.png",
       "state": "BK1",
       "test": "BK1 Back up to a file (360 dp, text ×1, dark)",
-      "sha256": "55093b7c2202d8b870724700c9e832662c1a9a78f9a86d600977a66853e304d4",
-      "bytes": 166617,
+      "sha256": "c762c5562484cec04ee075a0634c6f01c6938b25b7242b389bcaeed87cf5645b",
+      "bytes": 188588,
       "width": 1080,
       "height": 2340
     },
@@ -486,8 +504,62 @@
       "file": "backup_empty_light_360x1.png",
       "state": "BK1",
       "test": "BK1 Back up to a file (360 dp, text ×1, light)",
-      "sha256": "622f857c47e181a0359730b6823543b6dfd7d940cdc4821adef393d979551c24",
-      "bytes": 166953,
+      "sha256": "f9b8e5cf89a926cbc1665c1128d5e59b01d7d3f0472b469951dd97bb3138f92e",
+      "bytes": 188784,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out-end_dark_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, dark)",
+      "sha256": "ec860a86bd49064efb05a9a2308b13f71f4b5c02fb9179e86718c222bf0385d2",
+      "bytes": 213024,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out-end_light_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, light)",
+      "sha256": "4281593237ae4d4b37055b87f03a335070c7018f501ca48b463d92236da80895",
+      "bytes": 213135,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_dark_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, dark)",
+      "sha256": "434488ea88f38be9742ce0c0ecf09cece3dbba668a6c88dc3141757aa855c5f7",
+      "bytes": 213370,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_dark_360x1.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (360 dp, text ×1, dark)",
+      "sha256": "439e6e2e8a7454190c284904fe6462a4ab27ffed8d17a0d96fbd116d39144f18",
+      "bytes": 206740,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_light_320x2.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (320 dp, text ×2, light)",
+      "sha256": "a0f97fcffca301ed0c30a71ebd91fd7973046955f7ab07ce61be05e5a484bd27",
+      "bytes": 211947,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "backup_photos-left-out_light_360x1.png",
+      "state": "BK3",
+      "test": "BK3 Back up: receipt photos left out (360 dp, text ×1, light)",
+      "sha256": "9534e48e1bf8da43d5934fc9f450f118f559f32b10a4dc4b6d9d93a8d2e4b3f2",
+      "bytes": 207218,
       "width": 1080,
       "height": 2340
     },
@@ -495,8 +567,8 @@
       "file": "backup_too-short-end_dark_320x2.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (320 dp, text ×2, dark)",
-      "sha256": "75ce1ddc07d047bc9efa4bcf68cf0b835e199ea55f2e0858fed6557c09de8cd3",
-      "bytes": 177863,
+      "sha256": "738bbab4e2b8f5f1794440ebbf38f0bba2faa9c23873a87bec1c6fd698ec99be",
+      "bytes": 193821,
       "width": 960,
       "height": 2340
     },
@@ -504,8 +576,8 @@
       "file": "backup_too-short-end_light_320x2.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (320 dp, text ×2, light)",
-      "sha256": "e96217745c6bdf46973d1b6269ba9034f54ed9f2c7297e2e60422413c1e1256d",
-      "bytes": 177665,
+      "sha256": "1dec677b5f76c09aa32600468d026417e6f646bf6d96a18e6cb7521a0f472e1b",
+      "bytes": 193564,
       "width": 960,
       "height": 2340
     },
@@ -522,8 +594,8 @@
       "file": "backup_too-short_dark_360x1.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (360 dp, text ×1, dark)",
-      "sha256": "3bcd6f7e58ab596e54ac8d85ae304194c6ffae7a692566145353319911fbf0e6",
-      "bytes": 174581,
+      "sha256": "aaa594bc86a7c31231101577c6980cf546050fe4df354f0ea9880350e8f627c7",
+      "bytes": 196665,
       "width": 1080,
       "height": 2340
     },
@@ -540,9 +612,27 @@
       "file": "backup_too-short_light_360x1.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (360 dp, text ×1, light)",
-      "sha256": "e758a5f4f9284fcc90b3411be6e6bbd96bfcafa9c675023829fb3901409cd5df",
-      "bytes": 174641,
+      "sha256": "1d7acc60a98a931d3dbe46335d536a70e3b7f362bcb3f435967aa70510d6f7a6",
+      "bytes": 197005,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "categories_back-keyboard_dark_320x2.png",
+      "state": "FR1",
+      "test": "FR1 Categories, its back button focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "69e3c271f2b6f4130a2a12d8256f9efb5375a742e0d224112ad3cbb72fd1a297",
+      "bytes": 165124,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "categories_back-keyboard_light_320x2.png",
+      "state": "FR1",
+      "test": "FR1 Categories, its back button focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "bf20d4767af013ebd9efd7b0a27ef8735583afe4697e9ff0b9da9de43cdc3644",
+      "bytes": 165283,
+      "width": 960,
       "height": 2340
     },
     {
@@ -632,6 +722,24 @@
       "test": "PC3 a new category in the editor (320 dp, text ×2, light)",
       "sha256": "676364771d63f49a6c73a45c447c50603a0e91ce6c2175bfbf19095d96f8bd8f",
       "bytes": 120012,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "edit-sheet_menu-keyboard_dark_320x2.png",
+      "state": "RG4",
+      "test": "RG4 the edit sheet's menu, its item focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "148169c3044668118d64b164c5c74b02989054e487a90d4da6a4e3b1c8c9ef02",
+      "bytes": 129851,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "edit-sheet_menu-keyboard_light_320x2.png",
+      "state": "RG4",
+      "test": "RG4 the edit sheet's menu, its item focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "2a84b73dd2d7b4ce489234e2f10aed623ab3bb34cdb3adf98d40b3414f1e954f",
+      "bytes": 130090,
       "width": 960,
       "height": 2340
     },
@@ -1539,8 +1647,8 @@
       "file": "home_round-up-offer-de_dark_320x2.png",
       "state": "RU1",
       "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, dark)",
-      "sha256": "f6f1c813a742d62dcff605cd4f33ad3854ea705a87429c8d7c8b02e15d9b19cf",
-      "bytes": 164231,
+      "sha256": "05d214881edf078ad0417922fb4ce4df46ba20feed2181efb9e61490cdd3441c",
+      "bytes": 162079,
       "width": 960,
       "height": 2340
     },
@@ -1548,8 +1656,8 @@
       "file": "home_round-up-offer-de_light_320x2.png",
       "state": "RU1",
       "test": "RU1 in German: the offer and Save, whole words (320 dp, text ×2, light)",
-      "sha256": "0106b97100b42a5cbed6db285e2b77688ca5d16d4333d0d6ff887489e66e0296",
-      "bytes": 163477,
+      "sha256": "4a2d20d0318aa5ca18b02f4f994463b14f29add6e594598022e586ab6a8ac7e4",
+      "bytes": 161225,
       "width": 960,
       "height": 2340
     },
@@ -1557,8 +1665,8 @@
       "file": "home_round-up-offer_dark_320x2.png",
       "state": "RU1",
       "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, dark)",
-      "sha256": "2bd0b34765573d942e1a6912ee5a8b5759385af72b705ee510cbfde8181520c7",
-      "bytes": 159820,
+      "sha256": "aa510ce1659fbc5dd434d2d103469bc0be53652606ca175559ec133ee1ff0f34",
+      "bytes": 163702,
       "width": 960,
       "height": 2340
     },
@@ -1566,8 +1674,8 @@
       "file": "home_round-up-offer_light_320x2.png",
       "state": "RU1",
       "test": "RU1 the round-up offer under \"Added\" (320 dp, text ×2, light)",
-      "sha256": "807c53369c04b3eecdbfe8fbf9eb1fbf416f5bdff7f256efe8f452d8317668d9",
-      "bytes": 159412,
+      "sha256": "98f923a1d78625ce0650d5462ecf8089872f8b17ca67e228d40de88d650a8d3e",
+      "bytes": 162526,
       "width": 960,
       "height": 2340
     },
@@ -1683,8 +1791,8 @@
       "file": "home_worth-moment_dark_360x1.png",
       "state": "FW1",
       "test": "FW1 Home at the delighted moment after \"Worth it\", dark",
-      "sha256": "26a0c326716de588abbc7077a06ab2630a947441cd4a2102505aa4a00412e3d6",
-      "bytes": 173426,
+      "sha256": "ce657384b4f805ac71b378016f61e4ffa8aa7291b6aa4cb6965fa864faedfb2d",
+      "bytes": 162054,
       "width": 1080,
       "height": 2340
     },
@@ -1692,8 +1800,8 @@
       "file": "home_worth-moment_light_360x1.png",
       "state": "FW1",
       "test": "FW1 Home at the delighted moment after \"Worth it\", light",
-      "sha256": "11d4d1a23c17e9a47cc0dddf39c6762ea964c616c5b343a306be803a5aa1c0a5",
-      "bytes": 173558,
+      "sha256": "1bdd4c51ff640ab3ca334e27777f6594a23ca2d90e598e271d1a771832fc2352",
+      "bytes": 161745,
       "width": 1080,
       "height": 2340
     },
@@ -2853,8 +2961,8 @@
       "file": "restore_replace_dark_320x2.png",
       "state": "RS3",
       "test": "RS3 Restore: Replace everything? (320 dp, text ×2, dark)",
-      "sha256": "1406439c6071f8d8a6052c686001dc57c519ce06bdb70ff10b166775ae774045",
-      "bytes": 205973,
+      "sha256": "a429cc7b37eb1581cf8476b6dadf67a4560bfd16d656fe6db0e49d14216890b3",
+      "bytes": 220586,
       "width": 960,
       "height": 2340
     },
@@ -2862,8 +2970,8 @@
       "file": "restore_replace_dark_360x1.png",
       "state": "RS3",
       "test": "RS3 Restore: Replace everything? (360 dp, text ×1, dark)",
-      "sha256": "c1d890a03c5a2962527bfcbf5f255f082c701946dae079c06d0612c6eff8af42",
-      "bytes": 153085,
+      "sha256": "a27794cca1c3e73bba8506fc47654d1180b05778b8105820196377029bd41b64",
+      "bytes": 160627,
       "width": 1080,
       "height": 2340
     },
@@ -2871,8 +2979,8 @@
       "file": "restore_replace_light_320x2.png",
       "state": "RS3",
       "test": "RS3 Restore: Replace everything? (320 dp, text ×2, light)",
-      "sha256": "f4f7d636c0eadc8cd23fb8d76d523c592a4d59819b0388115c10d9196a032f8c",
-      "bytes": 207648,
+      "sha256": "48af3526fffffa0c0e4857add650c8e032ceb90d791238b22985c51abf5ad8b2",
+      "bytes": 222379,
       "width": 960,
       "height": 2340
     },
@@ -2880,8 +2988,8 @@
       "file": "restore_replace_light_360x1.png",
       "state": "RS3",
       "test": "RS3 Restore: Replace everything? (360 dp, text ×1, light)",
-      "sha256": "a9e02c50e828278200d7ccb1b7780f6f0a268ed9ed8d625d78422e775888f324",
-      "bytes": 156992,
+      "sha256": "a62a29584c21de394ebe472889758c32fdb1ee11ec96ccb18026b4b79056a818",
+      "bytes": 163754,
       "width": 1080,
       "height": 2340
     },
@@ -3417,11 +3525,29 @@
       "height": 2340
     },
     {
+      "file": "timeline_add-keyboard_dark_320x2.png",
+      "state": "FR3",
+      "test": "FR3 Timeline, its + button focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "abbbdf539f07c70e2eee32dd4db25e5a07193f5d1ee343439e9950f8f5161e26",
+      "bytes": 132581,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_add-keyboard_light_320x2.png",
+      "state": "FR3",
+      "test": "FR3 Timeline, its + button focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "525b2284ca7b01b6b71a47466c5da7435b37684b071f88af5090d5235b9b5ba0",
+      "bytes": 133069,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "timeline_added-again_dark_320x2.png",
       "state": "RG3",
       "test": "RG3 Added again for today, with Undo (320 dp, text ×2, dark)",
-      "sha256": "725af9df76511d8b1c61aa6624492ffa4906a1dc6050a1f06bb3f22bab9ea9e5",
-      "bytes": 198942,
+      "sha256": "52aba35435e8ecec8027384e5122d20213c5e61f10b26a570bf4a34804699dc0",
+      "bytes": 179373,
       "width": 960,
       "height": 2340
     },
@@ -3429,8 +3555,8 @@
       "file": "timeline_added-again_light_320x2.png",
       "state": "RG3",
       "test": "RG3 Added again for today, with Undo (320 dp, text ×2, light)",
-      "sha256": "f759faaf49ae41cee7f0ec90e6dbfaa81614b5755d6cba3a1d5c9aeab5938883",
-      "bytes": 200271,
+      "sha256": "f18d018e1aae4943cd71ce6c459b232c54869301f4a9f3cb54ee8d4e0ad0a2fe",
+      "bytes": 180450,
       "width": 960,
       "height": 2340
     },
@@ -3483,8 +3609,8 @@
       "file": "timeline_deleted-repeat_dark_320x2.png",
       "state": "UD2",
       "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, dark)",
-      "sha256": "31685e9db75ed8f0e7059c2fa1d81e97a7b46863d430d0ef2cf64d98879f111a",
-      "bytes": 204082,
+      "sha256": "370bb846b1a7f6d47c4d3bb53b209550c7a32a6344e857b27c3380e9fed967bf",
+      "bytes": 186987,
       "width": 960,
       "height": 2340
     },
@@ -3492,8 +3618,8 @@
       "file": "timeline_deleted-repeat_light_320x2.png",
       "state": "UD2",
       "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, light)",
-      "sha256": "ed74e59a2060c66e0f7a86590387af19cb674ac86d1cb59a3ece7379226892ff",
-      "bytes": 204960,
+      "sha256": "db88671feaf66d3e9590b2a5b87f3840b372c9a1b5d310b9c9b14c11841565d3",
+      "bytes": 187946,
       "width": 960,
       "height": 2340
     },
@@ -3501,8 +3627,8 @@
       "file": "timeline_deleted-undo_dark_320x2.png",
       "state": "UD1",
       "test": "UD1 Deleted, with Undo (320 dp, text ×2, dark)",
-      "sha256": "57d6e5be6361d373c0019ea54e27c8a47d134980ac7e73f7dfcca7e2cba1cb36",
-      "bytes": 180494,
+      "sha256": "aaa7af0f3cc7d8ce9af3eb8f011d029459d86694e1d4394ae5079236f2f804f7",
+      "bytes": 171154,
       "width": 960,
       "height": 2340
     },
@@ -3510,8 +3636,8 @@
       "file": "timeline_deleted-undo_light_320x2.png",
       "state": "UD1",
       "test": "UD1 Deleted, with Undo (320 dp, text ×2, light)",
-      "sha256": "8303c247b8d64ffa63717eba8f8160b827819831629c1ae2b5ea010062cd929e",
-      "bytes": 181676,
+      "sha256": "47d15e9578641b7c8cb329efe61cf8670bc323ab3dcf421b2ccbe7eb31d27a4c",
+      "bytes": 172222,
       "width": 960,
       "height": 2340
     },

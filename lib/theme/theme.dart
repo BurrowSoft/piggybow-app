@@ -201,10 +201,15 @@ ThemeData buildTheme(
   ).apply(fontFamily: _fontFamily, fontFamilyFallback: _fontFallback);
 
   // A visible ring for keyboard focus; the default overlay alone is too faint.
-  final focusRing = WidgetStateProperty.resolveWith<BorderSide?>(
-    (states) =>
-        states.contains(WidgetState.focused) ? _focusSide(palette) : null,
-  );
+  // Only while focus is shown, with a keyboard or a D-pad: never by touch,
+  // even when something holds the focus (as after a sheet closes). Null
+  // elsewhere, so each widget keeps its own side.
+  BorderSide? ring(Set<WidgetState> states) =>
+      states.contains(WidgetState.focused) &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional
+      ? _focusSide(palette)
+      : null;
+  final focusRing = WidgetStateProperty.resolveWith<BorderSide?>(ring);
 
   return ThemeData(
     useMaterial3: true,
@@ -217,6 +222,12 @@ ThemeData buildTheme(
     extensions: [palette],
     // Hints and placeholders muted in every field (typed text: inputText).
     inputDecorationTheme: InputDecorationTheme(hintStyle: textTheme.bodyLarge),
+    // Snack bars float above the + button instead of lifting it over the
+    // content under it: the button stays where it is, and nothing it would
+    // cover is hidden while a message shows.
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+    ),
     pageTransitionsTheme: disableAnimations
         ? const PageTransitionsTheme(
             builders: {
@@ -262,7 +273,33 @@ ThemeData buildTheme(
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
         shape: appButtonShape,
+      ).copyWith(side: focusRing),
+    ),
+    // Icon buttons (back, search, the menus' ⋮…), the chips and the switch:
+    // the same ring.
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: focusRing)),
+    // A chip with no state at all (enabled, not picked, not pressed) gets
+    // Material 3's own outline for it, spelled out: a theme change's blend
+    // reads the side in that state and fails on none. Other states fall
+    // back to Material 3's own.
+    chipTheme: ChipThemeData(
+      side: WidgetStateBorderSide.resolveWith(
+        (states) =>
+            ring(states) ??
+            (states.isEmpty ? BorderSide(color: scheme.outlineVariant) : null),
       ),
+    ),
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => ring(states)?.color,
+      ),
+      trackOutlineWidth: WidgetStateProperty.resolveWith(
+        (states) => ring(states)?.width,
+      ),
+    ),
+    // The + button: Material 3's shape for it, with the ring.
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      shape: _RingedShape(ring),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
@@ -273,6 +310,22 @@ ThemeData buildTheme(
         shape: const StadiumBorder(),
       ).copyWith(side: focusRing),
     ),
+  );
+}
+
+/// Material 3's shape for the + button (16 dp corners), with [ring]'s side
+/// in the states it gives one, and none in the others.
+class _RingedShape extends RoundedRectangleBorder
+    implements WidgetStateOutlinedBorder {
+  const _RingedShape(this.ring)
+    : super(borderRadius: const BorderRadius.all(Radius.circular(16)));
+
+  final BorderSide? Function(Set<WidgetState> states) ring;
+
+  @override
+  OutlinedBorder? resolve(Set<WidgetState> states) => RoundedRectangleBorder(
+    borderRadius: borderRadius,
+    side: ring(states) ?? BorderSide.none,
   );
 }
 
