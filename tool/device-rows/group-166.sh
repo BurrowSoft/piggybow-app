@@ -71,20 +71,28 @@ fi
 # This emulator's keys come from `input keyevent`, which isn't a hardware
 # keyboard, so focusing the note opens the soft keyboard; with it up the
 # sheet is short, and the items under the note aren't built (KF-1's dumps).
-# `ime disable` alone left the current keyboard running (run 46793909129),
-# so here the input-method settings are cleared too and the keyboard's app
-# stopped, on this throwaway emulator; whether a keyboard still shows at the
-# note is logged, and a control that didn't hold is INFO, not a verdict.
-# Everything is put back after.
-DEF_IME=$(A shell settings get secure default_input_method | tr -d '\r')
-EN_IME=$(A shell settings get secure enabled_input_methods | tr -d '\r')
-IMES=$(A shell ime list -s 2>/dev/null | tr -d '\r')
-for i in $IMES; do A shell ime disable "$i" >/dev/null 2>&1; done
-A shell settings delete secure default_input_method >/dev/null 2>&1
-A shell settings delete secure enabled_input_methods >/dev/null 2>&1
-for i in $IMES; do A shell am force-stop "${i%%/*}" >/dev/null 2>&1; done
+# Disabling the input methods doesn't hold: Android brings the default back
+# (runs 46793909129, 46796108984). This emulator does have a hardware
+# keyboard ("AT Translated Set 2 keyboard"), and the soft keyboard shows
+# beside it only because "show the on-screen keyboard with a physical one"
+# is on here; a phone with a keyboard attached has it off by default. So here
+# it's turned off (show_ime_with_hard_keyboard 0) and put back after; whether
+# a keyboard still shows at the note is logged, and a control that didn't
+# hold is INFO, not a verdict.
+SHOW_IME=$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')
+A shell settings put secure show_ime_with_hard_keyboard 0
 imestate(){ A shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -oE '(mInputShown|mCurMethodId|mCurId)=[^ ]*' | sort -u | tr '\n' ' '; }
-echo "$(stamp) KF-1h input methods off: was default '$DEF_IME'; enabled now '$(A shell ime list -s 2>/dev/null | tr -d '\r' | tr '\n' ' ')'; $(imestate)"
+# The hardware keyboard's device, for Shift+Tab as real key events (KF-1r):
+# `input keycombination` didn't hold Shift (run 46796108984)
+KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
+shift_tab(){
+  if [ -n "$KBD" ]; then
+    A shell "sendevent $KBD 1 42 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0; sendevent $KBD 1 42 0; sendevent $KBD 0 0 0"
+  else
+    A shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB
+  fi
+}
+echo "$(stamp) KF-1h show_ime_with_hard_keyboard was '$SHOW_IME', now '$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')'; the keyboard device '${KBD:-none found}'; $(imestate)"
 A shell am force-stop "$P"
 if MF_NAME=166s-1h mf flows/pb1/166s_sheet.yaml; then
   B="none"; SEEN=""; ATNOTE=""
@@ -114,7 +122,7 @@ if MF_NAME=166s-1h mf flows/pb1/166s_sheet.yaml; then
   fi
   R="none"; RSEEN=""
   for t in $(seq 1 12); do
-    A shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB; sleep 1
+    shift_tab; sleep 1
     R=$(box "kf1r-st$t"); RSEEN="$RSEEN $(echo "$R" | sed -n 's/^focused=\([^ ]*\).*/\1/p')"
     case "$R" in "focused=add-feel-worth "*) break ;; esac
   done
@@ -128,6 +136,4 @@ if MF_NAME=166s-1h mf flows/pb1/166s_sheet.yaml; then
 else
   row KF-1h FAIL "flow 166s (the sheet, no input method)"
 fi
-[ -n "$EN_IME" ] && [ "$EN_IME" != null ] && A shell settings put secure enabled_input_methods "$EN_IME" >/dev/null 2>&1
-for i in $IMES; do A shell ime enable "$i" >/dev/null 2>&1; done
-[ -n "$DEF_IME" ] && [ "$DEF_IME" != null ] && A shell ime set "$DEF_IME" >/dev/null 2>&1
+[ -n "$SHOW_IME" ] && [ "$SHOW_IME" != null ] && A shell settings put secure show_ime_with_hard_keyboard "$SHOW_IME" >/dev/null 2>&1
