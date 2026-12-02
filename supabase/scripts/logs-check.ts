@@ -22,10 +22,11 @@
 // SINCE defaults to an hour before UNTIL, UNTIL to now; the window is at
 // most 24 hours (the endpoint's own limit). TIP_LANG (one of the tip
 // languages; empty or "all" for every line) reads only the lines that
-// name that language: a tip's lines
-// do, from the moment its request was read. A call turned away before that
-// (401, 400, 405, or 503 for a missing key) names none, so a check for one
-// language goes with a run without TIP_LANG over the same window.
+// name that language. Only a tip's own lines name it, from the moment its
+// request was read; these name none: a call turned away before that (401,
+// 400, 405, or 503 for a missing key), a 503 from a failure (a database
+// error, say), a report and a forget. So a check for one language goes
+// with a run without TIP_LANG over the same window.
 
 import { isTipLanguage } from "../functions/pig-tip/languages.ts";
 
@@ -233,7 +234,7 @@ if (import.meta.main) {
     console.error("the logs query: an answer in another shape; nothing printed.");
     Deno.exit(1);
   }
-  const only = language === "" ? "" : ` naming the language ${language} (a call turned away before its request was read names none)`;
+  const only = language === "" ? "" : ` naming the language ${language} (a call turned away before its request was read, a failure, a report and a forget name none: read a run without it too)`;
   console.log(`pig-tip's own log lines${only}, ${window.start} to ${window.end}:`);
   for (const line of report.lines) console.log(line);
   const said = {
