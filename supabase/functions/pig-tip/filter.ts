@@ -145,7 +145,9 @@ export function checkTip(raw: string, language: TipLanguage = "en"): Verdict {
   if (money.test(tip)) return { ok: false, why: "money" };
   if (lists.numberWords.test(tip)) return { ok: false, why: "number_word" };
   if (label.test(tip)) return { ok: false, why: "label" };
-  if (lists.planWords?.test(tip)) return { ok: false, why: "word" };
+  // Composed first, so "orçamento" written with c and a combining cedilla is
+  // the same word.
+  if (lists.planWords?.test(tip.normalize("NFC"))) return { ok: false, why: "word" };
   if (lists.guilt.some((r) => r.test(tip))) return { ok: false, why: "guilt" };
   if (lists.advice.test(tip)) return { ok: false, why: "advice" };
   if (!inLanguage(tip, language)) return { ok: false, why: "language" };

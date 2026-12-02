@@ -327,6 +327,10 @@ Deno.test(`the app's word for the plan is "plan": "budget" and its kin hold a ti
     ["pt", "Os orçamentos da semana estão quase completos, deixe o resto simples."],
   ];
   for (const [language, tip] of held) assertEquals(checkTip(tip, language), { ok: false, why: "word" }, `${language}: ${tip}`);
+  // The same word with c and a combining cedilla (U+0327) is the same word.
+  const decomposed = "Seu orc\u0327amento da semana está quase completo, deixe os próximos dias simples.";
+  assert(decomposed !== decomposed.normalize("NFC"), "the test text is decomposed");
+  assertEquals(checkTip(decomposed, "pt"), { ok: false, why: "word" });
   // Whole words only: a word that merely contains one isn't held for it.
   const passes: Array<[TipLanguage, string]> = [
     ["fr", "Ton plan de la semaine est presque atteint : garde les jours qui restent tout simples."],
