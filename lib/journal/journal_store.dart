@@ -19,6 +19,7 @@ import '../pig/milestones.dart';
 import '../pig/pig_mood.dart' show HappyPick;
 import '../repeat/repeat.dart';
 import '../repeat/schedule.dart';
+import '../wants/want.dart';
 import 'category.dart';
 import 'entry.dart';
 import 'goal.dart';
@@ -185,6 +186,7 @@ class JournalStore extends ChangeNotifier {
   static final _goals = stringMapStoreFactory.store('goals');
   static final _categories = stringMapStoreFactory.store('categories');
   static final _repeats = stringMapStoreFactory.store('repeats');
+  static final _wants = stringMapStoreFactory.store('wants');
   static final _settings = StoreRef<String, Object?>('settings');
 
   // ------------------------------------------------------------ settings
@@ -237,6 +239,7 @@ class JournalStore extends ChangeNotifier {
       await _entries.count(_db) == 0 &&
       await _goals.count(_db) == 0 &&
       await _repeats.count(_db) == 0 &&
+      await _wants.count(_db) == 0 &&
       !await _settings.record('picks').exists(_db) &&
       !await _settings.record('plan_minor').exists(_db);
 
@@ -1418,16 +1421,170 @@ class JournalStore extends ChangeNotifier {
     });
   }
 
+  // ---------------------------------------------------------------- wants
+
+  /// The wait list (feature 35): every want, waiting or answered, in the
+  /// order they went on it.
+  Future<List<Want>> wants() async {
+    final list = [
+      for (final s in await _wants.find(_db)) ?Want.fromMap(s.key, s.value),
+    ];
+    list.sort((a, b) {
+      final day = a.addedOn.compareTo(b.addedOn);
+      if (day != 0) return day;
+      final made = a.createdAt.compareTo(b.createdAt);
+      return made != 0 ? made : a.id.compareTo(b.id);
+    });
+    return list;
+  }
+
+  /// The want [id], or null when there's none (or none this build reads).
+  Future<Want?> want(String id) async {
+    final m = await _wants.record(id).get(_db);
+    return m == null ? null : Want.fromMap(id, m);
+  }
+
+  /// Puts [name] on the wait list on [today] (a wire date) for [waitDays]
+  /// days: it asks on [today] + [waitDays]. An [ArgumentError] for a name
+  /// empty or over [Want.nameMax] characters once trimmed, an amount not
+  /// above 0 or over [maxAmountMinor], a currency this build doesn't list,
+  /// another wait than [Want.waits], or a day that isn't one.
+  Future<Want> addWant({
+    required String name,
+    int? amountMinor,
+    required String currency,
+    required int waitDays,
+    required String today,
+  }) async {
+    final trimmed = name.trim();
+    if (!Want.validName(trimmed)) throw ArgumentError.value(name, 'name');
+    if (amountMinor != null &&
+        (amountMinor <= 0 || amountMinor > maxAmountMinor)) {
+      throw ArgumentError.value(amountMinor, 'amountMinor');
+    }
+    if (!supportedCurrencies.contains(currency)) {
+      throw ArgumentError.value(currency, 'currency');
+    }
+    if (!Want.waits.contains(waitDays)) {
+      throw ArgumentError.value(waitDays, 'waitDays');
+    }
+    final now = _clock.nowUtc();
+    final want = Want(
+      id: _newId(),
+      name: trimmed,
+      amountMinor: amountMinor,
+      currency: currency,
+      waitDays: waitDays,
+      addedOn: _plusDays(today, 0),
+      dueOn: _plusDays(today, waitDays),
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _wants.record(want.id).put(_db, want.toMap());
+    notifyListeners();
+    return want;
+  }
+
+  /// "Ask me tomorrow": the waiting want [id] asks again the day after
+  /// [today], and nothing else changes (nothing is counted). False when
+  /// it's not there or was answered already.
+  Future<bool> askWantTomorrow(String id, {required String today}) {
+    final tomorrow = _plusDays(today, 1);
+    return _answerWant(
+      id,
+      // Never on or before the day it was added (a clock set back).
+      (w) => w.copyWith(
+        dueOn: tomorrow.compareTo(w.addedOn) > 0
+            ? tomorrow
+            : _plusDays(w.addedOn, 1),
+      ),
+    );
+  }
+
+  /// "Let it go" on [today]: never asks again, and counts as let go that
+  /// day. False when it's not there or was answered already.
+  Future<bool> letWantGo(String id, {required String today}) {
+    final day = _plusDays(today, 0);
+    return _answerWant(
+      id,
+      (w) => w.copyWith(status: WantStatus.letGo, decidedOn: day),
+    );
+  }
+
+  /// "Yes, add it": [entryId], the spend just saved for it, answered the
+  /// waiting want [id] on [today]. False when it's not there or was
+  /// answered already.
+  Future<bool> wantAdded(
+    String id, {
+    required String entryId,
+    required String today,
+  }) {
+    if (entryId.isEmpty) throw ArgumentError.value(entryId, 'entryId');
+    final day = _plusDays(today, 0);
+    return _answerWant(
+      id,
+      (w) => w.copyWith(
+        status: WantStatus.added,
+        decidedOn: day,
+        entryId: entryId,
+      ),
+    );
+  }
+
+  /// The waiting want [id], changed by [change] (and stamped) in one
+  /// transaction; false when it's not there or was answered already.
+  Future<bool> _answerWant(String id, Want Function(Want) change) async {
+    final now = _clock.nowUtc();
+    final changed = await _db.transaction((txn) async {
+      final m = await _wants.record(id).get(txn);
+      final want = m == null ? null : Want.fromMap(id, m);
+      if (want == null || !want.waiting) return false;
+      await _wants
+          .record(id)
+          .put(txn, change(want).copyWith(updatedAt: now).toMap());
+      return true;
+    });
+    if (changed) notifyListeners();
+    return changed;
+  }
+
+  /// Takes the want [id] off the list for good. The want as it was, for
+  /// Undo ([restoreWant]); null when there was none.
+  Future<Want?> removeWant(String id) async {
+    final m = await _db.transaction((txn) async {
+      final m = await _wants.record(id).get(txn);
+      if (m != null) await _wants.record(id).delete(txn);
+      return m;
+    });
+    if (m == null) return null;
+    notifyListeners();
+    return Want.fromMap(id, m);
+  }
+
+  /// Undo of [removeWant]: [want] back, exactly as it was.
+  Future<void> restoreWant(Want want) async {
+    await _wants.record(want.id).put(_db, want.toMap());
+    notifyListeners();
+  }
+
+  /// [day] (a wire date) [days] days later; an [ArgumentError] when [day]
+  /// isn't a date.
+  static String _plusDays(String day, int days) {
+    final d = parseWireDate(day) ?? (throw ArgumentError.value(day, 'today'));
+    return wireDate(DateTime(d.year, d.month, d.day + days));
+  }
+
   // ---------------------------------------------------------------- all
 
-  /// Erases every entry, goal, category of your own, repeat and journal
-  /// setting on the phone, then every receipt photo.
+  /// Erases every entry, goal, category of your own, repeat, want and
+  /// journal setting on the phone, then every receipt photo.
   Future<void> wipe() async {
     await _db.transaction((txn) async {
       await _entries.delete(txn);
       await _goals.delete(txn);
       await _categories.delete(txn);
       await _repeats.delete(txn);
+      await _wants.delete(txn);
       await _settings.delete(txn);
       // Still this format: an emptied journal isn't an older one.
       await _settings.record('format').put(txn, format);
@@ -1490,6 +1647,8 @@ class JournalStore extends ChangeNotifier {
     'goals',
     'categories',
     'repeats',
+    // The wait list (feature 35, schema 5).
+    'wants',
     'settings',
   };
 
@@ -1509,6 +1668,7 @@ class JournalStore extends ChangeNotifier {
         s.key: ?_categoryRecord(s.key, s.value),
     };
     final repeats = await _repeats.find(txn);
+    final wants = await _wants.find(txn);
     final settings = await _settings.find(txn);
     return JournalSnapshot(
       entries: {
@@ -1520,6 +1680,7 @@ class JournalStore extends ChangeNotifier {
       goals: {for (final s in goals) s.key: ?_goalRecord(s.key, s.value)},
       categories: categories,
       repeats: {for (final s in repeats) s.key: ?_repeatRecord(s.key, s.value)},
+      wants: {for (final s in wants) s.key: ?_wantRecord(s.key, s.value)},
       settings: {
         for (final s in settings)
           if (_settingFits(s.key, s.value)) s.key: _plain(s.value),
@@ -1646,6 +1807,11 @@ class JournalStore extends ChangeNotifier {
       repeats[key] =
           _repeatRecord(key, value) ?? (throw FormatException('repeat $key'));
     }
+    final wants = <String, Map<String, Object?>>{};
+    for (final MapEntry(:key, :value) in snapshot.wants.entries) {
+      wants[key] =
+          _wantRecord(key, value) ?? (throw FormatException('want $key'));
+    }
     final settings = <String, Object?>{};
     for (final MapEntry(:key, :value) in snapshot.settings.entries) {
       if (!_settingFits(key, value)) throw FormatException('setting $key');
@@ -1656,6 +1822,7 @@ class JournalStore extends ChangeNotifier {
       goals: goals,
       categories: categories,
       repeats: repeats,
+      wants: wants,
       settings: settings,
       photos: photos,
     );
@@ -1726,6 +1893,19 @@ class JournalStore extends ChangeNotifier {
     return repeat.toMap();
   }
 
+  /// The want as this store writes it (feature 35), or null for one it
+  /// can't read, would refuse, or can't show: a currency this build
+  /// doesn't list or an amount over [maxAmountMinor].
+  static Map<String, Object?>? _wantRecord(String id, Map<String, Object?> m) {
+    final want = Want.fromMap(id, m);
+    if (want == null ||
+        !supportedCurrencies.contains(want.currency) ||
+        (want.amountMinor ?? 0) > maxAmountMinor) {
+      return null;
+    }
+    return want.toMap();
+  }
+
   /// The goal as this store writes it, or null for one it can't read or
   /// can't show (a target or a start over [maxAmountMinor]).
   static Map<String, Object?>? _goalRecord(String id, Map<String, Object?> m) {
@@ -1739,7 +1919,7 @@ class JournalStore extends ChangeNotifier {
   }
 
   /// Replaces the whole journal with [snapshot] (a restore): every entry, goal,
-  /// repeat and travelling setting goes, and the snapshot's take their place,
+  /// repeat, want and travelling setting goes, and the snapshot's take their place,
   /// stamps and all, so a restored rainbow doesn't celebrate again. All of it
   /// is checked first ([checkSnapshot]: nothing is touched on a
   /// [FormatException]); the writing is one transaction, so a failure halfway
@@ -1805,6 +1985,7 @@ class JournalStore extends ChangeNotifier {
       await _goals.delete(txn);
       await _categories.delete(txn);
       await _repeats.delete(txn);
+      await _wants.delete(txn);
       for (final s in await _settings.find(txn)) {
         if (travelsWith(s.key)) await _settings.record(s.key).delete(txn);
       }
@@ -1820,6 +2001,9 @@ class JournalStore extends ChangeNotifier {
       }
       for (final MapEntry(:key, :value) in checked.repeats.entries) {
         await _repeats.record(key).put(txn, value);
+      }
+      for (final MapEntry(:key, :value) in checked.wants.entries) {
+        await _wants.record(key).put(txn, value);
       }
       for (final MapEntry(:key, :value) in checked.settings.entries) {
         await _settings.record(key).put(txn, value);

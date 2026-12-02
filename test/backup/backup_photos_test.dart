@@ -97,8 +97,8 @@ void main() {
   Map<String, Object?> entryOf(JournalSnapshot s, String entryId) => s.entries[entryId]!;
 
   group('backing up', () {
-    test('schema 4, with its step from 3; the photos\' share is 25 MiB of the 50 MB file', () {
-      expect(backupSchema, 4);
+    test('photos came with schema 4, with its step from 3; the photos\' share is 25 MiB of the 50 MB file', () {
+      expect(backupSchema, greaterThanOrEqualTo(4));
       expect(backupMigrations.keys, containsAll([1, 2, 3]));
       expect(backupPhotosMaxBytes, 25 * 1024 * 1024);
       expect(backupMaxBytes, 50 * 1024 * 1024);
@@ -168,7 +168,7 @@ void main() {
       final json =
           jsonDecode(jsonEncode(BackupSnapshot(journal: made.journal, photoFiles: made.photos, prefs: prefs).toJson()))
               as Map<String, Object?>;
-      expect(json['schema'], 4);
+      expect(json['schema'], backupSchema);
       expect((json['journal']! as Map<String, Object?>)['photos'], [
         {'id': b, 'jpeg': base64.encode(jpegOf(8, 2))},
         {'id': a, 'jpeg': base64.encode(jpegOf(6, 1))},
@@ -239,7 +239,9 @@ void main() {
       await spend('2026-11-20');
       final three = fileJson(await store.snapshot());
       three['schema'] = 3;
-      (three['journal']! as Map<String, Object?>).remove('photos');
+      (three['journal']! as Map<String, Object?>)
+        ..remove('photos')
+        ..remove('wants');
       final back = BackupSnapshot.fromJson(three).journal;
       expect(back.photos, isEmpty);
       final target = await JournalStore.inMemory(clock: clock);

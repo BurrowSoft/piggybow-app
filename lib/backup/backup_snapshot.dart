@@ -1,8 +1,9 @@
 // Feature 21, what a backup file carries: the plaintext that backup_file.dart
-// seals, schema 4. The person's journal (every entry, goal and repeat, their
-// own categories, the journal settings that travel, and the receipt photos
-// that fit) and the few settings that matter outside it: language,
-// appearance, the chosen theme, the pig's name and the reminder's time.
+// seals, schema 5. The person's journal (every entry, goal and repeat, their
+// own categories, the journal settings that travel, the wait list, and the
+// receipt photos that fit) and the few settings that matter outside it:
+// language, appearance, the chosen theme, the pig's name and the reminder's
+// time.
 //
 // Never in it: the app lock (its PIN, settings and fail count in secure
 // storage, and its plain app_lock.* markers), the device account and its id,
@@ -27,7 +28,8 @@ import 'backup_file.dart' show BackupBytes, BackupTooNew, NotABackup;
 /// 27) and the gentle milestones celebrated (feature 31), so an older build
 /// says it needs updating instead of refusing the file. 4: the receipt
 /// photos (feature 43), each as its id and its JPEG in base64, newest first.
-const backupSchema = 4;
+/// 5: the wait list (feature 35), a part of its own.
+const backupSchema = 5;
 
 /// The receipt photos' share of a backup file (feature 43): at most this
 /// much JPEG, newest first. The file's own limit is 50 MB, and base64 adds
@@ -44,7 +46,20 @@ const Map<int, BackupMigration> backupMigrations = {
   1: _schema1To2,
   2: _schema2To3,
   3: _schema3To4,
+  4: _schema4To5,
 };
+
+/// Schema 4 → 5: a schema 4 file has no wait list (feature 35), so it
+/// restores with none; everything else reads as it is.
+Map<String, Object?> _schema4To5(Map<String, Object?> m) {
+  final journal = m['journal'];
+  if (journal is! Map<String, Object?>) throw const NotABackup();
+  return {
+    ...m,
+    'schema': 5,
+    'journal': {...journal, 'wants': const <String, Object?>{}},
+  };
+}
 
 /// Schema 3 → 4: a schema 3 file has no receipt photos.
 Map<String, Object?> _schema3To4(Map<String, Object?> m) {
@@ -89,6 +104,7 @@ class JournalSnapshot {
     required this.goals,
     this.categories = const {},
     this.repeats = const {},
+    this.wants = const {},
     required this.settings,
     this.photos = const {},
   });
@@ -105,6 +121,9 @@ class JournalSnapshot {
   /// The repeats (E), stopped ones too (their entries still name them), by
   /// id.
   final Map<String, Map<String, Object?>> repeats;
+
+  /// The wait list (feature 35), answered wants too, by id.
+  final Map<String, Map<String, Object?>> wants;
 
   /// The journal settings that travel (JournalStore.travelsWith).
   final Map<String, Object?> settings;
@@ -214,6 +233,7 @@ class BackupSnapshot {
       'goals': journal.goals,
       'categories': journal.categories,
       'repeats': journal.repeats,
+      'wants': journal.wants,
       'settings': journal.settings,
       'photos': [
         for (final MapEntry(:key, :value) in journal.photos.entries)
@@ -268,6 +288,7 @@ class BackupSnapshot {
             ? _records(journal['categories'])
             : const {},
         repeats: _records(journal['repeats']),
+        wants: _records(journal['wants']),
         settings: _map(journal['settings']),
         photos: _photos(journal['photos']),
       ),
