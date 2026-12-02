@@ -156,6 +156,7 @@ class _ReminderSyncState extends State<ReminderSync> {
           bodies: [l10n.notifBody1, l10n.notifBody2, l10n.notifBody3],
           channelName: l10n.reminderChannelName,
           channelDescription: l10n.reminderChannelDesc,
+          addSpend: l10n.reminderAddSpend,
         ),
       );
     } on Object {

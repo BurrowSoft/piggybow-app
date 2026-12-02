@@ -433,8 +433,6 @@ const wantCountFrom = 10;
 Future<void> showAddWantSheet(BuildContext context) =>
     showAppSheet<void>(
       context: context,
-      // Over the tab bar, up to the full height: Save is never under it.
-      overTabs: true,
       builder: (_) => const _AddWantSheet(),
     );
 

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
+import 'package:piggybow/backup/backup_snapshot.dart' show BackupJpeg;
 import 'package:piggybow/journal/receipt_photos.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
 
@@ -21,11 +22,29 @@ class MemoryReceiptPhotos extends ReceiptPhotos {
   @override
   Future<Uint8List?> read(String id) async => files[id];
   @override
+  Future<BackupJpeg?> forBackup(String id) async => switch (files[id]) {
+    final jpeg? => _MemoryJpeg(jpeg),
+    null => null,
+  };
+  @override
   Future<void> delete(String id) async => files.remove(id);
   @override
   Future<void> keepOnly(Set<String> ids) async => files.removeWhere((k, _) => !ids.contains(k));
   @override
   Future<void> wipe() async => files.clear();
+}
+
+/// A photo in memory, as a backup carries it.
+class _MemoryJpeg extends BackupJpeg {
+  const _MemoryJpeg(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  int get length => bytes.length;
+
+  @override
+  Uint8List read() => bytes;
 }
 
 /// The system's picker, answering what the test says.

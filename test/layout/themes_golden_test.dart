@@ -10,6 +10,7 @@ import 'package:piggybow/features/plus/fake_plus_store.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/plus/plus_store.dart';
 import 'package:piggybow/fixtures/launch_fixture.dart';
+import 'package:piggybow/router.dart' show GoalRoutes;
 import 'package:piggybow/theme/palettes.dart';
 import 'package:piggybow/theme/theme.dart';
 
@@ -119,6 +120,39 @@ void main() {
         );
       });
     }
+  }
+
+  // Errors in a theme whose accent is itself orange: Apricot gives them its
+  // own berry red, so they read apart from a focused field.
+  for (final brightness in Brightness.values) {
+    final appearance = brightness == Brightness.dark ? 'dark' : 'light';
+    testWidgets("the goal form's errors in Apricot, $appearance", (
+      tester,
+    ) async {
+      phone(tester);
+      final app = withPlus(PlusPalette.apricot, appearance, testClock);
+      await tester.runAsync(app.openJournal);
+      await app.pump(tester, location: GoalRoutes.create);
+      final submit = byId('goal-submit');
+      for (var k = 0; k < 40 && submit.evaluate().isEmpty; k++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      await tester.tapId('goal-submit');
+      expect(find.text('Give your goal a name.'), findsOneWidget);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await expectGolden(
+        tester,
+        find.byType(MaterialApp),
+        screen: 'goal-create',
+        state: 'errors-apricot',
+        stateId: 'G2a',
+        brightness: brightness,
+        width: 360,
+        textScale: 1,
+      );
+    });
   }
 
   for (final brightness in Brightness.values) {

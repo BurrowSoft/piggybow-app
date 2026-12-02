@@ -38,15 +38,15 @@ class _AppDialogRoute<T> extends DialogRoute<T> {
 
 /// [showModalBottomSheet] the same way (T13): no scrim node and no drag
 /// handle in the semantics tree, so TalkBack starts on the sheet's title.
-/// A scrim tap, a swipe down and Back still close it. With [overTabs], on
-/// the root navigator: over the tab bar, and up to the full height (inside
-/// the safe area), so nothing of it sits under the bar.
+/// A scrim tap, a swipe down and Back still close it. On the root
+/// navigator, above the tabs' shell, as the Add sheet: a sheet opened from
+/// a tab covers the tab bar, and can use the full height inside the safe
+/// area, so nothing of it sits under the bar.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
-  bool overTabs = false,
 }) {
-  final navigator = Navigator.of(context, rootNavigator: overTabs);
+  final navigator = Navigator.of(context, rootNavigator: true);
   return navigator.push<T>(
     _AppSheetRoute<T>(
       builder: builder,
@@ -55,7 +55,6 @@ Future<T?> showAppSheet<T>({
         to: navigator.context,
       ),
       barrierLabel: MaterialLocalizations.of(context).scrimLabel,
-      fullHeight: overTabs,
     ),
   );
 }
@@ -65,8 +64,7 @@ class _AppSheetRoute<T> extends ModalBottomSheetRoute<T> {
     required super.builder,
     super.capturedThemes,
     super.barrierLabel,
-    bool fullHeight = false,
-  }) : super(isScrollControlled: fullHeight, useSafeArea: fullHeight);
+  }) : super(isScrollControlled: true, useSafeArea: true);
 
   @override
   bool get semanticsDismissible => false;
