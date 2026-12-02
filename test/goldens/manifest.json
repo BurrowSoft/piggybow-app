@@ -1,7 +1,7 @@
 {
-  "source_sha": "43829f08450f4d9861c838f0ec1ad6b0fcfeaa7f",
-  "ref": "tmp/158-goldens-3",
-  "run_id": "46781858576",
+  "source_sha": "0b0b2bd9f17b83030073bc99b4b8923f904a44f9",
+  "ref": "tmp/166-goldens-1",
+  "run_id": "46789251692",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -9,8 +9,8 @@
       "file": "add-sheet_chip-keyboard_dark_320x2.png",
       "state": "FR2",
       "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, dark)",
-      "sha256": "f24fe85984b66ac9bd0dfa30ed6cbb4e3a4ba5ce6439dd83e735500fd9de8cf6",
-      "bytes": 138353,
+      "sha256": "66cd40f488f521c407982ff3ce3821ce3349f73e97d94555dcd1bb3ce7561517",
+      "bytes": 138544,
       "width": 960,
       "height": 2340
     },
@@ -18,8 +18,8 @@
       "file": "add-sheet_chip-keyboard_light_320x2.png",
       "state": "FR2",
       "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, light)",
-      "sha256": "21db8733f8d7433a92fd27b9046e5cfeb9c9a3a49c15a472cabe6e869c8f85c0",
-      "bytes": 138446,
+      "sha256": "5d5935bfd1a64e003aa24f62c39d4fe5954d13430a4f6c8cc9ae71179edfd64f",
+      "bytes": 138679,
       "width": 960,
       "height": 2340
     },
