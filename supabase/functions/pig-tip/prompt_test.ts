@@ -151,10 +151,10 @@ Deno.test("Spanish says the word for the goal, and a used-up plan is complete, n
   assertEquals(await sha256(systemPrompt("en")), ENGLISH_PROMPT_SHA256);
 });
 
-Deno.test("Spanish and French speak only of this week; Portuguese, German and English are as they ran", async () => {
+Deno.test("Spanish and French say only what this week shows; Portuguese, German and English are as they ran", async () => {
   const lines = {
-    es: 'Speak only of this week ("esta semana"); claim nothing about other weeks.',
-    fr: 'Speak only of this week ("cette semaine"); claim nothing about other weeks.',
+    es: 'Say only what this week ("esta semana") shows; claim nothing about earlier weeks or habits.',
+    fr: 'Say only what this week ("cette semaine") shows; claim nothing about earlier weeks or habits.',
   };
   assertEquals(onlyThisWeek(RULES.es.thisWeek!), lines.es);
   assertEquals(onlyThisWeek(RULES.fr.thisWeek!), lines.fr);
@@ -162,7 +162,7 @@ Deno.test("Spanish and French speak only of this week; Portuguese, German and En
   assert(languageBlock("fr").endsWith(` ${gentleForms(RULES.fr.name, RULES.fr.gentle!)} ${lines.fr} ${RULES.fr.note}`));
   for (const language of ["de", "pt"] as const) {
     assertEquals(RULES[language].thisWeek, undefined, language);
-    assert(!languageBlock(language).includes("Speak only of this week"), language);
+    assert(!languageBlock(language).includes("Say only what this week"), language);
   }
   assertEquals(await sha256(languageBlock("pt")), PORTUGUESE_BLOCK_SHA256);
   assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);

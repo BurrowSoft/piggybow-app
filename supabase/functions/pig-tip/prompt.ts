@@ -50,10 +50,11 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
     (rules.note ? ` ${rules.note}` : "");
 }
 
-/** This week alone: the summary is one week's, and a French staging tip
- * told the reader they save "chaque semaine". */
+/** What this week shows, and nothing about earlier weeks: the summary is one
+ * week's, and a French staging tip told the reader they save "chaque
+ * semaine". The days ahead stay open, as the prompt above asks. */
 export function onlyThisWeek(phrase: string): string {
-  return `Speak only of this week ("${phrase}"); claim nothing about other weeks.`;
+  return `Say only what this week ("${phrase}") shows; claim nothing about earlier weeks or habits.`;
 }
 
 /** The words for the goal and a used-up plan: a Spanish staging tip said a
