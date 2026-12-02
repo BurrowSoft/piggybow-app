@@ -1,0 +1,5 @@
+/* Siri's phrases for "Add a spend" (AddSpendIntent.swift): each with the
+   app's name, in the app's own words. */
+"Add a spend in ${applicationName}" = "Ajouter une dépense dans ${applicationName}";
+"Add a spend to ${applicationName}" = "Ajoute une dépense dans ${applicationName}";
+"New spend in ${applicationName}" = "Nouvelle dépense dans ${applicationName}";

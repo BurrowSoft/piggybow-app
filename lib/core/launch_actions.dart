@@ -3,9 +3,10 @@ import 'package:flutter/services.dart' show MethodChannel;
 
 import 'device.dart';
 
-/// The home-screen shortcut and widget (Android): "Add a spend" starts the
-/// app, or brings it back, with an action MainActivity.kt keeps until
-/// Flutter takes it. The shell answers it with Home and the Add sheet on
+/// The home-screen shortcut and widget (Android), and Siri's "Add a spend
+/// in Piggybow" (iOS, AddSpendIntent.swift): "Add a spend" starts the app,
+/// or brings it back, with an action MainActivity.kt (or AppDelegate.swift)
+/// keeps until Flutter takes it; Siri's comes with the amount said. The shell answers it with Home and the Add sheet on
 /// Spent. From the widget (its "+" or the widget itself), the app lock, if
 /// on, comes back first. The daily reminder's "Add a spend" (both phones)
 /// comes the same way, through [askAddSpend].
@@ -31,11 +32,14 @@ abstract class LaunchActions {
 class PlatformLaunchActions implements LaunchActions {
   PlatformLaunchActions({this.onFromWidget});
 
-  /// The app opened from the home-screen widget: main.dart locks the app
-  /// lock now, so the lock screen always comes first (UX).
+  /// The app opened from the home-screen widget, or by Siri: main.dart
+  /// locks the app lock now, so the lock screen always comes first.
   final VoidCallback? onFromWidget;
 
   final _addSpend = ValueNotifier<bool>(false);
+
+  /// The amount said with Siri's Add, until taken with it.
+  String? _said;
 
   @override
   ValueListenable<bool> get addSpendPending => _addSpend;
@@ -48,10 +52,17 @@ class PlatformLaunchActions implements LaunchActions {
   }
 
   @override
-  String? takeAddSpendAmount() => null;
+  String? takeAddSpendAmount() {
+    final said = _said;
+    _said = null;
+    return said;
+  }
 
   @override
-  void askAddSpend() => _addSpend.value = true;
+  void askAddSpend() {
+    _said = null;
+    _addSpend.value = true;
+  }
 
   @override
   Future<void> listen() async {
@@ -67,14 +78,25 @@ class PlatformLaunchActions implements LaunchActions {
   Future<void> _take(MethodChannel channel) async {
     try {
       final action = await channel.invokeMethod<String>(takeLaunchActionMethod);
-      if (action == widgetAddSpendAction || action == widgetOpenAction) {
+      if (action == widgetAddSpendAction || action == widgetOpenAction || action == voiceAddSpendAction) {
         onFromWidget?.call();
       }
-      if (action == addSpendAction || action == widgetAddSpendAction) {
+      if (action == addSpendAction || action == widgetAddSpendAction || action == voiceAddSpendAction) {
+        // The amount first: the shell answers the Add as soon as it's asked.
+        _said = action == voiceAddSpendAction ? await _amountSaid(channel) : null;
         _addSpend.value = true;
       }
     } on Object {
-      // Nothing to read where there's no MainActivity (the iPhone, for now).
+      // Nothing to read where there's nothing to take (a test, an old build).
+    }
+  }
+
+  /// The amount said with Siri's Add, as said (text); null if none.
+  Future<String?> _amountSaid(MethodChannel channel) async {
+    try {
+      return await channel.invokeMethod<String>(takeLaunchAmountMethod);
+    } on Object {
+      return null;
     }
   }
 }
