@@ -35,6 +35,11 @@ export type LanguageRules = {
    * language's ("a", "no", "as", "do", "son"): a short English tip would
    * read as that language. */
   common: string[];
+  /** Where adjectives take the person's gender (es, fr, pt): the prompt's
+   * example of saying it without one, and the gendered words about a person
+   * that the staging run lists for a reader to check. They never hold a tip
+   * back: a tip may use them of a day or a week ("una semana tranquila"). */
+  gender?: { example: string; words: string[] };
 };
 
 /** Before the other languages came, these were filter.ts's own lists. */
@@ -142,6 +147,14 @@ const german: LanguageRules = {
 const spanish: LanguageRules = {
   name: "Spanish (neutral, Latin American)",
   register: 'informally, as "tú"',
+  gender: {
+    example: '"que te dé calma", not "que te deje tranquilo"',
+    words: [
+      "contento", "contenta", "tranquilo", "tranquila", "satisfecho", "satisfecha", "orgulloso",
+      "orgullosa", "cansado", "cansada", "relajado", "relajada", "listo", "lista", "agobiado",
+      "agobiada", "preocupado", "preocupada",
+    ],
+  },
   avoid: [
     "gastaste demasiado",
     "desperdicio",
@@ -193,6 +206,14 @@ const spanish: LanguageRules = {
 const french: LanguageRules = {
   name: "French",
   register: 'informally, as "tu"',
+  gender: {
+    example: '« qui te fait du bien », not « dont tu es content »',
+    words: [
+      "content", "contente", "satisfait", "satisfaite", "fier", "fière", "fatigué", "fatiguée",
+      "détendu", "détendue", "prêt", "prête", "serein", "sereine", "heureux", "heureuse",
+      "inquiet", "inquiète",
+    ],
+  },
   avoid: [
     "trop dépensé",
     "gaspillé",
@@ -247,6 +268,14 @@ const french: LanguageRules = {
 const portuguese: LanguageRules = {
   name: "Brazilian Portuguese",
   register: 'as "você"',
+  gender: {
+    example: '"que te traga calma", not "que te deixe tranquilo"',
+    words: [
+      "tranquilo", "tranquila", "satisfeito", "satisfeita", "orgulhoso", "orgulhosa", "cansado",
+      "cansada", "relaxado", "relaxada", "pronto", "pronta", "animado", "animada", "preocupado",
+      "preocupada", "aliviado", "aliviada",
+    ],
+  },
   avoid: [
     "gastou demais",
     "desperdício",
@@ -314,6 +343,13 @@ export function wholeWords(alternatives: string[]): RegExp {
 /** The words of [text], lowercased: letters, apostrophes and hyphens inside. */
 export function wordsOf(text: string): string[] {
   return text.toLowerCase().replaceAll("’", "'").match(/\p{L}+(?:['-]\p{L}+)*/gu) ?? [];
+}
+
+/** [text]'s gendered words about a person, in [language]'s list, for a
+ * reader to check (never a reason to hold a tip back). */
+export function genderedWords(text: string, language: TipLanguage): string[] {
+  const words = new Set(RULES[language].gender?.words ?? []);
+  return wordsOf(text).filter((w) => words.has(w));
 }
 
 /** How many of [text]'s words are each language's frequent words. */
