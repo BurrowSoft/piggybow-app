@@ -10,6 +10,7 @@ import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/labeled_field.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/snack_message.dart';
@@ -189,11 +190,12 @@ class _WantRow extends StatelessWidget {
         trailing: TestId(
           'want-row-menu-${want.id}',
           button: true,
-          child: PopupMenuButton<void>(
+          child: PopupMenuButton<String>(
             tooltip: l10n.waitRemove,
+            onSelected: (_) => onRemove(),
             itemBuilder: (_) => [
-              PopupMenuItem<void>(
-                onTap: onRemove,
+              appMenuItem(
+                value: 'remove',
                 child: TestId(
                   'want-remove-${want.id}',
                   child: Text(l10n.waitRemove),
