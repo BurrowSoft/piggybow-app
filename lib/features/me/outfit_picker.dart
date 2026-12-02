@@ -35,7 +35,7 @@ String outfitRowSubtitle(
   if (chosen != null &&
       !plusActive &&
       (!chosen.seasonal || santaSeason(today))) {
-    return l10n.outfitComesBack(outfitName(l10n, chosen));
+    return l10n.outfitComesBack(outfitName(l10n, chosen), chosen.id);
   }
   return l10n.outfitNone;
 }

@@ -145,11 +145,11 @@ void main() {
     await settle(tester, byId('me-happy'));
     await tester.revealId('me-outfit');
     expect(
-      textIn('me-outfit', en.outfitComesBack(en.outfitScarf)),
+      textIn('me-outfit', en.outfitComesBack(en.outfitScarf, PigOutfit.scarf.id)),
       findsOneWidget,
     );
     expect(
-      en.outfitComesBack(en.outfitScarf),
+      en.outfitComesBack(en.outfitScarf, PigOutfit.scarf.id),
       'None for now · Scarf comes back with Plus',
     );
     o.store.owns = const [owned];

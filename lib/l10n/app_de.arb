@@ -338,7 +338,7 @@
   "outfitSunglasses": "Sonnenbrille",
   "outfitPartyHat": "Partyhut",
   "outfitSantaHat": "Weihnachtsmütze",
-  "outfitComesBack": "Vorerst keins · {outfit} kommt mit Plus zurück",
+  "outfitComesBack": "Vorerst keins · {outfitId, select, sunglasses{{outfit} kommt mit Plus zurück} other{{outfit} kommt mit Plus zurück}}",
   "pigNameTitle": "Der Name deines Schweinchens",
   "pigNameHint": "Zum Beispiel Mochi",
   "themeSystem": "Wie Gerät",

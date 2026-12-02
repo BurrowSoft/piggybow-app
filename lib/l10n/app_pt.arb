@@ -329,7 +329,7 @@
   "outfitSunglasses": "Óculos de sol",
   "outfitPartyHat": "Chapéu de festa",
   "outfitSantaHat": "Gorro de Papai Noel",
-  "outfitComesBack": "Nenhum por enquanto · {outfit} volta com o Plus",
+  "outfitComesBack": "Nenhum por enquanto · {outfitId, select, sunglasses{{outfit} voltam com o Plus} other{{outfit} volta com o Plus}}",
   "pigNameTitle": "Nome do seu porquinho",
   "pigNameHint": "Por exemplo, Mochi",
   "themeSystem": "Igual ao aparelho",
