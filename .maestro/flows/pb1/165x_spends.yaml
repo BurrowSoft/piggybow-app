@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+name: "PR 165 / UX - from wherever, Home, two noted spends (Coffee, Lunch), then Timeline"
+tags: [pr165]
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "wants-screen|want-sheet|add-amount"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "3.50", CAT: "food", NOTE: "Coffee" }
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "12", CAT: "food", NOTE: "Lunch" }
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*Lunch.*"
+    timeout: 10000
