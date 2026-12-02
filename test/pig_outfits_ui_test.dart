@@ -186,7 +186,7 @@ void main() {
     expect(layer(PigOutfit.santaHat), findsOneWidget, reason: '6 January');
     // 7 January in Bangkok, the app coming back to the front.
     clock.now = DateTime.parse('2027-01-07T02:00:00Z');
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(anyLayer(), findsNothing);
