@@ -1,0 +1,73 @@
+appId: ${APP_ID}
+name: "PR 170 - on master's build, Me → Restore with #170's file (schema 6): the newer-version message, no Replace, nothing restored; Timeline still shows NOTE (shots 170-too-new, 170-kept)"
+tags: [pr170]
+# env: NOTE (the note already in this journal)
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 30000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-restore }
+- tapOn:
+    id: me-restore
+- extendedWaitUntil:
+    visible:
+      id: restore-screen
+    timeout: 10000
+- tapOn:
+    id: restore-choose
+- runFlow:
+    file: ../../subflows/pick_download.yaml
+    env: { FILE: "piggybow-backu" }
+- extendedWaitUntil:
+    visible:
+      id: "restore-password|restore-error"
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: restore-password
+    commands:
+      - runFlow:
+          file: ../../subflows/paste_into.yaml
+          env: { ID: restore-password, TEXT: "correct horse battery", EXPECT: ".*" }
+      - tapOn:
+          id: restore-go
+# Asked to replace the journal before the file is refused: the row script
+# sees this shot and fails the row; the flow goes on to see the rest
+- runFlow:
+    when:
+      visible:
+        id: restore-replace
+    commands:
+      - takeScreenshot: 170-replace-asked
+      - tapOn:
+          id: restore-replace
+- extendedWaitUntil:
+    visible:
+      id: restore-error
+    timeout: 60000
+- assertVisible: ".*This backup was made by a newer Piggybow\\. Update the app, then try again\\..*"
+- assertNotVisible:
+    id: restore-done
+- assertNotVisible: "(?i).*isn.t responding.*"
+- takeScreenshot: 170-too-new
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-timeline
+    timeout: 10000
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*${NOTE}.*"
+    timeout: 10000
+- takeScreenshot: 170-kept

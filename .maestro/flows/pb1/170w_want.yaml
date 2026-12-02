@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 170 - Me → Wait list shows NAME (shot 170-want-TAG); back"
+tags: [pr170]
+# env: NAME, TAG
+---
+- runFlow:
+    file: 165w_open.yaml
+    env: { TAG: "${TAG}" }
+- extendedWaitUntil:
+    visible:
+      id: "want-row-.*"
+      text: "(?s).*${NAME}.*"
+    timeout: 10000
+- takeScreenshot: 170-want-${TAG}
+- back
