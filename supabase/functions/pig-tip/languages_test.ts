@@ -1,7 +1,7 @@
 import contract from "../../contracts/pig-tip-request.json" with { type: "json" };
 import noGuilt from "../../contracts/no-guilt.json" with { type: "json" };
 import { checkTip, inLanguage } from "./filter.ts";
-import { commonWordCounts, LANGUAGES, RULES, type TipLanguage, wordsOf } from "./languages.ts";
+import { commonWordCounts, genderedWords, LANGUAGES, RULES, type TipLanguage, wordsOf } from "./languages.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 // Feature 47: tips in the five languages the app ships. Each language has
@@ -181,4 +181,22 @@ Deno.test("no common English word in another language's frequent words", () => {
   // A short English tip of its own words only reads as English.
   assertEquals(checkTip("A walk, a book, a nap: small joys.", "en").ok, true);
   assertEquals(checkTip("No rush. A calm night in could feel nice.", "en").ok, true);
+});
+
+Deno.test("the gendered words about a person: listed for es, fr and pt; each example's \"not\" side uses one, its own side none", () => {
+  for (const language of ["es", "fr", "pt"] as const) {
+    const gender = RULES[language].gender!;
+    assert(gender.words.length >= 10, language);
+    for (const w of gender.words) assertEquals(wordsOf(w), [w], `${language}: ${w} is one lowercase word`);
+    const [mine, not] = gender.example.split(", not ");
+    assertEquals(genderedWords(mine, language), [], `${language}: ${mine}`);
+    assert(genderedWords(not, language).length > 0, `${language}: ${not}`);
+  }
+  assertEquals(RULES.de.gender, undefined);
+  assertEquals(RULES.en.gender, undefined);
+  // The staging run's Spanish week 10, and a week described, not the person.
+  assertEquals(genderedWords("algo pequeño que sí disfrutes y que te deje tranquilo", "es"), ["tranquilo"]);
+  assertEquals(genderedWords("Tes petites mises de côté avancent tranquillement.", "fr"), []);
+  // Listed, never held back: the filter doesn't read these.
+  assertEquals(checkTip("Quizás podrías guardar un poco para una semana tranquila.", "es").ok, true);
 });
