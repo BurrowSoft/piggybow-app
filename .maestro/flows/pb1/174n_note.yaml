@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+name: "PR 174 - back to Home, a spend noted: Home's line reads Your challenge: 1 of 7 days, and so does the page (shots 174-home-line, 174-page-1)"
+tags: [pr174]
+---
+- runFlow:
+    when:
+      visible:
+        id: challenges-screen
+    commands:
+      - back
+- tapOn:
+    id: tab-home
+- runFlow: ../../subflows/add_first_spend.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-challenge }
+- assertVisible:
+    id: home-challenge
+- assertVisible: ".*Your challenge: 1 of 7 days.*"
+- takeScreenshot: 174-home-line
+- tapOn:
+    id: home-challenge
+- extendedWaitUntil:
+    visible:
+      id: challenges-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: challenge-progress }
+- assertVisible: ".*1 of 7 days.*"
+- takeScreenshot: 174-page-1

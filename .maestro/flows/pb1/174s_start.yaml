@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+name: "PR 174 - a fresh start; Me → Gentle challenges → Start on Note 7 days: its progress reads 0 of 7 days, the others say One at a time (shot 174-started)"
+tags: [pr174]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-challenges }
+- tapOn:
+    id: me-challenges
+- extendedWaitUntil:
+    visible:
+      id: challenges-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: challenge-start-note_seven_days }
+- tapOn:
+    id: challenge-start-note_seven_days
+- extendedWaitUntil:
+    visible:
+      id: challenge-progress
+    timeout: 10000
+- assertVisible: ".*0 of 7 days.*"
+- assertVisible:
+    id: challenge-stop
+- assertNotVisible:
+    id: challenge-start-note_seven_days
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: challenge-busy-no_spend_weekend }
+- assertVisible:
+    id: challenge-busy-no_spend_weekend
+- takeScreenshot: 174-started

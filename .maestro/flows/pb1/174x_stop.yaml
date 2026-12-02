@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 174 - on the page: one tap on Stop this challenge; Start is back with no other tap (the row script then checks no dialog or message showed)"
+tags: [pr174]
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: challenge-stop }
+- tapOn:
+    id: challenge-stop
+- extendedWaitUntil:
+    visible:
+      id: challenge-start-note_seven_days
+    timeout: 5000
+- assertNotVisible:
+    id: challenge-progress

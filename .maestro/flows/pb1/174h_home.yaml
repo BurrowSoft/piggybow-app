@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "PR 174 - back to Home after Stop: no challenge line"
+tags: [pr174]
+---
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
+- assertNotVisible:
+    id: home-challenge
