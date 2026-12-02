@@ -175,17 +175,25 @@ void main() {
   });
 
   group('read in pieces: the same answer', () {
-    test('the payload decoded in slices is base64.decode, at every length and slice', () {
+    test('the payload read from the file in slices is base64.decode, at every '
+        'length and slice; anything but base64 padded at its end is refused', () {
+      Uint8List? fromFile(String b64, int slice) {
+        final file = File(write(ascii.encode('xx$b64"}'))).openSync();
+        try {
+          return payloadFrom(file, 2, 2 + b64.length, slice: slice);
+        } finally {
+          file.closeSync();
+        }
+      }
+
       for (final slice in [4, 8, 12, 64]) {
         for (var n = 1; n <= 40; n++) {
           final b64 = base64.encode(noise(n, n));
-          final bytes = ascii.encode('xx${b64}yy');
-          expect(
-            base64Slices(bytes, 2, 2 + b64.length, slice: slice),
-            base64.decode(b64),
-            reason: 'slice $slice, $n bytes',
-          );
+          expect(fromFile(b64, slice), base64.decode(b64), reason: 'slice $slice, $n bytes');
         }
+      }
+      for (final b64 in ['QUJD==QUJD', 'QUJDRA=A', 'QUJ-RA==', 'QUJ_', 'QUJ\\', 'QU"D']) {
+        expect(fromFile(b64, 4), isNull, reason: b64);
       }
     });
 

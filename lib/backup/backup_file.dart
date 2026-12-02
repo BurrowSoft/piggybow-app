@@ -18,7 +18,8 @@
 // is made, so a crafted file can't make the phone work for minutes.
 
 import 'dart:convert';
-import 'dart:io' show File, FileMode, FileSystemException, gzip;
+import 'dart:io'
+    show File, FileMode, FileSystemException, RandomAccessFile, gzip;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -192,9 +193,11 @@ Future<void> _seal(
   final salt = randomBytes(16);
   final nonce = randomBytes(12);
   final header = _header(backupVersion, kdf, salt, nonce);
+  // The key first: Argon2id's memory is let go before the payload is built.
+  final key = await _key(password, salt, kdf);
   final box = await _aes.encrypt(
     gzipJson(data),
-    secretKey: await _key(password, salt, kdf),
+    secretKey: key,
     nonce: nonce,
     aad: _aad(header),
   );
@@ -279,88 +282,100 @@ Future<Object?> openBackup(String file, String password) async {
   }
   if (decoded is! Map<String, Object?>) throw const NotABackup();
   final params = _params(decoded);
-  return _openPayload(params, _bytes(decoded['payload']), password);
+  final sealed = _bytes(decoded['payload']);
+  return _openPayload(
+    params,
+    sealed,
+    await _key(password, params.salt, params.kdf),
+  );
 }
 
 /// What the file at [path] holds, with [password], as [openBackup] reads
-/// its text. Its bytes are read once; a file laid out as [sealBackup] lays
-/// one out has its payload decoded from them a slice at a time, and its
-/// JSON decoded from the gunzipped bytes as they come. Any other file is
-/// read whole, as [openBackup] reads it, so every file that opened before
-/// still opens, and no other.
+/// its text. A file laid out as [sealBackup] lays one out is read in pieces:
+/// its header from its first bytes, then the key made (Argon2id's memory let
+/// go before any large buffer), then its payload decoded from the file a
+/// slice at a time, and its JSON decoded from the gunzipped bytes as they
+/// come. Any other file is read whole, as [openBackup] reads it, so every
+/// file that opened before still opens, and no other.
 Future<Object?> openBackupFile(String path, String password) async {
-  Uint8List? bytes;
+  final RandomAccessFile file;
   try {
-    final file = File(path);
-    if (file.lengthSync() > backupMaxBytes) throw const NotABackup();
-    bytes = file.readAsBytesSync();
+    file = File(path).openSync();
   } on FileSystemException {
     throw const NotABackup();
   }
-  if (bytes.length > backupMaxBytes) throw const NotABackup();
-  final laidOut = _laidOut(bytes);
-  if (laidOut == null) {
-    final String text;
-    try {
-      text = utf8.decode(bytes);
-    } on FormatException {
-      throw const NotABackup();
+  _Params? params;
+  SecretKey? key;
+  Uint8List? sealed;
+  String? whole;
+  try {
+    final length = file.lengthSync();
+    if (length > backupMaxBytes) throw const NotABackup();
+    if (_laidOut(file, length) case (final header, final from, final end)) {
+      params = _params(header);
+      key = await _key(password, params.salt, params.kdf);
+      sealed = payloadFrom(file, from, end);
     }
-    bytes = null;
-    return openBackup(text, password);
+    if (sealed == null) {
+      file.setPositionSync(0);
+      try {
+        whole = utf8.decode(file.readSync(length));
+      } on FormatException {
+        throw const NotABackup();
+      }
+    }
+  } on FileSystemException {
+    throw const NotABackup();
+  } finally {
+    file.closeSync();
   }
-  final (header, from, to) = laidOut;
-  final params = _params(header);
-  // The payload's bytes, decoded from the file's; then the file's let go.
-  final sealed = base64Slices(bytes, from, to);
-  bytes = null;
-  return _openPayload(params, sealed, password);
+  if (whole != null) return openBackup(whole, password);
+  return _openPayload(params!, sealed!, key!);
 }
 
-/// [bytes] as [sealBackup] lays a file out: the header's JSON, then
-/// `,"payload":"`, the payload in base64 (padding only at its end), `"}`
-/// and nothing after but whitespace. The header (parsed) and where the
-/// payload's base64 starts and ends; null for any other file.
-(Map<String, Object?>, int, int)? _laidOut(Uint8List bytes) {
+/// How far into a file its header is looked for, and how far from its end
+/// its close.
+const _headBytes = 64 * 1024;
+const _tailBytes = 4 * 1024;
+
+/// [file] (of [length] bytes) as [sealBackup] lays a file out: the header's
+/// JSON in its first bytes, then `,"payload":"`, the payload in base64 (a
+/// multiple of 4 long), `"}` and nothing after but whitespace. The header
+/// (parsed) and where the payload's base64 starts and ends; null for any
+/// other file. The payload itself is checked as it's read ([payloadFrom]).
+(Map<String, Object?>, int, int)? _laidOut(RandomAccessFile file, int length) {
+  file.setPositionSync(0);
+  final head = file.readSync(min(length, _headBytes));
   final key = _payloadKey;
   var at = -1;
   search:
-  for (var i = 0; i + key.length <= bytes.length; i++) {
+  for (var i = 0; i + key.length <= head.length; i++) {
     for (var j = 0; j < key.length; j++) {
-      if (bytes[i + j] != key[j]) continue search;
+      if (head[i + j] != key[j]) continue search;
     }
     at = i;
     break;
   }
   if (at < 1) return null;
-  var to = bytes.length;
-  while (to > 0 && _isJsonSpace(bytes[to - 1])) {
+  final from = at + key.length;
+  final tailFrom = max(from, length - _tailBytes);
+  file.setPositionSync(tailFrom);
+  final tail = file.readSync(length - tailFrom);
+  var to = tail.length;
+  while (to > 0 && _isJsonSpace(tail[to - 1])) {
     to--;
   }
-  final from = at + key.length;
-  if (to - from < 2 || bytes[to - 1] != 0x7D || bytes[to - 2] != 0x22) {
-    return null;
-  }
-  to -= 2;
-  final length = to - from;
-  if (length <= 0 || length % 4 != 0) return null;
-  for (var i = from; i < to; i++) {
-    final c = bytes[i];
-    if (c == 0x3D) {
-      // "=" only as the last one or two.
-      if (i < to - 2 || (i == to - 2 && bytes[to - 1] != 0x3D)) return null;
-    } else if (!_isBase64(c)) {
-      return null;
-    }
-  }
+  if (to < 2 || tail[to - 1] != 0x7D || tail[to - 2] != 0x22) return null;
+  final end = tailFrom + to - 2;
+  if (end - from <= 0 || (end - from) % 4 != 0) return null;
   final Object? header;
   try {
-    header = jsonDecode('${utf8.decode(Uint8List.sublistView(bytes, 0, at))}}');
+    header = jsonDecode('${utf8.decode(Uint8List.sublistView(head, 0, at))}}');
   } on FormatException {
     return null;
   }
   if (header is! Map<String, Object?>) return null;
-  return (header, from, to);
+  return (header, from, end);
 }
 
 final _payloadKey = ascii.encode(',"payload":"');
@@ -374,30 +389,44 @@ bool _isBase64(int c) =>
     c == 0x2B ||
     c == 0x2F;
 
-/// The base64 in [bytes] from [from] to [to] (checked as [_laidOut] does:
-/// a multiple of 4 long, padding only at its end), decoded a slice at a
-/// time into one buffer of its length.
+/// The base64 in [file] from [from] to [end] (a multiple of 4 long), read
+/// and decoded a slice at a time into one buffer of its length, each slice
+/// checked as it's read: the base64 alphabet only, "=" only as the last one
+/// or two. Null when it isn't so.
 @visibleForTesting
-Uint8List base64Slices(
-  Uint8List bytes,
+Uint8List? payloadFrom(
+  RandomAccessFile file,
   int from,
-  int to, {
+  int end, {
   int slice = 64 * 1024,
 }) {
   assert(slice > 0 && slice % 4 == 0, 'slices of whole base64 groups');
+  file.setPositionSync(end - 2);
+  final last = file.readSync(2);
+  if (last.length != 2) return null;
   var padding = 0;
-  if (bytes[to - 1] == 0x3D) padding++;
-  if (bytes[to - 2] == 0x3D) padding++;
-  final out = Uint8List((to - from) ~/ 4 * 3 - padding);
-  // [slice] is a multiple of 4, so each slice decodes on its own.
+  if (last[1] == 0x3D) padding++;
+  if (last[0] == 0x3D) {
+    if (padding == 0) return null;
+    padding++;
+  }
+  final out = Uint8List((end - from) ~/ 4 * 3 - padding);
+  final buffer = Uint8List(slice);
+  file.setPositionSync(from);
   var written = 0;
-  for (var start = from; start < to; start += slice) {
-    final end = min(start + slice, to);
-    final decoded = base64.decode(String.fromCharCodes(bytes, start, end));
+  // [slice] is a multiple of 4, so each slice decodes on its own.
+  for (var start = from; start < end; start += slice) {
+    final n = min(slice, end - start);
+    if (file.readIntoSync(buffer, 0, n) != n) return null;
+    for (var i = 0; i < n; i++) {
+      final c = buffer[i];
+      if (c == 0x3D ? start + i < end - padding : !_isBase64(c)) return null;
+    }
+    final decoded = base64.decode(String.fromCharCodes(buffer, 0, n));
     out.setRange(written, written + decoded.length, decoded);
     written += decoded.length;
   }
-  return out;
+  return written == out.length ? out : null;
 }
 
 typedef _Params = ({
@@ -445,14 +474,14 @@ _Params _params(Map<String, Object?> decoded) {
 }
 
 /// The payload ([sealed]: the ciphertext, then the 16-byte tag) opened with
-/// [password], gunzipped and decoded.
+/// [key], gunzipped and decoded.
 Future<Object?> _openPayload(
   _Params params,
   Uint8List sealed,
-  String password,
+  SecretKey key,
 ) async {
   if (sealed.length < 16) throw const NotABackup();
-  final clear = await _decrypt(params, sealed, password);
+  final clear = await _decrypt(params, sealed, key);
   try {
     return _gunzipJson(clear);
   } on FormatException {
@@ -463,7 +492,7 @@ Future<Object?> _openPayload(
 Future<List<int>> _decrypt(
   _Params params,
   Uint8List sealed,
-  String password,
+  SecretKey key,
 ) async {
   final (:version, :kdf, :salt, :nonce) = params;
   try {
@@ -474,7 +503,7 @@ Future<List<int>> _decrypt(
         nonce: nonce,
         mac: Mac(Uint8List.sublistView(sealed, sealed.length - 16)),
       ),
-      secretKey: await _key(password, salt, kdf),
+      secretKey: key,
       aad: _aad(_header(version, kdf, salt, nonce)),
     );
   } on SecretBoxAuthenticationError {
