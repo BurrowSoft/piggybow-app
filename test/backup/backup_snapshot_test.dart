@@ -180,7 +180,7 @@ void main() {
       today: '2026-11-26',
     );
     await s.letWantGo(scarf.id, today: '2026-11-28');
-    // Schema 5: a gentle challenge done (three wants waited for) and one on
+    // Schema 6: a gentle challenge done (three wants waited for) and one on
     // (feature 41).
     await s.startChallenge(ChallengeKind.waitWants, today: '2026-11-20');
     await s.finishChallenge(today: '2026-11-28');
@@ -725,7 +725,7 @@ void main() {
         'round_up_on',
         'nothing_days',
         'milestones',
-        // Schema 5: feature 41.
+        // Schema 6: feature 41.
         'challenge',
         'challenges_done',
       });
