@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 166 setup, no soft keyboard - a fresh start, Home, Add: the sheet up on a spend (no hideKeyboard: with no keyboard up it would press Back and close the sheet)"
+tags: [pr166]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: home-add
+- extendedWaitUntil:
+    visible:
+      id: add-seg-spent
+    timeout: 10000
+- tapOn:
+    id: add-seg-spent
+- waitForAnimationToEnd:
+    timeout: 3000

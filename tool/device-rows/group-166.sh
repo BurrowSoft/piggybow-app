@@ -6,8 +6,10 @@
 # pinned bar starts), Add's top (add-submit).
 #   KF-1  Tab down the sheet until Worth it has the focus: the chip's bottom
 #         plus 8 dp sits above both the list's bottom and Add (the ring whole)
-#   KF-1h the control: the same Tab walk with no soft keyboard (input methods
-#         off), as with a hardware keyboard; KF-1r Shift+Tab back from Add
+#   KF-1r (UX: the deciding row) Tab to Add, then Shift+Tab back to Worth it
+#         (the keyboard closed, every item built): its ring clear of the bar
+#   KF-1h the control: the same Tab walk with no soft keyboard
+#         (show_ime_with_hard_keyboard 0), as with a hardware keyboard
 #   KF-2  the touch control: Worth it brought just into view by a scroll,
 #         then tapped by touch: nothing on the sheet moves (the chip's own
 #         top the same before and after)
@@ -26,6 +28,19 @@ box(){ # box <tag>
   A pull /sdcard/166.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/166.xml
   python3 "$HERE/focus_box.py" "$OUT/$1.xml" "$DPI" 2>&1
 }
+# The hardware keyboard's device, for Shift+Tab as real key events:
+# `input keycombination` didn't hold Shift (run 46796108984); sendevent did
+# (run 46802231297, backwards through Home)
+KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
+shift_tab(){
+  if [ -n "$KBD" ]; then
+    A shell "sendevent $KBD 1 42 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0; sendevent $KBD 1 42 0; sendevent $KBD 0 0 0"
+  else
+    A shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB
+  fi
+}
+focus_of(){ echo "$1" | sed -n 's/^focused=\([^ ]*\).*/\1/p'; }
+echo "$(stamp) the hardware keyboard device: '${KBD:-none found}'"
 
 # KF-1
 if MF_NAME=166s-1 mf flows/pb1/166s_sheet.yaml; then
@@ -44,6 +59,30 @@ if MF_NAME=166s-1 mf flows/pb1/166s_sheet.yaml; then
 else
   row KF-1 FAIL "flow 166s (the sheet)"
 fi
+
+# KF-1r (UX: the deciding row): in the same sheet, Tab on to Add (the
+# keyboard closes once the note loses the focus, and every item is built),
+# then Shift+Tab back: Worth it reached by the keyboard, its ring clear
+if [ "$(focus_of "$B")" != add-feel-worth ]; then
+  for t in $(seq 1 30); do
+    B=$(box "kf1r-to-add$t"); case "$B" in "focused=add-submit "*) break ;; esac
+    A shell input keyevent KEYCODE_TAB; sleep 1
+  done
+fi
+echo "$(stamp) KF-1r from: $B"
+R="none"; RSEEN=""
+for t in $(seq 1 12); do
+  shift_tab; sleep 1
+  R=$(box "kf1r-st$t"); RSEEN="$RSEEN $(focus_of "$R")"
+  case "$R" in "focused=add-feel-worth "*) break ;; esac
+done
+echo "$(stamp) KF-1r after $t Shift+Tab(s): $R; the focus went:$RSEEN"
+A shell screencap -p "/sdcard/166r.png" && A pull /sdcard/166r.png "$OUT/shots/166-kf1r-worth-focused.png" >/dev/null 2>&1
+case "$R" in
+  "focused=add-feel-worth "*"clear=1"*) row KF-1r PASS "Shift+Tab ($t) back from Add to Worth it: the chip and 8 dp around it above the pinned bar and Add ($R; the focus went:$RSEEN; shot 166-kf1r-worth-focused)" ;;
+  "focused=add-feel-worth "*) row KF-1r FAIL "Shift+Tab to Worth it, its ring not clear of the pinned bar: $R" ;;
+  *) row KF-1r FAIL "Shift+Tab back from Add never reached Worth it in 12 presses; the focus went:$RSEEN" ;;
+esac
 
 # KF-2
 if MF_NAME=166s-2 mf flows/pb1/166s_sheet.yaml && mf flows/pb1/166t_touch.yaml; then
@@ -82,19 +121,9 @@ fi
 SHOW_IME=$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')
 A shell settings put secure show_ime_with_hard_keyboard 0
 imestate(){ A shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -oE '(mInputShown|mCurMethodId|mCurId)=[^ ]*' | sort -u | tr '\n' ' '; }
-# The hardware keyboard's device, for Shift+Tab as real key events (KF-1r):
-# `input keycombination` didn't hold Shift (run 46796108984)
-KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
-shift_tab(){
-  if [ -n "$KBD" ]; then
-    A shell "sendevent $KBD 1 42 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0; sendevent $KBD 1 42 0; sendevent $KBD 0 0 0"
-  else
-    A shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB
-  fi
-}
-echo "$(stamp) KF-1h show_ime_with_hard_keyboard was '$SHOW_IME', now '$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')'; the keyboard device '${KBD:-none found}'; $(imestate)"
+echo "$(stamp) KF-1h show_ime_with_hard_keyboard was '$SHOW_IME', now '$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')'; $(imestate)"
 A shell am force-stop "$P"
-if MF_NAME=166s-1h mf flows/pb1/166s_sheet.yaml; then
+if MF_NAME=166h-1h mf flows/pb1/166h_sheet.yaml; then
   B="none"; SEEN=""; ATNOTE=""
   for t in $(seq 1 30); do
     A shell input keyevent KEYCODE_TAB; sleep 1
@@ -108,32 +137,12 @@ if MF_NAME=166s-1h mf flows/pb1/166s_sheet.yaml; then
     "focused=add-feel-worth "*"clear=1"*) row KF-1h PASS "no soft keyboard (at the note: $ATNOTE): Tab ($t) to Worth it, the chip and 8 dp around it above the pinned bar and Add ($B; shot 166-kf1h-worth-focused)" ;;
     "focused=add-feel-worth "*) row KF-1h FAIL "no soft keyboard: Worth it focused, its ring not clear of the pinned bar: $B" ;;
     *) case "$ATNOTE" in
+         "") row KF-1h INFO "the walk never reached the note (not on the sheet?); the focus went:$SEEN" ;;
          *mInputShown=true*|*submit_top=1[0-9][0-9][0-9]\ *|*submit_top=1[0-9][0-9][0-9]) row KF-1h INFO "the control didn't hold: a keyboard still showed at the note ($ATNOTE); the focus went:$SEEN" ;;
          *) row KF-1h FAIL "no soft keyboard (at the note: $ATNOTE): Tab never reached Worth it in 30 presses; the focus went:$SEEN" ;;
        esac ;;
   esac
-  # KF-1r: Shift+Tab back from Add (the keyboard closed, every item built):
-  # Worth it reached by the keyboard, and its ring clear of the pinned bar
-  if [ "$(echo "$B" | sed -n 's/^focused=\([^ ]*\).*/\1/p')" != add-feel-worth ]; then
-    for t in $(seq 1 30); do
-      A shell input keyevent KEYCODE_TAB; sleep 1
-      B=$(box "kf1r-to-add$t"); case "$B" in "focused=add-submit "*) break ;; esac
-    done
-  fi
-  R="none"; RSEEN=""
-  for t in $(seq 1 12); do
-    shift_tab; sleep 1
-    R=$(box "kf1r-st$t"); RSEEN="$RSEEN $(echo "$R" | sed -n 's/^focused=\([^ ]*\).*/\1/p')"
-    case "$R" in "focused=add-feel-worth "*) break ;; esac
-  done
-  echo "$(stamp) KF-1r after $t Shift+Tab(s): $R; the focus went:$RSEEN"
-  A shell screencap -p "/sdcard/166r.png" && A pull /sdcard/166r.png "$OUT/shots/166-kf1r-worth-focused.png" >/dev/null 2>&1
-  case "$R" in
-    "focused=add-feel-worth "*"clear=1"*) row KF-1r PASS "Shift+Tab ($t) back from Add to Worth it: the chip and 8 dp around it above the pinned bar and Add ($R; shot 166-kf1r-worth-focused)" ;;
-    "focused=add-feel-worth "*) row KF-1r FAIL "Shift+Tab to Worth it, its ring not clear of the pinned bar: $R" ;;
-    *) row KF-1r FAIL "Shift+Tab back from Add never reached Worth it in 12 presses; the focus went:$RSEEN" ;;
-  esac
 else
-  row KF-1h FAIL "flow 166s (the sheet, no input method)"
+  row KF-1h FAIL "flow 166h (the sheet, no soft keyboard)"
 fi
 [ -n "$SHOW_IME" ] && [ "$SHOW_IME" != null ] && A shell settings put secure show_ime_with_hard_keyboard "$SHOW_IME" >/dev/null 2>&1
