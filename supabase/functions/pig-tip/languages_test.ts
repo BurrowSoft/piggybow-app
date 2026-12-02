@@ -210,7 +210,7 @@ Deno.test("an English word in a tip in another language holds it back; the list 
   for (const [language, slipped] of [
     ["de", "Vielleicht gönnst du dir this Woche einen ruhigen Abend."],
     ["fr", "Tu pourrais garder une soirée tranquille pour toi, maybe ce week-end."],
-    ["pt", "Talvez você possa guardar um pouco for algo que valha a pena."],
+    ["pt", "Talvez você possa guardar um pouco this semana para algo que valha a pena."],
   ] as const) {
     assertEquals(checkTip(slipped, language), { ok: false, why: "language" }, language);
   }
@@ -225,15 +225,85 @@ Deno.test("an English word in a tip in another language holds it back; the list 
   assertEquals(checkTip("Maybe keep one evening this week for something that feels worth it.", "en").ok, true);
 });
 
-Deno.test("the staging tips: every one passes the filter but the two with an English word slipped in", () => {
+Deno.test("the staging tips: every one passes the filter but two with an English word slipped in and two French elisions missed", () => {
   const held = staging.tips.filter((t) => !checkTip(t.text, t.language as TipLanguage).ok);
   assertEquals(staging.tips.length, 139);
   assertEquals(
     held.map((t) => [t.language, checkTip(t.text, t.language as TipLanguage)]),
     [
       ["es", { ok: false, why: "language" }],
+      ["fr", { ok: false, why: "elision" }],
+      ["fr", { ok: false, why: "elision" }],
       ["fr", { ok: false, why: "language" }],
     ],
   );
-  for (const t of held) assert(wordsOf(t.text).includes("maybe"), t.text);
+  const why = (t: { text: string; language: string }) => checkTip(t.text, t.language as TipLanguage);
+  for (const t of held) {
+    const v = why(t);
+    if (!v.ok && v.why === "language") assert(wordsOf(t.text).includes("maybe"), t.text);
+    else assert(/\bte (la )?offrir\b/.test(t.text), t.text);
+  }
+});
+
+Deno.test("English words that are also theirs: Portuguese's \"for\" and \"some\", French's \"or\" pass; \"nice\" doesn't", () => {
+  for (const [language, tip] of [
+    ["pt", "Se for possível, guarde um pouco para algo que valha a pena."],
+    ["pt", "Quando o cansaço some, você pode planejar a semana com calma."],
+    ["pt", "No domingo, some os gastos da semana com calma e veja o que fez bem."],
+    ["fr", "Or, tu as déjà mis de côté cette semaine, et ça fait du bien."],
+  ] as const) {
+    assertEquals(checkTip(tip, language), { ok: true, tip }, `${language}: ${tip}`);
+  }
+  // Each exception is one of English's frequent words, and only those
+  // languages keep them; Spanish and German keep none.
+  for (const language of ["pt", "fr"] as const) {
+    for (const w of RULES[language].alsoOurs!) assert(RULES.en.common.includes(w), `${language}: ${w}`);
+  }
+  assertEquals(RULES.pt.alsoOurs, ["for", "some"]);
+  assertEquals(RULES.fr.alsoOurs, ["or"]);
+  assertEquals(RULES.es.alsoOurs, undefined);
+  assertEquals(RULES.de.alsoOurs, undefined);
+  // "c'est nice" is English slipped in.
+  assertEquals(checkTip("Tu pourrais garder une soirée pour toi, c'est nice cette semaine.", "fr"), { ok: false, why: "language" });
+});
+
+Deno.test("French: a missed elision holds the tip back; a right one, h, y and a hyphen don't", () => {
+  // French's staging tips, as the model wrote them.
+  for (
+    const tip of [
+      "Ce week-end approche : tu pourrais repérer une petite dépense qui te fait du bien et te la offrir sereinement, en gardant un peu de place dans ton plan.",
+      "Tu as mis un peu de côté cette semaine, et c'est déjà bien. Ce week-end, tu pourrais te offrir un petit plaisir qui te fera vraiment du bien.",
+      "Si il te reste un moment, tu pourrais noter ce qui t'a fait du bien.",
+      "Tu pourrais passer un moment avec le ami qui te fait du bien cette semaine.",
+      "Tu pourrais garder ce que il te reste pour un moment qui te fait du bien.",
+      "Je ai une idée pour toi : garde un petit moment rien que pour toi cette semaine.",
+      "Ce ne est pas grave, tu pourrais garder un petit moment pour toi cette semaine.",
+      "Garde un œil doux sur ta semaine, et le œil sur ce qui te fait du bien.",
+    ]
+  ) {
+    assertEquals(checkTip(tip, "fr"), { ok: false, why: "elision" }, tip);
+  }
+  for (
+    const tip of [
+      "Ce week-end, tu pourrais te l'offrir sereinement, juste pour toi.",
+      "Ce week-end, tu pourrais t'offrir un petit plaisir qui te fait du bien.",
+      "Comme le héros de ta semaine, tu pourrais garder un peu de côté.",
+      "Le yoga du dimanche pourrait te faire du bien cette semaine.",
+      "Ce petit plaisir, garde-le encore un peu pour toi cette semaine.",
+      "S'il te reste un moment, tu pourrais savourer ce qui t'a fait du bien.",
+      "Ce petit plaisir, garde-le en réserve pour la fin de ta semaine.",
+      "Ce petit plaisir, savoure-le avec quelqu'un qui compte pour toi.",
+      "Cette pause, offre-la à toi-même cette semaine, tu le mérites.",
+      "Est-ce une bonne idée de garder un moment pour toi cette semaine ?",
+      "Pense à ce à quoi tu tiens, et garde-lui une petite place cette semaine.",
+      "Un moment pour toi cette semaine ? Peut-être que oui, et ça fait du bien.",
+      "Si elle te fait du bien, garde cette petite pause pour toi cette semaine.",
+    ]
+  ) {
+    assertEquals(checkTip(tip, "fr"), { ok: true, tip }, tip);
+  }
+  // Only French has the check.
+  for (const language of LANGUAGES) {
+    if (language !== "fr") assertEquals(RULES[language].elision, undefined, language);
+  }
 });

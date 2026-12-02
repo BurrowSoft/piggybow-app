@@ -42,7 +42,8 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
   return `Language: write the tip in ${rules.name}, not English. Everything above applies in ${rules.name}: ` +
     `speak to the person ${rules.register}; never use words like ${quoted(rules.avoid)}; ` +
     `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}. ` +
-    READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "");
+    READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "") +
+    (rules.note ? ` ${rules.note}` : "");
 }
 
 /** Where adjectives take the person's gender (es, fr, pt): the reader's

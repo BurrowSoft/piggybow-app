@@ -11,7 +11,7 @@ import { commonWordCounts, LANGUAGES, RULES, type TipLanguage, wholeWords, words
 /** The prompt asks for 140 characters at most; 160 leaves a margin. */
 export const MAX_TIP_CHARS = 160;
 
-type Lists = { guilt: RegExp[]; numberWords: RegExp; advice: RegExp };
+type Lists = { guilt: RegExp[]; numberWords: RegExp; advice: RegExp; elision?: RegExp };
 
 /** English's lists, exactly as before the other languages came (ASCII \b). */
 function englishLists(): Lists {
@@ -31,6 +31,7 @@ function otherLists(language: Exclude<TipLanguage, "en">): Lists {
     guilt: noGuilt.by_language[language].map((p) => new RegExp(p.pattern, "i")),
     numberWords: wholeWords(rules.numberWords),
     advice: wholeWords(rules.advice),
+    elision: rules.elision === undefined ? undefined : new RegExp(rules.elision, "iu"),
   };
 }
 
@@ -47,10 +48,12 @@ const label = /_|\bpicks\b|\bnot really\b/i;
 
 export type Verdict = { ok: true; tip: string } | { ok: false; why: string };
 
-/** English's frequent words: none is a word in the other four (a test
- * checks their lists), so one in a tip asked in those is an English word
- * slipped in (a Spanish staging tip began "Maybe puedes…"). */
-const englishOnly = new Set(RULES.en.common);
+/** Per language, English's frequent words that aren't also its own words
+ * (LanguageRules.alsoOurs): one in a tip asked in that language is an
+ * English word slipped in (a Spanish staging tip began "Maybe puedes…"). */
+const englishOnly = Object.fromEntries(
+  LANGUAGES.map((l) => [l, new Set(RULES.en.common.filter((w) => !(RULES[l].alsoOurs ?? []).includes(w)))]),
+) as Record<TipLanguage, Set<string>>;
 
 /** Whether [tip] reads as [language]: Latin letters (accents included), no
  * English word in a tip in another language, and no other language's
@@ -60,7 +63,7 @@ export function inLanguage(tip: string, language: TipLanguage): boolean {
   const letters = tip.match(/\p{L}/gu) ?? [];
   const latin = letters.filter((c) => /\p{Script=Latin}/u.test(c)).length;
   if (letters.length === 0 || latin / letters.length < 0.95) return false;
-  if (language !== "en" && wordsOf(tip).some((w) => englishOnly.has(w))) return false;
+  if (language !== "en" && wordsOf(tip).some((w) => englishOnly[language].has(w))) return false;
   const counts = commonWordCounts(tip);
   return LANGUAGES.every((other) => counts[other] <= counts[language]);
 }
@@ -82,5 +85,6 @@ export function checkTip(raw: string, language: TipLanguage = "en"): Verdict {
   if (lists.guilt.some((r) => r.test(tip))) return { ok: false, why: "guilt" };
   if (lists.advice.test(tip)) return { ok: false, why: "advice" };
   if (!inLanguage(tip, language)) return { ok: false, why: "language" };
+  if (lists.elision?.test(tip)) return { ok: false, why: "elision" };
   return { ok: true, tip };
 }

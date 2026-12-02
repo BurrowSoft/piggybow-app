@@ -40,6 +40,14 @@ export type LanguageRules = {
    * that the staging run lists for a reader to check. They never hold a tip
    * back: a tip may use them of a day or a week ("una semana tranquila"). */
   gender?: { example: string; words: string[] };
+  /** English's frequent words that are also words in this language, so one
+   * in a tip here isn't an English word slipped in. */
+  alsoOurs?: string[];
+  /** A grammar slip that holds a tip back (why: "elision"), as a pattern:
+   * French's mandatory elision missed ("te offrir" for "t'offrir"). */
+  elision?: string;
+  /** One more line at the end of this language's block. */
+  note?: string;
 };
 
 /** Before the other languages came, these were filter.ts's own lists. */
@@ -207,6 +215,20 @@ const spanish: LanguageRules = {
 const french: LanguageRules = {
   name: "French",
   register: 'informally, as "tu"',
+  // "or": gold, or literary "now/yet". ("nice" stays English: "c'est nice"
+  // is a likelier slip than the city.)
+  alsoOurs: ["or"],
+  // je/me/te/se/le/la/de/ne/que/ce before a vowel, and "si il(s)", take an
+  // apostrophe ("t'offrir", "c'est", "s'il"). Not after a hyphen
+  // ("garde-le encore", "est-ce une…"), "ce à/en quoi", or before "oui"
+  // ("peut-être que oui"). Before h and y it's left alone, on purpose:
+  // "le héros" and "le yoga" are right, so "le homme" or "je y vais" would
+  // slip through rather than hold good tips back.
+  elision:
+    "(?<![\\p{L}\\p{N}'’-])(?:je|me|te|se|le|la|de|ne|que)\\s+(?!oui(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
+    "|(?<![\\p{L}\\p{N}'’-])ce\\s+(?!(?:à|en|oui)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
+    "|(?<![\\p{L}\\p{N}'’-])si\\s+ils?(?!\\p{L})",
+  note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il".',
   gender: {
     example: '« qui te fait du bien », not « dont tu es content »',
     words: [
@@ -269,6 +291,9 @@ const french: LanguageRules = {
 const portuguese: LanguageRules = {
   name: "Brazilian Portuguese",
   register: 'as "você"',
+  // "for": ser/ir's future subjunctive ("se for possível"); "some": from
+  // sumir ("o cansaço some").
+  alsoOurs: ["for", "some"],
   gender: {
     example: '"que te traga calma", not "que te deixe tranquilo"',
     words: [
