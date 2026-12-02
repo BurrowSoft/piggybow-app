@@ -44,7 +44,15 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
     `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}. ` +
     READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "") +
     (rules.ownWords ? ` ${ownWords(rules.name)}` : "") +
+    (rules.gentle ? ` ${gentleForms(rules.name, rules.gentle)}` : "") +
     (rules.note ? ` ${rules.note}` : "");
+}
+
+/** The language's own gentle forms: the English prompt suggests with
+ * "you could…" and "maybe…", and Spanish staging tips kept "Maybe" as it
+ * stood, even with the line above. */
+export function gentleForms(name: string, [could, maybe]: [string, string]): string {
+  return `In ${name.replace(/ \(.*\)$/, "")}, suggest gently with "${could}" or "${maybe}".`;
 }
 
 /** Every word in the language, none in English: in Spanish and French
