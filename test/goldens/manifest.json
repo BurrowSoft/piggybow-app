@@ -1,7 +1,7 @@
 {
-  "source_sha": "215cc2e0c54878edeb7112e37f2381e227db1894",
-  "ref": "215cc2e0c54878edeb7112e37f2381e227db1894",
-  "run_id": "46811588686",
+  "source_sha": "5740c9ec1c4f46af78d673afb6d0a99458185f24",
+  "ref": "tmp/186-goldens-5",
+  "run_id": "46835196591",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -2121,11 +2121,83 @@
       "height": 2340
     },
     {
+      "file": "me_app-icon-ended_dark_320x2.png",
+      "state": "AI2",
+      "test": "AI2 Me's row after Plus ended, Delighted chosen (320 dp, text ×2, dark)",
+      "sha256": "daffdb921eb14ca7670f05483ae076c90a7ec85052faaaf85540a2e01deee007",
+      "bytes": 188444,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-ended_light_320x2.png",
+      "state": "AI2",
+      "test": "AI2 Me's row after Plus ended, Delighted chosen (320 dp, text ×2, light)",
+      "sha256": "8e8e518b42ef58ff3fbbe4423a8bdab86211e4241902bf57436bcec8e7a9f02a",
+      "bytes": 188943,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de-end_dark_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, dark)",
+      "sha256": "ec15fb2ac23da6474ba2ed7866aef1eb03e096027a816fd40d43b9d07559e7ff",
+      "bytes": 218711,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de-end_light_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, light)",
+      "sha256": "9d9cd8e1203df1c21a3d61e48b06788b92addef2fb5fbed3f1a985373bd1dce8",
+      "bytes": 216771,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de_dark_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, dark)",
+      "sha256": "e60f6b34d4415ca4fabbf7247f9061b38d03fd41ed12cb2dd0e7878dd05113e7",
+      "bytes": 210186,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de_light_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, light)",
+      "sha256": "f406963033e1da41b41c5f1943f2bac810ab4f80ae4138813a04091a4d1d868d",
+      "bytes": 208052,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker_dark_320x2.png",
+      "state": "AI1",
+      "test": "AI1 the picker without Plus, on Android (en, 320 dp, text ×2, dark)",
+      "sha256": "cbed5fd4265ab704c5d06d9d6219025d8417bed9a6a6f5b316963afde57957f7",
+      "bytes": 224614,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker_light_320x2.png",
+      "state": "AI1",
+      "test": "AI1 the picker without Plus, on Android (en, 320 dp, text ×2, light)",
+      "sha256": "42fe8166a13fdfbe57f7f36ff4e5e69a3fdb6a7f56175f0797bc3a42286f405b",
+      "bytes": 221818,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "me_de_dark_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, dark)",
-      "sha256": "288f8993b3dcd192fa0eb49b12c2c910241ee3092861d4e558999fe54d6f100c",
-      "bytes": 185595,
+      "sha256": "3252ba442e499bdb33bc9a415db72be46f6722ae25479aeac06abd9afecfe357",
+      "bytes": 179439,
       "width": 960,
       "height": 2340
     },
@@ -2133,8 +2205,8 @@
       "file": "me_de_light_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, light)",
-      "sha256": "d5b44d0950bbdb03a0d8d2ab0baeb11171af635d71cb97b508749e04ff619e61",
-      "bytes": 185697,
+      "sha256": "31fc464c1f791195b96069bf1668b9cc6938018994b819fd578a8a96be820c40",
+      "bytes": 179494,
       "width": 960,
       "height": 2340
     },
@@ -2394,8 +2466,8 @@
       "file": "me_plus-on_dark_320x2.png",
       "state": "PL4",
       "test": "PL4 Me's Plus rows, with Plus on (320 dp, text ×2, dark)",
-      "sha256": "079f4cadccbc853a67ea76c6a48b939fa23ff6bebdb4b0152b5307a8e26909b4",
-      "bytes": 171818,
+      "sha256": "caf595d86937b64365573030f1b5e637508296f4ca7a677b9dabde214c195d91",
+      "bytes": 161943,
       "width": 960,
       "height": 2340
     },
@@ -2403,8 +2475,8 @@
       "file": "me_plus-on_light_320x2.png",
       "state": "PL4",
       "test": "PL4 Me's Plus rows, with Plus on (320 dp, text ×2, light)",
-      "sha256": "1b6261b5a6e34ea489c20ea3a86aae31589ecd825e2f3a7b8b89047159db7468",
-      "bytes": 172095,
+      "sha256": "024b8a1de00089ae74d1bf804ca313e0fcfd10db3646a916d982779603c7ff4a",
+      "bytes": 161961,
       "width": 960,
       "height": 2340
     },
