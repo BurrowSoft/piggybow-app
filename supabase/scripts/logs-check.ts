@@ -112,6 +112,7 @@ export const KNOWN_WHYS: ReadonlySet<string> = new Set([
   "filter_guilt",
   "filter_advice",
   "filter_language",
+  "filter_elision",
 ]);
 
 /** model.ts's api_<status>: a known why when the status is three digits. */
