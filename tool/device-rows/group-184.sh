@@ -22,6 +22,11 @@
 #         Me's row None
 #   OF-2  the Santa hat chosen; the clock to 7 January: back to None quietly
 #         (the pref gone, Me's row None), and the sheet no longer offers it
+#   OF-6  (with upgrade_from) OF-4's file, made on #184 with Beanie, on
+#         master's build, Me → Restore over a journal with a note: "This
+#         backup was made by a newer Piggybow. Update the app, then try
+#         again.", no Replace asked, the same process, the journal's records
+#         as they were (as #170's CB-3)
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 WORK=${T:-/tmp}/group-184; mkdir -p "$WORK"
@@ -124,3 +129,52 @@ if MF_NAME=184o-of2 mf flows/pb1/184o_open.yaml -e TAG=december && MF_NAME=184p-
     else row OF-2 FAIL "December device.outfit '$O'; January '$O2', the sheet '$TL'"; fi
   else row OF-2 FAIL "on 7 January: the relaunch, Me's row None or the sheet (flows 137a / 184r / 184o)"; fi
 else row OF-2 FAIL "the Santa hat in December (flows 184o / 184p / 184h)"; fi
+
+# OF-6: #184's file on master's build (as group-170's CB-3)
+jsum(){ # jsum <tag>: per store, the live records' count and a hash (sembast lines, the last per key wins)
+  A exec-out run-as "$P" cat files/journal.db > "$WORK/$1.db"
+  [ -s "$WORK/$1.db" ] || { echo "no journal file"; return 1; }
+  python3 - "$WORK/$1.db" <<'PY'
+import json, sys, hashlib
+live = {}
+for line in open(sys.argv[1], encoding="utf-8"):
+    line = line.strip()
+    if not line:
+        continue
+    try:
+        r = json.loads(line)
+    except Exception:
+        continue
+    if not isinstance(r, dict) or "key" not in r:
+        continue
+    k = (r.get("store", "_main"), json.dumps(r["key"]))
+    if r.get("deleted"):
+        live.pop(k, None)
+    else:
+        live[k] = r.get("value")
+for s in ("entries", "wants", "goals", "repeats", "categories"):
+    recs = sorted((k[1], json.dumps(v, sort_keys=True)) for k, v in live.items() if k[0] == s)
+    print("%s %d %s" % (s, len(recs), hashlib.sha256(repr(recs).encode()).hexdigest()[:16]))
+PY
+}
+if [ -n "${UPGRADE_APK:-}" ] && [ "${SZ4:-0}" -gt 0 ]; then
+  A shell settings put global auto_time 1 >/dev/null 2>&1; sleep 5
+  A uninstall "$P" >/dev/null 2>&1
+  echo "$(stamp) OF-6 master's build, a fresh install: $(A install "$UPGRADE_APK" | tail -1)"
+  B=$(A shell pm path "$P" | head -1 | cut -d: -f2 | tr -d '\r'); A pull "$B" "$WORK/installed.apk" >/dev/null 2>&1
+  IS=$(sha256sum < "$WORK/installed.apk" | cut -c1-64); rm -f "$WORK/installed.apk"
+  if [ "$IS" = "$(sha256sum < "$UPGRADE_APK" | cut -c1-64)" ] && MF_NAME=150s-of6 mf flows/pb1/150s_home.yaml && MF_NAME=165x-of6 mf flows/pb1/165x_spends.yaml; then
+    J0=$(jsum of6-before); PID0=$(A shell pidof "$P" | tr -d '\r')
+    if MF_NAME=170t-of6 mf flows/pb1/170t_too_new.yaml -e NOTE=Coffee; then
+      PID1=$(A shell pidof "$P" | tr -d '\r'); J1=$(jsum of6-after)
+      ASKED=$(find "$OUT/maestro/170t-of6" -name '170-replace-asked.png' | head -1)
+      echo "$(stamp) OF-6 pid $PID0 → $PID1; before:"; printf '%s\n' "$J0" | sed 's/^/  /'; echo "  after:"; printf '%s\n' "$J1" | sed 's/^/  /'
+      W=""
+      [ -n "$PID0" ] && [ "$PID1" = "$PID0" ] || W="$W the process $PID0 → $PID1;"
+      [ "$J1" = "$J0" ] || W="$W the journal's records changed;"
+      [ -z "$ASKED" ] || W="$W Replace was asked before the file was refused (shot 170-replace-asked);"
+      if [ -z "$W" ]; then row OF-6 PASS "#184's file (with Beanie, $SZ4 bytes) on master's build, Me → Restore: 'This backup was made by a newer Piggybow. Update the app, then try again.' (shot 170-too-new), no Replace asked, the same process ($PID1), the journal's records as they were, 'Coffee' still on Timeline (shot 170-kept)"
+      else row OF-6 FAIL "$W"; fi
+    else row OF-6 FAIL "flow 170t: the message, or 'Coffee' on Timeline after it (the step is in its log)"; fi
+  else row OF-6 FAIL "master's build fresh (installed $IS), or the start and the spends on it (flows 150s / 165x)"; fi
+else row OF-6 INFO "no upgrade_from, or no file from OF-4: master's build can't be asked"; fi
