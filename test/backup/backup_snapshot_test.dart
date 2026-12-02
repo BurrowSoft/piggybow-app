@@ -185,6 +185,9 @@ void main() {
     await s.startChallenge(ChallengeKind.waitWants, today: '2026-11-20');
     await s.finishChallenge(today: '2026-11-28');
     await s.startChallenge(ChallengeKind.noSpendWeekend, today: '2026-11-28');
+    // Schema 6: category plans (feature 37), a built-in's and your own's.
+    await s.setCategoryPlan('food', 300000);
+    await s.setCategoryPlan('c:bubble', 50000);
   }
 
   /// Another journal, so a restore has something to replace.
@@ -486,6 +489,18 @@ void main() {
         'a challenge done on no day': withSetting('challenges_done', [
           {'id': 'wait_wants'},
         ]),
+        // Category plans (feature 37), as the store writes them.
+        'a plan for a category this build lacks': withSetting(
+          'category_plans',
+          {'pets': 1000},
+        ),
+        'a category plan of 0': withSetting('category_plans', {'food': 0}),
+        'a category plan over the cap': withSetting('category_plans', {
+          'food': maxAmountMinor + 1,
+        }),
+        'category plans that aren\'t a map': withSetting('category_plans', [
+          'food',
+        ]),
         'an entry over the cap': withEntry(
           (m) => m['amount_minor'] = maxAmountMinor + 1,
         ),
@@ -699,8 +714,9 @@ void main() {
     test('the journal settings that travel, pinned', () {
       // A setting that starts to travel raises the schema (with its step),
       // and is added here. Schema 4 added the wait list's store (feature
-      // 35), no setting; schema 5 the gentle challenges (feature 41).
-      expect(backupSchema, 5);
+      // 35), no setting; schema 5 the gentle challenges (feature 41);
+      // schema 6 the category plans (feature 37).
+      expect(backupSchema, 6);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -721,8 +737,10 @@ void main() {
         // Schema 5: feature 41.
         'challenge',
         'challenges_done',
+        // Schema 6: feature 37.
+        'category_plans',
       });
-      expect(JournalStore.travels, hasLength(17));
+      expect(JournalStore.travels, hasLength(18));
     });
 
     test('a schema 2 file, from before round-up saves, still restores: '
@@ -744,6 +762,31 @@ void main() {
       final target = await other();
       await target.replaceWith(back.journal);
       expect(await target.roundUpOn(), isFalse);
+      expect((await target.entries()).length, full.entries.length);
+    });
+
+    test('a schema 5 file, from before category plans, still restores: '
+        'with none (feature 37)', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      expect(full.settings['category_plans'], {
+        'food': 300000,
+        'c:bubble': 50000,
+      });
+      final five =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      five['schema'] = 5;
+      ((five['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          .remove('category_plans');
+      final back = BackupSnapshot.fromJson(five);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.categoryPlans(), isEmpty);
+      expect(await target.activeChallenge(), isNotNull);
       expect((await target.entries()).length, full.entries.length);
     });
 

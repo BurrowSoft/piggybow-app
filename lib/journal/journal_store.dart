@@ -228,6 +228,16 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Feature 37: not built yet (tests first).
+  Future<Map<String, int>> categoryPlans() async =>
+      throw UnimplementedError('feature 37');
+
+  Future<void> setCategoryPlan(String categoryId, int minor) async =>
+      throw UnimplementedError('feature 37');
+
+  Future<void> removeCategoryPlan(String categoryId) async =>
+      throw UnimplementedError('feature 37');
+
   /// Whether nothing was noted or set yet: no entry, no goal, no repeat, no
   /// picks and no plan (the currency may be set). Launch fixtures write only
   /// into such a journal.
