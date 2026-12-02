@@ -1,0 +1,7 @@
+appId: ${APP_ID}
+name: "PR 158 retro - a fresh start, a first spend (so Timeline has its + button)"
+tags: [pr158]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/add_first_spend.yaml

@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "PR 158 retro - Timeline's + opens the add sheet on a spend (Worth it the target); no hideKeyboard"
+tags: [pr158]
+---
+- tapOn:
+    id: tl-add
+- extendedWaitUntil:
+    visible:
+      id: add-seg-spent
+    timeout: 10000
+- tapOn:
+    id: add-seg-spent
+- waitForAnimationToEnd:
+    timeout: 3000

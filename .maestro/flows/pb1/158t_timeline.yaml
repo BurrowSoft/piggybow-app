@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 158 retro - back to the tabs, Timeline (its + button the target)"
+tags: [pr158]
+---
+- runFlow:
+    when:
+      visible:
+        id: categories-screen
+    commands:
+      - back
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: tl-add
+    timeout: 10000

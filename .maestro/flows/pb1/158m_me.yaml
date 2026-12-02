@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "PR 158 retro - the sheet closed, Me (the How did yesterday feel? switch the target)"
+tags: [pr158]
+---
+- runFlow:
+    when:
+      visible:
+        id: add-seg-spent
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: add-seg-spent
+    commands:
+      - back
+- tapOn:
+    id: tab-me
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
