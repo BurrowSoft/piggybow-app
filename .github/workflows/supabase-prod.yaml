@@ -57,7 +57,7 @@ on:
         type: string
         default: ""
       lang:
-        description: "For logs only: one tip language's lines (all: every line; a call turned away before its request was read names no language)"
+        description: "For logs only: one tip language's lines (all: every line; a call turned away, a failure, a report or a forget names no language)"
         type: choice
         options: [all, en, de, es, fr, pt]
         default: all
