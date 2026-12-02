@@ -1,7 +1,7 @@
 {
-  "source_sha": "1ad98899a04c0403f869f1e13a7d7602bd687497",
-  "ref": "1ad98899a04c0403f869f1e13a7d7602bd687497",
-  "run_id": "46830600426",
+  "source_sha": "792404cbc0ae70cc549dc5203c226782a1dc3835",
+  "ref": "792404cbc0ae70cc549dc5203c226782a1dc3835",
+  "run_id": "46835467888",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1377,8 +1377,8 @@
       "file": "home_full-offer_dark_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, dark)",
-      "sha256": "d0456dc6e6abe40c3bc59eaa34701322bc401a57ac0ad7f3d4c3dfcf90f51002",
-      "bytes": 166176,
+      "sha256": "ee4018445f25787193c441e733445366ebb03e0e92d146e15bebda2cf9b5583f",
+      "bytes": 167827,
       "width": 960,
       "height": 2340
     },
@@ -1386,8 +1386,8 @@
       "file": "home_full-offer_light_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, light)",
-      "sha256": "eb36550c372db3167fb41b8331989ced3dff4153dd23d90ef2029d121c8fe75c",
-      "bytes": 170295,
+      "sha256": "bd4d7424e63a1515e6d3c688b51b86300e96876faae0867e4197d13c736b8a97",
+      "bytes": 172405,
       "width": 960,
       "height": 2340
     },
