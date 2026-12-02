@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:piggybow/features/app_icon/app_icon.dart' show AppIconPlatform;
 import 'package:piggybow/app.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
@@ -45,7 +46,7 @@ class FakeDevice implements DeviceContext {
   Future<String> timeZone() async => 'Asia/Bangkok';
 }
 
-/// The home-screen shortcut, as MainActivity would hand it over.
+/// The home-screen shortcut, as PiggybowActivity would hand it over.
 class FakeLaunchActions implements LaunchActions {
   /// "Add a spend" used and not yet answered; a test uses it with [use].
   @override
@@ -165,6 +166,7 @@ class TestApp {
     this.pigTips,
     this.photos,
     this.receiptPicker,
+    this.appIcons,
     this.letters = false,
     Clock? clock,
   }) : clock = clock ?? testClock,
@@ -218,6 +220,9 @@ class TestApp {
   /// The photo picker; null = the sheet offers no photo.
   final ReceiptPicker? receiptPicker;
 
+  /// The app icon's switch (feature 44); null: none, as most tests.
+  final AppIconPlatform? appIcons;
+
   late final DeviceBackend backend;
   late final AppSession session;
 
@@ -247,6 +252,7 @@ class TestApp {
     plus: plus,
     pigTips: pigTips,
     receiptPicker: receiptPicker,
+    appIcons: appIcons,
     stagingTestError: () => stagingErrors++,
     onboarded: onboarded,
   );

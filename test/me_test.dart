@@ -549,9 +549,9 @@ void main() {
     );
   });
 
-  test('the settings channel: the same names in Dart and in MainActivity', () {
+  test('the settings channel: the same names in Dart and in PiggybowActivity', () {
     final kotlin = File(
-      'android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt',
+      'android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt',
     ).readAsStringSync();
     expect(kotlin, contains('SETTINGS_CHANNEL = "$settingsChannel"'));
     expect(
