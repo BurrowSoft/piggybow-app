@@ -268,7 +268,10 @@ class _SearchField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 4, 8),
-      child: TestId(
+      // A container, not merged: merged, the field's node took in the ✕ as
+      // well, and "Close search" was no button of its own for TalkBack or
+      // Maestro.
+      child: TestId.container(
         'tl-search-field',
         child: TextField(
           controller: controller,
@@ -507,8 +510,11 @@ class _Row extends StatelessWidget {
         Feeling.notReally => l10n.feelNotReally,
         null => null,
       };
+      // The category once. Under a note: "category · feeling". With no
+      // note the category is the title, and the feeling, if any, the only
+      // line under it (none: one line).
       title = e.note.isNotEmpty ? e.note : category;
-      subtitle = [category, ?feeling].join(' · ');
+      subtitle = e.note.isNotEmpty ? [category, ?feeling].join(' · ') : feeling;
       icon = Icon(
         categoryIcon(categoryId, customs),
         color: theme.colorScheme.onSurfaceVariant,

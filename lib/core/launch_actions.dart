@@ -7,13 +7,18 @@ import 'device.dart';
 /// app, or brings it back, with an action MainActivity.kt keeps until
 /// Flutter takes it. The shell answers it with Home and the Add sheet on
 /// Spent. From the widget (its "+" or the widget itself), the app lock, if
-/// on, comes back first.
+/// on, comes back first. The daily reminder's "Add a spend" (both phones)
+/// comes the same way, through [askAddSpend].
 abstract class LaunchActions {
   /// An "Add a spend" not yet answered.
   ValueListenable<bool> get addSpendPending;
 
   /// Answers it: true once per use of the shortcut.
   bool takeAddSpend();
+
+  /// An "Add a spend" from inside the app: the reminder's action, tapped
+  /// or started from. Answered as the shortcut's is.
+  void askAddSpend();
 
   /// Reads the action the app was started with, and hears later ones.
   Future<void> listen();
@@ -37,6 +42,9 @@ class PlatformLaunchActions implements LaunchActions {
     _addSpend.value = false;
     return true;
   }
+
+  @override
+  void askAddSpend() => _addSpend.value = true;
 
   @override
   Future<void> listen() async {
