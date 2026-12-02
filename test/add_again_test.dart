@@ -394,7 +394,7 @@ void main() {
     expect(await entries(tester, app), hasLength(2));
   });
 
-  testWidgets('with a keyboard (F-UNDO-1): from the edit sheet's menu, the '
+  testWidgets('with a keyboard (F-UNDO-1): from the edit sheet\'s menu, the '
       'message stays with the focus on Undo; Escape puts the focus back on '
       'the row it copied', (tester) async {
     final app = await open(tester, seed: lunch);
