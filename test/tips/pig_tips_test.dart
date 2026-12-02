@@ -5,6 +5,7 @@ import 'dart:io' show SocketException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_lock.dart' show MemorySecretStore;
 import 'package:piggybow/core/clock.dart';
+import 'package:piggybow/core/policy.dart';
 import 'package:piggybow/data/models.dart' show ConsentItem, ConsentKind;
 import 'package:piggybow/tips/pig_tips.dart';
 import 'package:piggybow/tips/tip_request.dart';
@@ -131,7 +132,8 @@ void main() {
   PigTipsService tips({
     bool enabled = true,
     bool noEndpoint = false,
-    Future<TipRequest> Function(String todayWire)? requestFor,
+    Future<TipRequest> Function(String todayWire, String language)? requestFor,
+    Map<String, ({String ai, String age18})>? texts,
   }) => PigTipsService(
     enabled: enabled,
     endpoint: noEndpoint ? null : endpoint,
@@ -139,11 +141,12 @@ void main() {
     store: store,
     clock: clock,
     language: () => language,
-    requestFor: requestFor ?? (_) async => week,
+    requestFor: requestFor ?? (_, _) async => week,
     recordConsents: (c) async {
       requestsBeforeConsent.add(http.paths.length);
       consents.add(c);
     },
+    texts: texts ?? PolicyVersions.tipsTexts,
   );
 
   /// A client turned on, with what that sent forgotten.
@@ -158,7 +161,7 @@ void main() {
     return t;
   }
 
-  test('offered: the build flag, an endpoint, and the app in English', () {
+  test("offered: the build flag, an endpoint, and approved consent texts in the app's language", () {
     expect(tips().offered, isTrue);
     expect(tips(enabled: false).offered, isFalse);
     expect(tips(noEndpoint: true).offered, isFalse);
@@ -278,7 +281,7 @@ void main() {
 
   test("tipFor never throws: a week it can't build is the static tip", () async {
     http.answer(signupPath, authAnswer());
-    final t = tips(requestFor: (_) async => throw StateError('no journal'));
+    final t = tips(requestFor: (_, _) async => throw StateError('no journal'));
     await t.turnOn(aiVersion: 'ai-1', age18Version: 'age-1');
     expect(await t.tipFor('2026-12-02'), staticToday);
   });
@@ -458,5 +461,96 @@ void main() {
     expect(restarted.on.value, isFalse);
     await restarted.load();
     expect(restarted.on.value, isTrue);
+  });
+
+  // Feature 47: a language is offered tips once its consent texts are
+  // approved (PolicyVersions.tipsTexts: English only, today). These tests
+  // give German and French texts of their own, as an approval would.
+  group('in other languages', () {
+    final withGerman = {...PolicyVersions.tipsTexts, 'de': (ai: 'ai-de-1', age18: 'age18-de-1')};
+    final withFrench = {...withGerman, 'fr': (ai: 'ai-fr-1', age18: 'age18-fr-1')};
+
+    /// A new client on the same phone, its session loaded: the app started
+    /// again.
+    Future<PigTipsService> restarted(Map<String, ({String ai, String age18})> texts) async {
+      final again = tips(texts: texts);
+      await again.load();
+      return again;
+    }
+
+    test('today only English has approved texts', () {
+      expect(PolicyVersions.tipsTexts, {'en': (ai: PolicyVersions.ai, age18: PolicyVersions.age18)});
+      for (final l in ['de', 'es', 'fr', 'pt']) {
+        language = l;
+        expect(tips().offered, isFalse, reason: l);
+        expect(tips().consentTexts, isNull, reason: l);
+      }
+    });
+
+    test("a language with approved texts is offered, with that language's versions", () {
+      language = 'de';
+      final t = tips(texts: withGerman);
+      expect(t.offered, isTrue);
+      expect(t.consentTexts, (ai: 'ai-de-1', age18: 'age18-de-1'));
+      language = 'en';
+      expect(t.consentTexts, (ai: PolicyVersions.ai, age18: PolicyVersions.age18));
+      language = 'fr';
+      expect(t.offered, isFalse, reason: 'French has none here');
+    });
+
+    test("the consents are recorded with that language's versions and locale; the week is asked in it", () async {
+      language = 'de';
+      final asked = <String>[];
+      final t = tips(
+        texts: withGerman,
+        requestFor: (_, askedIn) async {
+          asked.add(askedIn);
+          return week;
+        },
+      );
+      http.answer(signupPath, authAnswer());
+      await t.turnOn(aiVersion: 'ai-de-1', age18Version: 'age18-de-1');
+      expect([for (final c in consents.single) (c.kind, c.version, c.locale)], [
+        (ConsentKind.ai, 'ai-de-1', 'de'),
+        (ConsentKind.age18, 'age18-de-1', 'de'),
+      ]);
+      http.answer(tipPath, tipAnswer());
+      expect(await t.tipFor('2026-12-02'), isA<WrittenTip>());
+      expect(asked, ['de']);
+    });
+
+    test("the day's tip stays in its language: after a switch, the static tip, and no second ask", () async {
+      language = 'de';
+      final t = tips(texts: withFrench);
+      http.answer(signupPath, authAnswer());
+      await t.turnOn(aiVersion: 'ai-de-1', age18Version: 'age18-de-1');
+      http.answer(tipPath, tipAnswer());
+      final german = await t.tipFor('2026-12-02');
+      expect(german, isA<WrittenTip>());
+      final asks = http.paths.where((p) => p == tipPath).length;
+      expect(asks, 1);
+      // The app switched to French that day: the same client, then a new one
+      // (the app started again, its session loaded).
+      language = 'fr';
+      expect(await t.tipFor('2026-12-02'), staticToday);
+      expect(await (await restarted(withFrench)).tipFor('2026-12-02'), staticToday);
+      expect(http.paths.where((p) => p == tipPath).length, asks, reason: 'no second ask that day');
+      // Back in German: the day's German tip again.
+      language = 'de';
+      expect(await t.tipFor('2026-12-02'), german);
+      expect(await (await restarted(withFrench)).tipFor('2026-12-02'), german);
+      expect(http.paths.where((p) => p == tipPath).length, asks);
+    });
+
+    test("a day kept before languages were kept counts as English's", () async {
+      final t = await turnedOn();
+      http.answer(tipPath, tipAnswer());
+      final tip = await t.tipFor('2026-12-02') as WrittenTip;
+      // As an earlier build wrote the day: no language.
+      store.values[PigTipsService.dayKey] = jsonEncode({'day': '2026-12-02', 'tip': tip.toJson()});
+      expect(await (await restarted(PolicyVersions.tipsTexts)).tipFor('2026-12-02'), tip);
+      language = 'de';
+      expect(await (await restarted(withGerman)).tipFor('2026-12-02'), staticToday);
+    });
   });
 }

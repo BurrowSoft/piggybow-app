@@ -73,6 +73,24 @@ void main() {
       expect(find.text(l10n.privacyTips), findsNothing);
     });
 
+    testWidgets('on, in a language without approved texts: the row and the '
+        'privacy line show, and Off turns tips off', (tester) async {
+      // Turned on in English; the app now in a language not offered tips.
+      final tips = FakePigTips(offered: false, on: true);
+      await open(tester, tips: tips, location: MeRoutes.privacy);
+      expect(find.text(l10n.privacyTips), findsOneWidget);
+      await open(tester, tips: tips, location: '/me');
+      await tester.revealId('me-pig-tips');
+      expect(switchOn(tester), isTrue);
+      await tester.tapId('me-pig-tips');
+      await tester.pump();
+      expect(tips.on.value, isFalse, reason: 'off at once');
+      expect(find.text(l10n.pigTipsOffNote), findsOneWidget);
+      await tester.pumpAndSettle();
+      // Off, and not offered here: nothing left to switch on.
+      expect(byId('me-pig-tips'), findsNothing);
+    });
+
     testWidgets('on asks first: "Not now" changes nothing', (tester) async {
       final tips = FakePigTips();
       await open(tester, tips: tips, location: '/me');

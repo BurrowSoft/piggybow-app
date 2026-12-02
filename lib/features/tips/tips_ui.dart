@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
 import '../../core/button_label.dart';
-import '../../core/policy.dart';
+import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../tips/pig_tips.dart';
@@ -64,11 +64,14 @@ class _TipsConsentSheetState extends State<_TipsConsentSheet> {
       _failed = false;
     });
     try {
-      // The versions of this sheet's texts, from one place: the same ones a
-      // release build's tips wait for (PolicyVersions.aiTextsFinal).
+      // The versions of this sheet's texts in the app's language, from one
+      // place (PolicyVersions.tipsTexts): the same ones that decide where
+      // tips are offered. None: this language isn't offered tips.
+      final texts = widget.tips.consentTexts;
+      if (texts == null) throw const PigTipsUnavailable('not_offered');
       await widget.tips.turnOn(
-        aiVersion: PolicyVersions.ai,
-        age18Version: PolicyVersions.age18,
+        aiVersion: texts.ai,
+        age18Version: texts.age18,
       );
       if (mounted) Navigator.of(context).pop(true);
     } on PigTipsUnavailable {
@@ -99,7 +102,10 @@ class _TipsConsentSheetState extends State<_TipsConsentSheet> {
             children: [
               Semantics(
                 header: true,
-                child: Text(
+                // Whole words: a word wider than the line (German's
+                // "Schweinchen" at 320 dp, text ×2) scales the title down
+                // just enough; every other title keeps its size.
+                child: ScreenTitle(
                   l10n.tipsSheetTitle,
                   style: theme.textTheme.titleLarge,
                 ),

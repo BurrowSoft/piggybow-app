@@ -204,7 +204,7 @@ Future<void> main() async {
           store: const KeystoreSecretStore(),
           clock: clock,
           language: () => session.locale.languageCode,
-          requestFor: (todayWire) => tipRequestFor(journal, todayWire),
+          requestFor: (todayWire, language) => tipRequestFor(journal, todayWire, language: language),
           recordConsents: session.account.recordConsents,
         );
   // From the home-screen widget, the lock screen always comes first.

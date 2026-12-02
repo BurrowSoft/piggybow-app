@@ -42,13 +42,17 @@ void main() {
     }
   });
 
-  // One source for the consent versions: the sheet records the ones the
-  // release gate waits for, never a version of its own, and it's the only
-  // place tips are turned on.
-  test('the consent sheet records PolicyVersions.ai and .age18, with no version literal', () {
+  // One source for the consent versions: the sheet records its language's,
+  // from PolicyVersions.tipsTexts through PigTips.consentTexts (English's are
+  // the ones the release gate waits for), never a version of its own, and
+  // it's the only place tips are turned on.
+  test("the consent sheet records its language's versions (PolicyVersions.tipsTexts), with no version literal", () {
     final sheet = read('lib/features/tips/tips_ui.dart');
-    expect(sheet, contains('aiVersion: PolicyVersions.ai,'));
-    expect(sheet, contains('age18Version: PolicyVersions.age18,'));
+    expect(sheet, contains('final texts = widget.tips.consentTexts;'));
+    expect(sheet, contains('aiVersion: texts.ai,'));
+    expect(sheet, contains('age18Version: texts.age18,'));
+    expect(read('lib/core/policy.dart'), contains("    'en': (ai: ai, age18: age18),\n"));
+    expect(read('lib/tips/pig_tips.dart'), contains('this._texts = PolicyVersions.tipsTexts,'));
     expect(RegExp(r'''['"](ai|age18)[-_]''').hasMatch(sheet), isFalse, reason: 'a version literal');
     expect(RegExp(r'''Version: ['"]''').hasMatch(sheet), isFalse, reason: 'a version literal');
     final turnsOn = [

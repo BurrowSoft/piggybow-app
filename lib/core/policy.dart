@@ -16,6 +16,14 @@ abstract final class PolicyVersions {
   static const ai = 'ai-tips-2026-11-28';
   static const age18 = 'age18-2026-11-28';
 
+  /// Each language's approved versions of the consent sheet's two texts:
+  /// pig tips are offered in a language only once it's here. English's are
+  /// [ai] and [age18]; another language joins when its translated texts are
+  /// approved, with versions of their own.
+  static const tipsTexts = <String, ({String ai, String age18})>{
+    'en': (ai: ai, age18: age18),
+  };
+
   /// Pig tips' texts are final: the consent sheet's AI text and its 18+ line
   /// have their versions. Until then, no release build offers tips
   /// (AppConfig.aiTipsEnabled), whatever its env file says.
