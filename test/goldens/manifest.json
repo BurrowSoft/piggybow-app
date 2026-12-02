@@ -1,10 +1,28 @@
 {
-  "source_sha": "ffb185537016a3c92e721b09d0808eea1d21ec40",
-  "ref": "ffb185537016a3c92e721b09d0808eea1d21ec40",
-  "run_id": "46776054121",
+  "source_sha": "0b0b2bd9f17b83030073bc99b4b8923f904a44f9",
+  "ref": "tmp/166-goldens-1",
+  "run_id": "46789251692",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
+    {
+      "file": "add-sheet_chip-keyboard_dark_320x2.png",
+      "state": "FR2",
+      "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "66cd40f488f521c407982ff3ce3821ce3349f73e97d94555dcd1bb3ce7561517",
+      "bytes": 138544,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_chip-keyboard_light_320x2.png",
+      "state": "FR2",
+      "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "5d5935bfd1a64e003aa24f62c39d4fe5954d13430a4f6c8cc9ae71179edfd64f",
+      "bytes": 138679,
+      "width": 960,
+      "height": 2340
+    },
     {
       "file": "add-sheet_edit-locked_dark_320x2.png",
       "state": "TG5",
@@ -597,6 +615,24 @@
       "sha256": "1d7acc60a98a931d3dbe46335d536a70e3b7f362bcb3f435967aa70510d6f7a6",
       "bytes": 197005,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "categories_back-keyboard_dark_320x2.png",
+      "state": "FR1",
+      "test": "FR1 Categories, its back button focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "69e3c271f2b6f4130a2a12d8256f9efb5375a742e0d224112ad3cbb72fd1a297",
+      "bytes": 165124,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "categories_back-keyboard_light_320x2.png",
+      "state": "FR1",
+      "test": "FR1 Categories, its back button focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "bf20d4767af013ebd9efd7b0a27ef8735583afe4697e9ff0b9da9de43cdc3644",
+      "bytes": 165283,
+      "width": 960,
       "height": 2340
     },
     {
@@ -3384,8 +3420,8 @@
       "file": "theme-picker_plum_dark_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, dark",
-      "sha256": "d4f590999949094880a4fd25150420bb7bb6e6d311ca7f10c3eda76258236c21",
-      "bytes": 142806,
+      "sha256": "e245cc9d8a09b8941780b710323e1ff7b93655fb81bfec5e9f6678ccacb6e912",
+      "bytes": 153389,
       "width": 1080,
       "height": 2340
     },
@@ -3393,8 +3429,8 @@
       "file": "theme-picker_plum_light_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, light",
-      "sha256": "4b152e160a09e0c2878fbdfa7b235809565bdebc61ceea06a9401c694ce2377a",
-      "bytes": 141520,
+      "sha256": "202fa2cdd16acb25632b5cfdf7598059e197297ff95e3a22a2115cacc72acce3",
+      "bytes": 152291,
       "width": 1080,
       "height": 2340
     },
@@ -3485,6 +3521,24 @@
       "test": "RG1 the long-press sheet (320 dp, text ×2, light)",
       "sha256": "fae5fea3778e5ffc17a62059f08b6bab49a469af07530d53520ac334f9e91847",
       "bytes": 125566,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_add-keyboard_dark_320x2.png",
+      "state": "FR3",
+      "test": "FR3 Timeline, its + button focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "abbbdf539f07c70e2eee32dd4db25e5a07193f5d1ee343439e9950f8f5161e26",
+      "bytes": 132581,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_add-keyboard_light_320x2.png",
+      "state": "FR3",
+      "test": "FR3 Timeline, its + button focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "525b2284ca7b01b6b71a47466c5da7435b37684b071f88af5090d5235b9b5ba0",
+      "bytes": 133069,
       "width": 960,
       "height": 2340
     },

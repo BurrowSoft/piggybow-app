@@ -12,6 +12,7 @@ import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
+import '../../core/reveal_focused.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -1037,6 +1038,9 @@ class _EntrySheetState extends State<EntrySheet> {
               ),
             ),
             Expanded(
+              // A keyboard's focus comes fully into view, ring and all,
+              // never cut where the list meets the pinned bar below.
+              child: RevealFocused(
               child: currency == null || date == null || today == null
                   ? const SizedBox.shrink()
                   : ListView(
@@ -1442,6 +1446,7 @@ class _EntrySheetState extends State<EntrySheet> {
                           ),
                       ],
                     ),
+              ),
             ),
             if (_failed)
               Padding(

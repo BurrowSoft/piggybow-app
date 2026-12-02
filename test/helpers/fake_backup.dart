@@ -14,9 +14,10 @@ import '../helpers.dart';
 
 /// The backup screens' outside world for a widget test (BackupHooks): a
 /// stand-in "sealed" file (the password beside the data, checked on opening
-/// as the real tag is), a picker that returns [picked] or throws
-/// [pickError], a share sheet that records each file's name, and a real
-/// cache folder. The real crypto is backup_flow_test's.
+/// as the real tag is), a picker that copies [picked] into the cache's
+/// restore folder as MainActivity does (or throws [pickError]), a share
+/// sheet that records each file's name, and a real cache folder. The real
+/// crypto is backup_flow_test's.
 class FakeBackup {
   FakeBackup() : cache = Directory.systemTemp.createTempSync('pb_backup');
 
@@ -33,16 +34,29 @@ class FakeBackup {
   /// that leaves photos out. Set it before [install].
   int photosMaxBytes = backupPhotosMaxBytes;
 
+  var _picks = 0;
+
+  /// The copies picked files left in the cache.
+  List<String> get pickedCopies {
+    final folder = Directory('${cache.path}/restore');
+    return folder.existsSync()
+        ? [for (final f in folder.listSync()) f.path]
+        : const [];
+  }
+
   void install() {
     BackupHooks.current = BackupHooks(
       photosMaxBytes: photosMaxBytes,
-      seal: (data, password) async =>
-          jsonEncode({'password': password, 'data': data}),
-      open: (text, password) async {
+      seal: (data, password, path) async => File(
+        path,
+      ).writeAsStringSync(jsonEncode({'password': password, 'data': data})),
+      open: (path, password) async {
         final Object? file;
         try {
-          file = jsonDecode(text);
+          file = jsonDecode(File(path).readAsStringSync());
         } on FormatException {
+          throw const NotABackup();
+        } on FileSystemException {
           throw const NotABackup();
         }
         if (file is! Map || file['password'] == null) throw const NotABackup();
@@ -51,7 +65,12 @@ class FakeBackup {
       },
       pickFile: () async {
         if (pickError case final error?) throw error;
-        return picked;
+        final file = picked;
+        if (file == null) return null;
+        final copy = File('${cache.path}/restore/picked-${++_picks}.piggybow')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(file.text);
+        return (name: file.name, path: copy.path);
       },
       share: (file) async {
         shared.add(file.name);

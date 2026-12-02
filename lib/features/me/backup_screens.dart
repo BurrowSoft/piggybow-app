@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -344,7 +346,9 @@ class RestoreScreen extends StatefulWidget {
 class _RestoreScreenState extends State<RestoreScreen> {
   final _password = TextEditingController();
   final _focus = FocusNode();
-  ({String name, String text})? _file;
+  /// The picked file: its name, and its copy in the cache, deleted when
+  /// another is picked, once it's restored, and when the screen closes.
+  PickedBackup? _file;
   bool _shown = false;
   bool _busy = false;
   String? _error;
@@ -352,6 +356,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
 
   @override
   void dispose() {
+    if (_file case final file?) unawaited(discardPicked(file.path));
     _password.dispose();
     _focus.dispose();
     super.dispose();
@@ -368,12 +373,21 @@ class _RestoreScreenState extends State<RestoreScreen> {
     final l10n = AppLocalizations.of(context);
     try {
       final file = await BackupHooks.current.pickFile();
-      if (!mounted || file == null) return;
+      if (file == null) return;
+      if (!mounted) {
+        unawaited(discardPicked(file.path));
+        return;
+      }
+      final before = _file;
       setState(() {
         _file = file;
         _error = null;
       });
       _focus.requestFocus();
+      // The copy no longer needed goes; nothing waits on it.
+      if (before != null && before.path != file.path) {
+        unawaited(discardPicked(before.path));
+      }
     } on Object catch (error) {
       if (mounted) setState(() => _error = _why(l10n, error));
     }
@@ -391,7 +405,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
     });
     try {
       // All of it is opened and checked before anything is touched.
-      final backup = await readBackup(file.text, _password.text);
+      final backup = await readBackup(file.path, _password.text);
       if (!mounted) return;
       final blank = await services.journal.isBlank();
       if (!mounted) return;
@@ -402,6 +416,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
         setState(() => _busy = true);
       }
       await restoreBackup(services, session, backup);
+      // Restored: its copy isn't needed again, and nothing waits on it.
+      unawaited(discardPicked(file.path));
       if (mounted) {
         setState(() {
           _busy = false;
