@@ -531,7 +531,8 @@ void main() {
   });
 
   group('never in a backup', () {
-    test('the lock, the device account and device-only flags', () async {
+    test('the lock, the device account, device-only flags and the '
+        'language', () async {
       const pinHash = 'v2:c2FsdHNhbHQ=:aGFzaGhhc2g=';
       SharedPreferences.setMockInitialValues({
         'app_lock.on': true,
@@ -541,7 +542,9 @@ void main() {
         'device.account': jsonEncode({'v': 1, 'id': 'device-id-7f3a'}),
         'device.account_on_device': true,
         'device.welcome_seen': true,
+        // The seed's old key and Me → Language's (feature 33).
         'device.locale': 'th',
+        'device.language': 'fr',
         'device.appearance': 'dark',
         'device.pig_name': 'Oink',
       });
@@ -567,7 +570,10 @@ void main() {
       ]) {
         expect(json.contains(never), isFalse, reason: never);
       }
-      expect(json, contains('"locale":"th"'));
+      // The language is this phone's: the file keeps the key, always null.
+      expect(json, contains('"locale":null'));
+      expect(json, isNot(contains('"th"')));
+      expect(json, isNot(contains('"fr"')));
       expect(json, contains('"appearance":"dark"'));
       expect(json, contains('"pig_name":"Oink"'));
     });

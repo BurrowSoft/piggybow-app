@@ -124,7 +124,7 @@ void main() {
 
   group('prefs a backup brought back, with no journal', () {
     MemoryLocalPrefs restored() => MemoryLocalPrefs(
-      localeCode: 'en',
+      language: 'en',
       welcomeSeen: true,
       accountOnDevice: true,
       deviceAccount: '{"id":"device-1"}',
