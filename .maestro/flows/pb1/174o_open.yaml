@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "PR 174 - Me → Gentle challenges: the page (shot 174-page-TAG); any sheet left open closed first"
+tags: [pr174]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|outfit-sheet|language-sheet|challenges-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-challenges }
+- tapOn:
+    id: me-challenges
+- extendedWaitUntil:
+    visible:
+      id: challenges-screen
+    timeout: 10000
+- takeScreenshot: 174-page-${TAG}

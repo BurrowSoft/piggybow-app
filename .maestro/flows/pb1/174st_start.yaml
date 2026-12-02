@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "PR 174 - on the challenges page, Start on KIND: its progress and Stop show (shot 174-started-KIND)"
+tags: [pr174]
+# env: KIND (a challenge id: no_spend_weekend, save_weekly, note_seven_days, wait_wants)
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "challenge-start-${KIND}" }
+- tapOn:
+    id: "challenge-start-${KIND}"
+- extendedWaitUntil:
+    visible:
+      id: challenge-progress
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: challenge-stop }
+- assertVisible:
+    id: challenge-stop
+- takeScreenshot: 174-started-${KIND}

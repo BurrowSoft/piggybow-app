@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 174 - Home: the pig's moment, \"You did it: NAME.\" (shot 174-done)"
+tags: [pr174]
+# env: NAME (the challenge's name)
+---
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-pig }
+- extendedWaitUntil:
+    visible:
+      id: home-pig-line
+      text: "(?s).*You did it: ${NAME}\\..*"
+    timeout: 15000
+- takeScreenshot: 174-done

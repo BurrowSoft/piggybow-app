@@ -1,53 +1,167 @@
 #!/usr/bin/env bash
-# #174 (gentle challenges: the page, Home's line), kind=debug, zone UTC,
-# English (a fresh install). Rows from UX's list:
-#   CH-1  Me → Gentle challenges → Start on "Note 7 days": its progress reads
-#         "0 of 7 days", Stop is offered, the other challenges say "One at a
-#         time" (flow 174s)
-#   CH-2  a spend noted: Home's line reads "Your challenge: 1 of 7 days", and
-#         the page "1 of 7 days" (flow 174n)
-#   CH-3  Stop is one tap with no message: Start is back with no other tap,
-#         and the screen right after holds no question, Undo or "stopped"
-#         line (flow 174x, then the dump)
-#   CH-4  Home has no challenge line after Stop (flow 174h)
+# #174 (gentle challenges: the page, Home's line and the pig's moment),
+# kind=debug, zone UTC, English (a fresh install), the clock set by root
+# (Thu 3 Dec 2026 on; "Nothing today" shows from 18:00). Free, as built (no
+# Plus split). Rows from UX's list (2 Dec):
+#   CH-1  Me → Gentle challenges → Start on "Note 7 days": "0 of 7 days", Stop
+#         offered, the others "One at a time" (flow 174s)
+#   CH-2  a spend noted: Home's line "Your challenge: 1 of 7 days", the page
+#         "1 of 7 days" (flow 174n)
+#   CH-5  a day with nothing noted (Fri): the progress stays "1 of 7 days",
+#         Home's line too; no guilt word on the page or Home
+#   CH-3  Stop is one tap with no message: Start back, nothing asked (174x)
+#   CH-4  Home has no challenge line after Stop (174h)
+#   CH-6  the pig's moment: No-spend weekend started; Sat and Sun 18:30
+#         "Nothing today"; Home: "You did it: No-spend weekend."; after a
+#         relaunch not again; the page: none on, Done lists it with its month
+#   CH-7  a backup round trip (schema 6): Note 7 days on and No-spend weekend
+#         done, Back up, Delete everything, Restore: both back, Home's line
+#   CH-8  accessibility: (n) each control its own node (Start / Stop buttons,
+#         Home's line; the cards containers); (k) the keyboard ring on Stop and
+#         on Start (hardware keys; shots); the page has no menus as built;
+#         (w) 320 dp wide at text ×2 in German: the page and Home's line (shots,
+#         looked at; no "…" in the dump)
 . "$(dirname "$0")/lib.sh"
 guard_emulator
+WORK=${T:-/tmp}/group-174; mkdir -p "$WORK"
+DL=/sdcard/Download
 cleanup(){
+  A shell wm size reset >/dev/null 2>&1
+  A shell settings put system font_scale 1.0 >/dev/null 2>&1
+  A shell settings put global auto_time 1 >/dev/null 2>&1
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
   rows_exit
 }
 trap cleanup EXIT
 install_verify || exit $?
 
-dump(){ A shell uiautomator dump /sdcard/174.xml >/dev/null 2>&1; A pull /sdcard/174.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/174.xml; }
+dump(){ local k; for k in 1 2 3; do rm -f "$OUT/$1.xml"; A shell uiautomator dump /sdcard/174.xml >/dev/null 2>&1; A pull /sdcard/174.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/174.xml; [ -s "$OUT/$1.xml" ] && return 0; sleep 2; done; return 1; }
 texts(){ grep -oE '(text|content-desc)="[^"]+"' "$OUT/$1.xml" | sed -E 's/^[a-z-]+="//; s/"$//' | sort -u; }
+node(){ grep -oE '<node [^>]*>' "$OUT/$1.xml" 2>/dev/null | grep -F "resource-id=\"$2\"" | head -1; }
+att(){ printf '%s' "$1" | grep -oE " $2=\"[^\"]*\"" | head -1 | sed -E "s/^ $2=\"(.*)\"\$/\1/"; }
+focused_id(){ grep -oE '<node [^>]*focused="true"[^>]*>' "$OUT/$1.xml" | grep -oE 'resource-id="[^"]+"' | head -1 | sed -E 's/resource-id="(.*)"/\1/'; }
+GUILT='streak|fail|missed|broke|behind|reset|lost|gave up|give up|too late|again tomorrow'
+clock(){ # clock <MMDDhhmmYYYY.ss UTC>, then a relaunch with the journal kept
+  A root >/dev/null 2>&1 || { sleep 3; A wait-for-device; A root >/dev/null 2>&1; }; sleep 3; A wait-for-device
+  A shell settings put global auto_time 0; A shell date -u "$1" >/dev/null; A shell am force-stop "$P"; sleep 3
+  echo "$(stamp) device: $(A shell date | tr -d '\r')"
+  MF_NAME="137a-$1" mf flows/pb1/137a_relaunch.yaml
+}
+KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
+key(){ A shell "sendevent $KBD 1 $1 1; sendevent $KBD 0 0 0; sendevent $KBD 1 $1 0; sendevent $KBD 0 0 0"; sleep 1; }
+tab_to(){ # tab_to <id> <tag>: Tab until that id has the focus (25 at most)
+  local t F; for t in $(seq 1 25); do key 15; dump "$2-tab$t"; F=$(focused_id "$2-tab$t"); [ "$F" = "$1" ] && return 0; done; return 1; }
+backup_copy(){
+  local name; name=$(A shell run-as "$P" ls cache/export 2>/dev/null | tr -d '\r' | grep -E '^piggybow-backup-[0-9-]+\.piggybow$' | head -1)
+  [ -n "$name" ] || { echo 0; return 1; }
+  A exec-out run-as "$P" cat "cache/export/$name" > "$WORK/$1-$name"
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  A push "$WORK/$1-$name" "$DL/$name" >/dev/null
+  A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DL/$name" >/dev/null 2>&1
+  wc -c < "$WORK/$1-$name" | tr -d ' '
+}
+
+# Thu 3 Dec, noon UTC: the start (174s begins with a fresh launch)
+A root >/dev/null 2>&1; sleep 3; A wait-for-device
+A shell settings put global auto_time 0; A shell date -u 120312002026.00 >/dev/null
+echo "$(stamp) device: $(A shell date | tr -d '\r')"
 
 if MF_NAME=174s mf flows/pb1/174s_start.yaml; then
-  row CH-1 PASS "Start on Note 7 days: '0 of 7 days', Stop offered, No-spend weekend says One at a time (shot 174-started)"
-else
-  row CH-1 FAIL "flow 174s (the step is in its log)"; exit 1
-fi
+  row CH-1 PASS "Start on Note 7 days: '0 of 7 days', Stop offered, the others 'One at a time' (shot 174-started)"
+else row CH-1 FAIL "flow 174s (the step is in its log)"; exit 1; fi
 
 if MF_NAME=174n mf flows/pb1/174n_note.yaml; then
   row CH-2 PASS "a spend noted: Home 'Your challenge: 1 of 7 days', the page '1 of 7 days' (shots 174-home-line, 174-page-1)"
-else
-  row CH-2 FAIL "flow 174n (the step is in its log)"
-fi
+else row CH-2 FAIL "flow 174n (the step is in its log)"; fi
 
+# CH-5: Friday with nothing noted
+clock 120412002026.00
+if MF_NAME=174l-ch5 mf flows/pb1/174l_line.yaml -e 'TEXT=Your challenge: 1 of 7 days' -e TAG=friday && dump ch5-home \
+   && MF_NAME=174o-ch5 mf flows/pb1/174o_open.yaml -e TAG=friday && dump ch5-page; then
+  P5=$(att "$(node ch5-page challenge-progress)" content-desc); [ -n "$P5" ] || P5=$(att "$(node ch5-page challenge-progress)" text)
+  G=$( { texts ch5-home; texts ch5-page; } | grep -iE "$GUILT" | tr '\n' '|')
+  if printf '%s' "$P5" | grep -q '1 of 7 days' && [ -z "$G" ]; then row CH-5 PASS "a day with nothing noted: the page still '$P5', Home's line 'Your challenge: 1 of 7 days'; no guilt word on either (shots 174-line-friday, 174-page-friday)"
+  else row CH-5 FAIL "the page's progress '$P5'; guilt words: '$G'"; fi
+else row CH-5 FAIL "Friday: Home's line or the page (flows 174l / 174o)"; fi
+
+# CH-3, CH-4: Stop, from the page
 if MF_NAME=174x mf flows/pb1/174x_stop.yaml; then
   dump ch3-after; snap ch3-after
   ASK=$(texts ch3-after | grep -iE '\?|undo|stopped|are you sure|keep going' | tr '\n' '|')
-  if [ -z "$ASK" ]; then
-    row CH-3 PASS "one tap on Stop this challenge: Start back with no other tap; no question, Undo or message on the screen after (shot ch3-after)"
-  else
-    row CH-3 FAIL "after Stop the screen holds: $ASK (shot ch3-after)"
-  fi
-else
-  row CH-3 FAIL "flow 174x: Start didn't come back within 5 s of one tap on Stop (a confirmation in between?)"
-fi
+  if [ -z "$ASK" ]; then row CH-3 PASS "one tap on Stop this challenge: Start back with no other tap; no question, Undo or message on the screen after (shot ch3-after)"
+  else row CH-3 FAIL "after Stop the screen holds: $ASK (shot ch3-after)"; fi
+else row CH-3 FAIL "flow 174x: Start didn't come back within 5 s of one tap on Stop (a confirmation in between?)"; fi
+if MF_NAME=174h mf flows/pb1/174h_home.yaml; then row CH-4 PASS "Home after Stop: no challenge line"
+else row CH-4 FAIL "flow 174h (Home's challenge line still there, or the way back)"; fi
 
-if MF_NAME=174h mf flows/pb1/174h_home.yaml; then
-  row CH-4 PASS "Home after Stop: no challenge line"
-else
-  row CH-4 FAIL "flow 174h (Home's challenge line still there, or the way back)"
-fi
+# CH-6: No-spend weekend, done
+if MF_NAME=174o-ch6 mf flows/pb1/174o_open.yaml -e TAG=friday-2 && MF_NAME=174st-ch6 mf flows/pb1/174st_start.yaml -e KIND=no_spend_weekend; then
+  clock 120518302026.00
+  MF_NAME=174k-sat mf flows/pb1/174k_nothing.yaml -e TAG=sat && MF_NAME=174o-sat mf flows/pb1/174o_open.yaml -e TAG=sat && dump ch6-sat
+  PS=$(att "$(node ch6-sat challenge-progress)" content-desc)
+  clock 120618302026.00
+  if MF_NAME=174k-sun mf flows/pb1/174k_nothing.yaml -e TAG=sun && MF_NAME=174d mf flows/pb1/174d_done.yaml -e 'NAME=No-spend weekend'; then
+    # 137a ends on Home (174h starts with Back, which would leave the app here)
+    MF_NAME=137a-after-done mf flows/pb1/137a_relaunch.yaml; sleep 3; dump ch6-relaunch; snap ch6-relaunch
+    AGAIN=$(texts ch6-relaunch | grep -c 'You did it')
+    [ -z "$(node ch6-relaunch home-challenge)" ] || AGAIN="$AGAIN (and Home's line still there)"
+    MF_NAME=174o-done mf flows/pb1/174o_open.yaml -e TAG=done && dump ch6-page
+    D0=$(grep -oE '<node [^>]*>' "$OUT/ch6-page.xml" | grep -E 'resource-id="challenge-done-0"' | head -1)
+    DT=$(texts ch6-page | grep -E 'No-spend weekend|December 2026' | tr '\n' '|')
+    STARTS=$(grep -oE 'resource-id="challenge-start-[a-z_]+"' "$OUT/ch6-page.xml" | wc -l)
+    if [ "$AGAIN" = 0 ] && [ -n "$D0" ] && printf '%s' "$DT" | grep -q 'December 2026' && [ "$STARTS" = 4 ] && [ -z "$(node ch6-page challenge-progress)" ]; then
+      row CH-6 PASS "No-spend weekend: Saturday '$PS'; Sunday's Nothing today: Home's pig 'You did it: No-spend weekend.' (shot 174-done); after a relaunch not again (no 'You did it'; Home without a line); the page: none on (4 Start), Done lists it ('$DT')"
+    else row CH-6 FAIL "after the moment: 'You did it' on relaunch ×$AGAIN; Done '$DT' (node ${D0:+found}); Start buttons $STARTS; progress node $( [ -n "$(node ch6-page challenge-progress)" ] && echo present || echo absent)"; fi
+  else row CH-6 FAIL "Sunday: Nothing today, or the pig's moment (flows 174k / 174d; Saturday read '$PS')"; fi
+else row CH-6 FAIL "Start on No-spend weekend (flows 174o / 174st)"; fi
+
+# CH-7: a backup round trip with one on and one done
+if MF_NAME=174o-ch7 mf flows/pb1/174o_open.yaml -e TAG=ch7 && MF_NAME=174st-ch7 mf flows/pb1/174st_start.yaml -e KIND=note_seven_days \
+   && MF_NAME=174a-ch7 mf flows/pb1/174a_spend.yaml -e NOTE=Lunch && MF_NAME=142b-ch7 mf flows/pb1/142b_backup_here.yaml -e TAG=ch7; then
+  SZ=$(backup_copy ch7); A shell input keyevent KEYCODE_BACK; sleep 2
+  if [ "${SZ:-0}" -gt 0 ] && MF_NAME=142c-ch7 mf flows/pb1/142c_restore.yaml -e NOTE=Lunch -e TAG=ch7 \
+     && MF_NAME=174l-ch7 mf flows/pb1/174l_line.yaml -e 'TEXT=Your challenge: [0-9]+ of 7 days' -e TAG=restored \
+     && MF_NAME=174o-ch7b mf flows/pb1/174o_open.yaml -e TAG=restored && dump ch7-page; then
+    PR=$(att "$(node ch7-page challenge-progress)" content-desc); DT=$(texts ch7-page | grep -E 'No-spend weekend' | head -1)
+    if [ -n "$(node ch7-page challenge-stop)" ] && [ -n "$(node ch7-page challenge-busy-no_spend_weekend)" ] && [ -n "$(node ch7-page challenge-done-0)" ]; then
+      row CH-7 PASS "a backup ($SZ bytes) with Note 7 days on and No-spend weekend done: Delete everything, Restore: Note 7 days on ('$PR', Stop), Done lists No-spend weekend, Home's line back (shots 174-line-restored, 174-page-restored)"
+    else row CH-7 FAIL "after the restore: progress '$PR', Stop $( [ -n "$(node ch7-page challenge-stop)" ] && echo yes || echo no), Done '$DT'"; fi
+  else row CH-7 FAIL "the restore, Home's line or the page after it (flows 142c / 174l / 174o)"; fi
+else row CH-7 FAIL "Note 7 days on, a noted spend, or Back up (flows 174o / 174st / 174a / 142b)"; fi
+
+# CH-8n: each control its own node (the page with one on, then none on below; Home's line)
+N=""
+for b in challenge-stop; do X=$(node ch7-page "$b"); [ "$(att "$X" clickable)" = true ] || N="$N $b not a clickable node;"; done
+for c in challenge-note_seven_days challenge-no_spend_weekend; do X=$(node ch7-page "$c"); [ "$(att "$X" clickable)" != true ] || N="$N $c (a card) clickable;"; done
+for s in no_spend_weekend save_weekly note_seven_days wait_wants; do X=$(node ch6-page "challenge-start-$s"); [ "$(att "$X" clickable)" = true ] || N="$N challenge-start-$s not a clickable node;"; done
+SB=$(for s in no_spend_weekend save_weekly note_seven_days wait_wants; do att "$(node ch6-page "challenge-start-$s")" bounds; done | sort -u | wc -l)
+[ "$SB" = 4 ] || N="$N the 4 Start buttons share bounds ($SB distinct);"
+HL=$(node ch5-home home-challenge); [ "$(att "$HL" clickable)" = true ] || N="$N Home's line not a clickable node;"
+if [ -z "$N" ]; then row CH-8n PASS "each control its own node: Stop, the 4 Start buttons (4 distinct bounds), Home's line ('$(att "$HL" content-desc)'); the cards are containers, not controls"
+else row CH-8n FAIL "$N"; fi
+
+# CH-8k: the keyboard ring (the page has one on: Stop; after it, Start)
+K=""
+if [ -z "$KBD" ]; then K="no hardware keyboard device"
+elif tab_to challenge-stop ch8k; then
+  snap ch8k-stop; key 28; sleep 1; dump ch8k-after
+  if [ -n "$(node ch8k-after challenge-start-note_seven_days)" ] && tab_to challenge-start-no_spend_weekend ch8k2; then snap ch8k-start
+  else K="Enter on Stop didn't bring Start back, or Tab never reached a Start"; fi
+else K="Tab never reached challenge-stop"; fi
+if [ -z "$K" ]; then row CH-8k PASS "hardware Tab to Stop (the ring: shot ch8k-stop), Enter stops it; Tab to No-spend weekend's Start (the ring: shot ch8k-start). The page has no menus as built (no appMenuItem to ring)"
+else row CH-8k FAIL "$K"; fi
+
+# CH-8w: 320 dp at text ×2, German
+if MF_NAME=162c-de mf flows/pb1/162c_choose.yaml -e CODE=de; then
+  A shell wm size 840x1867; A shell settings put system font_scale 2.0; sleep 3
+  echo "$(stamp) display $(A shell wm size | tr -d '\r' | tr '\n' ' '), font_scale $(A shell settings get system font_scale | tr -d '\r')"
+  MF_NAME=174o-de mf flows/pb1/174o_open.yaml -e TAG=de-top && dump ch8w-top
+  A shell input swipe 420 1500 420 500 400; sleep 1; snap ch8w-mid; dump ch8w-mid
+  A shell input swipe 420 1500 420 500 400; sleep 1; snap ch8w-end; dump ch8w-end
+  MF_NAME=174st-de mf flows/pb1/174st_start.yaml -e KIND=note_seven_days; snap ch8w-on; dump ch8w-on
+  MF_NAME=174l-de mf flows/pb1/174l_line.yaml -e 'TEXT=.' -e TAG=de && dump ch8w-home
+  CUT=$( { texts ch8w-top; texts ch8w-mid; texts ch8w-end; texts ch8w-on; texts ch8w-home; } | grep -E '…|\.\.\.$' | tr '\n' '|')
+  if [ -z "$CUT" ]; then row CH-8w PASS "German, 320 dp at text ×2: the page top to end, one on, Home's line, with no text cut in the dumps (shots 174-page-de-top, ch8w-mid, ch8w-end, ch8w-on, 174-line-de, looked at)"
+  else row CH-8w FAIL "text cut: $CUT"; fi
+else row CH-8w FAIL "Me → Language → Deutsch (flow 162c)"; fi

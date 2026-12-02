@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "PR 174 - Home from 18:00: Nothing today, the day marked (shot 174-nothing-TAG)"
+tags: [pr174]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-week-nothing }
+- tapOn:
+    id: home-week-nothing
+- extendedWaitUntil:
+    visible: "(?s).*Noted: a no-spend day\\..*"
+    timeout: 5000
+- takeScreenshot: 174-nothing-${TAG}

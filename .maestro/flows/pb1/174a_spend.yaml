@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "PR 174 - from anywhere, Home, a noted spend NOTE (12 in Food)"
+tags: [pr174]
+# env: NOTE
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|challenges-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "12", CAT: "food", NOTE: "${NOTE}" }
