@@ -14,9 +14,15 @@
 // line: the route, the status and why, the tip's language, the model and
 // its token counts.
 // Never the request, the tip or the user's id.
+//
+// A tip held back answers 204 with why as a code (x-tip-why) and, held for
+// its language or a French elision, what tripped it (x-tip-why-detail):
+// English's listed word, the languages' counts, or the elided word and the
+// letter after it, from fixed lists, never the tip's own words. The staging
+// run prints it; the log line doesn't carry it; the app reads neither.
 
 import { validRequest, type TipRequest } from "./contract.ts";
-import { checkTip, MAX_TIP_CHARS } from "./filter.ts";
+import { checkTip, MAX_TIP_CHARS, validWhyDetail, whyDetail } from "./filter.ts";
 import { isTipModel, type ModelAnswer, type ModelSettings } from "./model.ts";
 import type { Signer } from "./sign.ts";
 
@@ -178,7 +184,11 @@ async function tip(
   if (!verdict.ok) {
     const why = `filter_${verdict.why}`;
     logged({ status: 204, why, model: answer.model, ...usage });
-    return noTip(modelHeaders(answer.model, usage, why));
+    const detail = whyDetail(answer.text, request.language);
+    return noTip({
+      ...modelHeaders(answer.model, usage, why),
+      ...(detail !== undefined && validWhyDetail(detail) ? { "x-tip-why-detail": detail } : {}),
+    });
   }
   // The app keeps the signature with the tip, for a report.
   const sig = await signer.sign(answer.model, verdict.tip);

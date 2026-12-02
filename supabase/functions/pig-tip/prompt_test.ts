@@ -1,5 +1,6 @@
-import { LANGUAGES, RULES } from "./languages.ts";
-import { GENDER, languageBlock, READING, SYSTEM_PROMPT, systemPrompt } from "./prompt.ts";
+import { checkTip } from "./filter.ts";
+import { LANGUAGES, RULES, wordsOf } from "./languages.ts";
+import { GENDER, gentleForms, languageBlock, ownWords, READING, SYSTEM_PROMPT, systemPrompt } from "./prompt.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 /** SYSTEM_PROMPT's sha256 before the other languages came: English's tips
@@ -60,8 +61,8 @@ Deno.test("the gender note: Spanish, French and Portuguese have it with their ow
     const example = RULES[language].gender!.example;
     assert(languageBlock(language).includes(` ${GENDER} (${example}).`), language);
   }
-  assert(languageBlock("es").endsWith(`(${RULES.es.gender!.example}).`));
-  assert(languageBlock("pt").endsWith(`(${RULES.pt.gender!.example}).`));
+  assert(languageBlock("es").includes(`(${RULES.es.gender!.example}).`));
+  assert(languageBlock("pt").includes(`(${RULES.pt.gender!.example}).`));
   assert(!languageBlock("de").includes(GENDER));
   assertEquals(RULES.de.gender, undefined);
   assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
@@ -72,4 +73,53 @@ Deno.test("French's block ends with its elision line; no other block has a note"
   assertEquals(RULES.fr.note, 'Use French elision: "t\'offrir", "l\'idée", "s\'il".');
   assert(languageBlock("fr").endsWith(` ${RULES.fr.note}`));
   for (const language of ["de", "es", "pt"] as const) assertEquals(RULES[language].note, undefined, language);
+});
+
+Deno.test("Spanish, French and Portuguese ask for every word in their language; German's block is as it was", async () => {
+  assertEquals(ownWords(RULES.es.name), "Write every word in Spanish, with no English words mixed in.");
+  assertEquals(ownWords(RULES.pt.name), "Write every word in Brazilian Portuguese, with no English words mixed in.");
+  for (const language of ["es", "fr", "pt"] as const) {
+    const line = ownWords(RULES[language].name);
+    assert(languageBlock(language).includes(` ${line}`), language);
+    assert(!/maybe/i.test(line), `${language}: the leaked word isn't named`);
+  }
+  assert(languageBlock("es").includes(`${ownWords(RULES.es.name)} `));
+  assert(languageBlock("fr").endsWith(`${RULES.fr.note}`));
+  assertEquals(RULES.de.ownWords, undefined);
+  assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
+});
+
+Deno.test("Spanish, French and Portuguese suggest gently in their own words, right after the own-words line", async () => {
+  const lines = {
+    es: 'In Spanish, suggest gently with "podrías…" or "quizás…".',
+    fr: 'In French, suggest gently with "tu pourrais…" or "peut-être…".',
+    pt: 'In Brazilian Portuguese, suggest gently with "você poderia…" or "talvez…".',
+  };
+  const english = new Set(RULES.en.common);
+  for (const [language, line] of Object.entries(lines) as Array<["es" | "fr" | "pt", string]>) {
+    const rules = RULES[language];
+    assertEquals(gentleForms(rules.name, rules.gentle!), line);
+    assert(languageBlock(language).includes(`${ownWords(rules.name)} ${line}`), language);
+    // Neither form is English, word by word.
+    for (const form of rules.gentle!) {
+      assert(wordsOf(form).every((w) => !english.has(w)), `${language}: ${form}`);
+    }
+  }
+  assert(languageBlock("es").endsWith(lines.es));
+  assert(languageBlock("pt").endsWith(lines.pt));
+  assert(languageBlock("fr").endsWith(`${lines.fr} ${RULES.fr.note}`));
+  assertEquals(RULES.de.gentle, undefined);
+  assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
+  assertEquals(await sha256(systemPrompt("en")), ENGLISH_PROMPT_SHA256);
+});
+
+Deno.test("tips that use the gentle forms pass their language's filter", () => {
+  const tips = {
+    es: ["Podrías guardar un ratito para ti esta semana.", "Quizás esta semana te venga bien una pausa tranquila."],
+    fr: ["Tu pourrais garder un petit moment pour toi cette semaine.", "Peut-être qu'une pause douce te ferait du bien cette semaine."],
+    pt: ["Você poderia guardar um tempinho para você nesta semana.", "Talvez uma pausa tranquila te faça bem nesta semana."],
+  };
+  for (const [language, both] of Object.entries(tips) as Array<["es" | "fr" | "pt", string[]]>) {
+    for (const tip of both) assertEquals(checkTip(tip, language), { ok: true, tip }, `${language}: ${tip}`);
+  }
 });

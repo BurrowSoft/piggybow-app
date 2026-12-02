@@ -1,5 +1,8 @@
 import fixtures from "../../fixtures/tips-run.json" with { type: "json" };
+import staging from "../../fixtures/tips-staging-texts.json" with { type: "json" };
+import { checkTip } from "./filter.ts";
 import { type Deps, type Filed, handle, type Report, type Take, type TipSettings } from "./handler.ts";
+import type { TipLanguage } from "./languages.ts";
 import type { ModelAnswer } from "./model.ts";
 import { MIN_KEY_LENGTH, signerFor } from "./sign.ts";
 import { assert, assertEquals } from "./test_util.ts";
@@ -373,5 +376,64 @@ Deno.test("a language the contract doesn't list: 400, nothing counted, no model 
     const { deps, calls } = fake();
     assertEquals((await handle(post("/pig-tip", { ...week, language }), deps)).status, 400, language);
     assertEquals(calls, [], language);
+  }
+});
+
+/** Held for its language or an elision: the regression set's four (as their
+ * staging runs printed them), and a count, a "si il" and a "le œil". With
+ * what tripped each, and the longest piece of the tip that detail may hold:
+ * the English word, else three letters (que, and a count's digits). */
+const STAGING_DETAILS = ["english:maybe", "elision:la+o", "elision:te+o", "english:maybe"];
+const HELD: Array<[string, string, string, number]> = [
+  ...staging.tips
+    .filter((t) => !checkTip(t.text, t.language as TipLanguage).ok)
+    .map((t, i): [string, string, string, number] => {
+      const detail = STAGING_DETAILS[i];
+      return [t.language, t.text, detail, detail.startsWith("english:") ? "maybe".length : 3];
+    }),
+  ["es", "Você pode guardar um pouco para a próxima semana, sem pressa.", "counts:en=0,de=0,es=2,fr=0,pt=6", 3],
+  ["fr", "Si il te reste un peu de temps, garde-le pour toi.", "elision:si+il", 3],
+  ["fr", "Garde un œil doux sur ta semaine, et le œil sur ce qui te fait du bien.", "elision:le+oe", 3],
+];
+
+Deno.test("held for its language or an elision: 204 with what tripped it; the log line as before", async () => {
+  for (const [language, text, detail] of HELD) {
+    const { deps, logs } = fake({ ask: answering(text, []) });
+    const res = await handle(post("/pig-tip", { ...week, language }), deps);
+    assertEquals(res.status, 204, text);
+    assertEquals(res.headers.get("x-tip-why-detail"), detail, text);
+    const why = detail.startsWith("elision:") ? "filter_elision" : "filter_language";
+    assertEquals(res.headers.get("x-tip-why"), why, text);
+    assertEquals(await res.text(), "");
+    assertEquals(logs, [{ route: "tip", lang: language, status: 204, why, model: "claude-sonnet-5-5", in: 700, out: 60 }]);
+  }
+});
+
+Deno.test("held for its language or an elision: no piece of the tip longer than its listed word reaches a header, the body or the log", async () => {
+  for (const [language, text, detail, longest] of HELD) {
+    const { deps, logs } = fake({ ask: answering(text, []) });
+    const res = await handle(post("/pig-tip", { ...week, language }), deps);
+    const out = [...res.headers].map(([k, v]) => `${k}: ${v}`).join("\n") + "\n" + (await res.text()) + "\n" +
+      JSON.stringify(logs);
+    assert(out.includes(detail), text);
+    const tip = text.toLowerCase(), said = out.toLowerCase();
+    // Every piece one letter longer: any longer piece holds one of them.
+    for (let i = 0; i + longest + 1 <= tip.length; i++) {
+      const piece = tip.slice(i, i + longest + 1);
+      assert(!said.includes(piece), `${text}: "${piece}" reached the response or the log`);
+    }
+  }
+});
+
+Deno.test("no detail on a tip that goes out, or one held for anything else", async () => {
+  const cases: Array<[string, string]> = [
+    ["es", IN_LANGUAGE.es],
+    ["es", "Gastaste demasiado esta semana."],
+    ["en", "You overspent on fun this week."],
+  ];
+  for (const [language, text] of cases) {
+    const { deps } = fake({ ask: answering(text, []) });
+    const res = await handle(post("/pig-tip", { ...week, language }), deps);
+    assertEquals(res.headers.get("x-tip-why-detail"), null, text);
   }
 });

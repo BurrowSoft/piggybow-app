@@ -11,8 +11,10 @@
 //    the idle users' deletion takes away), and Auth's audit log rows in the
 //    database, which a sign-up must not add to ("Write audit logs to the
 //    database" off).
-// 3. Asks for a tip per week: the status, the tip or why there's none, the
-//    model that answered and its tokens.
+// 3. Asks for a tip per week: the status, the tip or why there's none (and,
+//    held for its language or an elision, what tripped it: a listed word, the
+//    languages' counts, or the elided word, never the tip), the model that
+//    answered and its tokens.
 // 4. Reports one tip as given (kept), and with one character changed
 //    (refused: its signature doesn't match).
 // 5. Checks the region guard: a region the function can't be in, then the
@@ -34,6 +36,7 @@
 
 import contract from "../contracts/pig-tip-request.json" with { type: "json" };
 import fixtures from "../fixtures/tips-run.json" with { type: "json" };
+import { validWhyDetail } from "../functions/pig-tip/filter.ts";
 import { genderedWords, isTipLanguage } from "../functions/pig-tip/languages.ts";
 import { runSql } from "./sql.ts";
 
@@ -174,7 +177,10 @@ try {
     } else {
       await res.body?.cancel();
       why = res.headers.get("x-tip-why") ?? String(res.status);
-      text = `(no tip: ${why})`;
+      // Printed only in one of its fixed shapes.
+      const detail = res.headers.get("x-tip-why-detail");
+      const tripped = detail === null ? "" : validWhyDetail(detail) ? `, ${detail}` : ", detail not in its shape";
+      text = `(no tip: ${why}${tripped})`;
     }
     rows.push({
       week: week.name,
