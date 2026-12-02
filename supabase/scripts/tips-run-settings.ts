@@ -4,14 +4,23 @@
 /** tip_settings.daily_cap's own limit (the column's check). */
 export const MAX_DAILY_CAP = 100_000;
 
-/** The daily cap to run with: the one read, raised by the run's own size
- * (each week asked counts one tip). Null when what was read isn't a whole
- * number the column allows, or the raise would pass its limit: then the run
- * changes nothing. */
-export function liftedCap(was: unknown, runSize: number): { was: number; during: number } | null {
+/** The daily cap to run with: room for the run's own size (each week asked
+ * counts one tip) above whichever is higher, the cap read or today's count
+ * (earlier runs today may have taken the count past the cap). No count yet
+ * today is 0. Null when the cap or the count isn't a whole number the column
+ * allows, or the raise would pass its limit: then the run changes nothing.
+ * The cap read is what's put back. */
+export function liftedCap(
+  was: unknown,
+  runSize: number,
+  usedToday: unknown = 0,
+): { was: number; usedToday: number; during: number } | null {
   if (typeof was !== "number" || !Number.isInteger(was) || was < 0 || was > MAX_DAILY_CAP) return null;
-  if (!Number.isInteger(runSize) || runSize < 1 || was + runSize > MAX_DAILY_CAP) return null;
-  return { was, during: was + runSize };
+  const used = usedToday ?? 0;
+  if (typeof used !== "number" || !Number.isInteger(used) || used < 0) return null;
+  const during = Math.max(was, used) + runSize;
+  if (!Number.isInteger(runSize) || runSize < 1 || during > MAX_DAILY_CAP) return null;
+  return { was, usedToday: used, during };
 }
 
 /** The settings as read before the run, to be put back after it. */
