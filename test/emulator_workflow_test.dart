@@ -59,13 +59,58 @@ void main() {
     ]) {
       expect(wf, contains(check));
     }
-    // A PR run: the PR's head, the smoke flows, the debug APK, UTC.
+    // A PR run: the PR's head, the smoke flows, the debug APK, UTC, the
+    // profile's own RAM.
     expect(
       wf,
       contains(
-        'HEAD_SHA=\$PR_HEAD FLOWS_REF=\$PR_HEAD TAGS=smoke KIND=debug ROWS= ZONE=UTC FAKE_NOW=',
+        'HEAD_SHA=\$PR_HEAD FLOWS_REF=\$PR_HEAD TAGS=smoke KIND=debug ROWS= ZONE=UTC FAKE_NOW= RAM=\n',
       ),
     );
+  });
+
+  // The low-RAM rows: the emulator's RAM by hand, a whole number of MB from
+  // 1024 to 8192; empty (the default, and every PR run) sets nothing, so the
+  // device profile's own stays. Every run logs the memory it had.
+  test('ram: an optional input, validated, empty sets nothing; every run logs the memory', () {
+    expect(
+      wf,
+      contains(
+        '      ram:\n'
+        '        description: "The emulator\'s RAM in MB, 1024 to 8192, for the low-RAM rows (empty: the device profile\'s own)"\n'
+        '        required: false\n'
+        '        default: ""\n',
+      ),
+    );
+    expect(wf, contains(r'RAM: ${{ inputs.ram }}' '\n'));
+    const check =
+        r'[[ -z "$RAM" || ( "$RAM" =~ ^[1-9][0-9]{3}$ && "$RAM" -ge 1024 && "$RAM" -le 8192 ) ]]';
+    expect(wf, contains(check));
+    expect(wf, contains(r'if [ -n "$RAM" ]; then RAM_SIZE="${RAM}M"; else RAM_SIZE=; fi'));
+    expect(wf, contains(r'echo "ram_size=$RAM_SIZE"'));
+    // The action writes hw.ramSize only when ram-size isn't empty.
+    expect(wf, contains(r'ram-size: ${{ steps.in.outputs.ram_size }}' '\n'));
+    expect('ram-size:'.allMatches(wf), hasLength(1));
+    expect(wf, isNot(contains('heap-size:')));
+    // The check itself, run: what it lets through and what it stops.
+    if (Platform.isLinux || Platform.isMacOS) {
+      bool passes(String ram) =>
+          Process.runSync('bash', ['-c', 'RAM="\$1"; $check', 'bash', ram]).exitCode == 0;
+      for (final ok in ['', '1024', '1536', '2048', '8192']) {
+        expect(passes(ok), isTrue, reason: "'$ok'");
+      }
+      for (final bad in ['1023', '8193', '0999', '512', '99999', '2048M', '2 048', 'x', r'$(id)']) {
+        expect(passes(bad), isFalse, reason: "'$bad'");
+      }
+    }
+    // Every kind logs the memory, the probe too: before its branch.
+    final memory = run.indexOf('echo "memory: hw.ramSize');
+    expect(memory, greaterThan(run.indexOf('ro.boot.qemu')));
+    expect(memory, lessThan(run.indexOf('if [ "\$KIND" = plus-probe ]; then')));
+    expect(run, contains(r'"$HOME/.android/avd/test.avd/config.ini"'));
+    expect(run, contains(r'dalvik.vm.heapgrowthlimit $(prop dalvik.vm.heapgrowthlimit)'));
+    expect(run, contains(r'dalvik.vm.heapsize $(prop dalvik.vm.heapsize)'));
+    expect(run, contains('/^MemTotal:/'));
   });
 
   test('the scan for expressions in run steps sees one', () {

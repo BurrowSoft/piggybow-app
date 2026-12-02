@@ -235,6 +235,11 @@ void main() {
     Future<void> Function(TestApp)? seed,
     bool onboarded = true,
   }) async {
+    // A phone's height: the goal's name heads its screen, so the lines
+    // under the rainbow sit below the test's default 600 dp.
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
+    addTearDown(tester.view.reset);
     final app = TestApp(onboarded: onboarded);
     await tester.runAsync(app.openJournal);
     if (seed != null) await tester.runAsync(() => seed(app));

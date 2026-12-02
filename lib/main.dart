@@ -27,10 +27,12 @@ import 'features/pig/pig_view.dart';
 import 'features/plus/iap_plus_store.dart';
 import 'features/plus/plus_entitlement.dart';
 import 'features/plus/rows_plus_store.dart';
+import 'features/rating/rating_prompt.dart';
 import 'features/reminder/reminder_scheduler.dart';
 import 'features/start/journal_too_new_app.dart';
 import 'fixtures/launch_fixture.dart';
 import 'journal/journal_store.dart';
+import 'journal/receipt_picker.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'money/currency.dart';
 import 'router.dart';
@@ -205,19 +207,34 @@ Future<void> main() async {
           requestFor: (todayWire) => tipRequestFor(journal, todayWire),
           recordConsents: session.account.recordConsents,
         );
+  // From the home-screen widget, the lock screen always comes first.
+  final launchActions = PlatformLaunchActions(onFromWidget: () => appLock?.lockNow());
   final services = AppServices(
     clock: clock,
     localDay: localDay,
     journal: journal,
-    reminders: PlatformReminderScheduler(),
+    // The reminder's "Add a spend" goes the shortcut's way.
+    reminders: PlatformReminderScheduler(onAddSpend: launchActions.askAddSpend),
     notifications: const PlatformNotificationPermission(),
-    // From the home-screen widget, the lock screen always comes first.
-    launchActions: PlatformLaunchActions(onFromWidget: () => appLock?.lockNow()),
+    launchActions: launchActions,
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
+    // The store's rating prompt: two dates in the prefs, and the OS's own
+    // dialog.
+    rating: RatingPrompt(
+      prefs: prefs,
+      clock: clock,
+      localDay: localDay,
+      lock: appLock,
+    ),
+    receiptPicker: ReceiptPicker(),
     onboarded: await onboardedAtStart(journal),
   );
+  // The first run that lacks it keeps the day the app was first seen.
+  unawaited(services.rating.noteFirstSeen());
+  // What the photo picker left when the app was closed halfway goes now.
+  unawaited(services.receiptPicker?.sweep());
   // Whether tips are on, and what's still to send: at launch and on every
   // resume.
   if (pigTips != null) {
@@ -232,7 +249,8 @@ Future<void> main() async {
   }
   // A reminder tapped, or the start it made, opens the Add sheet.
   unawaited(services.reminders.listen());
-  // So does the home-screen shortcut, "Add a spend" (on Home, on Spent).
+  // So does the home-screen shortcut, "Add a spend" (on Home, on Spent),
+  // and the reminder's own "Add a spend".
   unawaited(services.launchActions.listen());
   // The pig's reaction to an Add, and a milestone reached (feature 31), last
   // until the app goes to the background.

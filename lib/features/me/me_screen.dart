@@ -9,6 +9,7 @@ import '../../core/app_config.dart';
 import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/time_text.dart';
 import '../../data/models.dart' show ReminderTime;
 import '../../l10n/gen/app_localizations.dart';
 import '../../l10n/platform_text.dart';
@@ -402,13 +403,14 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     _Row(
                       id: 'me-reminder-time',
                       title: l10n.meReminderTime,
-                      subtitle: MaterialLocalizations.of(context)
-                          .formatTimeOfDay(
-                            TimeOfDay(
-                              hour: reminderTime.hour,
-                              minute: reminderTime.minute,
-                            ),
+                      subtitle: timeOnOneLine(
+                        MaterialLocalizations.of(context).formatTimeOfDay(
+                          TimeOfDay(
+                            hour: reminderTime.hour,
+                            minute: reminderTime.minute,
                           ),
+                        ),
+                      ),
                       onTap: () => _pickTime(reminderTime),
                     ),
                   if (reminderRow(on: reminderOn, permissionGranted: _granted) ==
