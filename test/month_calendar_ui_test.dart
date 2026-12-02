@@ -73,9 +73,10 @@ void main() {
     WidgetTester tester, {
     bool plusBuild = true,
     bool plusOn = true,
+    double width = 360,
   }) async {
     tester.view.devicePixelRatio = 3;
-    tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
+    tester.view.physicalSize = Size(width * 3, 1600 * 3);
     addTearDown(tester.view.reset);
     final store = FakePlusStore()..owns = plusOn ? const [owned] : const [];
     final plus = plusBuild
@@ -288,6 +289,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(byId('cal-day-sheet'), findsNothing, reason: 'a day to come');
   });
+
+  for (final (width, least) in [(360.0, 48.0), (320.0, 40.0)]) {
+    testWidgets('at ${width.round()} dp each day is at least ${least.round()} '
+        'dp wide and 48 tall, its whole cell the tap target, side by side '
+        'with no overlap (decision 130)', (tester) async {
+      await open(tester, width: width);
+      await calendar(tester);
+      await tester.tapId('cal-prev');
+      await tester.pumpAndSettle();
+      // A full week, all past: Monday 7 to Sunday 13 September.
+      final days = [
+        for (var d = 7; d <= 13; d++) '2026-09-${d.toString().padLeft(2, '0')}',
+      ];
+      final rects = [for (final d in days) tester.getRect(byId('cal-day-$d'))];
+      final column = (width - 24) / 7;
+      for (final (i, r) in rects.indexed) {
+        expect(r.width, greaterThanOrEqualTo(least - 0.01), reason: days[i]);
+        expect(r.height, greaterThanOrEqualTo(48 - 0.01), reason: days[i]);
+        expect(
+          r.width,
+          closeTo(column, 0.01),
+          reason: '${days[i]}: the whole column is its tap target',
+        );
+        if (i > 0) {
+          expect(
+            r.left,
+            greaterThanOrEqualTo(rects[i - 1].right - 0.01),
+            reason: '${days[i]} starts where ${days[i - 1]} ends',
+          );
+        }
+      }
+      // A tap at a cell's very edge opens that day, not its neighbour's.
+      await tester.tapAt(rects[2].centerLeft + const Offset(1, 0));
+      await settle(tester, byId('cal-day-sheet'));
+      expect(
+        find.descendant(
+          of: byId('cal-day-sheet'),
+          matching: find.textContaining('Sep 9'),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('Plus ending while the calendar is open: back to the list', (
     tester,
