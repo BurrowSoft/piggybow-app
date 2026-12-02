@@ -134,7 +134,7 @@ Deno.test("tips that use the gentle forms pass their language's filter", () => {
     // The filter shows any whitespace, U+00A0 before French's "?" too, as one
     // plain space.
     for (const tip of both) {
-      assertEquals(checkTip(tip, language), { ok: true, tip: tip.replaceAll(" ", " ") }, `${language}: ${tip}`);
+      assertEquals(checkTip(tip, language), { ok: true, tip: tip.replaceAll("\u00a0", " ") }, `${language}: ${tip}`);
     }
   }
 });

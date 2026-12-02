@@ -248,7 +248,7 @@ const french: LanguageRules = {
     "(?<![\\p{L}\\p{N}'’-])(?:je|me|te|se|le|la|de|ne|que)\\s+(?!(?:oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
     "|(?<![\\p{L}\\p{N}'’-])ce\\s+(?!(?:à|en|oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
     "|(?<![\\p{L}\\p{N}'’-])si\\s+ils?(?!\\p{L})",
-  note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il", and end a question with " ?".',
+  note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il", and end a question with "\u00a0?".',
   gender: {
     example: '« qui te fait du bien », not « dont tu es content »',
     words: [
