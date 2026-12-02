@@ -4,8 +4,8 @@
 // (LANGUAGE, English by default). Fixtures only, never anyone's data.
 //
 // 1. Notes tip_settings, then sets the run's model, switches tips on, lifts
-//    the per-person limit and names no region (Management API, the scoped
-//    token).
+//    the per-person limit and the daily cap for everyone by the run's own
+//    size, and names no region (Management API, the scoped token).
 // 2. Signs in one anonymous user (the anon key). Around it, counts only,
 //    never a value: Auth's sessions, those that keep an IP address (what
 //    the idle users' deletion takes away), and Auth's audit log rows in the
@@ -19,8 +19,9 @@
 //    (refused: its signature doesn't match).
 // 5. Checks the region guard: a region the function can't be in, then the
 //    one it ran in, pinned with x-region.
-// 6. Whatever happened: tip_settings back as they were, and the run's user
-//    forgotten.
+// 6. Whatever happened, a cancel included: tip_settings back as they were
+//    (once, then read back: the run fails, saying what was left, unless they
+//    are), and the run's user forgotten.
 // 7. Prints a table for the job's log, with an estimated cost, the reports'
 //    two answers, the guard's, the forget's and the retention counts. Then
 //    it fails (exit 1) unless every check held: at least 16 of the 20 weeks
@@ -39,6 +40,15 @@ import fixtures from "../fixtures/tips-run.json" with { type: "json" };
 import { validWhyDetail } from "../functions/pig-tip/filter.ts";
 import { genderedWords, isTipLanguage } from "../functions/pig-tip/languages.ts";
 import { runSql } from "./sql.ts";
+import {
+  cancelPutBack,
+  liftedCap,
+  once,
+  restoreHeld,
+  type Settings,
+  settingsWriter,
+  thenPutBack,
+} from "./tips-run-settings.ts";
 
 /** $ per million tokens, input and output (list prices; Haiku's for
  * prompts up to 100K tokens). */
@@ -65,10 +75,11 @@ const base = `https://${ref}.supabase.co`;
 
 type Row = { week: string; status: number; text: string; sig: string; why: string; model: string; inp: number; out: number };
 
+const SETTINGS = "select enabled, model, per_person_daily, region, daily_cap from public.tip_settings where id = 1";
 const before = (await runSql(
   ref,
   token,
-  "select enabled, model, per_person_daily, region from public.tip_settings where id = 1",
+  SETTINGS,
 )) as Array<Record<string, unknown>>;
 const was = before[0] ?? {};
 const wasModel = MODELS.includes(String(was.model)) ? String(was.model) : "claude-sonnet-5-5";
@@ -76,16 +87,27 @@ const wasEnabled = was.enabled === true;
 const wasPerPerson = Number.isInteger(was.per_person_daily) ? Number(was.per_person_daily) : 1;
 /** A region name as the settings allow it: only these go into the SQL. */
 const REGION = /^[a-z0-9-]{1,40}$/;
-const wasRegion = typeof was.region === "string" && REGION.test(was.region) ? `'${was.region}'` : "null";
-
-// MODEL is one of two fixed names (checked above), so it's safe in the SQL.
-// No region named while the weeks run: the runner's calls land anywhere.
-await runSql(
-  ref,
-  token,
-  `update public.tip_settings set model = '${model}', enabled = true, region = null, ` +
-    `per_person_daily = ${fixtures.weeks.length + 5}, updated_at = now() where id = 1`,
-);
+const wasRegionName = typeof was.region === "string" && REGION.test(was.region) ? was.region : null;
+const wasRegion = wasRegionName === null ? "null" : `'${wasRegionName}'`;
+/** Room for this run: its weeks, the guard's and the reports' calls. */
+const RUN_SIZE = fixtures.weeks.length + 5;
+/** The daily cap for everyone, raised by this run's size while it runs, so a
+ * busy day's earlier runs can't stop it partway; put back after. */
+const cap = liftedCap(was.daily_cap, RUN_SIZE);
+if (cap === null) {
+  console.error(
+    `tip_settings.daily_cap (${String(was.daily_cap)}) isn't a whole number the run can raise by ${RUN_SIZE}: ` +
+      "nothing was changed",
+  );
+  Deno.exit(2);
+}
+const wasSettings: Settings = {
+  model: wasModel,
+  enabled: wasEnabled,
+  perPerson: wasPerPerson,
+  region: wasRegionName,
+  dailyCap: cap.was,
+};
 
 const rows: Row[] = [];
 const guard: string[] = [];
@@ -121,7 +143,49 @@ const askTip = (request: unknown, extra: Record<string, string> = {}) =>
     },
     body: JSON.stringify(request),
   });
-try {
+/** The run's own writes to tip_settings, one at a time: a cancel waits for
+ * the one in flight before putting them back. */
+const writer = settingsWriter((sql) => runSql(ref, token, sql));
+/** tip_settings back as they were: once, whoever asks first. */
+const put = once(async () => {
+  await runSql(
+    ref,
+    token,
+    `update public.tip_settings set model = '${wasModel}', enabled = ${wasEnabled}, ` +
+      `per_person_daily = ${wasPerPerson}, region = ${wasRegion}, daily_cap = ${cap.was}, ` +
+      "updated_at = now() where id = 1",
+  );
+});
+/** Null when the settings read now are the ones read before, or what was
+ * left (a failed read counts as not put back). */
+const readBack = async (): Promise<string | null> => {
+  let now: Record<string, unknown> | undefined;
+  try {
+    now = ((await runSql(ref, token, SETTINGS)) as Array<Record<string, unknown>>)[0];
+  } catch {
+    now = undefined;
+  }
+  return restoreHeld(wasSettings, now);
+};
+// A cancelled run: the workflow's step execs deno, so GitHub's SIGINT, then
+// SIGTERM, reach it here. No new setting is written, the one in flight lands
+// first, then they're put back and read back.
+const onSignal = () => {
+  cancelPutBack(writer, put, readBack).then((left) => {
+    console.log(`Stopped: tip_settings ${left === null ? "put back (read back)" : `NOT put back: ${left}`}.`);
+    Deno.exit(130);
+  });
+};
+for (const signal of ["SIGINT", "SIGTERM"] as const) Deno.addSignalListener(signal, onSignal);
+const { thrown, putBack } = await thenPutBack(async () => {
+  // MODEL is one of two fixed names (checked above), so it's safe in the
+  // SQL; the cap and the limit are whole numbers. No region named while the
+  // weeks run: the runner's calls land anywhere.
+  await writer.write(
+    `update public.tip_settings set model = '${model}', enabled = true, region = null, ` +
+      `per_person_daily = ${RUN_SIZE}, daily_cap = ${cap.during}, updated_at = now() where id = 1`,
+  );
+  console.log(`daily_cap: ${cap.was} before, ${cap.during} while the run asks its weeks.`);
   const auth0 = await authCounts();
   const signup = await fetch(`${base}/auth/v1/signup`, {
     method: "POST",
@@ -231,7 +295,7 @@ try {
   // The region guard, end to end. A region the function can't be in gets no
   // tip, and the 204 says where it ran; pinned there with x-region, a tip
   // goes on as usual.
-  await runSql(ref, token, "update public.tip_settings set region = 'nowhere-0' where id = 1");
+  await writer.write("update public.tip_settings set region = 'nowhere-0' where id = 1");
   const away = await askTip(fixtures.weeks[0].request);
   await away.body?.cancel();
   const ranIn = away.headers.get("x-tip-region") ?? "";
@@ -245,7 +309,7 @@ try {
     failures.push(`the guard, away: ${away.status} why ${awayWhy}, not 204 region`);
   }
   if (REGION.test(ranIn) && ranIn !== "unknown") {
-    await runSql(ref, token, `update public.tip_settings set region = '${ranIn}' where id = 1`);
+    await writer.write(`update public.tip_settings set region = '${ranIn}' where id = 1`);
     const home = await askTip(fixtures.weeks[0].request, { "x-region": ranIn });
     await home.body?.cancel();
     const homeWhy = home.headers.get("x-tip-why") ?? "none";
@@ -261,22 +325,26 @@ try {
   } else {
     failures.push(`the guard didn't say where it ran (${ranIn || "nothing"}), so home wasn't checked`);
   }
-} finally {
-  // Back as it was, whatever happened above.
-  await runSql(
-    ref,
-    token,
-    `update public.tip_settings set model = '${wasModel}', enabled = ${wasEnabled}, ` +
-      `per_person_daily = ${wasPerPerson}, region = ${wasRegion}, updated_at = now() where id = 1`,
-  );
-  if (access) {
-    const forget = await fetch(`${base}/functions/v1/pig-tip/forget`, {
-      method: "POST",
-      headers: { apikey: anon, Authorization: `Bearer ${access}` },
-    });
-    await forget.body?.cancel();
-    forgotten = forget.status;
-  }
+}, put);
+for (const signal of ["SIGINT", "SIGTERM"] as const) Deno.removeSignalListener(signal, onSignal);
+// Put back means the settings read now are the ones read before.
+const left = putBack ?? await readBack();
+const settingsLine = left === null
+  ? `tip_settings put back: model ${wasModel}, enabled ${wasEnabled}, per person ${wasPerPerson}, ` +
+    `region ${wasRegion}, daily_cap ${cap.was} (read back).`
+  : `tip_settings NOT put back: ${left}.`;
+// The run's user forgotten, whatever happened.
+if (access) {
+  const forget = await fetch(`${base}/functions/v1/pig-tip/forget`, {
+    method: "POST",
+    headers: { apikey: anon, Authorization: `Bearer ${access}` },
+  });
+  await forget.body?.cancel();
+  forgotten = forget.status;
+}
+if (thrown !== undefined) {
+  console.log(settingsLine);
+  throw thrown;
 }
 
 const cell = (s: string) => s.replaceAll("|", "\\|").replaceAll("\n", " ");
@@ -308,10 +376,8 @@ const gendered = rows.flatMap((r, i) => {
 console.log(`Gendered words to check: ${gendered.join("; ") || "none"}.`);
 console.log(`\nReports:\n${reports.join("\n") || "- no tip to report"}`);
 console.log(`\nThe region guard:\n${guard.join("\n") || "- not reached"}`);
-console.log(
-  `\ntip_settings put back: model ${wasModel}, enabled ${wasEnabled}, per person ${wasPerPerson}, ` +
-    `region ${wasRegion}.`,
-);
+console.log(`\n${settingsLine}`);
+if (left !== null) failures.push(`tip_settings not put back: ${left}`);
 console.log(`\nRetention (counts only):\n${retention.join("\n") || "- not reached"}`);
 console.log(`\nThe run's user forgotten: ${forgotten ?? "not asked"} (204 expected).`);
 if (forgotten !== 204) failures.push(`the run's user forgotten: ${forgotten ?? "not asked"}, not 204`);
