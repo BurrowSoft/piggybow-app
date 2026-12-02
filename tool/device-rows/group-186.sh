@@ -74,14 +74,22 @@ PY
 home(){ A shell input keyevent KEYCODE_HOME; sleep 2; }
 drawer(){ home; A shell input swipe $((SW / 2)) $((SH * 85 / 100)) $((SW / 2)) $((SH * 25 / 100)) 300; sleep 2; }
 APPRE='Piggybow( Staging)?'
+drawer_find(){ # drawer_find <tag>: open the drawer (a swipe can miss: run 46843692960) until Piggybow's entry shows; prints "x y count"
+  local k r
+  for k in 1 2 3; do
+    drawer; dump "$1"; r=$(at "$1" "$APPRE")
+    [ "${r##* }" != 0 ] && { echo "$r"; return 0; }
+  done
+  echo "$r"; return 1
+}
 in_front(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 topResumedActivity | grep -q "$P/"; }
 same_journal(){ # the first spend from 186s on Timeline
   MF_NAME="186-j-$1" mf flows/pb1/186j_journal.yaml >/dev/null 2>&1
 }
 longpress_add(){ # longpress_add <tag> <drawer|home>: long-press Piggybow's icon there, then "Add a spend": the Add sheet on Spent
   local tag=$1 where=$2 r x y n
-  if [ "$where" = drawer ]; then drawer; else home; fi
-  dump "$tag-$where"; r=$(at "$tag-$where" "$APPRE"); read -r x y n <<<"$r"
+  if [ "$where" = drawer ]; then r=$(drawer_find "$tag-$where"); else home; dump "$tag-$where"; r=$(at "$tag-$where" "$APPRE"); fi; read -r x y n <<<"$r"
+
   [ "${n:-0}" -gt 0 ] || { echo "$(stamp) $tag: no Piggybow icon on the $where"; return 1; }
   A shell input swipe "$x" "$y" "$x" "$y" 1200; sleep 2; dump "$tag-menu"; snap "$tag-menu"
   r=$(at "$tag-menu" "(Add a spend|Add)"); read -r x y n <<<"$r"   # the long or the short label
@@ -108,7 +116,7 @@ fi
 
 # IC-1 (with upgrade_from): the old build is installed (install_verify); its icon onto the home screen
 if [ -n "${UPGRADE_APK:-}" ]; then
-  drawer; dump ic1-drawer; set -- $(at ic1-drawer "$APPRE")
+  set -- $(drawer_find ic1-drawer)
   if [ "${3:-0}" -gt 0 ]; then
     A shell input draganddrop "$1" "$2" $((SW / 2)) $((SH / 2)) 1500; sleep 2
     home; dump ic1-home-before; snap ic1-home-before; set -- $(at ic1-home-before "$APPRE"); HB=${3:-0}
@@ -119,13 +127,23 @@ if [ -n "${UPGRADE_APK:-}" ]; then
       OPEN=no; [ "$HA" -gt 0 ] && { A shell input tap $HX; sleep 4; in_front && OPEN=yes; }
       JR=no; same_journal ic1 && JR=yes
       longpress_add ic1-new home && SA=yes || SA=no
-      drawer; dump ic1-drawer-after; set -- $(at ic1-drawer-after "$APPRE"); ND=${3:-0}
+      set -- $(drawer_find ic1-drawer-after); ND=${3:-0}
       echo "$(stamp) IC-1 after: home icon $HA, opens $OPEN, the journal $JR, 'Add a spend' $SA, drawer entries $ND (launcher $LAUNCHER)"
       if [ "$HB" -gt 0 ] && [ "$HA" -gt 0 ] && [ "$OPEN" = yes ] && [ "$JR" = yes ] && [ "$SA" = yes ] && [ "$ND" = 1 ]; then
         row IC-1 PASS "update in place (the same uid): the home icon kept and opening the same journal, 'Add a spend' still in it, one drawer entry (launcher $LAUNCHER; shots ic1-home-before/-after)"
       else row IC-1 FAIL "home icon before $HB / after $HA, opens $OPEN, journal $JR, shortcut $SA, drawer entries $ND (launcher $LAUNCHER)"; fi
     else row IC-1 FAIL "install -r of the head's APK (or the uid changed)"; fi
   else row IC-1 FAIL "the old build's entry not found in the drawer"; fi
+fi
+
+# whatever IC-1 did, the rows below run on the head's build
+if [ -n "${UPGRADE_APK:-}" ]; then
+  HP=$(A shell pm path "$P" | head -1 | cut -d: -f2 | tr -d '\r'); A pull "$HP" "$T/now.apk" >/dev/null 2>&1
+  if [ "$(sha256sum < "$T/now.apk" | cut -c1-64)" != "$(sha256sum < "$APK" | cut -c1-64)" ]; then
+    echo "$(stamp) IC-1 didn't reach the update: the head's APK now, for the other rows"
+    upgrade_to_head || { row IC-0 FAIL "install -r of the head's APK"; exit 1; }
+  fi
+  rm -f "$T/now.apk"
 fi
 
 pick(){ # pick <icon> <Name> <tag>
@@ -136,7 +154,7 @@ pick(){ # pick <icon> <Name> <tag>
 if pick sleepy Sleepy ic3; then
   FRONT=$(entries); home
   AFTER=$(wait_entries IconSleepy 10); R=$?
-  drawer; dump ic3-drawer; snap ic3-drawer; set -- $(at ic3-drawer "$APPRE"); N=${3:-0}
+  set -- $(drawer_find ic3-drawer); snap ic3-drawer; N=${3:-0}
   OK=no; if [ "$N" -gt 0 ]; then A shell input tap "$1" "$2"; sleep 4; P1=$(A shell pidof "$P" | tr -d '\r'); sleep 5; P2=$(A shell pidof "$P" | tr -d '\r'); in_front && [ -n "$P1" ] && [ "$P1" = "$P2" ] && OK=yes; fi
   JR=no; same_journal ic3 && JR=yes
   echo "$(stamp) IC-3 in front '$FRONT', after Home '$AFTER', drawer $N, opened steady $OK, journal $JR"
