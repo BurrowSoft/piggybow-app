@@ -1,7 +1,7 @@
 {
-  "source_sha": "0b0b2bd9f17b83030073bc99b4b8923f904a44f9",
-  "ref": "tmp/166-goldens-1",
-  "run_id": "46789251692",
+  "source_sha": "215cc2e0c54878edeb7112e37f2381e227db1894",
+  "ref": "215cc2e0c54878edeb7112e37f2381e227db1894",
+  "run_id": "46811588686",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3420,8 +3420,8 @@
       "file": "theme-picker_plum_dark_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, dark",
-      "sha256": "e245cc9d8a09b8941780b710323e1ff7b93655fb81bfec5e9f6678ccacb6e912",
-      "bytes": 153389,
+      "sha256": "d4f590999949094880a4fd25150420bb7bb6e6d311ca7f10c3eda76258236c21",
+      "bytes": 142806,
       "width": 1080,
       "height": 2340
     },
@@ -3429,8 +3429,8 @@
       "file": "theme-picker_plum_light_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, light",
-      "sha256": "202fa2cdd16acb25632b5cfdf7598059e197297ff95e3a22a2115cacc72acce3",
-      "bytes": 152291,
+      "sha256": "4b152e160a09e0c2878fbdfa7b235809565bdebc61ceea06a9401c694ce2377a",
+      "bytes": 141520,
       "width": 1080,
       "height": 2340
     },
