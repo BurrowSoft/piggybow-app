@@ -106,9 +106,10 @@ void main() {
 
     final plain = day(september, '2026-09-11');
     expect(
-      (plain.noted, plain.markedNothing, plain.hasEntries, plain.felt),
-      (false, false, false, isEmpty),
+      (plain.noted, plain.markedNothing, plain.hasEntries),
+      (false, false, false),
     );
+    expect(plain.felt, isEmpty);
     expect(plain.future, isFalse);
     expect(plain.isToday, isFalse);
   });
