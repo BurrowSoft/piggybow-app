@@ -34,6 +34,7 @@
 
 import contract from "../contracts/pig-tip-request.json" with { type: "json" };
 import fixtures from "../fixtures/tips-run.json" with { type: "json" };
+import { genderedWords, isTipLanguage } from "../functions/pig-tip/languages.ts";
 import { runSql } from "./sql.ts";
 
 /** $ per million tokens, input and output (list prices; Haiku's for
@@ -293,6 +294,12 @@ console.log(
 const whys = new Map<string, number>();
 for (const r of rows) if (r.why) whys.set(r.why, (whys.get(r.why) ?? 0) + 1);
 console.log(`Held back: ${[...whys].map(([w, n]) => `${w} ${n}`).join(", ") || "none"}.`);
+/** Gendered words about a person (es, fr, pt), for a reader to check. */
+const gendered = rows.flatMap((r, i) => {
+  const words = r.status === 200 && isTipLanguage(language) ? genderedWords(r.text, language) : [];
+  return words.length > 0 ? [`#${i + 1} ${words.join(", ")}`] : [];
+});
+console.log(`Gendered words to check: ${gendered.join("; ") || "none"}.`);
 console.log(`\nReports:\n${reports.join("\n") || "- no tip to report"}`);
 console.log(`\nThe region guard:\n${guard.join("\n") || "- not reached"}`);
 console.log(

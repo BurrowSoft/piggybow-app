@@ -607,7 +607,10 @@ void main() {
           app.services,
           cache: () async => cache,
           origin: row,
-          share: (file, origin) async {
+          share: (files, origin) async {
+            // The journal alone: no wait list, no second file.
+            expect(files, hasLength(1));
+            final file = files.single;
             name = file.name;
             path = file.path;
             from = origin;
@@ -623,6 +626,55 @@ void main() {
       expect(text, contains('2026-10-01,saved,1200.50,THB'));
       expect(text, contains('Bike'));
       expect(File(path!).existsSync(), isFalse, reason: 'deleted after');
+    });
+
+    testWidgets('a wait list goes as its own second file, deleted after too '
+        '(feature 35)', (tester) async {
+      final app = TestApp();
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() async {
+        await app.journal.addEntry(
+          type: EntryType.spent,
+          amountMinor: 4500,
+          currency: 'THB',
+          localDate: '2026-10-01',
+          category: SpendCategory.food,
+        );
+        await app.journal.addWant(
+          name: 'New headphones',
+          amountMinor: 249000,
+          currency: 'THB',
+          waitDays: 7,
+          today: '2026-10-01',
+        );
+      });
+      await app.pump(tester);
+      final names = <String>[];
+      final texts = <String>[];
+      final paths = <String>[];
+      await tester.runAsync(
+        () => exportJournal(
+          app.services,
+          cache: () async => cache,
+          share: (files, origin) async {
+            for (final f in files) {
+              names.add(f.name);
+              paths.add(f.path);
+              texts.add(utf8.decode(await f.readAsBytes()));
+            }
+          },
+        ),
+      );
+      expect(names, ['piggybow-2026-10-02.csv', 'piggybow-wants-2026-10-02.csv']);
+      expect(texts.first, contains('2026-10-01,spent,45.00,THB'));
+      expect(texts.first, isNot(contains('New headphones')));
+      expect(
+        texts.last,
+        contains('2026-10-01,New headphones,2490.00,THB,7,2026-10-08,waiting,'),
+      );
+      for (final p in paths) {
+        expect(File(p).existsSync(), isFalse, reason: 'deleted after: $p');
+      }
     });
 
     test('nothing is left from before: the sweep at each start', () async {

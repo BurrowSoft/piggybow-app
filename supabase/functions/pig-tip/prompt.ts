@@ -42,8 +42,16 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
   return `Language: write the tip in ${rules.name}, not English. Everything above applies in ${rules.name}: ` +
     `speak to the person ${rules.register}; never use words like ${quoted(rules.avoid)}; ` +
     `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}. ` +
-    READING;
+    READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "");
 }
+
+/** Where adjectives take the person's gender (es, fr, pt): the reader's
+ * gender is unknown, and a Spanish staging run addressed everyone as a man
+ * ("que te deje tranquilo"). German's "du" takes no gendered adjective, so
+ * its block has no such line. */
+export const GENDER =
+  "The person's gender is unknown: never describe them with a gendered adjective or participle; " +
+  "say how a spend or a day felt instead";
 
 /** The rules on reading the week, said again after the language: in other
  * languages the model kept English's words but loosened these (a plan at
