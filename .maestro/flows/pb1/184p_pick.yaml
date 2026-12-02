@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+name: "PR 184 - in the open outfit sheet, ID: the sheet closes and Me's Outfit row reads ROW (shot 184-me-ID)"
+tags: [pr184]
+# env: ID (an outfit id or none), ROW (a regex for the row's subtitle)
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "outfit-${ID}" }
+- tapOn:
+    id: "outfit-${ID}"
+- extendedWaitUntil:
+    notVisible:
+      id: outfit-sheet
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-outfit }
+- extendedWaitUntil:
+    visible:
+      id: me-outfit
+      text: "(?s).*${ROW}.*"
+    timeout: 10000
+- takeScreenshot: 184-me-${ID}

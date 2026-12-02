@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: "PR 184 - Home's pig (shot 184-home-TAG, looked at for the outfit it wears)"
+tags: [pr184]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|outfit-sheet|app-icon-sheet|plus-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-pig
+    timeout: 10000
+- takeScreenshot: 184-home-${TAG}

@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "PR 184 - Me → Outfit: the outfit sheet (shot 184-sheet-TAG); any sheet left open closed first"
+tags: [pr184]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|outfit-sheet|app-icon-sheet|plus-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-outfit }
+- tapOn:
+    id: me-outfit
+- extendedWaitUntil:
+    visible:
+      id: outfit-sheet
+    timeout: 10000
+- takeScreenshot: 184-sheet-${TAG}

@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "PR 184 - Plus off, in the open outfit sheet: Bow opens the paywall; back, Me's row still says the outfit comes back with Plus (shot 184-paywall)"
+tags: [pr184]
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: outfit-bow }
+- tapOn:
+    id: outfit-bow
+- extendedWaitUntil:
+    visible:
+      id: plus-screen
+    timeout: 10000
+- takeScreenshot: 184-paywall
+- back
+- runFlow:
+    when:
+      visible:
+        id: outfit-sheet
+    commands:
+      - back
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-outfit }
+- extendedWaitUntil:
+    visible:
+      id: me-outfit
+      text: "(?s).*None for now.*comes back with Plus.*"
+    timeout: 10000

@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+name: "PR 184 - Me's Outfit row reads ROW (shot 184-row-TAG)"
+tags: [pr184]
+# env: ROW (a regex for the row's subtitle), TAG
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|outfit-sheet|app-icon-sheet|plus-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-outfit }
+- extendedWaitUntil:
+    visible:
+      id: me-outfit
+      text: "(?s).*${ROW}.*"
+    timeout: 10000
+- takeScreenshot: 184-row-${TAG}

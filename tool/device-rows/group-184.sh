@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# #184 (the pig's outfits: the layer and the picker, Plus), kind=plus-owned,
+# with upgrade_from = master (a backup with no outfit in it) and switch_kind
+# = plus-rows (Plus off, the same data). Zone UTC, the CI date (December:
+# the Santa hat's season). The outfit worn isn't in the accessibility tree:
+# it's read from this device's prefs (device.outfit, run-as) and Me's Outfit
+# row, and Home's pig is looked at in the shots.
+# The backup schema number isn't asserted (on 1608ad3 the outfit takes 5,
+# which master's wait list now has; after its rebase it takes the next one).
+#   OF-5  (first, with upgrade_from) master's backup, restored on #184 after
+#         a fresh install: the entries back, no outfit (the pref absent, Me's
+#         row None)
+#   OF-1  Plus on: the sheet offers None and the six outfits (the Santa hat
+#         in its season); Beanie: Me's row "Beanie", the pref beanie, Home's
+#         pig wears it (shot)
+#   OF-3  Plus off (the plus-rows build, install -r: the same data): the pref
+#         kept, Me's row "None for now · Beanie comes back with Plus", Home's
+#         pig without it (shot); Bow tapped → the paywall, back: nothing
+#         changed; the head again (Plus on): Beanie worn (shot)
+#   OF-4  a backup with Beanie, Delete everything, Restore: the pref beanie,
+#         Me's row "Beanie"; then Delete everything alone: the pref gone,
+#         Me's row None
+#   OF-2  the Santa hat chosen; the clock to 7 January: back to None quietly
+#         (the pref gone, Me's row None), and the sheet no longer offers it
+. "$(dirname "$0")/lib.sh"
+guard_emulator
+WORK=${T:-/tmp}/group-184; mkdir -p "$WORK"
+DL=/sdcard/Download
+cleanup(){
+  A shell settings put global auto_time 1 >/dev/null 2>&1
+  A shell settings put global auto_time_zone 1 >/dev/null 2>&1
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  echo "$(stamp) END: $PASSES pass, $FAILS fail"
+  rows_exit
+}
+trap cleanup EXIT
+install_verify || exit $?
+
+outfit_pref(){ sleep 1; A shell run-as "$P" cat shared_prefs/FlutterSharedPreferences.xml 2>/dev/null | tr -d '\r' | grep -oE 'name="flutter\.device\.outfit">[^<]*' | sed -E 's/.*>//'; }
+dump(){ local k; for k in 1 2 3; do rm -f "$OUT/$1.xml"; A shell uiautomator dump /sdcard/184.xml >/dev/null 2>&1; A pull /sdcard/184.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/184.xml; [ -s "$OUT/$1.xml" ] && return 0; sleep 2; done; return 1; }
+tiles(){ grep -oE 'resource-id="outfit-[a-z_]+"' "$OUT/$1.xml" | grep -v 'outfit-sheet' | sed -E 's/resource-id="outfit-(.*)"/\1/' | sort | tr '\n' ' '; }
+backup_copy(){ # backup_copy <tag>: the file in cache/export → $WORK and Downloads; echoes its size
+  local name; name=$(A shell run-as "$P" ls cache/export 2>/dev/null | tr -d '\r' | grep -E '^piggybow-backup-[0-9-]+\.piggybow$' | head -1)
+  [ -n "$name" ] || { echo 0; return 1; }
+  A exec-out run-as "$P" cat "cache/export/$name" > "$WORK/$1-$name"
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  A push "$WORK/$1-$name" "$DL/$name" >/dev/null
+  A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DL/$name" >/dev/null 2>&1
+  wc -c < "$WORK/$1-$name" | tr -d ' '
+}
+
+# OF-5: master's build first (install_verify put UPGRADE_APK on)
+if [ -n "${UPGRADE_APK:-}" ]; then
+  if MF_NAME=150s-of5 mf flows/pb1/150s_home.yaml && MF_NAME=165x-of5 mf flows/pb1/165x_spends.yaml \
+     && MF_NAME=142b-of5 mf flows/pb1/142b_backup_here.yaml -e TAG=of5; then
+    SZ=$(backup_copy of5); A shell input keyevent KEYCODE_BACK; sleep 2
+    A uninstall "$P" >/dev/null 2>&1
+    echo "$(stamp) OF-5 #184's build, a fresh install: $(A install "$APK" | tail -1)"
+    if [ "${SZ:-0}" -gt 0 ] && MF_NAME=186r-of5 mf flows/pb1/186r_restore.yaml && MF_NAME=of5-note mf flows/pb1/163n_note.yaml -e NOTE=Coffee \
+       && MF_NAME=184r-of5 mf flows/pb1/184r_row.yaml -e ROW=None -e TAG=of5; then
+      O=$(outfit_pref)
+      if [ -z "$O" ]; then row OF-5 PASS "master's backup ($SZ bytes) restored on #184 after a fresh install: 'Coffee' on Timeline, no outfit (no device.outfit), Me's row None (shot 184-row-of5)"
+      else row OF-5 FAIL "device.outfit '$O' after restoring a file with no outfit"; fi
+    else row OF-5 FAIL "the restore on #184, 'Coffee' on Timeline or Me's row None (flows 186r / 163n / 184r)"; fi
+  else row OF-5 FAIL "the start, the spends or Back up on master's build (flows 150s / 165x / 142b)"; fi
+else
+  row OF-5 INFO "no upgrade_from in this run: no master build"
+  MF_NAME=150s-of1 mf flows/pb1/150s_home.yaml && MF_NAME=165x-of1 mf flows/pb1/165x_spends.yaml
+fi
+
+# OF-1: Plus on, Beanie
+if MF_NAME=184o-of1 mf flows/pb1/184o_open.yaml -e TAG=plus && dump of1-sheet; then
+  TL=$(tiles of1-sheet); echo "$(stamp) OF-1 the sheet offers: $TL"
+  WANT="beanie bow none party_hat santa_hat scarf sunglasses "
+  if [ "$TL" = "$WANT" ] && MF_NAME=184p-of1 mf flows/pb1/184p_pick.yaml -e ID=beanie -e ROW=Beanie && MF_NAME=184h-of1 mf flows/pb1/184h_home.yaml -e TAG=beanie; then
+    O=$(outfit_pref)
+    if [ "$O" = beanie ]; then row OF-1 PASS "Plus on: the sheet offers None and the six ($TL; the Santa hat in its season), Beanie: Me's row 'Beanie', device.outfit beanie, Home's pig (shot 184-home-beanie, looked at for the beanie)"
+    else row OF-1 FAIL "device.outfit '$O' after Beanie"; fi
+  else row OF-1 FAIL "the sheet offered '$TL' (want '$WANT'), or Beanie / Home (flows 184p / 184h)"; fi
+else row OF-1 FAIL "flow 184o (Me → Outfit)"; fi
+
+# OF-3: Plus off, the same data
+if [ -n "${SWITCH_APK:-}" ]; then
+  if replace_with "$SWITCH_APK" "the plus-rows build (Plus off)"; then
+    A shell monkey -p "$P" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
+    O=$(outfit_pref)
+    if [ "$O" = beanie ] && MF_NAME=184r-of3 mf flows/pb1/184r_row.yaml -e 'ROW=None for now.*Beanie comes back with Plus' -e TAG=plus-off \
+       && MF_NAME=184h-of3 mf flows/pb1/184h_home.yaml -e TAG=plus-off \
+       && MF_NAME=184o-of3 mf flows/pb1/184o_open.yaml -e TAG=plus-off && MF_NAME=184w-of3 mf flows/pb1/184w_paywall.yaml; then
+      O2=$(outfit_pref)
+      if replace_with "$APK" "the head's APK (Plus on)" && { A shell monkey -p "$P" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; true; } \
+         && MF_NAME=184r-of3b mf flows/pb1/184r_row.yaml -e ROW=Beanie -e TAG=plus-again && MF_NAME=184h-of3b mf flows/pb1/184h_home.yaml -e TAG=plus-again && [ "$O2" = beanie ]; then
+        row OF-3 PASS "Plus off: device.outfit kept (beanie), Me's row 'None for now · Beanie comes back with Plus', Home's pig without it (shot 184-home-plus-off); Bow → the paywall, back: still beanie (shot 184-paywall); Plus again: 'Beanie', worn (shot 184-home-plus-again)"
+      else row OF-3 FAIL "after the paywall device.outfit '$O2', or Plus again: Me's row / Home (flows 184r / 184h)"; fi
+    else row OF-3 FAIL "Plus off: device.outfit '$O', or Me's row / Home / the paywall (flows 184r / 184h / 184o / 184w)"; fi
+  else row OF-3 FAIL "install -r of the plus-rows build"; replace_with "$APK" "the head's APK back (Plus on)"; fi
+else row OF-3 INFO "no switch_kind in this run: no Plus-off build"; fi
+
+# OF-4: the outfit in a backup, then Delete everything alone
+if MF_NAME=142b-of4 mf flows/pb1/142b_backup_here.yaml -e TAG=of4; then
+  SZ4=$(backup_copy of4); A shell input keyevent KEYCODE_BACK; sleep 2
+  if [ "${SZ4:-0}" -gt 0 ] && MF_NAME=142c-of4 mf flows/pb1/142c_restore.yaml -e NOTE=Coffee -e TAG=of4 && MF_NAME=184r-of4 mf flows/pb1/184r_row.yaml -e ROW=Beanie -e TAG=restored; then
+    O=$(outfit_pref)
+    if [ "$O" = beanie ] && MF_NAME=186d-of4 mf flows/pb1/186d_delete.yaml && MF_NAME=184r-of4b mf flows/pb1/184r_row.yaml -e ROW=None -e TAG=deleted; then
+      O2=$(outfit_pref)
+      if [ -z "$O2" ]; then row OF-4 PASS "a backup with Beanie ($SZ4 bytes), Delete everything, Restore: device.outfit beanie, Me's row 'Beanie' (shot 184-row-restored); Delete everything alone: device.outfit gone, Me's row None (shot 184-row-deleted)"
+      else row OF-4 FAIL "after Delete everything device.outfit '$O2'"; fi
+    else row OF-4 FAIL "after the restore device.outfit '$O', or Delete everything / Me's row None (flows 186d / 184r)"; fi
+  else row OF-4 FAIL "the restore, 'Coffee' or Me's row 'Beanie' (flows 142c / 184r)"; fi
+else row OF-4 FAIL "flow 142b (Back up)"; fi
+
+# OF-2: the Santa hat out of its season
+A root >/dev/null 2>&1 || { sleep 3; A wait-for-device; A root >/dev/null 2>&1; }; sleep 3; A wait-for-device
+if MF_NAME=184o-of2 mf flows/pb1/184o_open.yaml -e TAG=december && MF_NAME=184p-of2 mf flows/pb1/184p_pick.yaml -e ID=santa_hat -e 'ROW=Santa hat' \
+   && MF_NAME=184h-of2 mf flows/pb1/184h_home.yaml -e TAG=santa; then
+  O=$(outfit_pref)
+  A shell settings put global auto_time 0; A shell date -u 010712002027.00 >/dev/null; A shell am force-stop "$P"; sleep 3
+  echo "$(stamp) OF-2 the device: $(A shell date | tr -d '\r')"
+  if MF_NAME=137a-of2 mf flows/pb1/137a_relaunch.yaml && MF_NAME=184r-of2 mf flows/pb1/184r_row.yaml -e ROW=None -e TAG=january \
+     && MF_NAME=184o-of2b mf flows/pb1/184o_open.yaml -e TAG=january && dump of2-sheet; then
+    O2=$(outfit_pref); TL=$(tiles of2-sheet)
+    if [ "$O" = santa_hat ] && [ -z "$O2" ] && [ "$TL" = "beanie bow none party_hat scarf sunglasses " ]; then
+      row OF-2 PASS "the Santa hat chosen in December (device.outfit santa_hat, Home's pig: shot 184-home-santa); on 7 January: device.outfit gone, Me's row None (shot 184-row-january), the sheet offers $TL(no Santa hat)"
+    else row OF-2 FAIL "December device.outfit '$O'; January '$O2', the sheet '$TL'"; fi
+  else row OF-2 FAIL "on 7 January: the relaunch, Me's row None or the sheet (flows 137a / 184r / 184o)"; fi
+else row OF-2 FAIL "the Santa hat in December (flows 184o / 184p / 184h)"; fi
