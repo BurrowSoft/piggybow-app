@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+name: "PR 115 - from Home with no active goal: a goal NAME of 10, a save of 10 to it; stops on the celebration (shot 115-done-NAME)"
+tags: [pr115]
+# env: NAME
+---
+- runFlow: ../../subflows/dismiss_system_anr.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/create_goal.yaml
+    env:
+      NAME: ${NAME}
+      AMOUNT: "10"
+      START: "0"
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/add_savings.yaml
+    env:
+      AMOUNT: "10"
+      GOAL: ${NAME}
+- extendedWaitUntil:
+    visible:
+      id: goal-done-screen
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 115-done-${NAME}

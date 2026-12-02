@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 115 - the celebration closed, back to Home"
+tags: [pr115]
+---
+- tapOn:
+    id: goal-done-close
+- runFlow:
+    when:
+      visible:
+        id: goal-screen
+    commands:
+      - tapOn: "Back"
+- extendedWaitUntil:
+    visible:
+      id: goal-create
+    timeout: 10000
