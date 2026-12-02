@@ -61,8 +61,10 @@ jobs:
           ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
           MODEL: ${{ inputs.model }}
           LANGUAGE: ${{ inputs.language }}
+        # exec: deno takes bash's place, so a cancel's SIGINT and SIGTERM reach
+        # tips-run, which puts tip_settings back before it stops.
         run: >-
-          deno run --no-lock --allow-net=api.supabase.com,"$PROJECT_REF.supabase.co"
+          exec deno run --no-lock --allow-net=api.supabase.com,"$PROJECT_REF.supabase.co"
           --allow-read=supabase/fixtures
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY,MODEL,LANGUAGE
           supabase/scripts/tips-run.ts

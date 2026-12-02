@@ -34,6 +34,7 @@ import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
 import '../../tips/tips.dart';
+import '../../wants/want.dart';
 import '../add/entry_sheet.dart';
 import '../goal/rainbow.dart';
 import '../pig/pig_view.dart';
@@ -43,6 +44,7 @@ import '../review/year_review_card.dart';
 import '../shell/home_shell.dart' show homeIsOnScreen, homeOnScreen;
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
+import '../wants/wants_screen.dart';
 
 /// The local hours at which Home reads again: the day's and the pig's night's
 /// turns, and the hour the week card starts offering "Nothing today".
@@ -74,7 +76,12 @@ class _HomeData {
     required this.addedByRepeats,
     required this.yearReview,
     required this.nothingDays,
+    this.dueWants = const [],
   });
+
+  /// The wait list's wants due today or before (feature 35), the one due
+  /// longest first: Home asks about one at a time.
+  final List<Want> dueWants;
 
   /// What repeats added since "Added from your repeats" was last put away,
   /// newest first.
@@ -374,11 +381,13 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
         zone: localDay.zone,
         on: await store.lettersOn(),
         dismissed: await store.letterDismissed(),
+        letGo: await store.letGoAmounts(),
       ),
       yearReview: reviewYear != null && reviewYear != reviewHidden
           ? reviewYear
           : null,
       nothingDays: await store.nothingDays(),
+      dueWants: dueFirst(await store.wants(), localDay.todayWire),
     );
     // A goal just reached is celebrated once (plan §3.4); an ended goal
     // never is.
@@ -555,6 +564,11 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                       const SizedBox(height: 8),
                       const _NewGoal(),
                     ],
+                  ],
+                  // The wait list (feature 35): one due want at a time.
+                  if (data.dueWants.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _WantCard(wants: data.dueWants),
                   ],
                   const SizedBox(height: 16),
                   _WeekCard(data: data, onNothingToday: _nothingToday),
@@ -1013,6 +1027,66 @@ class _GoalCard extends StatelessWidget {
 /// This week (Monday to today): spent, saved, the plan bar, the spends that
 /// felt worth it, from 2 days on, how many days were noted (feature 6), and
 /// from 18:00 on a day with nothing noted yet, "Nothing today" (feature 27).
+/// The wants due on [today] or before, the one due longest first; among
+/// those due the same day, the list's order (the oldest first).
+List<Want> dueFirst(List<Want> wants, String today) {
+  final due = [
+    for (final (i, w) in wants.indexed)
+      if (w.dueBy(today)) (i, w),
+  ]..sort((a, b) {
+      final day = a.$2.dueOn.compareTo(b.$2.dueOn);
+      return day != 0 ? day : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, w) in due) w];
+}
+
+/// The wait list's question about the want due longest (feature 35), and a
+/// link to the list when more are due.
+class _WantCard extends StatelessWidget {
+  const _WantCard({required this.wants});
+
+  final List<Want> wants;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final want = wants.first;
+    final more = wants.length - 1;
+    return TestId.container(
+      'home-want',
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              WantQuestion(
+                // A new want after an answer starts fresh.
+                key: ValueKey(want.id),
+                want: want,
+                today: context.services.localDay.todayWire,
+                onLetGo: () => unawaited(letWantGo(context, want)),
+                onYes: () => unawaited(addWantNow(context, want)),
+                onLater: () => unawaited(askWantTomorrow(context, want)),
+                leading: more > 0
+                    ? TestId(
+                        'home-want-more',
+                        button: true,
+                        child: TextButton(
+                          onPressed: () => context.push(MeRoutes.wants),
+                          child: ButtonLabel(l10n.waitMore(more)),
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _WeekCard extends StatelessWidget {
   const _WeekCard({required this.data, required this.onNothingToday});
 
@@ -1295,6 +1369,11 @@ class _LetterCard extends StatelessWidget {
         ('home-letter-saved', l10n.letterSaved(formatMoney(letter.savedMinor, currency, locale))),
       if (letter.worthCategoryId case final id?)
         ('home-letter-worth', l10n.letterWorth(categoryName(l10n, id, customs))),
+      if (letter.letGoMinor > 0)
+        (
+          'home-letter-let-go',
+          l10n.letterLetGo(formatMoney(letter.letGoMinor, currency, locale)),
+        ),
       ('home-letter-days', l10n.letterDays(letter.days)),
     ];
     return TestId.container(
