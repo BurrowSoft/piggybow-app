@@ -591,7 +591,10 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                         child: WholeWordsText(
                           goal.name,
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.titleLarge,
+                          // The heading weight: it stands out over the bar.
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
