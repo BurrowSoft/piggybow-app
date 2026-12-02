@@ -42,7 +42,9 @@ void main() {
     setLayout(tester, c);
     final app = TestApp(
       shippedLocales: AppConfig.shippedLanguages,
-      chosenLocale: locale,
+      // The phone's language: the app follows it.
+      deviceLanguage: locale,
+      deviceLocaleName: locale == 'de' ? 'de_DE' : 'en_US',
       config: const AppConfig(flavor: Flavor.staging, plusEnabled: true),
       plus: PlusEntitlement(
         store: FakePlusStore(),
