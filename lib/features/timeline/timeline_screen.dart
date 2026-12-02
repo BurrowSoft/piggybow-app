@@ -507,8 +507,11 @@ class _Row extends StatelessWidget {
         Feeling.notReally => l10n.feelNotReally,
         null => null,
       };
+      // The category once. Under a note: "category · feeling". With no
+      // note the category is the title, and the feeling, if any, the only
+      // line under it (none: one line).
       title = e.note.isNotEmpty ? e.note : category;
-      subtitle = [category, ?feeling].join(' · ');
+      subtitle = e.note.isNotEmpty ? [category, ?feeling].join(' · ') : feeling;
       icon = Icon(
         categoryIcon(categoryId, customs),
         color: theme.colorScheme.onSurfaceVariant,
@@ -654,6 +657,24 @@ class _Row extends StatelessWidget {
                                           l10n,
                                           r.schedule.kind,
                                         ),
+                                      ),
+                                    ),
+                                  ),
+                                // Feature 43: a small receipt mark when the
+                                // entry has a photo (never the photo here).
+                                if (e.photo != null)
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                        start: 6,
+                                      ),
+                                      child: Icon(
+                                        Icons.receipt_long_outlined,
+                                        size: 16,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                        semanticLabel: l10n.tlRowHasPhoto,
                                       ),
                                     ),
                                   ),
