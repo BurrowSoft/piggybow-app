@@ -102,6 +102,33 @@ peak(){ # peak <tag>: the largest TOTAL PSS (KB) seen, the Java / native heaps a
 base(){ # base <tag>: the first sample's TOTAL PSS (MB): the app at rest before the step
   awk '/TOTAL PSS:/ { for (i = 1; i <= NF; i++) if ($i == "PSS:") { printf "%.0f", $(i + 1) / 1024; exit } }' "$OUT/meminfo-$1.txt"
 }
+# LR_TARGET (group-lowram2x.sh): each step's peak rise over the app at rest,
+# against LR_TARGET × the backup file's size, on both measures: dumpsys PSS
+# (over the lowest of the first 10 one-second samples) and VmRSS (over the
+# lowest of the first 25 at 200 ms). The at-rest low makes the rise the
+# larger, so the stricter reading.
+rise_kb(){ # rise_kb <tag> pss|rss
+  case $2 in
+    pss) awk '/TOTAL PSS:/ { for (i = 1; i <= NF; i++) if ($i == "PSS:") { v = $(i + 1); break }
+                n++; if (n <= 10 && (!lo || v < lo)) lo = v; if (v > p) p = v }
+              END { if (n) print p - lo }' "$OUT/meminfo-$1.txt" ;;
+    rss) [ -s "$OUT/rss-$1.txt" ] && awk '/^VmRSS:/ { v = $2; n++; if (n <= 25 && (!lo || v < lo)) lo = v; if (v > p) p = v }
+              END { if (n) print p - lo }' "$OUT/rss-$1.txt" ;;
+  esac
+}
+target_row(){ # target_row <row> <tag> <file bytes>
+  local pss rss v
+  pss=$(rise_kb "$2" pss); rss=$(rise_kb "$2" rss)
+  v=$(awk -v p="$pss" -v r="$rss" -v f="$3" -v t="$LR_TARGET" 'BEGIN {
+        if (p == "" || r == "" || f <= 0) { print "FAIL no samples or no file (PSS rise \"" p "\", RSS rise \"" r "\", file " f ")"; exit }
+        pr = p * 1024 / f; rr = r * 1024 / f
+        printf "%s the peak rise over rest: PSS +%.0f MB = %.2fx the file, RSS +%.0f MB = %.2fx (target under %sx; the file %.1f MB)", (pr < t && rr < t) ? "PASS" : "FAIL", p / 1024, pr, r / 1024, rr, t, f / 1048576 }')
+  row "$1" "${v%% *}" "${v#* }"
+}
+# LR_CACHE (group-lowram2x.sh): the restore's copy of the picked file
+# (cache/restore/picked-*.piggybow) is gone after a restore, and when the
+# Restore screen closes without one
+picked_count(){ A shell run-as "$P" ls cache/restore 2>/dev/null | tr -d '\r' | grep -c '^picked-.*\.piggybow$'; }
 backup_copy(){
   local name; name=$(A shell run-as "$P" ls cache/export 2>/dev/null | tr -d '\r' | grep -E '^piggybow-backup-[0-9-]+\.piggybow$' | head -1)
   [ -n "$name" ] || { echo 0; return 1; }
@@ -135,6 +162,7 @@ if MF_NAME=142b-lr mf flows/pb1/142b_backup_here.yaml -e TAG=lowram; then
   else
     row LR-1 FAIL "the file $SZ bytes, alive: $(alive && echo yes || echo NO), ANRs $A1; $PK1"
   fi
+  [ -n "${LR_TARGET:-}" ] && target_row LR-1m backup "${SZ:-0}"
 else
   sample_stop; row LR-1 FAIL "flow 142b (Back up; the step is in its log); $(peak backup); alive: $(alive && echo yes || echo NO)"
 fi
@@ -145,6 +173,12 @@ if [ "${SZ:-0}" -gt 0 ] && MF_NAME=142c-lr mf flows/pb1/142c_restore.yaml -e NOT
   sample_stop
   BACK=$(photos | grep -c .); PK2="$(peak restore); at rest before it $(base restore) MB; $(rss_peak restore)"
   echo "$(stamp) LR-2 photos back: $BACK; $PK2"
+  [ -n "${LR_TARGET:-}" ] && target_row LR-2m restore "$SZ"
+  if [ -n "${LR_CACHE:-}" ]; then
+    LEFT=$(picked_count)
+    if [ "$LEFT" = 0 ]; then row LR-3 PASS "after the restore, no picked-*.piggybow copy left in cache/restore"
+    else row LR-3 FAIL "$LEFT picked copies left in cache/restore after the restore: $(A shell run-as "$P" ls -l cache/restore 2>&1 | tr -d '\r' | tr '\n' ' ')"; fi
+  fi
   OPEN=0
   for i in $(seq 1 $NOISE); do MF_NAME="lrv-$i" mf flows/pb1/lrv_view.yaml -e NOTE="Noise$i" && OPEN=$((OPEN + 1)); done
   A2=$(anr_count)
@@ -155,4 +189,28 @@ if [ "${SZ:-0}" -gt 0 ] && MF_NAME=142c-lr mf flows/pb1/142c_restore.yaml -e NOT
   fi
 else
   sample_stop; row LR-2 FAIL "the restore (flow 142c; the step is in its log); $(peak restore)"
+fi
+
+# LR-4 (LR_CACHE): Me → Restore → the same file picked, then Back out with
+# no restore: the copy is in cache/restore while the screen is open (its
+# size logged against the file's) and gone once it closes
+if [ -n "${LR_CACHE:-}" ] && [ "${SZ:-0}" -gt 0 ]; then
+  if MF_NAME=lrc-pick mf flows/pb1/lrc_pick.yaml; then
+    HELD=$(A shell run-as "$P" ls -l cache/restore 2>/dev/null | tr -d '\r' | awk '$NF ~ /^picked-.*\.piggybow$/ { print $5; exit }')
+    echo "$(stamp) LR-4 while Restore is open: copy ${HELD:-none} bytes (the file $SZ)"
+    if MF_NAME=lrc-leave mf flows/pb1/lrc_leave.yaml; then
+      sleep 2; LEFT=$(picked_count)
+      if [ -n "$HELD" ] && [ "$LEFT" = 0 ]; then
+        row LR-4 PASS "picked with Restore open: the copy in cache/restore ($HELD bytes; the file $SZ); Back out of Restore with no restore: gone"
+      elif [ -z "$HELD" ] && [ "$LEFT" = 0 ]; then
+        row LR-4 INFO "no copy seen in cache/restore while Restore was open (shot lrc-picked), none after"
+      else
+        row LR-4 FAIL "$LEFT picked copies left after Back out of Restore (held $HELD bytes while open)"
+      fi
+    else
+      row LR-4 FAIL "flow lrc_leave (Back out of Restore; the step is in its log); copies now: $(picked_count)"
+    fi
+  else
+    row LR-4 FAIL "flow lrc_pick (Me → Restore → pick; the step is in its log)"
+  fi
 fi

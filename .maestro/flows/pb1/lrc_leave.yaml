@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "Low RAM - Back out of Restore with nothing restored (a second Back if the first only closed the keyboard)"
+tags: [lowram]
+---
+- back
+- runFlow:
+    when:
+      visible:
+        id: restore-screen
+    commands:
+      - back
+- extendedWaitUntil:
+    notVisible:
+      id: restore-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- takeScreenshot: lrc-left

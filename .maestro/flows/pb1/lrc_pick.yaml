@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+name: "Low RAM - Me → Restore → Choose: the backup file in Downloads picked; stops with the password field up (shot lrc-picked)"
+tags: [lowram]
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-restore }
+- tapOn:
+    id: me-restore
+- extendedWaitUntil:
+    visible:
+      id: restore-screen
+    timeout: 10000
+- tapOn:
+    id: restore-choose
+- runFlow:
+    file: ../../subflows/pick_download.yaml
+    env: { FILE: "piggybow-backu" }
+- extendedWaitUntil:
+    visible:
+      id: restore-password
+    timeout: 15000
+- takeScreenshot: lrc-picked
