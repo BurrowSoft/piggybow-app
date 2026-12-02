@@ -84,7 +84,7 @@ longpress_add(){ # longpress_add <tag> <drawer|home>: long-press Piggybow's icon
   dump "$tag-$where"; r=$(at "$tag-$where" "$APPRE"); read -r x y n <<<"$r"
   [ "${n:-0}" -gt 0 ] || { echo "$(stamp) $tag: no Piggybow icon on the $where"; return 1; }
   A shell input swipe "$x" "$y" "$x" "$y" 1200; sleep 2; dump "$tag-menu"; snap "$tag-menu"
-  r=$(at "$tag-menu" "Add a spend"); read -r x y n <<<"$r"
+  r=$(at "$tag-menu" "(Add a spend|Add)"); read -r x y n <<<"$r"   # the long or the short label
   [ "${n:-0}" -gt 0 ] || { echo "$(stamp) $tag: no 'Add a spend' in the menu"; return 1; }
   A shell input tap "$x" "$y"; sleep 3; dump "$tag-add"
   grep -oE '<node [^>]*resource-id="add-seg-spent"[^>]*>' "$OUT/$tag-add.xml" | grep -q 'selected="true"'
