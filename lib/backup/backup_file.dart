@@ -392,7 +392,7 @@ bool _isBase64(int c) =>
 /// The base64 in [file] from [from] to [end] (a multiple of 4 long), read
 /// and decoded a slice at a time into one buffer of its length, each slice
 /// checked as it's read: the base64 alphabet only, "=" only as the last one
-/// or two. Null when it isn't so.
+/// or two, and no bits left over before it. Null when it isn't so.
 @visibleForTesting
 Uint8List? payloadFrom(
   RandomAccessFile file,
@@ -422,7 +422,13 @@ Uint8List? payloadFrom(
       final c = buffer[i];
       if (c == 0x3D ? start + i < end - padding : !_isBase64(c)) return null;
     }
-    final decoded = base64.decode(String.fromCharCodes(buffer, 0, n));
+    final Uint8List decoded;
+    try {
+      decoded = base64.decode(String.fromCharCodes(buffer, 0, n));
+    } on FormatException {
+      // Bits left over before the padding: the whole read says so.
+      return null;
+    }
     out.setRange(written, written + decoded.length, decoded);
     written += decoded.length;
   }

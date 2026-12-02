@@ -192,7 +192,7 @@ void main() {
           expect(fromFile(b64, slice), base64.decode(b64), reason: 'slice $slice, $n bytes');
         }
       }
-      for (final b64 in ['QUJD==QUJD', 'QUJDRA=A', 'QUJ-RA==', 'QUJ_', 'QUJ\\', 'QU"D']) {
+      for (final b64 in ['QUJD==QUJD', 'QUJDRA=A', 'QUJ-RA==', 'QUJ_', 'QUJ\\', 'QU"D', 'QUJDQR==', 'QUJDQUI=QUJD']) {
         expect(fromFile(b64, 4), isNull, reason: b64);
       }
     });
@@ -248,6 +248,7 @@ void main() {
         'the payload with its slashes escaped': utf8.encode('$head,"payload":"${payload.replaceAll('/', r'\/')}"}'),
         'the payload in base64url': utf8.encode('$head,"payload":"${payload.replaceAll('+', '-').replaceAll('/', '_')}"}'),
         'padding in the middle': utf8.encode('$head,"payload":"${payload.substring(0, cut)}AA==${payload.substring(cut)}"}'),
+        'bits left over before the padding': utf8.encode('$head,"payload":"${payload.substring(0, payload.length - 4)}QR=="}'),
         'one character short': utf8.encode('$head,"payload":"${payload.substring(1)}"}'),
         'cut short': utf8.encode('$head,"payload":"${payload.substring(0, cut)}'),
         'an empty payload': utf8.encode('$head,"payload":""}'),
