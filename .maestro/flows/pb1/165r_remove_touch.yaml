@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+name: "PR 165 - by touch: the row's menu → Remove; the row goes, Undo in the snack bar; Undo puts it back (shots 165-removed-touch, 165-undone-touch)"
+tags: [pr165]
+# env: ID (the want's id)
+---
+- tapOn:
+    id: "want-row-menu-${ID}"
+- extendedWaitUntil:
+    visible:
+      id: "want-remove-${ID}"
+    timeout: 5000
+- tapOn:
+    id: "want-remove-${ID}"
+- extendedWaitUntil:
+    visible:
+      id: wants-undo
+    timeout: 5000
+- assertNotVisible:
+    id: "want-row-${ID}"
+- takeScreenshot: 165-removed-touch
+- tapOn:
+    id: wants-undo
+- extendedWaitUntil:
+    visible:
+      id: "want-row-${ID}"
+    timeout: 5000
+- takeScreenshot: 165-undone-touch

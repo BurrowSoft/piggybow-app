@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "PR 165 - Me → Wait list (any sheet left open closed first) (shot 165-wants-TAG)"
+tags: [pr165]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|add-seg-spent|want-sheet|wants-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-wants }
+- tapOn:
+    id: me-wants
+- extendedWaitUntil:
+    visible:
+      id: wants-screen
+    timeout: 10000
+- takeScreenshot: 165-wants-${TAG}

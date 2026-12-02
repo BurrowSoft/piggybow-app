@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: "PR 165 - Summary: the let-go line in view (shot 165-summary-TAG)"
+tags: [pr165]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "wants-screen"
+    commands:
+      - back
+- tapOn:
+    id: tab-summary
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: sum-let-go }
+- assertVisible:
+    id: sum-let-go
+- takeScreenshot: 165-summary-${TAG}
