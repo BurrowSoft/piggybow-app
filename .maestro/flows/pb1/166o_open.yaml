@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "PR 166 demo - from Home (no restart), the Add sheet on a spend"
+tags: [pr166]
+---
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 15000
+- tapOn:
+    id: home-add
+- extendedWaitUntil:
+    visible:
+      id: add-seg-spent
+    timeout: 10000
+- tapOn:
+    id: add-seg-spent
+- waitForAnimationToEnd:
+    timeout: 3000
