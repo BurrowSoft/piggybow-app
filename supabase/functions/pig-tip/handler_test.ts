@@ -379,14 +379,18 @@ Deno.test("a language the contract doesn't list: 400, nothing counted, no model 
   }
 });
 
-/** Held for its language or an elision: the regression set's four (as their
- * staging runs printed them), and a count, a "si il" and a "le œil". With
+/** Held for its language or an elision: the regression set's four such
+ * holds (as their staging runs printed them), and a count, a "si il" and a
+ * "le œil". With
  * what tripped each, and the longest piece of the tip that detail may hold:
  * the English word, else three letters (que, and a count's digits). */
 const STAGING_DETAILS = ["english:maybe", "elision:la+o", "elision:te+o", "english:maybe"];
 const HELD: Array<[string, string, string, number]> = [
   ...staging.tips
-    .filter((t) => !checkTip(t.text, t.language as TipLanguage).ok)
+    .filter((t) => {
+      const verdict = checkTip(t.text, t.language as TipLanguage);
+      return !verdict.ok && (verdict.why === "language" || verdict.why === "elision");
+    })
     .map((t, i): [string, string, string, number] => {
       const detail = STAGING_DETAILS[i];
       return [t.language, t.text, detail, detail.startsWith("english:") ? "maybe".length : 3];
