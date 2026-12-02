@@ -124,6 +124,51 @@ void main() {
     expect(textIn('category-plan-food', en.catPlansNone), findsOneWidget);
   });
 
+  testWidgets("Me's count is the plans the page lists: a hidden "
+      "category's plan stays stored but isn't counted", (tester) async {
+    final app = await open(
+      tester,
+      location: '/me',
+      seed: (app) async {
+        await app.journal.setCategoryPlan('food', 300000);
+        await app.journal.setCategoryPlan('fun', 50000);
+        await app.journal.setBuiltInHidden(SpendCategory.fun, true);
+      },
+    );
+    await settle(tester, byId('me-happy'));
+    await tester.revealId('me-category-plans');
+    expect(textIn('me-category-plans', en.catPlansMeRowSub(1)), findsOneWidget);
+    expect(
+      await tester.runAsync(app.journal.categoryPlans),
+      {'food': 300000, 'fun': 50000},
+      reason: 'still stored, for when Fun is shown again',
+    );
+    await tester.tapId('me-category-plans');
+    await settle(tester, byId('category-plans-screen'));
+    final listed = [
+      for (final c in SpendCategory.values)
+        if (find
+            .descendant(
+              of: byId('category-plan-${c.id}'),
+              matching: find.textContaining(r'$'),
+            )
+            .evaluate()
+            .isNotEmpty)
+          c.id,
+    ];
+    expect(listed, ['food'], reason: 'the page lists one plan, as Me says');
+
+    // Fun shown again: both count, both listed.
+    await tester.runAsync(
+      () => app.journal.setBuiltInHidden(SpendCategory.fun, false),
+    );
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await settle(tester, byId('me-category-plans'));
+    await tester.revealId('me-category-plans');
+    expect(textIn('me-category-plans', en.catPlansMeRowSub(2)), findsOneWidget);
+  });
+
   for (final (label, spentMinor, reached, value) in [
     ('half way', 150000, false, 0.5),
     ('exactly at the plan', 300000, true, 1.0),
