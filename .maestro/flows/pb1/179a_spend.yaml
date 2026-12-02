@@ -1,0 +1,10 @@
+appId: ${APP_ID}
+name: "PR 179 - Home, then a spend of AMOUNT in CAT"
+tags: [pr179]
+# env: AMOUNT, CAT
+---
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "${AMOUNT}", CAT: "${CAT}" }

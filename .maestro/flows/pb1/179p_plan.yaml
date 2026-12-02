@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+name: "PR 179 - Me → Category plans → CAT: a monthly plan of AMOUNT, saved; the page shows it"
+tags: [pr179]
+# env: CAT (food, groceries, transport, …), AMOUNT (digits)
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-category-plans }
+- tapOn:
+    id: me-category-plans
+- extendedWaitUntil:
+    visible:
+      id: category-plans-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "category-plan-${CAT}" }
+- tapOn:
+    id: "category-plan-${CAT}"
+- extendedWaitUntil:
+    visible:
+      id: category-plan-amount
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: category-plan-amount, TEXT: "${AMOUNT}", EXPECT: ".*${AMOUNT}.*" }
+- tapOn:
+    id: category-plan-save
+- extendedWaitUntil:
+    notVisible:
+      id: category-plan-amount
+    timeout: 10000
+- assertVisible:
+    id: "category-plan-${CAT}"
+    text: "(?s).*${AMOUNT}.*"
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000

@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 179 - Summary: the Monthly plans card in view (shot 179-summary-plans)"
+tags: [pr179]
+---
+- tapOn:
+    id: tab-summary
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: sum-plans }
+- assertVisible:
+    id: sum-plans
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: sum-plan-transport }
+- takeScreenshot: 179-summary-plans
