@@ -1,5 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <title>Placeholder (46-A): scarf</title>
-  <path d="M34 166 Q100 192 166 166 L166 182 Q100 206 34 182 Z" fill="#7E9BD1"/>
-  <rect x="128" y="176" width="16" height="18" rx="4" fill="#5E7DB8"/>
+  <title>Piggybow outfit: scarf</title>
+  <path d="M32 160.3 Q49.9 176 100 176 Q150.1 176 168 160.3 C170 164 170 172.5 168 176.3 Q150.1 192 100 192 Q49.9 192 32 176.3 C30 172.5 30 164 32 160.3 Z" fill="#7E9BD1"/>
+  <polygon points="40 165.7 44 167.6 44 183.6 40 181.7" fill="#FFFFFF"/>
+  <polygon points="56 171.6 60 172.5 60 188.5 56 187.6" fill="#FFFFFF"/>
+  <polygon points="74 174.7 78 175.1 78 191.1 74 190.7" fill="#FFFFFF"/>
+  <polygon points="92 175.9 96 176 96 192 92 191.9" fill="#FFFFFF"/>
+  <polygon points="110 175.8 114 175.7 114 191.7 110 191.8" fill="#FFFFFF"/>
+  <polygon points="156 167.6 160 165.7 160 181.7 156 183.6" fill="#FFFFFF"/>
+  <path d="M128 172 L142 170 L147 191.5 L131 192.5 Z" fill="#6684BF" stroke="#6684BF" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M127.7 180 L145.6 178.9 M128.5 185.6 L146.9 184.5" stroke="#FFFFFF" stroke-width="2.5" fill="none"/>
+  <ellipse cx="135" cy="171" rx="8" ry="6.5" fill="#6684BF"/>
+  <path d="M130 169 Q133 166.5 137 166.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.3"/>
 </svg>
