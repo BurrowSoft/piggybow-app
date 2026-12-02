@@ -41,8 +41,18 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
   const quoted = (words: string[]) => words.map((w) => `"${w}"`).join(", ");
   return `Language: write the tip in ${rules.name}, not English. Everything above applies in ${rules.name}: ` +
     `speak to the person ${rules.register}; never use words like ${quoted(rules.avoid)}; ` +
-    `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}.`;
+    `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}. ` +
+    READING;
 }
+
+/** The rules on reading the week, said again after the language: in other
+ * languages the model kept English's words but loosened these (a plan at
+ * 92 % read as room for the weekend; feelings not noted named as a lack).
+ * "Reached" is the English prompt's own word for a full plan. */
+export const READING =
+  "Read the summary exactly as described above and state only what it shows (a plan_percent near 100 means " +
+  "the plan is nearly reached, with little room left); say what the person could do next, never what they " +
+  "didn't do, and never tell them what suits them.";
 
 /** The system prompt for a tip in [language]. */
 export function systemPrompt(language: TipLanguage): string {

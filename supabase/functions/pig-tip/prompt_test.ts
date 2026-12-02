@@ -1,5 +1,5 @@
 import { LANGUAGES, RULES } from "./languages.ts";
-import { languageBlock, SYSTEM_PROMPT, systemPrompt } from "./prompt.ts";
+import { languageBlock, READING, SYSTEM_PROMPT, systemPrompt } from "./prompt.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 /** SYSTEM_PROMPT's sha256 before the other languages came: English's tips
@@ -37,4 +37,16 @@ Deno.test("each block: write in it, in the app's register, with its words to avo
     assert(block.includes("at most 140 characters"), language);
   }
   assertEquals(RULES.pt.name, "Brazilian Portuguese");
+});
+
+Deno.test("each block ends with the reading rules: only what the summary shows, a full plan as full, next steps not lacks", () => {
+  for (const language of LANGUAGES) {
+    if (language === "en") continue;
+    assert(languageBlock(language).endsWith(` ${READING}`), language);
+  }
+  assert(READING.includes("plan_percent near 100 means the plan is nearly reached"));
+  assert(READING.includes("never what they didn't do"));
+  assert(READING.includes("never tell them what suits them"));
+  // English's prompt stays as it was: the rules are already in it.
+  assert(!SYSTEM_PROMPT.includes(READING));
 });
