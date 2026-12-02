@@ -274,7 +274,7 @@
   "catPlansMeRow": "Plans par catégorie",
   "catPlansMeRowSub": "{count, plural, =0{Non défini} =1{1 catégorie} other{{count} catégories}}",
   "catPlansTitle": "Plans par catégorie",
-  "catPlansIntro": "Un montant mensuel pour la catégorie de ton choix, si tu veux. Le résumé montre où en est ce mois-ci.",
+  "catPlansIntro": "Un montant mensuel pour la catégorie de ton choix, si tu veux. L'onglet Résumé montre où en est ce mois-ci.",
   "catPlansNone": "Pas de plan",
   "catPlanDialogTitle": "Plan mensuel pour {category}",
   "catPlanField": "Montant par mois",

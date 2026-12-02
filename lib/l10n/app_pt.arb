@@ -265,7 +265,7 @@
   "catPlansMeRow": "Planos por categoria",
   "catPlansMeRowSub": "{count, plural, =0{Não definido} =1{1 categoria} other{{count} categorias}}",
   "catPlansTitle": "Planos por categoria",
-  "catPlansIntro": "Um valor mensal para qualquer categoria, se quiser. O resumo mostra como este mês está indo.",
+  "catPlansIntro": "Um valor mensal para qualquer categoria, se quiser. A aba Resumo mostra como este mês está indo.",
   "catPlansNone": "Sem plano",
   "catPlanDialogTitle": "Plano mensal para {category}",
   "catPlanField": "Valor por mês",
