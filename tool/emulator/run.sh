@@ -8,7 +8,9 @@
 # env: APK (built in the same job from HEAD_SHA), HEAD_SHA, FLOWS_DIR (the
 #      flows_ref checkout), FLOWS_REF, TAGS, KIND, ROWS, ZONE, OUT (the
 #      evidence folder); SERIAL (default emulator-5554), APP_ID (default the
-#      staging package). Rows scripts also get FLOWS_SHA.
+#      staging package). Rows scripts also get FLOWS_SHA, and UPGRADE_APK
+#      and SWITCH_APK when the run built them (upgrade_from, switch_kind):
+#      the rows install those; this script never does.
 set -euo pipefail
 : "${APK:?}" "${HEAD_SHA:?}" "${FLOWS_DIR:?}" "${FLOWS_REF:?}" "${TAGS:?}" "${KIND:?}" "${ZONE:?}" "${OUT:?}"
 ROWS=${ROWS:-}
@@ -81,7 +83,12 @@ echo "zone $ZONE ($(A shell date | tr -d '\r')) | locale $locale | gesture navig
 FLOWS_SHA=$(git -C "$FLOWS_DIR" rev-parse HEAD)
 echo "head $HEAD_SHA | flows $FLOWS_REF = $FLOWS_SHA | kind $KIND | APK sha256 $(sha256sum < "$APK" | cut -c1-64) (built in this job)"
 
-export APK HEAD_SHA FLOWS_SHA OUT SERIAL APP_ID KIND
+# The rows' extra APKs, when the run built them: the rows install them.
+UPGRADE_APK=${UPGRADE_APK:-} SWITCH_APK=${SWITCH_APK:-}
+[ -z "$UPGRADE_APK" ] || echo "UPGRADE_APK sha256 $(sha256sum < "$UPGRADE_APK" | cut -c1-64) (upgrade_from, built in this job)"
+[ -z "$SWITCH_APK" ] || echo "SWITCH_APK sha256 $(sha256sum < "$SWITCH_APK" | cut -c1-64) (switch_kind, built in this job)"
+
+export APK HEAD_SHA FLOWS_SHA OUT SERIAL APP_ID KIND UPGRADE_APK SWITCH_APK
 export FLOWS="$FLOWS_DIR/.maestro"
 # From here on, relative paths (Maestro's takeScreenshot files) land in the
 # evidence.
