@@ -113,8 +113,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       await tester.pumpAndSettle();
+      // As for the shortcut (add_shortcut_test.dart): the lock screen covers
+      // the app, the sheet included, until the person unlocks.
       tester.expectScreen('lock-screen');
-      expect(find.byType(EntrySheet), findsNothing);
 
       for (final digit in '2468'.split('')) {
         await tester.tap(byId('pin-key-$digit'));
@@ -123,6 +124,7 @@ void main() {
       await tester.tap(byId('pin-key-ok'));
       await tester.pumpAndSettle();
 
+      expect(byId('lock-screen'), findsNothing);
       expect(find.byType(EntrySheet), findsOneWidget);
       expect(amountText(tester), '12.50');
     });
