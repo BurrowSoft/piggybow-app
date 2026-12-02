@@ -51,6 +51,9 @@ export type LanguageRules = {
   /** The block asks for every word in this language, none in English: where
    * English words leaked into staging tips (es, fr; pt alongside). */
   ownWords?: boolean;
+  /** Words the app never uses for the weekly plan, held back as whole words
+   * (why: "word"): a tip says "plan". A French staging tip said "budget". */
+  planWords?: string[];
   /** The language's own two gentle forms, in place of the English prompt's
    * "you could…" and "maybe…", which staging tips copied word for word. */
   gentle?: [string, string];
@@ -110,6 +113,7 @@ const english: LanguageRules = {
 const german: LanguageRules = {
   name: "German",
   register: 'informally, as "du"',
+  planWords: ["budget", "budgets"],
   avoid: [
     "zu viel ausgegeben",
     "verschwendet",
@@ -167,6 +171,7 @@ const german: LanguageRules = {
 const spanish: LanguageRules = {
   name: "Spanish (neutral, Latin American)",
   register: 'informally, as "tú"',
+  planWords: ["presupuesto", "presupuestos"],
   ownWords: true,
   gentle: ["podrías…", "quizás…"],
   glossary: { goal: "meta", fullPlan: "completo" },
@@ -231,6 +236,7 @@ const spanish: LanguageRules = {
 const french: LanguageRules = {
   name: "French",
   register: 'informally, as "tu"',
+  planWords: ["budget", "budgets"],
   ownWords: true,
   gentle: ["tu pourrais…", "et si tu…"],
   thisWeek: "cette semaine",
@@ -311,6 +317,7 @@ const french: LanguageRules = {
 const portuguese: LanguageRules = {
   name: "Brazilian Portuguese",
   register: 'as "você"',
+  planWords: ["orçamento", "orçamentos"],
   ownWords: true,
   gentle: ["você poderia…", "talvez…"],
   // "for": ser/ir's future subjunctive ("se for possível"); "some": from

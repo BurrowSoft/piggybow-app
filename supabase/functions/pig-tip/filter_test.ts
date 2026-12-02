@@ -117,11 +117,11 @@ Deno.test("a tip held for its language or an elision: what tripped it, from the 
   assertEquals(whyDetail("Puedes guardar un ratito para ti esta semana.", "es"), undefined);
 });
 
-Deno.test("the regression set's four held tips: what tripped each", () => {
+Deno.test("the regression set's five held tips: what tripped each (none said for the plan's word)", () => {
   const details = staging.tips
     .filter((t) => !checkTip(t.text, t.language as TipLanguage).ok)
     .map((t) => whyDetail(t.text, t.language as TipLanguage));
-  assertEquals(details, ["english:maybe", "elision:la+o", "elision:te+o", "english:maybe"]);
+  assertEquals(details, ["english:maybe", "elision:la+o", "elision:te+o", undefined, "english:maybe"]);
 });
 
 Deno.test("every elision French's pattern holds: its word and the letter after it, in ASCII", () => {

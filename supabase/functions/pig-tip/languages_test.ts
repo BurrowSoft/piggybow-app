@@ -225,7 +225,7 @@ Deno.test("an English word in a tip in another language holds it back; the list 
   assertEquals(checkTip("Maybe keep one evening this week for something that feels worth it.", "en").ok, true);
 });
 
-Deno.test("the staging tips: every one passes the filter but two with an English word slipped in and two French elisions missed", () => {
+Deno.test(`the staging tips: every one passes the filter but two with an English word slipped in, two French elisions missed and one "budget"`, () => {
   const held = staging.tips.filter((t) => !checkTip(t.text, t.language as TipLanguage).ok);
   assertEquals(staging.tips.length, 139);
   assertEquals(
@@ -234,6 +234,7 @@ Deno.test("the staging tips: every one passes the filter but two with an English
       ["es", { ok: false, why: "language" }],
       ["fr", { ok: false, why: "elision" }],
       ["fr", { ok: false, why: "elision" }],
+      ["fr", { ok: false, why: "word" }],
       ["fr", { ok: false, why: "language" }],
     ],
   );
@@ -241,6 +242,7 @@ Deno.test("the staging tips: every one passes the filter but two with an English
   for (const t of held) {
     const v = why(t);
     if (!v.ok && v.why === "language") assert(wordsOf(t.text).includes("maybe"), t.text);
+    else if (!v.ok && v.why === "word") assert(wordsOf(t.text).includes("budget"), t.text);
     else assert(/\bte (la )?offrir\b/.test(t.text), t.text);
   }
 });
@@ -310,4 +312,31 @@ Deno.test("French: a missed elision holds the tip back; a right one, h, y and a 
   for (const language of LANGUAGES) {
     if (language !== "fr") assertEquals(RULES[language].elision, undefined, language);
   }
+});
+
+Deno.test(`the app's word for the plan is "plan": "budget" and its kin hold a tip back in each other language`, () => {
+  const held: Array<[TipLanguage, string]> = [
+    // French staging round 5's #3, as the run printed it.
+    ["fr", "Cette semaine, ton budget est presque atteint : et si tu choisissais, pour les jours qui restent, des petits plaisirs simples ?"],
+    ["fr", "Budget presque atteint : et si tu gardais les jours qui restent tout simples ?"],
+    ["fr", "Tes budgets de la semaine sont presque atteints, garde la suite toute simple."],
+    ["de", "Dein Budget für diese Woche ist fast erreicht, halte die nächsten Tage einfach."],
+    ["es", "Tu presupuesto de la semana está casi completo, guarda los días que quedan simples."],
+    ["es", "Tus presupuestos de la semana están casi completos, guarda lo que queda simple."],
+    ["pt", "Seu orçamento da semana está quase completo, deixe os próximos dias simples."],
+    ["pt", "Os orçamentos da semana estão quase completos, deixe o resto simples."],
+  ];
+  for (const [language, tip] of held) assertEquals(checkTip(tip, language), { ok: false, why: "word" }, `${language}: ${tip}`);
+  // Whole words only: a word that merely contains one isn't held for it.
+  const passes: Array<[TipLanguage, string]> = [
+    ["fr", "Ton plan de la semaine est presque atteint : garde les jours qui restent tout simples."],
+    ["es", "Tu plan de la semana está casi completo: guarda los días que quedan simples."],
+    ["pt", "Seu plano da semana está quase completo: deixe os próximos dias simples."],
+    ["de", "Dein Plan für diese Woche ist fast erreicht: halte die nächsten Tage einfach."],
+  ];
+  for (const [language, tip] of passes) assertEquals(checkTip(tip, language), { ok: true, tip }, `${language}: ${tip}`);
+  // English is as it was: its filter has no such words.
+  assertEquals(RULES.en.planWords, undefined);
+  const english = checkTip("Your budget for the week is nearly reached, so keep the rest simple.", "en");
+  assert(english.ok || english.why !== "word", JSON.stringify(english));
 });

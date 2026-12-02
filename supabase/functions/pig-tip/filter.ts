@@ -11,7 +11,7 @@ import { commonWordCounts, LANGUAGES, RULES, type TipLanguage, wholeWords, words
 /** The prompt asks for 140 characters at most; 160 leaves a margin. */
 export const MAX_TIP_CHARS = 160;
 
-type Lists = { guilt: RegExp[]; numberWords: RegExp; advice: RegExp; elision?: RegExp };
+type Lists = { guilt: RegExp[]; numberWords: RegExp; advice: RegExp; elision?: RegExp; planWords?: RegExp };
 
 /** English's lists, exactly as before the other languages came (ASCII \b). */
 function englishLists(): Lists {
@@ -32,6 +32,7 @@ function otherLists(language: Exclude<TipLanguage, "en">): Lists {
     numberWords: wholeWords(rules.numberWords),
     advice: wholeWords(rules.advice),
     elision: rules.elision === undefined ? undefined : new RegExp(rules.elision, "iu"),
+    planWords: rules.planWords === undefined ? undefined : wholeWords(rules.planWords),
   };
 }
 
@@ -144,6 +145,7 @@ export function checkTip(raw: string, language: TipLanguage = "en"): Verdict {
   if (money.test(tip)) return { ok: false, why: "money" };
   if (lists.numberWords.test(tip)) return { ok: false, why: "number_word" };
   if (label.test(tip)) return { ok: false, why: "label" };
+  if (lists.planWords?.test(tip)) return { ok: false, why: "word" };
   if (lists.guilt.some((r) => r.test(tip))) return { ok: false, why: "guilt" };
   if (lists.advice.test(tip)) return { ok: false, why: "advice" };
   if (!inLanguage(tip, language)) return { ok: false, why: "language" };
