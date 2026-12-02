@@ -327,6 +327,9 @@
   },
   "mePigNameNone": "Gib deinem Schweinchen einen Namen",
   "meOutfit": "Outfit",
+  "@meOutfit": {
+    "x-same-as-en": true
+  },
   "outfitNone": "Keins",
   "outfitSheetTitle": "Das Outfit deines Schweinchens",
   "outfitScarf": "Schal",
