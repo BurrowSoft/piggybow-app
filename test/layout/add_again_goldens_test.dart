@@ -1,9 +1,11 @@
 // Goldens: Add again today (decision 44), at 320 dp ×2, light and dark, for
 // PB UX & PM's look: the long-press sheet, the edit sheet's menu open, and
-// "Added again for today" with Undo.
+// "Added again for today" with Undo; and the menu's item focused with a
+// keyboard, its focus ring shown.
 @Tags(['golden'])
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -59,6 +61,23 @@ void main() {
         screen: 'edit-sheet',
         state: 'menu',
         stateId: 'RG2',
+      );
+    });
+
+    testWidgets("RG4 the edit sheet's menu, its item focused with a keyboard ($c)", (
+      tester,
+    ) async {
+      await open(tester, c);
+      await tester.tapId('tl-row-entry-1');
+      await tester.tapId('edit-more');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'edit-sheet',
+        state: 'menu-keyboard',
+        stateId: 'RG4',
+        keyboardFocus: true,
       );
     });
 

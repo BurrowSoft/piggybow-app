@@ -1,5 +1,5 @@
 {
-  "about": "The no-guilt patterns (tool/no_guilt.dart), shared so the pig-tip function filters the model's words with the rules the app's own copy obeys. Matched case-insensitively. test/no_guilt_contract_test.dart keeps this file equal to the Dart list.",
+  "about": "The no-guilt patterns (tool/no_guilt.dart), shared so the pig-tip function filters the model's words with the rules the app's own copy obeys. Matched case-insensitively. patterns is English's list and by_language the other shipped languages', in tool/no_guilt.dart's order; test/no_guilt_contract_test.dart keeps this file equal to the Dart lists.",
   "patterns": [
     {
       "pattern": "\\bover budget\\b",
@@ -69,5 +69,191 @@
       "pattern": "\\byou only\\b",
       "why": "a nag (\"you only saved…\")"
     }
-  ]
+  ],
+  "by_language": {
+    "de": [
+      {
+        "pattern": "zu viel ausgegeben",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "verschwend",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "überzogen|überschritten",
+        "why": "judges a spend against a plan"
+      },
+      {
+        "pattern": "\\bversag|\\bverpasst\\b|versäum",
+        "why": "counts what was not done"
+      },
+      {
+        "pattern": "im rückstand",
+        "why": "implies being late on money"
+      },
+      {
+        "pattern": "\\bdu solltest\\b|\\bdu hättest\\b",
+        "why": "tells the person what to do"
+      },
+      {
+        "pattern": "\\bvergiss nicht\\b",
+        "why": "a nag"
+      },
+      {
+        "pattern": "\\bserien?\\b|strähne",
+        "why": "no streaks"
+      },
+      {
+        "pattern": "\\bschuld|schäm",
+        "why": "guilt and shame"
+      },
+      {
+        "pattern": "schlechte (gewohnheit|ausgabe|entscheidung)",
+        "why": "judges the person"
+      },
+      {
+        "pattern": "unverantwortlich|leichtsinnig",
+        "why": "judges the person"
+      }
+    ],
+    "pt": [
+      {
+        "pattern": "gastou demais|gasto excessivo",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "desperd[ií]",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "\\bestourou\\b|ultrapassou",
+        "why": "judges a spend against a plan"
+      },
+      {
+        "pattern": "\\bfracass|\\bfalhou\\b",
+        "why": "counts what was not done"
+      },
+      {
+        "pattern": "\\batrasad",
+        "why": "implies being late on money"
+      },
+      {
+        "pattern": "você deveria|você devia",
+        "why": "tells the person what to do"
+      },
+      {
+        "pattern": "não (se )?esqueça",
+        "why": "a nag"
+      },
+      {
+        "pattern": "\\bsequ[eê]ncia",
+        "why": "no streaks"
+      },
+      {
+        "pattern": "\\bculpa\\b|vergonha",
+        "why": "guilt and shame"
+      },
+      {
+        "pattern": "(hábito|gasto|escolha) ruim|\\bmaus? hábito",
+        "why": "judges the person"
+      },
+      {
+        "pattern": "irresponsáve|\\bdescuidad",
+        "why": "judges the person"
+      }
+    ],
+    "es": [
+      {
+        "pattern": "gastaste demasiado|gasto excesivo",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "desperdici|derroch",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "\\bte pasaste\\b|\\bexcediste\\b|\\bsobrepasaste\\b",
+        "why": "judges a spend against a plan"
+      },
+      {
+        "pattern": "\\bfracas|\\bfallaste\\b",
+        "why": "counts what was not done"
+      },
+      {
+        "pattern": "\\batrasad",
+        "why": "implies being late on money"
+      },
+      {
+        "pattern": "deberías|\\bdebiste\\b",
+        "why": "tells the person what to do"
+      },
+      {
+        "pattern": "\\bno (te )?olvides\\b",
+        "why": "a nag"
+      },
+      {
+        "pattern": "\\brachas?\\b",
+        "why": "no streaks"
+      },
+      {
+        "pattern": "\\bculpa\\b|vergüenza",
+        "why": "guilt and shame"
+      },
+      {
+        "pattern": "\\bmal(os)? h[aá]bito|\\bmal gasto\\b|\\bmala decisi",
+        "why": "judges the person"
+      },
+      {
+        "pattern": "\\birresponsable|\\bdescuidad",
+        "why": "judges the person"
+      }
+    ],
+    "fr": [
+      {
+        "pattern": "trop dépensé|dépensé trop",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "gaspill",
+        "why": "judges a spend"
+      },
+      {
+        "pattern": "dépassé ton|dépassement",
+        "why": "judges a spend against a plan"
+      },
+      {
+        "pattern": "échec|échou|\\braté|manqué",
+        "why": "counts what was not done"
+      },
+      {
+        "pattern": "\\ben retard\\b",
+        "why": "implies being late on money"
+      },
+      {
+        "pattern": "\\btu devrais\\b|tu aurais dû",
+        "why": "tells the person what to do"
+      },
+      {
+        "pattern": "n['’]oublie pas",
+        "why": "a nag"
+      },
+      {
+        "pattern": "\\bsérie",
+        "why": "no streaks"
+      },
+      {
+        "pattern": "culpabil|\\bhonte\\b",
+        "why": "guilt and shame"
+      },
+      {
+        "pattern": "mauvaise (habitude|dépense|décision)|mauvais (choix|achat)",
+        "why": "judges the person"
+      },
+      {
+        "pattern": "irresponsable|imprudent",
+        "why": "judges the person"
+      }
+    ]
+  }
 }

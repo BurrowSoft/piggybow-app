@@ -14,6 +14,7 @@ import 'package:piggybow/core/services.dart';
 import 'package:piggybow/data/device_backend.dart';
 import 'package:piggybow/data/models.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
+import 'package:piggybow/features/rating/rating_prompt.dart';
 import 'package:piggybow/features/reminder/reminder_plan.dart';
 import 'package:piggybow/features/reminder/reminder_scheduler.dart';
 import 'package:piggybow/journal/journal_store.dart';
@@ -61,6 +62,10 @@ class FakeLaunchActions implements LaunchActions {
     addSpendPending.value = false;
     return true;
   }
+
+  /// The reminder's "Add a spend": the same as the shortcut's.
+  @override
+  void askAddSpend() => use();
 
   @override
   Future<void> listen() async {}
@@ -164,7 +169,7 @@ class TestApp {
     Clock? clock,
   }) : clock = clock ?? testClock,
        prefs = MemoryLocalPrefs(
-         localeCode: chosenLocale,
+         language: chosenLocale,
          deviceAccount: deviceAccount,
        ),
        device = FakeDevice(
@@ -231,6 +236,13 @@ class TestApp {
     reminders: reminders,
     notifications: notifications,
     launchActions: launchActions,
+    // On the real channel: a test that wants its calls mocks it.
+    rating: RatingPrompt(
+      prefs: prefs,
+      clock: clock,
+      localDay: localDay,
+      lock: appLock,
+    ),
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,

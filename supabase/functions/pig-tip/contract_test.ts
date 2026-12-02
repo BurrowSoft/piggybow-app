@@ -30,7 +30,7 @@ Deno.test("refused: anything but the contract's fields and ranges", () => {
     ["an extra field (an amount)", { ...base, amount: 1200 }],
     ["no picks", without("picks")],
     ["no weekday", without("weekday")],
-    ["another language", { ...base, language: "fr" }],
+    ["a language the app doesn't ship", { ...base, language: "it" }],
     ["weekday 0", { ...base, weekday: 0 }],
     ["weekday 8", { ...base, weekday: 8 }],
     ["weekday as text", { ...base, weekday: "3" }],
