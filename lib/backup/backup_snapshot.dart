@@ -165,13 +165,24 @@ class PrefsSnapshot {
       (on: false, time: reminderTime);
 }
 
-/// A receipt photo a backup being made carries: its file, read only when
-/// the sealing reaches it (BackupBytes), so one photo is in memory at a
-/// time. Its bytes go in the file as a photo's always have.
-class BackupJpeg extends BackupBytes {
-  const BackupJpeg(this.path);
+/// A receipt photo a backup being made carries (ReceiptPhotos.forBackup):
+/// read only when the sealing reaches it (BackupBytes), so one photo is in
+/// memory at a time. Its bytes go in the file as a photo's always have.
+abstract class BackupJpeg extends BackupBytes {
+  const BackupJpeg();
+
+  /// Its size in bytes, counted against the photos' share of the file.
+  int get length;
+}
+
+/// A [BackupJpeg] in its file, read from there.
+class BackupJpegFile extends BackupJpeg {
+  const BackupJpegFile(this.path, this.length);
 
   final String path;
+
+  @override
+  final int length;
 
   @override
   Uint8List read() => File(path).readAsBytesSync();
@@ -188,9 +199,9 @@ class BackupSnapshot {
   final JournalSnapshot journal;
   final PrefsSnapshot prefs;
 
-  /// The receipt photos a backup being made carries, as their files, newest
-  /// first (JournalStore.photosForBackup), after any in [journal]'s own
-  /// photos (a restored file's, as bytes).
+  /// The receipt photos a backup being made carries, newest first, each read
+  /// as the file is written (JournalStore.photosForBackup); after any in
+  /// [journal]'s own photos (a restored file's, as bytes).
   final Map<String, BackupJpeg> photoFiles;
 
   Map<String, Object?> toJson() => {

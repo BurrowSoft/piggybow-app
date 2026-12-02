@@ -1,4 +1,4 @@
-import 'dart:io' show Directory, File, FileSystemException;
+import 'dart:io' show Directory, File;
 
 import 'package:flutter/foundation.dart' show Uint8List, defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/widgets.dart';
@@ -153,9 +153,9 @@ class JournalStore extends ChangeNotifier {
   Future<Uint8List?> readPhoto(String id) async =>
       ReceiptPhotos.isId(id) ? await _photos?.read(id) : null;
 
-  /// Photo [id]'s file, or null when it isn't there (a backup reads it).
-  Future<File?> photoFile(String id) async =>
-      ReceiptPhotos.isId(id) ? await _photos?.file(id) : null;
+  /// Photo [id] as a backup carries it, or null when it isn't there.
+  Future<BackupJpeg?> photoForBackup(String id) async =>
+      ReceiptPhotos.isId(id) ? await _photos?.forBackup(id) : null;
 
   /// Deletes photo [id], unless an entry names it or a deleted entry Undo
   /// can still put back names it: a photo picked in the sheet and then
@@ -1534,9 +1534,9 @@ class JournalStore extends ChangeNotifier {
   /// oldest are the ones left out). Those entries, and any whose photo file
   /// is gone, name no photo in the file. Nothing on the phone changes.
   ///
-  /// The photos are their files, measured, not their bytes: the backup reads
-  /// each one as the file is written ([BackupJpeg]), so only one is in
-  /// memory at a time. [journal]'s own photos stay empty.
+  /// The photos are measured, not read: the backup reads each one as the
+  /// file is written ([BackupJpeg]), so only one is in memory at a time.
+  /// [journal]'s own photos stay empty.
   Future<({JournalSnapshot journal, Map<String, BackupJpeg> photos, int leftOut})>
   photosForBackup(
     JournalSnapshot journal, {
@@ -1564,22 +1564,16 @@ class JournalStore extends ChangeNotifier {
         without.add(e.id);
         continue;
       }
-      final file = await photoFile(id);
-      int? length;
-      try {
-        length = await file?.length();
-      } on FileSystemException {
-        // Gone since it was looked for.
-      }
-      if (file == null || length == null) {
+      final jpeg = await photoForBackup(id);
+      if (jpeg == null) {
         without.add(e.id);
-      } else if (total + length > maxBytes) {
+      } else if (total + jpeg.length > maxBytes) {
         full = true;
         leftOut += 1;
         without.add(e.id);
       } else {
-        total += length;
-        photos[id] = BackupJpeg(file.path);
+        total += jpeg.length;
+        photos[id] = jpeg;
       }
     }
     return (

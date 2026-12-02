@@ -14,6 +14,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../backup/backup_snapshot.dart' show BackupJpeg, BackupJpegFile;
 import '../core/backup.dart' show excludeFromBackup;
 
 class ReceiptPhotos {
@@ -64,11 +65,16 @@ class ReceiptPhotos {
     return await file.exists() ? file.readAsBytes() : null;
   }
 
-  /// Photo [id]'s file, or null when it isn't there: a backup reads it
-  /// itself, one photo at a time, as the file is written.
-  Future<File?> file(String id) async {
+  /// Photo [id] as a backup carries it: its file and its size, read only
+  /// when the backup reaches it, one photo at a time. Null when it isn't
+  /// there.
+  Future<BackupJpeg?> forBackup(String id) async {
     final file = _file(id);
-    return await file.exists() ? file : null;
+    try {
+      return BackupJpegFile(file.path, await file.length());
+    } on FileSystemException {
+      return null;
+    }
   }
 
   /// Deletes photo [id]; one that isn't there is fine.
