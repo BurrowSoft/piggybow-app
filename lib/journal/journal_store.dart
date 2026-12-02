@@ -1,13 +1,13 @@
 import 'dart:io' show Directory, File;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, visibleForTesting;
+import 'package:flutter/foundation.dart' show Uint8List, defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sembast/sembast_io.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:uuid/uuid.dart';
 
-import '../backup/backup_snapshot.dart' show JournalSnapshot;
+import '../backup/backup_snapshot.dart' show JournalSnapshot, backupPhotosMaxBytes;
 import '../core/backup.dart';
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
@@ -21,6 +21,8 @@ import '../repeat/schedule.dart';
 import 'category.dart';
 import 'entry.dart';
 import 'goal.dart';
+import 'receipt_compress.dart';
+import 'receipt_photos.dart';
 
 /// The longest note, in characters as a person counts them (graphemes).
 const maxNoteLength = 80;
@@ -29,7 +31,7 @@ const maxNoteLength = 80;
 /// settings, in one sembast file. Nothing here ever leaves the phone.
 /// Listeners hear about every write.
 class JournalStore extends ChangeNotifier {
-  JournalStore._(this._db, {required this._clock, String Function()? newId})
+  JournalStore._(this._db, {required this._clock, String Function()? newId, this._photos})
     : _newId = newId ?? (() => const Uuid().v4());
 
   /// The journal's file, in the app's private support folder (on Android,
@@ -58,7 +60,8 @@ class JournalStore extends ChangeNotifier {
   /// The journal file in [dir] ([open]'s folder, or a test's). On an iPhone,
   /// [dir] is first kept out of every backup, at every start and before the
   /// file opens: the journal is never in a cloud backup someone else could
-  /// read. [dir] holds only the journal. On Android the
+  /// read. [dir] holds only the journal and its receipt photos' folder
+  /// (ReceiptPhotos.inside), which marks itself too. On Android the
   /// backup rules decide (res/xml-v28).
   @visibleForTesting
   static Future<JournalStore> openIn(Directory dir, {required Clock clock}) async {
@@ -67,18 +70,24 @@ class JournalStore extends ChangeNotifier {
     }
     final db = await databaseFactoryIo.openDatabase('${dir.path}/$fileName');
     await _checkFormat(db);
-    return JournalStore._(db, clock: clock);
+    final store = JournalStore._(db, clock: clock, photos: ReceiptPhotos.inside(dir));
+    await store._startPhotos();
+    return store;
   }
 
   /// An empty journal in memory (tests); [factory] opens the same one again.
+  /// Its receipt photos are kept in [photos], when given.
   static Future<JournalStore> inMemory({
     required Clock clock,
     String Function()? newId,
     DatabaseFactory? factory,
+    ReceiptPhotos? photos,
   }) async {
     final db = await (factory ?? newDatabaseFactoryMemory()).openDatabase('journal.db');
     await _checkFormat(db);
-    return JournalStore._(db, clock: clock, newId: newId);
+    final store = JournalStore._(db, clock: clock, newId: newId, photos: photos);
+    await store._startPhotos();
+    return store;
   }
 
   /// Refuses a newer format; marks an older (or a new) journal with this one.
@@ -94,6 +103,72 @@ class JournalStore extends ChangeNotifier {
   final Database _db;
   final Clock _clock;
   final String Function() _newId;
+
+  /// The entries' receipt photos (feature 43): a photo goes when it's
+  /// replaced or removed, when its deleted entry can't be put back any more
+  /// ([forgetDeleted]), with [wipe], on a restore ([replaceWith]), and at
+  /// every start when nothing names it.
+  final ReceiptPhotos? _photos;
+
+  /// Every photo an entry names, or a deleted one Undo can still put back,
+  /// read from the records as stored (even one this build can't read keeps
+  /// its photo).
+  Future<Set<String>> _namedPhotos() async => {
+    for (final record in [for (final s in await _entries.find(_db)) s.value, ..._deleted.values])
+      if (record['photo'] case final String id when ReceiptPhotos.isId(id)) id,
+  };
+
+  /// At every start: the folder marked out of the phone's own backup again,
+  /// and every photo nothing names swept (one whose entry was deleted just
+  /// before the app closed, or saved for an entry that was never written).
+  /// A failure here never stops the journal opening: the next start tries
+  /// again, and a photo is never written without the mark.
+  Future<void> _startPhotos() async {
+    final photos = _photos;
+    if (photos == null) return;
+    try {
+      await photos.prepare();
+      await photos.keepOnly(await _namedPhotos());
+    } on Object {
+      // Tried again at the next start.
+    }
+  }
+
+  /// Keeps [jpeg], the app's copy (compressReceipt), as a new photo that
+  /// no entry names yet: an Add or an edit names it on Save, and until then
+  /// [discardPhoto] deletes it (or the next start's sweep does). A copy with
+  /// any metadata is refused here too, never kept.
+  Future<String> savePhoto(Uint8List jpeg) async {
+    final photos = _photos;
+    if (photos == null) throw StateError("no photo folder");
+    if (jpegMetadataSegments(jpeg).isNotEmpty) throw const ReceiptPhotoRefused("metadata");
+    // Always a v4 uuid, whatever makes the journal's other ids.
+    final id = const Uuid().v4();
+    await photos.save(id, jpeg);
+    return id;
+  }
+
+  /// Photo [id]'s bytes, or null.
+  Future<Uint8List?> readPhoto(String id) async =>
+      ReceiptPhotos.isId(id) ? await _photos?.read(id) : null;
+
+  /// Deletes photo [id], unless an entry names it or a deleted entry Undo
+  /// can still put back names it: a photo picked in the sheet and then
+  /// replaced, removed or never saved.
+  Future<void> discardPhoto(String id) async {
+    if (!ReceiptPhotos.isId(id) || (await _namedPhotos()).contains(id)) return;
+    await _dropPhoto(id);
+  }
+
+  /// Deletes photo [id]; a failure leaves it for the next start's sweep.
+  Future<void> _dropPhoto(String? id) async {
+    if (id == null) return;
+    try {
+      await _photos?.delete(id);
+    } on Object {
+      // The next start's sweep takes it.
+    }
+  }
 
   /// The entries [deleteEntry] took out, by id, each record as it was: what
   /// [restoreEntry] can put back (Undo). Only in memory, as Undo lasts only
@@ -492,8 +567,12 @@ class JournalStore extends ChangeNotifier {
     RepeatSchedule? repeat,
     String? today,
     Rate? rate,
+    String? photo,
   }) async {
     // Out of a goal, within what it has: takeOut.
+    if (photo != null && !ReceiptPhotos.isId(photo)) {
+      throw ArgumentError.value(photo, "photo", "not a photo id");
+    }
     if (type == EntryType.withdraw) {
       throw ArgumentError.value(type, 'type', 'a withdrawal goes through takeOut');
     }
@@ -526,6 +605,7 @@ class JournalStore extends ChangeNotifier {
       repeatId: repeatId,
       rate: converted == null ? null : rate,
       convertedMinor: converted,
+      photo: photo,
     );
     _check(entry);
     if (repeat == null) {
@@ -631,6 +711,7 @@ class JournalStore extends ChangeNotifier {
       auto: old.auto,
       rate: converted == null ? null : changed.rate,
       convertedMinor: converted,
+      photo: changed.photo,
     );
     _check(updated);
     await _db.transaction((txn) async {
@@ -638,6 +719,11 @@ class JournalStore extends ChangeNotifier {
       // A spend now on a day noted "Nothing today" (feature 27).
       await _spendClearsNothingDay(txn, updated);
     });
+    // A photo replaced or removed goes, once nothing names it any more.
+    final oldPhoto = old.photo;
+    if (oldPhoto != null && oldPhoto != updated.photo && !(await _namedPhotos()).contains(oldPhoto)) {
+      await _dropPhoto(oldPhoto);
+    }
     if (updated.rate != null) await _keepRate(updated.currency, updated.rate!);
     await _advance(old.goalId);
     if (updated.goalId != old.goalId) await _advance(updated.goalId);
@@ -715,8 +801,15 @@ class JournalStore extends ChangeNotifier {
   /// since.
   /// Forgets entry [id]'s record kept for Undo once its message has closed:
   /// it can't be put back any more, and the person's words don't stay in
-  /// memory. Nothing when there's none.
-  void forgetDeleted(String id) => _deleted.remove(id);
+  /// memory. Its receipt photo goes then, and not before: Undo brings the
+  /// photo back with the entry. Nothing when there's none.
+  Future<void> forgetDeleted(String id) async {
+    final record = _deleted.remove(id);
+    if (record?['photo'] case final String photo when ReceiptPhotos.isId(photo)) {
+      // Only when nothing else names it (never, as ids aren't shared).
+      if (!(await _namedPhotos()).contains(photo)) await _dropPhoto(photo);
+    }
+  }
 
   Future<Entry> restoreEntry(String id) async {
     final record = _deleted[id];
@@ -1323,7 +1416,7 @@ class JournalStore extends ChangeNotifier {
   // ---------------------------------------------------------------- all
 
   /// Erases every entry, goal, category of your own, repeat and journal
-  /// setting on the phone.
+  /// setting on the phone, then every receipt photo.
   Future<void> wipe() async {
     await _db.transaction((txn) async {
       await _entries.delete(txn);
@@ -1335,6 +1428,7 @@ class JournalStore extends ChangeNotifier {
       await _settings.record('format').put(txn, format);
     });
     _deleted.clear();
+    await _photos?.wipe();
     notifyListeners();
   }
 
@@ -1428,6 +1522,66 @@ class JournalStore extends ChangeNotifier {
     );
   });
 
+  /// [journal] (a [snapshot]) with the receipt photos a backup file carries
+  /// (feature 43): newest first, by the entry's day and then the one written
+  /// later, up to [maxBytes] of JPEG. Once one doesn't fit, it and every
+  /// older one are left out and counted (strictly newest first, so the
+  /// oldest are the ones left out). Those entries, and any whose photo file
+  /// is gone, name no photo in the file. Nothing on the phone changes.
+  Future<({JournalSnapshot journal, int leftOut})> photosForBackup(
+    JournalSnapshot journal, {
+    int maxBytes = backupPhotosMaxBytes,
+  }) async {
+    final withPhoto = <Entry>[
+      for (final MapEntry(:key, :value) in journal.entries.entries)
+        if (Entry.fromMap(key, value) case final e? when e.photo != null) e,
+    ]..sort((x, y) {
+        final byDay = y.localDate.compareTo(x.localDate);
+        if (byDay != 0) return byDay;
+        final byWritten = y.createdAt.compareTo(x.createdAt);
+        return byWritten != 0 ? byWritten : x.id.compareTo(y.id);
+      });
+    final photos = <String, Uint8List>{};
+    final without = <String>{};
+    var total = 0;
+    var leftOut = 0;
+    var full = false;
+    for (final e in withPhoto) {
+      final id = e.photo!;
+      if (photos.containsKey(id)) continue;
+      if (full) {
+        leftOut += 1;
+        without.add(e.id);
+        continue;
+      }
+      final jpeg = await readPhoto(id);
+      if (jpeg == null) {
+        without.add(e.id);
+      } else if (total + jpeg.length > maxBytes) {
+        full = true;
+        leftOut += 1;
+        without.add(e.id);
+      } else {
+        total += jpeg.length;
+        photos[id] = jpeg;
+      }
+    }
+    return (
+      journal: JournalSnapshot(
+        entries: {
+          for (final MapEntry(:key, :value) in journal.entries.entries)
+            key: without.contains(key) ? ({...value}..remove('photo')) : value,
+        },
+        goals: journal.goals,
+        categories: journal.categories,
+        repeats: journal.repeats,
+        settings: journal.settings,
+        photos: photos,
+      ),
+      leftOut: leftOut,
+    );
+  }
+
   /// [snapshot] as this store would write it. A [FormatException] for
   /// anything it never writes: an entry, goal or category of your own it
   /// can't read or would refuse, a spend in a category of your own the
@@ -1447,6 +1601,15 @@ class JournalStore extends ChangeNotifier {
       }
       categories[key] = record;
     }
+    // The receipt photos (feature 43): each under a photo id, a JPEG with no
+    // metadata, as this build saves them.
+    final photos = <String, Uint8List>{};
+    for (final MapEntry(:key, :value) in snapshot.photos.entries) {
+      if (!ReceiptPhotos.isId(key) || jpegMetadataSegments(value).isNotEmpty) {
+        throw FormatException('photo $key');
+      }
+      photos[key] = value;
+    }
     final entries = <String, Map<String, Object?>>{};
     for (final MapEntry(:key, :value) in snapshot.entries.entries) {
       final record =
@@ -1454,8 +1617,15 @@ class JournalStore extends ChangeNotifier {
       if (!_categoryKnown(record, categories)) {
         throw FormatException('entry $key: no such category');
       }
+      // A photo the snapshot doesn't hold: the entry comes back without one.
+      if (record['photo'] case final Object id when !photos.containsKey(id)) {
+        record.remove('photo');
+      }
       entries[key] = record;
     }
+    // A photo no entry names isn't kept.
+    final named = {for (final e in entries.values) e['photo']};
+    photos.removeWhere((id, _) => !named.contains(id));
     final goals = <String, Map<String, Object?>>{};
     for (final MapEntry(:key, :value) in snapshot.goals.entries) {
       goals[key] =
@@ -1477,6 +1647,7 @@ class JournalStore extends ChangeNotifier {
       categories: categories,
       repeats: repeats,
       settings: settings,
+      photos: photos,
     );
   }
 
@@ -1521,6 +1692,9 @@ class JournalStore extends ChangeNotifier {
     } on ArgumentError {
       return null;
     }
+    // Its receipt photo's id, if it has one: the backup file carries the
+    // photo when it fits (photosForBackup), and a restore drops an id whose
+    // photo isn't there (checkSnapshot).
     return entry.toMap();
   }
 
@@ -1560,12 +1734,62 @@ class JournalStore extends ChangeNotifier {
   /// is checked first ([checkSnapshot]: nothing is touched on a
   /// [FormatException]); the writing is one transaction, so a failure halfway
   /// leaves the journal exactly as it was. Settings that stay on the phone are
-  /// kept.
+  /// kept. The receipt photos (feature 43) are written before the journal and
+  /// swept after: the folder ends up holding the snapshot's photos and no
+  /// others, and a failure at any step leaves the old journal's photos.
   Future<void> replaceWith(
     JournalSnapshot snapshot, {
     @visibleForTesting Future<void> Function()? midway,
   }) async {
     final checked = checkSnapshot(snapshot);
+    final photos = _photos;
+    // No photo folder here: the entries come back without their photos.
+    final entries = photos != null
+        ? checked.entries
+        : {
+            for (final MapEntry(:key, :value) in checked.entries.entries)
+              key: ({...value}..remove('photo')),
+          };
+    try {
+      // The snapshot's receipt photos first, each whole or not at all
+      // (ReceiptPhotos.save). An id is a random uuid and a photo is never
+      // changed in place, so a photo already here under the same id is the
+      // same photo.
+      if (photos != null) {
+        for (final MapEntry(:key, :value) in checked.photos.entries) {
+          await photos.save(key, value);
+        }
+      }
+      await _write(checked, entries, midway);
+    } on Object {
+      // Nothing of the snapshot's stays: the journal is as it was, and so
+      // are its photos (the next start's sweep, if this fails too).
+      try {
+        await photos?.keepOnly(await _namedPhotos());
+      } on Object {
+        // The sweep takes them.
+      }
+      rethrow;
+    }
+    // Undo of a delete from before belongs to the journal that was replaced.
+    _deleted.clear();
+    // The photo folder is replaced too: the old journal's photos go, and
+    // only the snapshot's stay.
+    try {
+      await photos?.keepOnly(await _namedPhotos());
+    } on Object {
+      // The next start's sweep takes them.
+    }
+    notifyListeners();
+  }
+
+  /// [replaceWith]'s one transaction: everything that travels goes, and
+  /// [checked]'s takes its place, with [entries] for its entries.
+  Future<void> _write(
+    JournalSnapshot checked,
+    Map<String, Map<String, Object?>> entries,
+    Future<void> Function()? midway,
+  ) async {
     await _db.transaction((txn) async {
       await _entries.delete(txn);
       await _goals.delete(txn);
@@ -1578,7 +1802,7 @@ class JournalStore extends ChangeNotifier {
       for (final MapEntry(:key, :value) in checked.categories.entries) {
         await _categories.record(key).put(txn, value);
       }
-      for (final MapEntry(:key, :value) in checked.entries.entries) {
+      for (final MapEntry(:key, :value) in entries.entries) {
         await _entries.record(key).put(txn, value);
       }
       for (final MapEntry(:key, :value) in checked.goals.entries) {
@@ -1591,9 +1815,6 @@ class JournalStore extends ChangeNotifier {
         await _settings.record(key).put(txn, value);
       }
     });
-    // Undo of a delete from before belongs to the journal that was replaced.
-    _deleted.clear();
-    notifyListeners();
   }
 
   static bool _settingFits(String key, Object? value) => switch (key) {

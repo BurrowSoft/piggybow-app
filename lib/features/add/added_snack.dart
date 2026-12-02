@@ -74,7 +74,8 @@ Future<void> sayAdded(
       // one with this.
       content: SnackMessage(
         key: ValueKey('round-up-${added.id}'),
-        lines: [l10n.addedSnack, l10n.addedRoundUp(amount, offer.goal.name)],
+        // "Added." a sentence of its own, then the offer.
+        lines: [l10n.addedSnackLead, l10n.addedRoundUp(amount, offer.goal.name)],
         action: l10n.addedRoundUpSave(amount),
         actionId: 'added-round-up-save',
         closeAfter: roundUpOfferShows,

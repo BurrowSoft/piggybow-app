@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/clock.dart';
 import '../money/rate.dart';
 import 'category.dart';
+import 'receipt_photos.dart';
 
 /// Spent, saved, or taken out of a goal's savings (`type`).
 enum EntryType {
@@ -64,6 +65,7 @@ class Entry {
     this.auto = false,
     this.rate,
     this.convertedMinor,
+    this.photo,
   }) : assert((rate == null) == (convertedMinor == null));
 
   /// A uuid, made on the phone (for an entry a repeat added, its repeat and
@@ -113,6 +115,11 @@ class Entry {
   /// The amount in the journal's home currency: what every total counts.
   int get homeMinor => convertedMinor ?? amountMinor;
 
+  /// Its receipt photo's id (feature 43; the file is in ReceiptPhotos'
+  /// folder), or null. Only a photo id is ever read here, never a path, and
+  /// it stays on the phone: never in a tip, a suggestion, the CSV or a share.
+  final String? photo;
+
   /// The day the person picked, `YYYY-MM-DD`: never derived from a time.
   final String localDate;
 
@@ -142,6 +149,8 @@ class Entry {
     // Only in another currency, so a home-currency record is as before.
     if (rate != null) 'rate': rate!.toMap(),
     if (convertedMinor != null) 'home_minor': convertedMinor,
+    // Only with a photo, so a record without one is as before.
+    if (photo != null) 'photo': photo,
   };
 
   /// Null for a record this build can't read (never a half-read entry).
@@ -184,6 +193,8 @@ class Entry {
         auto: m['auto'] == true,
         rate: rate,
         convertedMinor: converted as int?,
+        // Anything but a photo id is no photo: never a path.
+        photo: ReceiptPhotos.isId(m['photo']) ? m['photo'] as String : null,
       );
     } on Object {
       return null;
@@ -209,6 +220,8 @@ class Entry {
     Rate? rate,
     int? convertedMinor,
     bool clearRate = false,
+    String? photo,
+    bool clearPhoto = false,
   }) => Entry(
     id: id,
     type: type ?? this.type,
@@ -230,6 +243,7 @@ class Entry {
     auto: auto,
     rate: clearRate ? null : (rate ?? this.rate),
     convertedMinor: clearRate ? null : (convertedMinor ?? this.convertedMinor),
+    photo: clearPhoto ? null : (photo ?? this.photo),
   );
 
   @override
@@ -250,7 +264,8 @@ class Entry {
       other.repeatId == repeatId &&
       other.auto == auto &&
       other.rate == rate &&
-      other.convertedMinor == convertedMinor;
+      other.convertedMinor == convertedMinor &&
+      other.photo == photo;
 
   @override
   int get hashCode => Object.hash(
@@ -270,5 +285,6 @@ class Entry {
     auto,
     rate,
     convertedMinor,
+    photo,
   );
 }

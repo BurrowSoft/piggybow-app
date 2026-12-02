@@ -408,9 +408,8 @@ void main() {
     );
   });
 
-  testWidgets('"Added" shows under the +, which opens the next add at once', (
-    tester,
-  ) async {
+  testWidgets('"Added" floats above the +, which stays where it is and opens '
+      'the next add at once', (tester) async {
     await openTimeline(tester);
     await tester.tapId('tl-empty-add');
     await tester.enterId('add-amount', '10');
@@ -418,14 +417,54 @@ void main() {
     await tester.tapId('add-submit');
     expect(find.text('Added'), findsOneWidget);
     final snack = tester.getRect(find.byType(SnackBar));
-    final add = tester.getRect(byId('tl-add'));
-    expect(add.overlaps(snack), isFalse, reason: '+ $add, Added $snack');
-    expect(add.bottom, lessThanOrEqualTo(snack.top + 0.5));
+    final withSnack = tester.getRect(byId('tl-add'));
+    expect(withSnack.overlaps(snack), isFalse, reason: '+ $withSnack, Added $snack');
+    expect(snack.bottom, lessThanOrEqualTo(withSnack.top + 0.5), reason: 'above it');
     // The next add, while "Added" still shows (flow 14).
     await tester.tapId('tl-add');
     expect(byId('add-seg-spent'), findsOneWidget);
     expect(find.text('Added'), findsOneWidget, reason: 'still showing');
+    await tester.tapId('add-back');
+    // Once "Added" is gone, the + is where it was while it showed: it was
+    // never lifted over the rows under it.
+    ScaffoldMessenger.of(tester.element(byId('tl-add'))).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.getRect(byId('tl-add')), withSnack);
   });
+
+  // The control for the test above: the same measure sees a snack bar that
+  // lifts the + (a fixed one, as before), and none that floats.
+  for (final behavior in SnackBarBehavior.values) {
+    testWidgets('control: a ${behavior.name} snack bar '
+        '${behavior == SnackBarBehavior.fixed ? 'lifts' : 'leaves'} the +', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: const SizedBox.expand(),
+            floatingActionButton: FloatingActionButton(
+              key: const Key('fab'),
+              onPressed: () {},
+              child: const Icon(Icons.add),
+            ),
+          ),
+        ),
+      );
+      final before = tester.getRect(find.byKey(const Key('fab')));
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).showSnackBar(
+        SnackBar(behavior: behavior, content: const Text('Added')),
+      );
+      await tester.pumpAndSettle();
+      final during = tester.getRect(find.byKey(const Key('fab')));
+      if (behavior == SnackBarBehavior.fixed) {
+        expect(during.top, lessThan(before.top), reason: 'lifted');
+      } else {
+        expect(during, before, reason: 'where it was');
+      }
+    });
+  }
 
   testWidgets('both sheets open on the root navigator, over the tab bar', (
     tester,

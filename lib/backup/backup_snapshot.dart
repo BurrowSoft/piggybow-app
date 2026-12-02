@@ -1,13 +1,16 @@
 // Feature 21, what a backup file carries: the plaintext that backup_file.dart
-// seals, schema 2. The person's journal (every entry, goal and repeat, their
-// own categories, and the journal settings that travel) and the few settings
-// that matter outside it: language, appearance, the chosen theme, the pig's
-// name and the reminder's time.
+// seals, schema 4. The person's journal (every entry, goal and repeat, their
+// own categories, the journal settings that travel, and the receipt photos
+// that fit) and the few settings that matter outside it: language,
+// appearance, the chosen theme, the pig's name and the reminder's time.
 //
 // Never in it: the app lock (its PIN, settings and fail count in secure
 // storage, and its plain app_lock.* markers), the device account and its id,
 // Plus, first-run markers and other device-only flags. It's built from named
 // fields only, never by copying a store or the shared preferences whole.
+
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -21,8 +24,14 @@ import 'backup_file.dart' show BackupTooNew, NotABackup;
 /// (#74), and the pig's name. 3: three journal settings that travel, the
 /// round-up switch (feature 28), the days noted "Nothing today" (feature
 /// 27) and the gentle milestones celebrated (feature 31), so an older build
-/// says it needs updating instead of refusing the file.
-const backupSchema = 3;
+/// says it needs updating instead of refusing the file. 4: the receipt
+/// photos (feature 43), each as its id and its JPEG in base64, newest first.
+const backupSchema = 4;
+
+/// The receipt photos' share of a backup file (feature 43): at most this
+/// much JPEG, newest first. The file's own limit is 50 MB, and base64 adds
+/// about a third.
+const backupPhotosMaxBytes = 25 * 1024 * 1024;
 
 /// One older schema's step to the next: it gets schema n's JSON and returns
 /// schema n + 1's.
@@ -33,7 +42,19 @@ typedef BackupMigration = Map<String, Object?> Function(Map<String, Object?>);
 const Map<int, BackupMigration> backupMigrations = {
   1: _schema1To2,
   2: _schema2To3,
+  3: _schema3To4,
 };
+
+/// Schema 3 → 4: a schema 3 file has no receipt photos.
+Map<String, Object?> _schema3To4(Map<String, Object?> m) {
+  final journal = m['journal'];
+  if (journal is! Map<String, Object?>) throw const NotABackup();
+  return {
+    ...m,
+    'schema': 4,
+    'journal': {...journal, 'photos': const <Object?>[]},
+  };
+}
 
 /// Schema 2 → 3: a schema 2 file has no round-up switch (so it's off), no
 /// "Nothing today" days and no milestones among its settings; everything
@@ -68,6 +89,7 @@ class JournalSnapshot {
     this.categories = const {},
     this.repeats = const {},
     required this.settings,
+    this.photos = const {},
   });
 
   /// Every entry, by id, as the store writes it.
@@ -85,6 +107,11 @@ class JournalSnapshot {
 
   /// The journal settings that travel (JournalStore.travelsWith).
   final Map<String, Object?> settings;
+
+  /// The receipt photos the backup carries (feature 43), by id, newest
+  /// first: none in JournalStore.snapshot, the backup's own from
+  /// JournalStore.photosForBackup.
+  final Map<String, Uint8List> photos;
 }
 
 /// The settings that matter outside the journal.
@@ -152,6 +179,10 @@ class BackupSnapshot {
       'categories': journal.categories,
       'repeats': journal.repeats,
       'settings': journal.settings,
+      'photos': [
+        for (final MapEntry(:key, :value) in journal.photos.entries)
+          {'id': key, 'jpeg': base64.encode(value)},
+      ],
     },
     'prefs': {
       'locale': prefs.localeCode,
@@ -200,6 +231,7 @@ class BackupSnapshot {
             : const {},
         repeats: _records(journal['repeats']),
         settings: _map(journal['settings']),
+        photos: _photos(journal['photos']),
       ),
       prefs: PrefsSnapshot(
         localeCode: _optionalString(prefs['locale']),
@@ -223,6 +255,27 @@ Map<String, Map<String, Object?>> _records(Object? value) {
     records[key] = _map(value);
   }
   return records;
+}
+
+/// The receipt photos part, in the file's order: each its id and its JPEG
+/// in base64, an id once. What the photos hold is checked by JournalStore.
+Map<String, Uint8List> _photos(Object? value) {
+  if (value is! List<Object?>) throw const NotABackup();
+  final photos = <String, Uint8List>{};
+  for (final item in value) {
+    if (item is! Map<String, Object?>) throw const NotABackup();
+    final id = item['id'];
+    final jpeg = item['jpeg'];
+    if (id is! String || jpeg is! String || photos.containsKey(id)) {
+      throw const NotABackup();
+    }
+    try {
+      photos[id] = base64.decode(jpeg);
+    } on FormatException {
+      throw const NotABackup();
+    }
+  }
+  return photos;
 }
 
 String? _optionalString(Object? value) => switch (value) {
