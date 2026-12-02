@@ -76,6 +76,9 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
 
   /// How many wants are waiting on the wait list (feature 35).
   int _waiting = 0;
+
+  /// How many categories have a monthly plan (feature 37).
+  int _categoryPlans = 0;
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -127,6 +130,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
     final waiting = [for (final w in await store.wants()) if (w.waiting) w].length;
+    final categoryPlans = (await store.categoryPlans()).length;
     final reviewYear = reviewYearFor(
       today: services.localDay.today,
       entries: await store.entries(),
@@ -142,6 +146,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _granted = granted;
       _reached = reached;
       _waiting = waiting;
+      _categoryPlans = categoryPlans;
       _reviewYear = reviewYear;
     });
   }
@@ -395,6 +400,14 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     title: l10n.meWaitList,
                     subtitle: l10n.meWaitListSub(_waiting),
                     onTap: () => context.push(MeRoutes.wants),
+                  ),
+                  // Category plans (feature 37): a monthly amount for any
+                  // category, if wanted; Summary shows this month's.
+                  _Row(
+                    id: 'me-category-plans',
+                    title: l10n.catPlansMeRow,
+                    subtitle: l10n.catPlansMeRowSub(_categoryPlans),
+                    onTap: () => context.push(MeRoutes.plans),
                   ),
                   // Round-up saves (feature 28): after a spend, the offer to
                   // save the difference up to a round amount toward the goal

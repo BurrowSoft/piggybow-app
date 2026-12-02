@@ -8,6 +8,7 @@ import 'features/goal/goal_screens.dart';
 import 'features/home/home_screen.dart';
 import 'core/app_config.dart' show kBackupFileBuilt;
 import 'features/me/backup_screens.dart';
+import 'features/me/category_plans_screen.dart';
 import 'features/me/me_screen.dart';
 import 'features/me/reached_goals_screen.dart';
 import 'features/onboarding/onboarding_screens.dart';
@@ -90,6 +91,9 @@ abstract final class MeRoutes {
 
   /// Money → Wait list (feature 35).
   static const wants = '/me/wants';
+
+  /// Money → Category plans (feature 37).
+  static const plans = '/me/plans';
 
   /// Your data: the backup file, made and restored (feature 21).
   static const backup = '/me/backup';
@@ -295,6 +299,11 @@ GoRouter buildRouter({
                       GoRoute(
                         path: 'wants',
                         builder: (context, state) => const WantsScreen(),
+                      ),
+                      GoRoute(
+                        path: 'plans',
+                        builder: (context, state) =>
+                            const CategoryPlansScreen(),
                       ),
                       GoRoute(
                         path: 'repeats',
