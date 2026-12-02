@@ -11,6 +11,13 @@ import UserNotifications
   static let settingsChannel = "com.burrowsoft.piggybow/settings"
   static let openNotificationSettings = "openNotificationSettings"
   static let excludeFromBackup = "excludeFromBackup"
+  // The app icon choice (feature 44, lib/features/app_icon/app_icon.dart): the
+  // alternate icon sets, by the pig's name; happy is the primary icon (nil).
+  static let appIcon = "appIcon"
+  static let setAppIcon = "setAppIcon"
+  static let alternateIcons = [
+    "calm": "AppIcon-Calm", "delighted": "AppIcon-Delighted", "sleepy": "AppIcon-Sleepy",
+  ]
 
   override func application(
     _ application: UIApplication,
@@ -75,6 +82,26 @@ import UserNotifications
         } catch {
           result(FlutterError(code: "not-excluded", message: "\(error)", details: nil))
         }
+      case AppDelegate.appIcon:
+        // The icon on now: an alternate set's pig, or happy (the primary).
+        let on = UIApplication.shared.alternateIconName
+        result(AppDelegate.alternateIcons.first(where: { $0.value == on })?.key ?? "happy")
+      case AppDelegate.setAppIcon:
+        // Another icon, at once: the system shows its own alert, so the app
+        // must be in front (Dart asks only then).
+        guard let name = call.arguments as? String,
+          name == "happy" || AppDelegate.alternateIcons[name] != nil
+        else {
+          result(FlutterError(code: "unknown-icon", message: nil, details: nil))
+          return
+        }
+        guard UIApplication.shared.supportsAlternateIcons else {
+          result(nil)
+          return
+        }
+        UIApplication.shared.setAlternateIconName(
+          name == "happy" ? nil : AppDelegate.alternateIcons[name]
+        ) { _ in result(nil) }
       default:
         // androidSdk, updateWidget and the rest are Android's: Dart reads
         // "not implemented" as nothing to do (readAndroidSdk gives null).

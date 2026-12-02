@@ -21,6 +21,7 @@ import 'core/services.dart';
 import 'core/startup_trace.dart';
 import 'core/system_bars.dart';
 import 'data/device_backend.dart';
+import 'features/app_icon/app_icon.dart';
 import 'features/me/me_actions.dart';
 import 'features/onboarding/onboarding_screens.dart';
 import 'features/pig/pig_view.dart';
@@ -219,6 +220,8 @@ Future<void> main() async {
     launchActions: launchActions,
     appLock: appLock,
     plus: plus,
+    // The app icon choice is Plus's: a build without Plus never switches it.
+    appIcons: plus == null ? null : ChannelAppIconPlatform(),
     pigTips: pigTips,
     // The store's rating prompt: two dates in the prefs, and the OS's own
     // dialog.

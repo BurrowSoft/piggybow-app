@@ -68,6 +68,8 @@ flutter:
     - assets/brand/
     # The pig (design/pig-*.svg, byte for byte).
     - assets/pig/
+    # The app icons the picker shows (feature 44), from tool/icons/generate.mjs.
+    - assets/app_icon/
     # Staging builds only: the launch fixtures read the mood contract's cases.
     - path: test/contracts/pig_mood_cases.json
       flavors:
