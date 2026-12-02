@@ -23,6 +23,13 @@ int ownNotedDays(
   ...nothingDays,
 ], period);
 
+/// [ownNotedDays] with no period: every day the person has noted something
+/// on, ever. The store's rating prompt asks on the 30th.
+int ownNotedDaysEver(Iterable<Entry> entries) => {
+  for (final e in entries)
+    if (!e.auto) e.localDate,
+}.length;
+
 /// The line shows from this many days; with fewer, the card says nothing.
 const notedDaysMin = 2;
 

@@ -12,6 +12,7 @@ import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
+import '../../core/reveal_focused.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -29,6 +30,7 @@ import '../../pig/pig_mood.dart' show PigReaction;
 import '../../repeat/repeat.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
+import '../../summary/noted_days.dart';
 import '../../theme/theme.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
@@ -89,6 +91,8 @@ Future<bool> showEntrySheet(
     return true;
   }
   if (result is _Added && editing == null) {
+    // A happy moment, maybe: the 30th noted day asks for a rating.
+    unawaited(_askOnNotedDay(services));
     await sayAdded(
       services,
       result.entry,
@@ -100,6 +104,19 @@ Future<bool> showEntrySheet(
     return true;
   }
   return result == true;
+}
+
+/// A happy moment: the 30th day with something noted asks for the store's
+/// rating (rating_prompt.dart), once no entry sheet is left on screen. Only
+/// a prompt: any failure is quiet.
+Future<void> _askOnNotedDay(AppServices services) async {
+  try {
+    await entrySheetsGone();
+    final entries = await services.journal.entries();
+    await services.rating.entryAdded(notedDays: ownNotedDaysEver(entries));
+  } on Object {
+    // Nothing to say.
+  }
 }
 
 /// What the edit sheet answers when its menu's "Add again today" is chosen.
@@ -115,10 +132,25 @@ class _Added {
 }
 
 /// Entry sheets up now: a reminder tapped while one is opens no other.
-var _sheetsOpen = 0;
+final _sheetsOpen = ValueNotifier<int>(0);
 
 /// Whether an entry sheet (adding or editing) is up.
-bool get entrySheetOpen => _sheetsOpen > 0;
+bool get entrySheetOpen => _sheetsOpen.value > 0;
+
+/// Completes once no entry sheet is up, its closing slide included: a
+/// sheet's State goes only once its route has.
+Future<void> entrySheetsGone() {
+  if (!entrySheetOpen) return Future<void>.value();
+  final gone = Completer<void>();
+  void check() {
+    if (entrySheetOpen) return;
+    _sheetsOpen.removeListener(check);
+    gone.complete();
+  }
+
+  _sheetsOpen.addListener(check);
+  return gone.future;
+}
 
 /// A full-height sheet: Spent or Saved, the amount, a spend's category and
 /// feeling (or a save's goal), a note and the day.
@@ -239,7 +271,7 @@ class _EntrySheetState extends State<EntrySheet> {
   @override
   void initState() {
     super.initState();
-    _sheetsOpen++;
+    _sheetsOpen.value++;
     final e = widget.editing;
     if (e != null) {
       _category = e.category;
@@ -529,7 +561,7 @@ class _EntrySheetState extends State<EntrySheet> {
 
   @override
   void dispose() {
-    _sheetsOpen--;
+    _sheetsOpen.value--;
     _services?.plus?.removeListener(_plusChanged);
     if (!_saved) {
       for (final id in _picked) {
@@ -1037,6 +1069,9 @@ class _EntrySheetState extends State<EntrySheet> {
               ),
             ),
             Expanded(
+              // A keyboard's focus comes fully into view, ring and all,
+              // never cut where the list meets the pinned bar below.
+              child: RevealFocused(
               child: currency == null || date == null || today == null
                   ? const SizedBox.shrink()
                   : ListView(
@@ -1442,6 +1477,7 @@ class _EntrySheetState extends State<EntrySheet> {
                           ),
                       ],
                     ),
+              ),
             ),
             if (_failed)
               Padding(

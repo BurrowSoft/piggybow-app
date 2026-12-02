@@ -104,6 +104,30 @@ void main() {
     expect(rowSays('Strawberry'), findsOneWidget);
   });
 
+  testWidgets("the Theme sheet opens above the tabs' shell: on the root "
+      'navigator, over the tab bar', (tester) async {
+    await open(tester);
+    await tester.revealId('me-theme');
+    await tester.tapId('me-theme');
+    await settle(tester, byId('theme-sheet'));
+    final me = tester.element(byId('me-screen'));
+    final root = Navigator.of(me, rootNavigator: true);
+    expect(
+      Navigator.of(me),
+      isNot(same(root)),
+      reason: "Me is in its tab's navigator",
+    );
+    expect(
+      ModalRoute.of(tester.element(byId('theme-sheet')))!.navigator,
+      same(root),
+    );
+    expect(
+      tester.getRect(byId('theme-sheet')).bottom,
+      greaterThan(tester.getRect(byId('tab-me')).top),
+      reason: 'over the tab bar, not above it',
+    );
+  });
+
   testWidgets('Plus on: Plum shows at once, and the row says so', (
     tester,
   ) async {

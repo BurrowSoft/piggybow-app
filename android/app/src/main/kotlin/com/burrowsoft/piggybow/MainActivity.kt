@@ -1,6 +1,7 @@
 package com.burrowsoft.piggybow
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -8,9 +9,13 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import com.burrowsoft.piggybow.widget.PiggybowWidget
 import com.burrowsoft.piggybow.widget.WidgetStore
+import com.google.android.play.core.review.ReviewInfo
+import com.google.android.play.core.review.ReviewManager
+import com.google.android.play.core.review.ReviewManagerFactory
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -130,6 +135,56 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
+        // The store's rating prompt (lib/features/rating/rating_prompt.dart),
+        // at a happy moment: Play In-App Review, no plugin.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, REVIEW_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == REQUEST_REVIEW) {
+                    requestReview(result)
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    // Play decides whether its dialog shows (it keeps its own quota), and
+    // never says whether it did: Flutter is answered once the flow is over.
+    // Any failure is answered the same way, quietly: no error, no retry.
+    private fun requestReview(result: MethodChannel.Result) {
+        reviewLog("review: asked")
+        try {
+            val manager = ReviewManagerFactory.create(this)
+            manager.requestReviewFlow().addOnCompleteListener { request ->
+                if (request.isSuccessful) {
+                    launchReview(manager, request.result, result)
+                } else {
+                    reviewLog("review: flow unavailable")
+                    result.success(null)
+                }
+            }
+        } catch (e: Exception) {
+            reviewLog("review: flow unavailable")
+            result.success(null)
+        }
+    }
+
+    private fun launchReview(manager: ReviewManager, info: ReviewInfo, result: MethodChannel.Result) {
+        try {
+            manager.launchReviewFlow(this, info).addOnCompleteListener {
+                reviewLog("review: flow done")
+                result.success(null)
+            }
+        } catch (e: Exception) {
+            reviewLog("review: flow unavailable")
+            result.success(null)
+        }
+    }
+
+    // Each step of the review, for a tester reading logcat: debug builds
+    // only, and nothing about the person. Play never says whether its dialog
+    // showed, so "flow done" says only that the flow ended.
+    private fun reviewLog(line: String) {
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) Log.i("Piggybow", line)
     }
 
     override fun onDestroy() {
@@ -273,5 +328,9 @@ class MainActivity : FlutterFragmentActivity() {
 
         // Where a picked backup file's copy goes: cacheDir/restore.
         const val RESTORE_FOLDER = "restore"
+
+        // lib/features/rating/rating_prompt.dart's reviewChannel and its method.
+        const val REVIEW_CHANNEL = "com.burrowsoft.piggybow/review"
+        const val REQUEST_REVIEW = "requestReview"
     }
 }

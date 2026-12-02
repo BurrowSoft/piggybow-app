@@ -27,6 +27,7 @@ import 'features/pig/pig_view.dart';
 import 'features/plus/iap_plus_store.dart';
 import 'features/plus/plus_entitlement.dart';
 import 'features/plus/rows_plus_store.dart';
+import 'features/rating/rating_prompt.dart';
 import 'features/reminder/reminder_scheduler.dart';
 import 'features/start/journal_too_new_app.dart';
 import 'fixtures/launch_fixture.dart';
@@ -219,9 +220,19 @@ Future<void> main() async {
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
+    // The store's rating prompt: two dates in the prefs, and the OS's own
+    // dialog.
+    rating: RatingPrompt(
+      prefs: prefs,
+      clock: clock,
+      localDay: localDay,
+      lock: appLock,
+    ),
     receiptPicker: ReceiptPicker(),
     onboarded: await onboardedAtStart(journal),
   );
+  // The first run that lacks it keeps the day the app was first seen.
+  unawaited(services.rating.noteFirstSeen());
   // What the photo picker left when the app was closed halfway goes now.
   unawaited(services.receiptPicker?.sweep());
   // Whether tips are on, and what's still to send: at launch and on every
