@@ -292,10 +292,9 @@ Map<String, Map<String, Object?>> _records(Object? value) {
   return records;
 }
 
-/// The receipt photos part, in the file's order: each its id and its JPEG
-/// in base64, an id once. What the photos hold is checked by JournalStore.
-/// The photos part: each photo's id and its JPEG, in base64 as the file has
-/// it, or already its bytes ([decodeBackupPhotos]).
+/// The receipt photos part, in the file's order: each its id and its JPEG,
+/// in base64 as the file has it or already its bytes ([decodeBackupPhotos]),
+/// an id once. What the photos hold is checked by JournalStore.
 Map<String, Uint8List> _photos(Object? value) {
   if (value is! List<Object?>) throw const NotABackup();
   final photos = <String, Uint8List>{};
