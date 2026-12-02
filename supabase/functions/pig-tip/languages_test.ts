@@ -279,6 +279,7 @@ Deno.test("French: a missed elision holds the tip back; a right one, h, y and a 
       "Je ai une idée pour toi : garde un petit moment rien que pour toi cette semaine.",
       "Ce ne est pas grave, tu pourrais garder un petit moment pour toi cette semaine.",
       "Garde un œil doux sur ta semaine, et le œil sur ce qui te fait du bien.",
+      "Pense à ce qui te fait du bien, de où que tu partes cette semaine.",
     ]
   ) {
     assertEquals(checkTip(tip, "fr"), { ok: false, why: "elision" }, tip);
@@ -298,6 +299,9 @@ Deno.test("French: a missed elision holds the tip back; a right one, h, y and a 
       "Pense à ce à quoi tu tiens, et garde-lui une petite place cette semaine.",
       "Un moment pour toi cette semaine ? Peut-être que oui, et ça fait du bien.",
       "Si elle te fait du bien, garde cette petite pause pour toi cette semaine.",
+      "Choisis le ou les moments qui te font du bien cette semaine.",
+      "Ce ou cela, garde ce qui te fait vraiment du bien cette semaine.",
+      "Garde la ou les envies qui te font du bien pour la fin de semaine.",
     ]
   ) {
     assertEquals(checkTip(tip, "fr"), { ok: true, tip }, tip);

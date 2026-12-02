@@ -220,13 +220,14 @@ const french: LanguageRules = {
   alsoOurs: ["or"],
   // je/me/te/se/le/la/de/ne/que/ce before a vowel, and "si il(s)", take an
   // apostrophe ("t'offrir", "c'est", "s'il"). Not after a hyphen
-  // ("garde-le encore", "est-ce une…"), "ce à/en quoi", or before "oui"
-  // ("peut-être que oui"). Before h and y it's left alone, on purpose:
-  // "le héros" and "le yoga" are right, so "le homme" or "je y vais" would
-  // slip through rather than hold good tips back.
+  // ("garde-le encore", "est-ce une…"), "ce à/en quoi", or before "oui" or
+  // the conjunction "ou" ("peut-être que oui", "le ou les moments", "ce ou
+  // cela"; "de où" is a slip and is held). Before h and y it's left alone,
+  // on purpose: "le héros" and "le yoga" are right, so "le homme" or "je y
+  // vais" would slip through rather than hold good tips back.
   elision:
-    "(?<![\\p{L}\\p{N}'’-])(?:je|me|te|se|le|la|de|ne|que)\\s+(?!oui(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
-    "|(?<![\\p{L}\\p{N}'’-])ce\\s+(?!(?:à|en|oui)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
+    "(?<![\\p{L}\\p{N}'’-])(?:je|me|te|se|le|la|de|ne|que)\\s+(?!(?:oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
+    "|(?<![\\p{L}\\p{N}'’-])ce\\s+(?!(?:à|en|oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
     "|(?<![\\p{L}\\p{N}'’-])si\\s+ils?(?!\\p{L})",
   note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il".',
   gender: {
