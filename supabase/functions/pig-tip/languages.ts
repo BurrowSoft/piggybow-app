@@ -63,6 +63,10 @@ export type LanguageRules = {
   /** The language's "this week": the block says to speak of it alone, where
    * a staging tip claimed a habit the summary can't show. */
   thisWeek?: string;
+  /** The this-week line also says to claim no cause for where the goal or
+   * plan stands: a French staging tip credited the week's saves with a goal
+   * at 95 %. */
+  noCauses?: boolean;
 };
 
 /** Before the other languages came, these were filter.ts's own lists. */
@@ -240,6 +244,7 @@ const french: LanguageRules = {
   ownWords: true,
   gentle: ["tu pourrais…", "et si tu…"],
   thisWeek: "cette semaine",
+  noCauses: true,
   // "or": gold, or literary "now/yet". ("nice" stays English: "c'est nice"
   // is a likelier slip than the city.)
   alsoOurs: ["or"],
