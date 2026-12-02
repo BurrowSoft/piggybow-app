@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 198 - with Search open, a tap on its ✕ (tl-search-close, by its own node): the search closes, Search is back, the row still there (shot 198-search-closed)"
+tags: [pr198]
+---
+- tapOn:
+    id: tl-search-close
+- extendedWaitUntil:
+    notVisible:
+      id: tl-search-field
+    timeout: 5000
+- assertVisible:
+    id: tl-search
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s).*Coffee.*"
+- takeScreenshot: 198-search-closed

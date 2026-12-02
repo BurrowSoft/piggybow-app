@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+name: "PR 198 - a fresh start, one noted spend, Timeline → Search: the field open (shot 198-search-open)"
+tags: [pr198]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_noted_spend.yaml
+    env: { AMOUNT: "3.50", CAT: "food", NOTE: "Coffee" }
+- tapOn:
+    id: tab-timeline
+- tapOn:
+    id: tl-search
+- extendedWaitUntil:
+    visible:
+      id: tl-search-field
+    timeout: 10000
+# No hideKeyboard: on Android it can press Back, which closes the search
+- takeScreenshot: 198-search-open
