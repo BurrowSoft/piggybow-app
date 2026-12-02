@@ -21,15 +21,20 @@ trap cleanup EXIT
 install_verify || exit $?
 DPI=$(A shell wm density | tr -d '\r' | grep -oE '[0-9]+' | tail -1)
 box(){ A shell uiautomator dump /sdcard/166.xml >/dev/null 2>&1; A pull /sdcard/166.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/166.xml; python3 "$HERE/focus_box.py" "$OUT/$1.xml" "$DPI" 2>&1; }
+# Tab as the hardware keyboard's own key events: `input keyevent` moves the focus but never
+# puts Flutter in its keyboard highlight mode (no ring, so RevealFocused, which
+# acts only in that mode, stays off: runs 46823783155, 46823814857)
+KBD=$(A shell getevent -pl 2>/dev/null | tr -d '' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
+tab(){ if [ -n "$KBD" ]; then A shell "sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0"; else A shell input keyevent KEYCODE_TAB; fi; }
 
 A shell settings put secure show_ime_with_hard_keyboard 0
 MF_NAME=166z-home mf flows/pb1/150s_home.yaml || { row KF-Z FAIL "the start"; exit 1; }
 A shell wm size 840x1867; A shell settings put system font_scale 2.0; sleep 3
-echo "$(stamp) display $(A shell wm size | tr -d '\r' | tr '\n' ' '), density $DPI, font_scale $(A shell settings get system font_scale | tr -d '\r')"
+echo "$(stamp) the keyboard device ${KBD:-none (input keyevent)}; display $(A shell wm size | tr -d '\r' | tr '\n' ' '), density $DPI, font_scale $(A shell settings get system font_scale | tr -d '\r')"
 if MF_NAME=166z-open mf flows/pb1/166o_open.yaml; then
   B="none"; SEEN=""
   for t in $(seq 1 30); do
-    A shell input keyevent KEYCODE_TAB; sleep 1
+    tab; sleep 1
     B=$(box "kfz-tab$t"); SEEN="$SEEN $(echo "$B" | sed -n 's/^focused=\([^ ]*\).*/\1/p')"
     case "$B" in "focused=add-feel-worth "*) break ;; esac
   done
