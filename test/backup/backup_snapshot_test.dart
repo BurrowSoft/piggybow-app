@@ -208,6 +208,52 @@ void main() {
   ).toJson()['journal']! as Map<String, Object?>;
 
   group('a restore', () {
+    test('as the backup makes it (photosForBackup), every part of the journal '
+        'comes back through a sealed file: only the photos are its own', () async {
+      await fill(store);
+      final before = await store.snapshot();
+
+      /// The journal's parts as a file has them, the photos aside, and no
+      /// entry's photo name (photosForBackup drops one whose file is gone).
+      Map<String, Object?> parts(JournalSnapshot journal) {
+        final asFile = jsonDecode(
+          jsonEncode(BackupSnapshot(journal: journal, prefs: prefs).toJson()),
+        ) as Map<String, Object?>;
+        final kept = asFile['journal']! as Map<String, Object?>
+          ..remove('photos');
+        for (final entry in (kept['entries']! as Map<String, Object?>).values) {
+          (entry! as Map<String, Object?>).remove('photo');
+        }
+        return kept;
+      }
+
+      // Every part filled: a part a later build adds fails here until the
+      // test journal fills it, and then below until the backup carries it.
+      final expected = parts(before);
+      for (final MapEntry(:key, :value) in expected.entries) {
+        expect(value, isNotEmpty, reason: key);
+      }
+
+      final made = await store.photosForBackup(before);
+      final file = await sealBackup(
+        BackupSnapshot(
+          journal: made.journal,
+          photoFiles: made.photos,
+          prefs: prefs,
+        ).toJson(),
+        'correct horse',
+        kdf: fast,
+      );
+      final back = BackupSnapshot.fromJson(
+        await openBackup(file, 'correct horse'),
+      );
+      final got = parts(back.journal);
+      for (final key in expected.keys) {
+        expect(got[key], expected[key], reason: key);
+      }
+      expect(got.keys.toSet(), expected.keys.toSet());
+    });
+
     test('brings the journal back exactly, through a sealed file', () async {
       await fill(store);
       final before = await store.snapshot();

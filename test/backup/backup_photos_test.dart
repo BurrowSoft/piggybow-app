@@ -223,6 +223,43 @@ void main() {
         {'id': a, 'jpeg': base64.encode(jpegOf(8))},
       ]);
     });
+
+    testWidgets('backUpToFile keeps the wait list: a want is back after a restore', (tester) async {
+      final app = TestApp(photos: MemoryReceiptPhotos());
+      await tester.runAsync(app.openJournal);
+      final boots = (await tester.runAsync(
+        () => app.journal.addWant(
+          name: 'Boots',
+          amountMinor: 120000,
+          currency: 'THB',
+          waitDays: 1,
+          today: '2026-10-02',
+        ),
+      ))!;
+      await app.pump(tester);
+      final cache = Directory.systemTemp.createTempSync('pb_backup');
+      addTearDown(() => cache.deleteSync(recursive: true));
+      Object? sealed;
+      await tester.runAsync(
+        () => backUpToFile(
+          app.services,
+          app.session,
+          'correct horse',
+          hooks: BackupHooks(
+            seal: (data, password, path) async {
+              sealed = jsonDecode(jsonEncode(data));
+            },
+            cache: () async => cache,
+            share: (XFile file) async => true,
+          ),
+        ),
+      );
+      final back = BackupSnapshot.fromJson(sealed! as Map<String, Object?>);
+      final target = (await tester.runAsync(() => JournalStore.inMemory(clock: clock)))!;
+      addTearDown(target.close);
+      await tester.runAsync(() => target.replaceWith(back.journal));
+      expect(await tester.runAsync(target.wants), [boots]);
+    });
   });
 
   group('reading a file', () {
