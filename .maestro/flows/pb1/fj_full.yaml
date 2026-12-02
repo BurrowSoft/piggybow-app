@@ -119,6 +119,57 @@ tags: [backup]
       id: me-round-up
       checked: true
     timeout: 5000
+# an own category, "Pets" (a Plus feature: made only with Plus on, so run the
+# backup rows as kind plus-owned; skipped where the build has no Plus; the
+# paywall closed where Plus is off)
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-categories }
+- tapOn:
+    id: me-categories
+- extendedWaitUntil:
+    visible:
+      id: categories-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: categories-add }
+- runFlow:
+    when:
+      visible:
+        id: categories-add
+    commands:
+      - tapOn:
+          id: categories-add
+      - runFlow:
+          when:
+            visible:
+              id: plus-screen
+          commands:
+            - back
+      - runFlow:
+          when:
+            visible:
+              id: category-edit-screen
+          commands:
+            - runFlow:
+                file: ../../subflows/paste_into.yaml
+                env: { ID: category-name, TEXT: "Pets", EXPECT: "(?s).*Pets.*" }
+            - runFlow:
+                file: ../../subflows/reveal.yaml
+                env: { ID: category-save }
+            - tapOn:
+                id: category-save
+            - extendedWaitUntil:
+                visible:
+                  id: categories-screen
+                timeout: 10000
+            - assertVisible: "(?s).*Pets.*"
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
 - tapOn:
     id: tab-home
 - takeScreenshot: fj-full-home

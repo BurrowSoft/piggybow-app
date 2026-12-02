@@ -6,6 +6,8 @@
 # then the whole journal compared record by record (journal_all /
 # journal_diff), the prefs a backup carries, and the photo's name and sha256.
 #   BK-1  the round trip: nothing lost, nothing changed
+# Run as kind plus-owned: an own category (a Plus feature) is only made with
+# Plus on (fj_full skips it otherwise), and the categories store is then covered.
 # On master before F-BK-1's fix, BK-1 fails naming the want (wants/<id>:
 # missing after): the control for this row.
 . "$(dirname "$0")/lib.sh"
