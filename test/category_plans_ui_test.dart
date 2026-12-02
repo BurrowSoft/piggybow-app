@@ -166,7 +166,15 @@ void main() {
     await tester.pageBack();
     await settle(tester, byId('me-category-plans'));
     await tester.revealId('me-category-plans');
-    expect(textIn('me-category-plans', en.catPlansMeRowSub(2)), findsOneWidget);
+    // The un-hiding ran in real time: Me reloads in real time too.
+    final two = textIn('me-category-plans', en.catPlansMeRowSub(2));
+    for (var i = 0; i < 100 && two.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(two, findsOneWidget);
   });
 
   for (final (label, spentMinor, reached, value) in [
