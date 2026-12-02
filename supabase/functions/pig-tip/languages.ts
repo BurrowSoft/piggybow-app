@@ -48,6 +48,9 @@ export type LanguageRules = {
   elision?: string;
   /** One more line at the end of this language's block. */
   note?: string;
+  /** The block asks for every word in this language, none in English: where
+   * English words leaked into staging tips (es, fr; pt alongside). */
+  ownWords?: boolean;
 };
 
 /** Before the other languages came, these were filter.ts's own lists. */
@@ -155,6 +158,7 @@ const german: LanguageRules = {
 const spanish: LanguageRules = {
   name: "Spanish (neutral, Latin American)",
   register: 'informally, as "tú"',
+  ownWords: true,
   gender: {
     example: '"que te dé calma", not "que te deje tranquilo"',
     words: [
@@ -215,6 +219,7 @@ const spanish: LanguageRules = {
 const french: LanguageRules = {
   name: "French",
   register: 'informally, as "tu"',
+  ownWords: true,
   // "or": gold, or literary "now/yet". ("nice" stays English: "c'est nice"
   // is a likelier slip than the city.)
   alsoOurs: ["or"],
@@ -292,6 +297,7 @@ const french: LanguageRules = {
 const portuguese: LanguageRules = {
   name: "Brazilian Portuguese",
   register: 'as "você"',
+  ownWords: true,
   // "for": ser/ir's future subjunctive ("se for possível"); "some": from
   // sumir ("o cansaço some").
   alsoOurs: ["for", "some"],

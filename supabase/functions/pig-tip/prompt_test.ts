@@ -1,5 +1,5 @@
 import { LANGUAGES, RULES } from "./languages.ts";
-import { GENDER, languageBlock, READING, SYSTEM_PROMPT, systemPrompt } from "./prompt.ts";
+import { GENDER, languageBlock, ownWords, READING, SYSTEM_PROMPT, systemPrompt } from "./prompt.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 /** SYSTEM_PROMPT's sha256 before the other languages came: English's tips
@@ -60,8 +60,8 @@ Deno.test("the gender note: Spanish, French and Portuguese have it with their ow
     const example = RULES[language].gender!.example;
     assert(languageBlock(language).includes(` ${GENDER} (${example}).`), language);
   }
-  assert(languageBlock("es").endsWith(`(${RULES.es.gender!.example}).`));
-  assert(languageBlock("pt").endsWith(`(${RULES.pt.gender!.example}).`));
+  assert(languageBlock("es").includes(`(${RULES.es.gender!.example}).`));
+  assert(languageBlock("pt").includes(`(${RULES.pt.gender!.example}).`));
   assert(!languageBlock("de").includes(GENDER));
   assertEquals(RULES.de.gender, undefined);
   assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
@@ -72,4 +72,18 @@ Deno.test("French's block ends with its elision line; no other block has a note"
   assertEquals(RULES.fr.note, 'Use French elision: "t\'offrir", "l\'idée", "s\'il".');
   assert(languageBlock("fr").endsWith(` ${RULES.fr.note}`));
   for (const language of ["de", "es", "pt"] as const) assertEquals(RULES[language].note, undefined, language);
+});
+
+Deno.test("Spanish, French and Portuguese ask for every word in their language; German's block is as it was", async () => {
+  assertEquals(ownWords(RULES.es.name), "Write every word in Spanish, with no English words mixed in.");
+  assertEquals(ownWords(RULES.pt.name), "Write every word in Brazilian Portuguese, with no English words mixed in.");
+  for (const language of ["es", "fr", "pt"] as const) {
+    const line = ownWords(RULES[language].name);
+    assert(languageBlock(language).includes(` ${line}`), language);
+    assert(!/maybe/i.test(line), `${language}: the leaked word isn't named`);
+  }
+  assert(languageBlock("es").endsWith(ownWords(RULES.es.name)));
+  assert(languageBlock("fr").endsWith(`${ownWords(RULES.fr.name)} ${RULES.fr.note}`));
+  assertEquals(RULES.de.ownWords, undefined);
+  assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
 });

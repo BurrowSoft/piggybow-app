@@ -43,7 +43,16 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
     `speak to the person ${rules.register}; never use words like ${quoted(rules.avoid)}; ` +
     `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}. ` +
     READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "") +
+    (rules.ownWords ? ` ${ownWords(rules.name)}` : "") +
     (rules.note ? ` ${rules.note}` : "");
+}
+
+/** Every word in the language, none in English: in Spanish and French
+ * staging runs the model now and then kept an English word from the English
+ * prompt's own examples. The word itself isn't named here, so as not to put
+ * it in front of the model. */
+export function ownWords(name: string): string {
+  return `Write every word in ${name.replace(/ \(.*\)$/, "")}, with no English words mixed in.`;
 }
 
 /** Where adjectives take the person's gender (es, fr, pt): the reader's

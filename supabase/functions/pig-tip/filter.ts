@@ -60,22 +60,84 @@ const englishOnly = Object.fromEntries(
  * frequent words outnumbering its own. A tip with none of anyone's frequent
  * words isn't held back for that. */
 export function inLanguage(tip: string, language: TipLanguage): boolean {
+  return languageSlip(tip, language) === null;
+}
+
+/** Null when [tip] reads as [language]; otherwise what tripped it, from the
+ * lists only: English's own entry (the list's first the tip has, never the
+ * tip's spelling), or every language's count. Nothing to say for letters
+ * that aren't Latin. */
+function languageSlip(tip: string, language: TipLanguage): { detail?: string } | null {
   const letters = tip.match(/\p{L}/gu) ?? [];
   const latin = letters.filter((c) => /\p{Script=Latin}/u.test(c)).length;
-  if (letters.length === 0 || latin / letters.length < 0.95) return false;
-  if (language !== "en" && wordsOf(tip).some((w) => englishOnly[language].has(w))) return false;
+  if (letters.length === 0 || latin / letters.length < 0.95) return {};
+  if (language !== "en") {
+    const words = new Set(wordsOf(tip));
+    const slipped = RULES.en.common.find((w) => englishOnly[language].has(w) && words.has(w));
+    if (slipped !== undefined) return { detail: `english:${slipped}` };
+  }
   const counts = commonWordCounts(tip);
-  return LANGUAGES.every((other) => counts[other] <= counts[language]);
+  if (LANGUAGES.every((other) => counts[other] <= counts[language])) return null;
+  return { detail: `counts:${LANGUAGES.map((l) => `${l}=${counts[l]}`).join(",")}` };
+}
+
+/** French elision, as a held tip's detail names it: the word that should
+ * have elided, and the letter after it without its accent (a header is
+ * ASCII; œ and æ as oe and ae), or "il" after "si". */
+const ELIDED = ["je", "me", "te", "se", "le", "la", "de", "ne", "que", "ce"];
+const NEXT = ["a", "e", "i", "o", "u", "oe", "ae"];
+
+function elisionSlip(tip: string, elision: RegExp): string | undefined {
+  const said = elision.exec(tip)?.[0].toLowerCase().split(/\s+/);
+  if (said === undefined) return undefined;
+  if (said[0] === "si") return "elision:si+il";
+  const word = ELIDED.find((w) => w === said[0]);
+  const plain = (said[1] ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace("œ", "oe").replace("æ", "ae");
+  const next = NEXT.find((n) => n === plain);
+  return word !== undefined && next !== undefined ? `elision:${word}+${next}` : undefined;
+}
+
+/** For a tip [checkTip] holds back for its language or a French elision,
+ * what tripped it, in one of [validWhyDetail]'s shapes: never the tip's own
+ * words. Undefined for a tip that goes out, or one held for anything else. */
+export function whyDetail(raw: string, language: TipLanguage = "en"): string | undefined {
+  const verdict = checkTip(raw, language);
+  if (verdict.ok) return undefined;
+  const tip = shown(raw);
+  const elision = LISTS[language].elision;
+  if (verdict.why === "language") return languageSlip(tip, language)?.detail;
+  if (verdict.why === "elision" && elision !== undefined) return elisionSlip(tip, elision);
+  return undefined;
+}
+
+const COUNTS = new RegExp(`^counts:${LANGUAGES.map((l) => `${l}=(?:0|[1-9]\\d{0,2})`).join(",")}$`);
+
+/** Whether [detail] has one of a held tip's three detail shapes, each part
+ * from a fixed list: English's entry, as the list writes it
+ * ("english:maybe"); the five languages' counts, in order
+ * ("counts:en=0,de=0,es=1,fr=0,pt=2"); or French elision's word and the
+ * letter after it ("elision:te+o", "elision:si+il"). */
+export function validWhyDetail(detail: string): boolean {
+  if (detail.startsWith("english:")) return RULES.en.common.includes(detail.slice("english:".length));
+  if (detail === "elision:si+il") return true;
+  const elided = /^elision:([a-z]+)\+([a-z]+)$/.exec(detail);
+  if (elided !== null) return ELIDED.includes(elided[1]) && NEXT.includes(elided[2]);
+  return COUNTS.test(detail);
+}
+
+/** The tip as shown: quotes and extra spaces gone. */
+function shown(raw: string): string {
+  return raw
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^["“”'«»„]+|["“”'«»„]+$/g, "")
+    .trim();
 }
 
 /** The tip as shown (quotes and extra spaces gone), or why it's held back. */
 export function checkTip(raw: string, language: TipLanguage = "en"): Verdict {
   const lists = LISTS[language];
-  const tip = raw
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^["“”'«»„]+|["“”'«»„]+$/g, "")
-    .trim();
+  const tip = shown(raw);
   if (tip.length === 0) return { ok: false, why: "empty" };
   if (tip.length > MAX_TIP_CHARS) return { ok: false, why: "long" };
   if (/\d/.test(tip)) return { ok: false, why: "number" };
