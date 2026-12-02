@@ -314,6 +314,18 @@ class _PlanCard extends StatelessWidget {
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface),
                   ),
                 ),
+              // Under the price, wherever it shows: the renewal (Apple
+              // 3.1.2; the Terms' renewal clause).
+              const SizedBox(height: 4),
+              TestId.container(
+                '$id-renews',
+                child: WholeWordsText(
+                  l10n.plusRenewsYearly,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               TestId(
                 '$id-start',
