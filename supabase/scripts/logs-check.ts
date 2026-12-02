@@ -21,7 +21,8 @@
 //
 // SINCE defaults to an hour before UNTIL, UNTIL to now; the window is at
 // most 24 hours (the endpoint's own limit). TIP_LANG (one of the tip
-// languages) reads only the lines that name that language: a tip's lines
+// languages; empty or "all" for every line) reads only the lines that
+// name that language: a tip's lines
 // do, from the moment its request was read. A call turned away before that
 // (401, 400, 405, or 503 for a missing key) names none, so a check for one
 // language goes with a run without TIP_LANG over the same window.
@@ -61,6 +62,14 @@ export function pigTipId(functions: unknown): string | null {
   if (found.length !== 1) return null;
   const id = (found[0] as { id?: unknown }).id;
   return typeof id === "string" && UUID.test(id) ? id : null;
+}
+
+/** TIP_LANG as the check reads it: "" for every line (empty or "all",
+ * the workflow's default), a tip language for that language's lines, or
+ * null for anything else. */
+export function languageOf(value: string): string | null {
+  if (value === "" || value === "all") return "";
+  return isTipLanguage(value) ? value : null;
 }
 
 /** The query, fixed: the only things put in it are [functionId], a checked
@@ -197,9 +206,9 @@ if (import.meta.main) {
     console.error(window.error);
     Deno.exit(2);
   }
-  const language = env("TIP_LANG");
-  if (language !== "" && !isTipLanguage(language)) {
-    console.error("TIP_LANG is one of the tip languages (en, de, es, fr, pt), or empty for every line");
+  const language = languageOf(env("TIP_LANG"));
+  if (language === null) {
+    console.error('TIP_LANG is one of the tip languages (en, de, es, fr, pt), or empty or "all" for every line');
     Deno.exit(2);
   }
   const api = `https://api.supabase.com/v1/projects/${ref}`;

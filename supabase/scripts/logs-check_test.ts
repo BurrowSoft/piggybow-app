@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "../functions/pig-tip/test_util.ts";
-import { EXIT, KNOWN_WHYS, MAX_WINDOW, nameOf, pigTipId, queryFor, reportOf, windowOf } from "./logs-check.ts";
+import { EXIT, KNOWN_WHYS, languageOf, MAX_WINDOW, nameOf, pigTipId, queryFor, reportOf, windowOf } from "./logs-check.ts";
 
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const NOW = new Date("2026-12-01T03:30:00Z");
@@ -143,5 +143,14 @@ Deno.test("one language's lines: its code alone goes in the query, and only a ti
       threw = true;
     }
     assert(threw, JSON.stringify(bad));
+  }
+});
+
+Deno.test("TIP_LANG: empty or all for every line, a tip language for its lines, nothing else", () => {
+  assertEquals(languageOf(""), "");
+  assertEquals(languageOf("all"), "");
+  for (const language of ["en", "de", "es", "fr", "pt"]) assertEquals(languageOf(language), language);
+  for (const bad of ["ALL", "All", "it", "EN", "pt-BR", " en", "en ", "none", "en,de"]) {
+    assertEquals(languageOf(bad), null, JSON.stringify(bad));
   }
 });
