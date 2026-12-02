@@ -45,6 +45,7 @@ void main() {
   }) async {
     setLayout(tester, c);
     final app = TestApp(
+      shippedLocales: AppConfig.shippedLanguages,
       chosenLocale: locale,
       config: const AppConfig(flavor: Flavor.staging, plusEnabled: true),
       plus: PlusEntitlement(
@@ -73,6 +74,14 @@ void main() {
         await open(tester, c, locale: locale);
         await tester.tapId('me-app-icon');
         tester.expectScreen('app-icon-sheet');
+        expect(
+          find.descendant(
+            of: byId('app-icon-sheet'),
+            matching: find.text(locale == 'de' ? 'App-Symbol' : 'App icon'),
+          ),
+          findsOneWidget,
+          reason: 'the picker in $locale',
+        );
         await expectSoundLayout(tester, reason: id);
         await expectLayoutGoldens(
           tester,

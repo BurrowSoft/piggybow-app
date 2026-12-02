@@ -41,6 +41,7 @@ void main() {
   }) async {
     setLayout(tester, c);
     final app = TestApp(
+      shippedLocales: AppConfig.shippedLanguages,
       chosenLocale: locale,
       config: const AppConfig(flavor: Flavor.staging, plusEnabled: true),
       plus: PlusEntitlement(
@@ -89,6 +90,14 @@ void main() {
         await open(tester, c, locale: locale);
         await tester.tapId('me-app-icon');
         tester.expectScreen('app-icon-sheet');
+        expect(
+          find.descendant(
+            of: byId('app-icon-sheet'),
+            matching: find.text(locale == 'de' ? 'App-Symbol' : 'App icon'),
+          ),
+          findsOneWidget,
+          reason: 'the picker in $locale',
+        );
         expect(byId('app-icon-android-note'), findsOneWidget);
         await checkScrolled(tester, 'AI1 $locale');
       });
@@ -97,6 +106,18 @@ void main() {
         tester,
       ) async {
         await open(tester, c, locale: locale, stored: 'delighted');
+        expect(
+          find.descendant(
+            of: byId('me-app-icon'),
+            matching: find.text(
+              locale == 'de'
+                  ? 'Vorerst Glücklich · Überglücklich kommt mit Plus zurück'
+                  : 'Happy for now · Delighted comes back with Plus',
+            ),
+          ),
+          findsOneWidget,
+          reason: 'the row in $locale',
+        );
         await expectSoundLayout(tester, reason: 'AI2 $locale');
       });
     }
