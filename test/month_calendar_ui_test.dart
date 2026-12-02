@@ -348,7 +348,12 @@ void main() {
       final number = tester.renderObject<RenderParagraph>(
         find.descendant(of: byId(id), matching: find.text('$d')),
       );
-      expect(number.computeLineMetrics(), hasLength(1), reason: id);
+      // RenderParagraph keeps its painter private: one line means every
+      // glyph box shares one top.
+      final boxes = number.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: '$d'.length),
+      );
+      expect({for (final b in boxes) b.top}, hasLength(1), reason: id);
     }
   });
 
