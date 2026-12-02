@@ -87,12 +87,13 @@ bool _isThai(String text) => text.runes.any((r) => r >= 0x0E00 && r <= 0x0E7F);
 
 /// A text that lost part of itself: more lines than it may have (its last
 /// line cut, ellipsized or faded), or kept to one line and wider than its
-/// box (faded or clipped at the edge, as a chip's own label is). An amount
-/// scaled down to fit (FittedBox) is laid out at its own width, so it isn't.
+/// box (faded or clipped at the edge, as a chip's own label is), by more
+/// than a float's rounding. An amount scaled down to fit (FittedBox) is
+/// laid out at its own width, so it isn't.
 bool isCut(RenderParagraph p) =>
     p.didExceedMaxLines ||
     (!p.softWrap &&
-        p.getMaxIntrinsicWidth(double.infinity) > p.size.width + 0.5);
+        p.getMaxIntrinsicWidth(double.infinity) > p.size.width + 0.01);
 
 /// Every text on screen is whole ([isCut]: nothing faded or ellipsized),
 /// and every soft line break falls between words: never with a letter or a
@@ -165,8 +166,12 @@ void expectOneLine(WidgetTester tester, String text, {String? reason}) {
   }
 }
 
-/// [p]'s text laid out again as it is on screen (same style, scale, width
-/// and line limit), for its line breaks; null if it holds a widget.
+/// [p]'s text laid out again as it is on screen, for its line breaks: the
+/// same style, scale and line limit, at the paragraph's own constraints,
+/// exactly as RenderParagraph lays it out, so the breaks are the screen's
+/// to the pixel. Not at its size: a box that's its longest line
+/// (TextWidthBasis.longestLine) is narrower than the width its lines were
+/// broken at. Null if it holds a widget.
 TextPainter? _painterOf(RenderParagraph p) {
   var widgets = false;
   p.text.visitChildren((span) => !(widgets = span is PlaceholderSpan));
@@ -182,7 +187,12 @@ TextPainter? _painterOf(RenderParagraph p) {
     textWidthBasis: p.textWidthBasis,
     textHeightBehavior: p.textHeightBehavior,
     ellipsis: p.overflow == TextOverflow.ellipsis ? '…' : null,
-  )..layout(maxWidth: p.softWrap ? p.size.width + 0.5 : double.infinity);
+  )..layout(
+    minWidth: p.constraints.minWidth,
+    maxWidth: p.softWrap || p.overflow == TextOverflow.ellipsis
+        ? p.constraints.maxWidth
+        : double.infinity,
+  );
 }
 
 /// Goldens (decision 44) are taken in two of the matrix's cases: 320 dp at
@@ -195,13 +205,14 @@ extension LayoutGolden on LayoutCase {
 /// brightness are in the name). Most screens take them in the
 /// [LayoutGolden.takesGolden] cases; a screen may name others. [stateId] is
 /// the state's id in PB Mobile Tester's list. The file that calls it is
-/// tagged golden.
+/// tagged golden. [keyboardFocus]: as a keyboard leaves it (expectGolden).
 Future<void> expectLayoutGolden(
   WidgetTester tester,
   LayoutCase c, {
   required String screen,
   required String state,
   required String stateId,
+  bool keyboardFocus = false,
 }) {
   return expectGolden(
     tester,
@@ -212,6 +223,7 @@ Future<void> expectLayoutGolden(
     brightness: c.brightness,
     width: c.width.toInt(),
     textScale: c.textScale.toInt(),
+    keyboardFocus: keyboardFocus,
   );
 }
 

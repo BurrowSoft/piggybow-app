@@ -226,6 +226,8 @@ void main() {
     await tester.tapId('me-theme-dark');
     await app.prefs.setLocaleCode('en');
     await app.prefs.setWelcomeSeen();
+    await app.prefs.setRatingFirstSeen('2026-09-01');
+    await app.prefs.setRatingLastAsked('2026-09-20');
     // What a plugin may leave in the app's cache: a copy in a folder named
     // by a random id, and anything else.
     final copy = Directory(
@@ -252,6 +254,9 @@ void main() {
     expect(app.prefs.palette, isNull);
     expect(app.prefs.welcomeSeen, isFalse);
     expect(app.prefs.sessionEndedNoEmail, isFalse);
+    // The rating prompt's two dates.
+    expect(app.prefs.ratingFirstSeen, isNull);
+    expect(app.prefs.ratingLastAsked, isNull);
     // A new device account: a new id, nothing of the old one.
     final newId = app.session.user!.id;
     expect(newId, isNot(oldId));

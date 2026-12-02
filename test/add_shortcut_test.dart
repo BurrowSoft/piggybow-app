@@ -170,4 +170,14 @@ void main() {
       expect(await take(null), (0, false));
     });
   });
+
+  // The daily reminder's "Add a spend" (reminder_scheduler.dart) asks here,
+  // so the shell answers it as it answers the shortcut.
+  test('the reminder\'s "Add a spend": the same pending Add, answered once', () {
+    final launch = PlatformLaunchActions();
+    launch.askAddSpend();
+    expect(launch.addSpendPending.value, isTrue);
+    expect(launch.takeAddSpend(), isTrue);
+    expect(launch.takeAddSpend(), isFalse);
+  });
 }
