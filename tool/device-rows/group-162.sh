@@ -26,7 +26,7 @@ trap cleanup EXIT
 install_verify || exit $?
 
 app_pid(){ A shell pidof "$P" 2>/dev/null | tr -d '\r'; }
-chan(){ A shell dumpsys notification 2>/dev/null | tr -d '\r' | grep -m1 "mId='daily_reminder'" | grep -oE "mName=[^,]*" ; }
+chan(){ A shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | grep -m1 "mId='daily_reminder'" | grep -oE "mName=[^,]*" ; }
 stored(){ # what the app's shared_prefs hold of the reminder's two channel names
   local f out=""
   for f in $(A shell run-as "$P" ls shared_prefs 2>/dev/null | tr -d '\r'); do
