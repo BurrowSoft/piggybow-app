@@ -2,7 +2,7 @@
 # #114 (the daily reminder's "Add a spend" action), kind=debug, zone UTC. The
 # action is drawn by the system, so no golden shows it: these rows and shots
 # are UX's look. The reminder is made to post by moving the clock (root) to
-# 30 s before the first one the app scheduled (a first spend drops today's,
+# 4 min before the first one the app scheduled and restarting Piggybow (fire_next; a first spend drops today's,
 # so that's tomorrow at 20:00), not through the reminder-now build.
 #   RA-1-<lang> per language (en-US de-DE es-ES fr-FR pt-BR): pm clear, the
 #         per-app language, a first start with notifications allowed, a
@@ -54,24 +54,35 @@ sched_first(){ # the earliest scheduledDateTime in the plugin's list (local time
   A shell run-as "$P" cat shared_prefs/scheduled_notifications.xml 2>/dev/null | tr -d '\r' \
     | sed 's/&quot;/"/g' | grep -oE '"scheduledDateTime":"[^"]*"' | cut -d'"' -f4 | sort | head -1
 }
-fire_next(){ # fire_next <tag>: the clock to 30 s before the first scheduled reminder; wait for it to post
-  local first at secs got=""
+fire_next(){ # fire_next <tag>: the reminder made to post soon; wait for it
+  # The reminder is an inexact alarm, whose window is fixed when it's
+  # scheduled (about 3/4 of the time still to go), so moving the clock to
+  # just before a reminder scheduled a day ahead can leave it hours late (run
+  # 46794314016: 1 of 9 posted). So: the clock to 4 minutes before the first
+  # one, then Piggybow restarted, so its start schedules again from there (a
+  # window of about 3 minutes); then Home, and up to 8 minutes for it.
+  local first first2 at secs got=""
   first=$(sched_first)
   [ -n "$first" ] || { echo "$(stamp) $1: nothing scheduled"; return 1; }
   # the stored time is local (zone UTC here), like 2026-12-03T20:00:00.000
   secs=$(date -u -d "$(echo "$first" | cut -c1-19 | tr T ' ') UTC" +%s) || return 1
-  at=$((secs - 30))
+  at=$((secs - 240))
   # a notification of ours still up from an earlier step must not count: its
   # record's times now, compared with the record after the clock moves
   local before; before=$(stamp_of)
   A shell date -u "$(date -u -d "@$at" +%m%d%H%M%Y.%S)" >/dev/null
-  echo "$(stamp) $1: the clock to $(A shell date -u '+%F %T' | tr -d '\r') (first reminder $first; ours up before: ${before:-none})"
-  for i in $(seq 1 60); do   # up to 3 minutes (an inexact alarm can run late)
+  A shell am force-stop "$P"; sleep 1
+  A shell monkey -p "$P" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10
+  A shell input keyevent KEYCODE_HOME; sleep 1
+  first2=$(sched_first)
+  echo "$(stamp) $1: the clock to $(A shell "date -u '+%F %T'" | tr -d '\r'), Piggybow restarted; first reminder now $first2 (before the restart $first); ours up before: ${before:-none}"
+  for i in $(seq 1 160); do   # up to 8 minutes
     A shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' > "$T/notif-$1.txt"
     if grep -q "pkg=$P" "$T/notif-$1.txt" && [ "$(stamp_of "$T/notif-$1.txt")" != "$before" ]; then got=1; break; fi
     sleep 3
   done
-  [ -n "$got" ] || { echo "$(stamp) $1: no new notification from $P within 3 minutes"; return 1; }
+  [ -n "$got" ] || { echo "$(stamp) $1: no new notification from $P within 8 minutes"; return 1; }
+  echo "$(stamp) $1: posted at $(A shell "date -u '+%T'" | tr -d '\r')"
   # dismiss another app's ANR dialog that a clock jump can raise
   A shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   return 0

@@ -1,7 +1,9 @@
 appId: ${APP_ID}
-name: "PR 114 - back to Home with no restart, then App lock on with the PIN 1357"
+name: "PR 114 - Piggybow to the front (no restart), back to Home, then App lock on with the PIN 1357"
 tags: [pr114]
 ---
+- launchApp:
+    stopApp: false
 - runFlow:
     when:
       visible:
