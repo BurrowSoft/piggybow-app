@@ -122,6 +122,7 @@ void main() {
 
     test('a spend in another currency counts by its home amount, and a '
         "repeat's entry counts on its own day", () async {
+      await store.setCurrency('THB');
       await store.addEntry(
         type: EntryType.spent,
         amountMinor: 1234,
