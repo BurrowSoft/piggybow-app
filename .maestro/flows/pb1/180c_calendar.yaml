@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 180 - Plus: the toggle shows the month calendar (cal-view, the month, today) (shot 180-calendar)"
+tags: [pr180]
+---
+- tapOn:
+    id: tl-view
+- extendedWaitUntil:
+    visible:
+      id: cal-view
+    timeout: 10000
+- assertVisible:
+    id: cal-month
+- assertNotVisible:
+    id: plus-screen
+- takeScreenshot: 180-calendar

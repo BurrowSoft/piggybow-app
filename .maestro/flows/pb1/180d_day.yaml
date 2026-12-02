@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 180 - Plus: today's cell tapped: the day's sheet (shot 180-day-sheet)"
+tags: [pr180]
+# env: DAY (YYYY-MM-DD)
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "cal-day-${DAY}" }
+- tapOn:
+    id: "cal-day-${DAY}"
+- extendedWaitUntil:
+    visible:
+      id: cal-day-sheet
+    timeout: 10000
+- takeScreenshot: 180-day-sheet

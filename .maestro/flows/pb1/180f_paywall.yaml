@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "PR 180 - free: the calendar toggle opens Plus's paywall (shot 180-paywall); back, still the list"
+tags: [pr180]
+---
+- tapOn:
+    id: tl-view
+- extendedWaitUntil:
+    visible:
+      id: plus-screen
+    timeout: 10000
+- takeScreenshot: 180-paywall
+- back
+- extendedWaitUntil:
+    visible:
+      id: tl-view
+    timeout: 10000
+- assertNotVisible:
+    id: cal-view

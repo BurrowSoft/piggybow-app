@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "PR 180 - a fresh start, a first spend, Timeline: the view toggle is there (tl-view)"
+tags: [pr180]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/add_first_spend.yaml
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: tl-view
+    timeout: 10000

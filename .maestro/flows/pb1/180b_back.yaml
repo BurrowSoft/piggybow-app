@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "PR 180 - Plus: Back closes the day's sheet onto the calendar; the toggle goes back to the list"
+tags: [pr180]
+---
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: cal-day-sheet
+    timeout: 10000
+- assertVisible:
+    id: cal-view
+- tapOn:
+    id: tl-view
+- extendedWaitUntil:
+    notVisible:
+      id: cal-view
+    timeout: 10000
