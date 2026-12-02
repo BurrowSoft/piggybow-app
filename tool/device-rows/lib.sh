@@ -131,16 +131,19 @@ app_files(){ A shell run-as "$P" find . -type f 2>/dev/null | tr -d '\r' | sort;
 # replace_with <apk> <label>: `install -r` over what's installed (an update in
 # place: the data and the uid kept); 0 when installed = that APK and the uid
 # didn't change
+# the app's uid (`dumpsys package` says appId= on Android 14, not userId=:
+# run 46852178227 read nothing)
+uid_of(){ A shell pm list packages -U "$P" 2>/dev/null | tr -d '\r' | grep -E "^package:$P " | grep -oE 'uid:[0-9]+' | head -1; }
 replace_with(){
   local f=$1 label=$2 S IS B U0 U1
   [ -f "$f" ] || { echo "$label missing: $f"; return 2; }
   S=$(sha256sum < "$f" | cut -c1-64)
-  U0=$(A shell "dumpsys package $P | grep -m1 -oE 'userId=[0-9]+'" | tr -d '\r')
+  U0=$(uid_of)
   echo "$(stamp) $label | install -r: $(A install -r "$f" | tail -1)"
   B=$(A shell pm path "$P" | head -1 | cut -d: -f2 | tr -d '\r')
   A pull "$B" "$T/installed.apk" >/dev/null 2>&1
   IS=$(sha256sum < "$T/installed.apk" | cut -c1-64); rm -f "$T/installed.apk"
-  U1=$(A shell "dumpsys package $P | grep -m1 -oE 'userId=[0-9]+'" | tr -d '\r')
+  U1=$(uid_of)
   echo "$(stamp) $label: installed $IS (want $S); $U0 -> $U1"
   [ "$IS" = "$S" ] && [ -n "$U0" ] && [ "$U0" = "$U1" ]
 }

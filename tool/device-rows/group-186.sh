@@ -177,7 +177,7 @@ if [ -n "${SWITCH_APK:-}" ]; then
     echo "$(stamp) IC-6 the row '$ROWT'; Plus ended: '$E1'; Plus again: '$E2'"
     if echo "$ROWT" | grep -q "Sleepy comes back with Plus" && [ $R1 = 0 ] && [ $R2 = 0 ]; then row IC-6 PASS "Plus ended with Sleepy: '${ROWT#*=}', Happy on the next leave; Plus again: Sleepy on the next leave"
     else row IC-6 FAIL "the row '$ROWT', Plus ended '$E1' (MainActivity), Plus again '$E2' (IconSleepy)"; fi
-  else row IC-6 FAIL "install -r of the no-Plus build"; fi
+  else row IC-6 FAIL "install -r of the no-Plus build"; replace_with "$APK" "the head's APK back (Plus on) for the rows after"; fi
 fi
 
 # IC-5
