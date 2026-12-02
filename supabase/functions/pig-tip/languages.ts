@@ -57,6 +57,9 @@ export type LanguageRules = {
   /** The app's own word for the savings goal, and the neutral word for a
    * weekly plan used up: a staging tip called a used-up plan a goal reached. */
   glossary?: { goal: string; fullPlan: string };
+  /** The language's "this week": the block says to speak of it alone, where
+   * a staging tip claimed a habit the summary can't show. */
+  thisWeek?: string;
 };
 
 /** Before the other languages came, these were filter.ts's own lists. */
@@ -167,6 +170,7 @@ const spanish: LanguageRules = {
   ownWords: true,
   gentle: ["podrías…", "quizás…"],
   glossary: { goal: "meta", fullPlan: "completo" },
+  thisWeek: "esta semana",
   gender: {
     example: '"que te dé calma", not "que te deje tranquilo"',
     words: [
@@ -229,6 +233,7 @@ const french: LanguageRules = {
   register: 'informally, as "tu"',
   ownWords: true,
   gentle: ["tu pourrais…", "peut-être…"],
+  thisWeek: "cette semaine",
   // "or": gold, or literary "now/yet". ("nice" stays English: "c'est nice"
   // is a likelier slip than the city.)
   alsoOurs: ["or"],

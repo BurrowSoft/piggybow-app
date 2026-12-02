@@ -1,6 +1,16 @@
 import { checkTip } from "./filter.ts";
 import { LANGUAGES, RULES, wordsOf } from "./languages.ts";
-import { appWords, GENDER, gentleForms, languageBlock, ownWords, READING, SYSTEM_PROMPT, systemPrompt } from "./prompt.ts";
+import {
+  appWords,
+  GENDER,
+  gentleForms,
+  languageBlock,
+  onlyThisWeek,
+  ownWords,
+  READING,
+  SYSTEM_PROMPT,
+  systemPrompt,
+} from "./prompt.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 /** SYSTEM_PROMPT's sha256 before the other languages came: English's tips
@@ -107,7 +117,8 @@ Deno.test("Spanish, French and Portuguese suggest gently in their own words, rig
   }
   assert(languageBlock("es").includes(`${lines.es} `));
   assert(languageBlock("pt").endsWith(lines.pt));
-  assert(languageBlock("fr").endsWith(`${lines.fr} ${RULES.fr.note}`));
+  assert(languageBlock("fr").includes(`${lines.fr} `));
+  assert(languageBlock("fr").endsWith(` ${RULES.fr.note}`));
   assertEquals(RULES.de.gentle, undefined);
   assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
   assertEquals(await sha256(systemPrompt("en")), ENGLISH_PROMPT_SHA256);
@@ -124,20 +135,35 @@ Deno.test("tips that use the gentle forms pass their language's filter", () => {
   }
 });
 
-/** French's and Portuguese's blocks as their staging rounds ran them
- * (French round 3, Portuguese round 1). */
-const FRENCH_BLOCK_SHA256 = "4af74cf69368bea4dbc1b6d1bb0a53d2bedaedb1727aeadc33f292b707de8e9a";
+/** Portuguese's block as its staging round 1 ran it. */
 const PORTUGUESE_BLOCK_SHA256 = "033824ff44c8365edbfccf051eb9326d67e906ac78583ffc83eacca67f0ae37b";
 
 Deno.test("Spanish says the app's word for the goal, and a used-up plan is complete, never a goal; the other blocks are as they ran", async () => {
   const line = 'Use the app\'s words: the savings goal is "meta"; a fully used weekly plan is "completo", never a "meta".';
   assertEquals(appWords(RULES.es.glossary!), line);
-  assert(languageBlock("es").endsWith(`${gentleForms(RULES.es.name, RULES.es.gentle!)} ${line}`));
+  assert(languageBlock("es").includes(`${gentleForms(RULES.es.name, RULES.es.gentle!)} ${line} `));
   for (const language of ["de", "fr", "pt"] as const) {
     assertEquals(RULES[language].glossary, undefined, language);
     assert(!languageBlock(language).includes("the app's words"), language);
   }
-  assertEquals(await sha256(languageBlock("fr")), FRENCH_BLOCK_SHA256);
+  assertEquals(await sha256(languageBlock("pt")), PORTUGUESE_BLOCK_SHA256);
+  assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
+  assertEquals(await sha256(systemPrompt("en")), ENGLISH_PROMPT_SHA256);
+});
+
+Deno.test("Spanish and French speak only of this week; Portuguese, German and English are as they ran", async () => {
+  const lines = {
+    es: 'Speak only of this week ("esta semana"); claim nothing about other weeks.',
+    fr: 'Speak only of this week ("cette semaine"); claim nothing about other weeks.',
+  };
+  assertEquals(onlyThisWeek(RULES.es.thisWeek!), lines.es);
+  assertEquals(onlyThisWeek(RULES.fr.thisWeek!), lines.fr);
+  assert(languageBlock("es").endsWith(` ${appWords(RULES.es.glossary!)} ${lines.es}`));
+  assert(languageBlock("fr").endsWith(` ${gentleForms(RULES.fr.name, RULES.fr.gentle!)} ${lines.fr} ${RULES.fr.note}`));
+  for (const language of ["de", "pt"] as const) {
+    assertEquals(RULES[language].thisWeek, undefined, language);
+    assert(!languageBlock(language).includes("Speak only of this week"), language);
+  }
   assertEquals(await sha256(languageBlock("pt")), PORTUGUESE_BLOCK_SHA256);
   assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
   assertEquals(await sha256(systemPrompt("en")), ENGLISH_PROMPT_SHA256);

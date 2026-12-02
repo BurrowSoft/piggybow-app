@@ -46,7 +46,14 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
     (rules.ownWords ? ` ${ownWords(rules.name)}` : "") +
     (rules.gentle ? ` ${gentleForms(rules.name, rules.gentle)}` : "") +
     (rules.glossary ? ` ${appWords(rules.glossary)}` : "") +
+    (rules.thisWeek ? ` ${onlyThisWeek(rules.thisWeek)}` : "") +
     (rules.note ? ` ${rules.note}` : "");
+}
+
+/** This week alone: the summary is one week's, and a French staging tip
+ * told the reader they save "chaque semaine". */
+export function onlyThisWeek(phrase: string): string {
+  return `Speak only of this week ("${phrase}"); claim nothing about other weeks.`;
 }
 
 /** The app's words for its two things: a Spanish staging tip said a
