@@ -641,7 +641,7 @@ steps:
       expect(run, contains(r'[ "$installed" != "$built" ]'));
       expect(
         run,
-        contains('export APK HEAD_SHA FLOWS_SHA OUT SERIAL APP_ID KIND\n'),
+        contains('export APK HEAD_SHA FLOWS_SHA OUT SERIAL APP_ID KIND UPGRADE_APK SWITCH_APK\n'),
       );
       expect(run, contains(r'rows="$FLOWS_DIR/tool/device-rows/$ROWS.sh"'));
       expect(run, contains('--test-output-dir "\$OUT/maestro"'));
