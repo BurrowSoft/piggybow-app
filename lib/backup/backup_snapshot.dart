@@ -165,7 +165,7 @@ class PrefsSnapshot {
       (on: false, time: reminderTime);
 }
 
-/// A receipt photo a backup being made carries (ReceiptPhotos.forBackup):
+/// A receipt photo a backup being made carries (the photo store's forBackup):
 /// read only when the sealing reaches it (BackupBytes), so one photo is in
 /// memory at a time. Its bytes go in the file as a photo's always have.
 abstract class BackupJpeg extends BackupBytes {
