@@ -54,6 +54,9 @@ export type LanguageRules = {
   /** The language's own two gentle forms, in place of the English prompt's
    * "you could…" and "maybe…", which staging tips copied word for word. */
   gentle?: [string, string];
+  /** The app's own word for the savings goal, and the neutral word for a
+   * weekly plan used up: a staging tip called a used-up plan a goal reached. */
+  glossary?: { goal: string; fullPlan: string };
 };
 
 /** Before the other languages came, these were filter.ts's own lists. */
@@ -163,6 +166,7 @@ const spanish: LanguageRules = {
   register: 'informally, as "tú"',
   ownWords: true,
   gentle: ["podrías…", "quizás…"],
+  glossary: { goal: "meta", fullPlan: "completo" },
   gender: {
     example: '"que te dé calma", not "que te deje tranquilo"',
     words: [

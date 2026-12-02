@@ -45,7 +45,14 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
     READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "") +
     (rules.ownWords ? ` ${ownWords(rules.name)}` : "") +
     (rules.gentle ? ` ${gentleForms(rules.name, rules.gentle)}` : "") +
+    (rules.glossary ? ` ${appWords(rules.glossary)}` : "") +
     (rules.note ? ` ${rules.note}` : "");
+}
+
+/** The app's words for its two things: a Spanish staging tip said a
+ * used-up weekly plan "llegó a su meta", the savings goal's word. */
+export function appWords({ goal, fullPlan }: { goal: string; fullPlan: string }): string {
+  return `Use the app's words: the savings goal is "${goal}"; a fully used weekly plan is "${fullPlan}", never a "${goal}".`;
 }
 
 /** The language's own gentle forms: the English prompt suggests with
