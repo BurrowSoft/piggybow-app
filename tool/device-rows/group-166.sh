@@ -7,7 +7,7 @@
 #   KF-1  Tab down the sheet until Worth it has the focus: the chip's bottom
 #         plus 8 dp sits above both the list's bottom and Add (the ring whole)
 #   KF-1h the control: the same Tab walk with no soft keyboard (input methods
-#         disabled), as with a hardware keyboard
+#         off), as with a hardware keyboard; KF-1r Shift+Tab back from Add
 #   KF-2  the touch control: Worth it brought just into view by a scroll,
 #         then tapped by touch: nothing on the sheet moves (the chip's own
 #         top the same before and after)
@@ -71,28 +71,63 @@ fi
 # This emulator's keys come from `input keyevent`, which isn't a hardware
 # keyboard, so focusing the note opens the soft keyboard; with it up the
 # sheet is short, and the items under the note aren't built (KF-1's dumps).
-# Here every input method is disabled on this throwaway emulator, then the
-# same Tab walk; they're enabled again after.
+# `ime disable` alone left the current keyboard running (run 46793909129),
+# so here the input-method settings are cleared too and the keyboard's app
+# stopped, on this throwaway emulator; whether a keyboard still shows at the
+# note is logged, and a control that didn't hold is INFO, not a verdict.
+# Everything is put back after.
+DEF_IME=$(A shell settings get secure default_input_method | tr -d '\r')
+EN_IME=$(A shell settings get secure enabled_input_methods | tr -d '\r')
 IMES=$(A shell ime list -s 2>/dev/null | tr -d '\r')
 for i in $IMES; do A shell ime disable "$i" >/dev/null 2>&1; done
-echo "$(stamp) KF-1h input methods disabled: $(echo $IMES); enabled now: '$(A shell ime list -s 2>/dev/null | tr -d '\r' | tr '\n' ' ')'"
+A shell settings delete secure default_input_method >/dev/null 2>&1
+A shell settings delete secure enabled_input_methods >/dev/null 2>&1
+for i in $IMES; do A shell am force-stop "${i%%/*}" >/dev/null 2>&1; done
+imestate(){ A shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -oE '(mInputShown|mCurMethodId|mCurId)=[^ ]*' | sort -u | tr '\n' ' '; }
+echo "$(stamp) KF-1h input methods off: was default '$DEF_IME'; enabled now '$(A shell ime list -s 2>/dev/null | tr -d '\r' | tr '\n' ' ')'; $(imestate)"
 A shell am force-stop "$P"
 if MF_NAME=166s-1h mf flows/pb1/166s_sheet.yaml; then
-  B="none"; SEEN=""
+  B="none"; SEEN=""; ATNOTE=""
   for t in $(seq 1 30); do
     A shell input keyevent KEYCODE_TAB; sleep 1
-    B=$(box "kf1h-tab$t"); SEEN="$SEEN $(echo "$B" | sed -n 's/^focused=\([^ ]*\).*/\1/p')"
+    B=$(box "kf1h-tab$t"); F=$(echo "$B" | sed -n 's/^focused=\([^ ]*\).*/\1/p'); SEEN="$SEEN $F"
+    [ "$F" = add-note ] && [ -z "$ATNOTE" ] && ATNOTE="$(imestate) submit_top=$(echo "$B" | sed -n 's/.*submit_top=\([0-9]*\).*/\1/p')"
     case "$B" in "focused=add-feel-worth "*) break ;; esac
   done
-  echo "$(stamp) KF-1h after $t Tab(s): $B; the focus went:$SEEN"
+  echo "$(stamp) KF-1h after $t Tab(s): $B; the focus went:$SEEN; at the note: $ATNOTE"
   A shell screencap -p "/sdcard/166h.png" && A pull /sdcard/166h.png "$OUT/shots/166-kf1h-worth-focused.png" >/dev/null 2>&1
   case "$B" in
-    "focused=add-feel-worth "*"clear=1"*) row KF-1h PASS "no soft keyboard: Tab ($t) to Worth it, the chip and 8 dp around it above the pinned bar and Add ($B; shot 166-kf1h-worth-focused)" ;;
+    "focused=add-feel-worth "*"clear=1"*) row KF-1h PASS "no soft keyboard (at the note: $ATNOTE): Tab ($t) to Worth it, the chip and 8 dp around it above the pinned bar and Add ($B; shot 166-kf1h-worth-focused)" ;;
     "focused=add-feel-worth "*) row KF-1h FAIL "no soft keyboard: Worth it focused, its ring not clear of the pinned bar: $B" ;;
-    *) row KF-1h FAIL "no soft keyboard: Tab never reached Worth it in 30 presses: $B; the focus went:$SEEN" ;;
+    *) case "$ATNOTE" in
+         *mInputShown=true*|*submit_top=1[0-9][0-9][0-9]\ *|*submit_top=1[0-9][0-9][0-9]) row KF-1h INFO "the control didn't hold: a keyboard still showed at the note ($ATNOTE); the focus went:$SEEN" ;;
+         *) row KF-1h FAIL "no soft keyboard (at the note: $ATNOTE): Tab never reached Worth it in 30 presses; the focus went:$SEEN" ;;
+       esac ;;
+  esac
+  # KF-1r: Shift+Tab back from Add (the keyboard closed, every item built):
+  # Worth it reached by the keyboard, and its ring clear of the pinned bar
+  if [ "$(echo "$B" | sed -n 's/^focused=\([^ ]*\).*/\1/p')" != add-feel-worth ]; then
+    for t in $(seq 1 30); do
+      A shell input keyevent KEYCODE_TAB; sleep 1
+      B=$(box "kf1r-to-add$t"); case "$B" in "focused=add-submit "*) break ;; esac
+    done
+  fi
+  R="none"; RSEEN=""
+  for t in $(seq 1 12); do
+    A shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB; sleep 1
+    R=$(box "kf1r-st$t"); RSEEN="$RSEEN $(echo "$R" | sed -n 's/^focused=\([^ ]*\).*/\1/p')"
+    case "$R" in "focused=add-feel-worth "*) break ;; esac
+  done
+  echo "$(stamp) KF-1r after $t Shift+Tab(s): $R; the focus went:$RSEEN"
+  A shell screencap -p "/sdcard/166r.png" && A pull /sdcard/166r.png "$OUT/shots/166-kf1r-worth-focused.png" >/dev/null 2>&1
+  case "$R" in
+    "focused=add-feel-worth "*"clear=1"*) row KF-1r PASS "Shift+Tab ($t) back from Add to Worth it: the chip and 8 dp around it above the pinned bar and Add ($R; shot 166-kf1r-worth-focused)" ;;
+    "focused=add-feel-worth "*) row KF-1r FAIL "Shift+Tab to Worth it, its ring not clear of the pinned bar: $R" ;;
+    *) row KF-1r FAIL "Shift+Tab back from Add never reached Worth it in 12 presses; the focus went:$RSEEN" ;;
   esac
 else
   row KF-1h FAIL "flow 166s (the sheet, no input method)"
 fi
+[ -n "$EN_IME" ] && [ "$EN_IME" != null ] && A shell settings put secure enabled_input_methods "$EN_IME" >/dev/null 2>&1
 for i in $IMES; do A shell ime enable "$i" >/dev/null 2>&1; done
-[ -n "$IMES" ] && A shell ime set "$(echo $IMES | awk '{print $1}')" >/dev/null 2>&1
+[ -n "$DEF_IME" ] && [ "$DEF_IME" != null ] && A shell ime set "$DEF_IME" >/dev/null 2>&1
