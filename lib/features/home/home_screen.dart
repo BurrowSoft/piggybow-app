@@ -1276,8 +1276,13 @@ class _LetterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final locale = context.session.device.localeName;
-    final month = DateFormat.MMMM(intlDateLocale(locale)).format(letter.month);
+    final session = context.session;
+    // The money as the phone writes it; the month in the app's language
+    // (Me → Language may differ from the phone's, feature 33).
+    final locale = session.device.localeName;
+    final month = DateFormat.MMMM(
+      intlDateLocale(session.dateLocale),
+    ).format(letter.month);
     final body = theme.textTheme.bodyMedium;
     final muted = body?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final goals = letter.goalsReached;

@@ -327,6 +327,8 @@
   "themeLight": "Claro",
   "themeDark": "Oscuro",
   "meTheme": "Tema",
+  "meLanguage": "Idioma",
+  "meLanguagePhone": "Idioma del teléfono",
   "themeStrawberry": "Fresa",
   "themePlum": "Ciruela",
   "themeApricot": "Albaricoque",
