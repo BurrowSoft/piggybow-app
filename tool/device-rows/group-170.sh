@@ -105,10 +105,11 @@ push_pic receipt-test.jpg pb-receipt-test.jpg
 
 # CB-1: master's build first (install_verify put UPGRADE_APK on)
 if [ -n "${UPGRADE_APK:-}" ]; then
-  if MF_NAME=150s-cb1 mf flows/pb1/150s_home.yaml && MF_NAME=142e-cb1 mf flows/pb1/142e_entry_photo.yaml -e NOTE=Older5 \
-     && MF_NAME=165a-cb1 mf flows/pb1/165a_add_want.yaml -e NAME=Kettle -e AMOUNT=30 -e DAYS=1 -e ASKS="Asks tomorrow"; then
-    J0=$(jsum cb1-master); OLD=$(snapshot)
-    echo "$(stamp) CB-1 on master's build:"; printf '%s\n' "$J0" | sed 's/^/  /'; echo "  the photo $OLD"
+  # the full journal (UX's rule after F-BK-1): a goal, a repeat, an entry
+  # with its photo, a want, the pig's name, the round-up switch (flow fj_full)
+  if MF_NAME=150s-cb1 mf flows/pb1/150s_home.yaml && MF_NAME=fj-cb1 mf flows/pb1/fj_full.yaml -e NOTE=Older5 -e WANT=Kettle; then
+    J0=$(jsum cb1-master); OLD=$(snapshot); S0=$(journal_all cb1-master); PF0=$(prefs_travel)
+    echo "$(stamp) CB-1 on master's build:"; printf '%s\n' "$S0" | sed 's/^/  /'; echo "  prefs: ${PF0//$'\n'/, }; the photo $OLD"
     if MF_NAME=142b-cb1 mf flows/pb1/142b_backup_here.yaml -e TAG=cb1; then
       SZ=$(backup_copy cb1); A shell input keyevent KEYCODE_BACK; sleep 2
       echo "$(stamp) CB-1 master's backup: $SZ bytes"
@@ -116,14 +117,16 @@ if [ -n "${UPGRADE_APK:-}" ]; then
       echo "$(stamp) CB-1 #170's build, a fresh install: $(A install "$APK" | tail -1)"
       if [ "${SZ:-0}" -gt 0 ] && MF_NAME=186r-cb1 mf flows/pb1/186r_restore.yaml && MF_NAME=cb1-note mf flows/pb1/163n_note.yaml -e NOTE=Older5 \
          && MF_NAME=170w-cb1 mf flows/pb1/170w_want.yaml -e NAME=Kettle -e TAG=cb1; then
-        J1=$(jsum cb1-170); NEW=$(snapshot)
-        echo "$(stamp) CB-1 on #170's build after the restore:"; printf '%s\n' "$J1" | sed 's/^/  /'; echo "  the photo $NEW"
+        J1=$(jsum cb1-170); NEW=$(snapshot); S1=$(journal_all cb1-170); PF1=$(prefs_travel)
+        echo "$(stamp) CB-1 on #170's build after the restore:"; printf '%s\n' "$S1" | sed 's/^/  /'; echo "  prefs: ${PF1//$'\n'/, }; the photo $NEW"
+        D=$(journal_diff cb1-master cb1-170)
         W=""
-        [ "$(records "$J1")" = "$(records "$J0")" ] || W="$W the records differ (journal-cb1-master.json, journal-cb1-170.json);"
+        [ -z "$D" ] || W="$W the journal differs record by record: $(printf '%s' "$D" | tr '\n' ';' | cut -c1-600) (journal-cb1-master.json, journal-cb1-170.json);"
+        [ "$PF1" = "$PF0" ] || W="$W the prefs before '${PF0//$'\n'/, }', after '${PF1//$'\n'/, }';"
         [ "$(setting "$J1" challenge)" = none ] || W="$W a challenge on: $(setting "$J1" challenge);"
         [ "$(setting "$J1" challenges_done)" = none ] || W="$W challenges done: $(setting "$J1" challenges_done);"
         { [ "${OLD%% *}" != none ] && [ "$NEW" = "$OLD" ]; } || W="$W the photo before '$OLD', after '$NEW';"
-        if [ -z "$W" ]; then row CB-1 PASS "a schema-5 backup from master's build ($SZ bytes) restored on #170's build after a fresh install: the entries and wants the same records ($(records "$J1" | awk '{ printf "%s %s, ", $1, $2 }')), 'Older5' on Timeline, 'Kettle' on the Wait list, the photo the same name and sha256 (${OLD#* }); no challenge on, none done"
+        if [ -z "$W" ]; then row CB-1 PASS "a schema-5 backup from master's build ($SZ bytes) restored on #170's build after a fresh install: the whole journal the same record by record ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs the same (${PF1//$'\n'/, }), 'Older5' on Timeline, 'Kettle' on the Wait list, the photo the same name and sha256 (${OLD#* }); no challenge on, none done"
         else row CB-1 FAIL "$W"; fi
       else row CB-1 FAIL "the restore on #170's build, 'Older5' on Timeline or 'Kettle' on the Wait list (flows 186r / 163n / 170w; the step is in its log)"; fi
     else row CB-1 FAIL "flow 142b on master's build (Back up)"; fi
@@ -131,28 +134,30 @@ if [ -n "${UPGRADE_APK:-}" ]; then
 else
   row CB-1 INFO "no upgrade_from in this run: no master build to back up from"
   A uninstall "$P" >/dev/null 2>&1; A install "$APK" >/dev/null 2>&1
-  MF_NAME=150s-cb2 mf flows/pb1/150s_home.yaml && MF_NAME=142e-cb2 mf flows/pb1/142e_entry_photo.yaml -e NOTE=Older5 \
-    && MF_NAME=165a-cb2 mf flows/pb1/165a_add_want.yaml -e NAME=Kettle -e AMOUNT=30 -e DAYS=1 -e ASKS="Asks tomorrow"
+  MF_NAME=150s-cb2 mf flows/pb1/150s_home.yaml && MF_NAME=fj-cb2 mf flows/pb1/fj_full.yaml -e NOTE=Older5 -e WANT=Kettle
 fi
 
 # CB-2: on #170's build, the journal from CB-1 (or its own), a challenge on
 TODAY=$(A shell date +%F | tr -d '\r')
 put_challenge "$TODAY"
 if MF_NAME=137a-cb2 mf flows/pb1/137a_relaunch.yaml; then
-  J0=$(jsum cb2-before); BEFORE=$(snapshot)
-  echo "$(stamp) CB-2 before the backup:"; printf '%s\n' "$J0" | sed 's/^/  /'; echo "  the photo $BEFORE"
+  J0=$(jsum cb2-before); BEFORE=$(snapshot); S0=$(journal_all cb2-before); PF0=$(prefs_travel)
+  echo "$(stamp) CB-2 before the backup:"; printf '%s\n' "$S0" | sed 's/^/  /'; echo "  prefs: ${PF0//$'\n'/, }; the photo $BEFORE"
   if MF_NAME=142b-cb2 mf flows/pb1/142b_backup_here.yaml -e TAG=cb2; then
     SZ2=$(backup_copy cb2); A shell input keyevent KEYCODE_BACK; sleep 2
     if [ "${SZ2:-0}" -gt 0 ] && MF_NAME=142c-cb2 mf flows/pb1/142c_restore.yaml -e NOTE=Older5 -e TAG=cb2; then
-      J1=$(jsum cb2-after); AFTER=$(snapshot)
-      echo "$(stamp) CB-2 after Delete everything and Restore:"; printf '%s\n' "$J1" | sed 's/^/  /'; echo "  the photo $AFTER"
+      J1=$(jsum cb2-after); AFTER=$(snapshot); S1=$(journal_all cb2-after); PF1=$(prefs_travel)
+      echo "$(stamp) CB-2 after Delete everything and Restore:"; printf '%s\n' "$S1" | sed 's/^/  /'; echo "  prefs: ${PF1//$'\n'/, }; the photo $AFTER"
+      D=$(journal_diff cb2-before cb2-after)
       W=""
+      [ -z "$D" ] || W="$W the journal differs record by record: $(printf '%s' "$D" | tr '\n' ';' | cut -c1-600) (journal-cb2-before.json, journal-cb2-after.json);"
+      [ "$PF1" = "$PF0" ] || W="$W the prefs before '${PF0//$'\n'/, }', after '${PF1//$'\n'/, }';"
       [ "$(setting "$J0" challenge)" = "{\"id\":\"wait_wants\",\"started_on\":\"$TODAY\"}" ] || W="$W the challenge before the backup: $(setting "$J0" challenge);"
       [ "$(setting "$J1" challenge)" = "$(setting "$J0" challenge)" ] || W="$W the challenge after: $(setting "$J1" challenge);"
       [ "$(setting "$J1" challenges_done)" = "$(setting "$J0" challenges_done)" ] && [ "$(setting "$J1" challenges_done)" != none ] || W="$W challenges done before $(setting "$J0" challenges_done), after $(setting "$J1" challenges_done);"
       [ "$(records "$J1")" = "$(records "$J0")" ] || W="$W the records differ (journal-cb2-before.json, journal-cb2-after.json);"
       { [ "${BEFORE%% *}" != none ] && [ "$AFTER" = "$BEFORE" ]; } || W="$W the photo before '$BEFORE', after '$AFTER';"
-      if [ -z "$W" ]; then row CB-2 PASS "#170's round trip ($SZ2 bytes) with a challenge on: Delete everything, Restore: the challenge on ($(setting "$J1" challenge)) and the one done ($(setting "$J1" challenges_done)) back as they were, the entries and wants the same records, 'Older5' on Timeline, the photo the same name and sha256"
+      if [ -z "$W" ]; then row CB-2 PASS "#170's round trip ($SZ2 bytes) with a challenge on: Delete everything, Restore: the challenge on ($(setting "$J1" challenge)) and the one done ($(setting "$J1" challenges_done)) back as they were, the whole journal the same record by record ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs the same, 'Older5' on Timeline, the photo the same name and sha256"
       else row CB-2 FAIL "$W"; fi
     else row CB-2 FAIL "the restore (flow 142c), or the file not made"; fi
   else row CB-2 FAIL "flow 142b (Back up) with a challenge on"; fi

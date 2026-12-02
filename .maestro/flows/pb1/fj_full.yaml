@@ -1,0 +1,124 @@
+appId: ${APP_ID}
+name: "Backup rows - from Home, a journal with a record of every kind the UI makes: a goal, a repeating spend, an entry with its photo (NOTE), a want (WANT), the pig's name, the round-up switch on"
+tags: [backup]
+# env: NOTE, WANT. Run after onboarding (Home showing). Kinds the UI can't
+# make here (a challenge before #174, an outfit before #184) are added by the
+# row script. Own categories aren't made yet (no flow).
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|want-sheet|wants-screen|goal-screen|me-repeats-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+# a goal
+- runFlow:
+    file: ../../subflows/create_goal.yaml
+    env: { NAME: "Bike", AMOUNT: "200", START: "20" }
+- runFlow:
+    when:
+      visible:
+        id: goal-screen
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
+- tapOn:
+    id: tab-home
+# a repeating spend (88a's steps)
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "7", EXPECT: ".*7.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-food }
+- tapOn:
+    id: add-cat-food
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-repeat }
+- tapOn:
+    id: add-repeat
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: repeat-choice-weekly
+    timeout: 5000
+- tapOn:
+    id: repeat-choice-weekly
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: add-repeat
+      text: "(?s).*Every week on .*"
+    timeout: 5000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:                            # by where Add is drawn (88a, F-AS-1)
+    point: "50%,93%"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: "home-add|tl-add"
+    timeout: 10000
+# an entry with its photo
+- runFlow:
+    file: 142e_entry_photo.yaml
+    env: { NOTE: "${NOTE}" }
+# a want
+- runFlow:
+    file: 165a_add_want.yaml
+    env: { NAME: "${WANT}", AMOUNT: "30", DAYS: "1", ASKS: "Asks tomorrow" }
+# the pig's name
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-pig-name }
+- tapOn:
+    id: me-pig-name
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: me-pig-name-field, TEXT: "Mochi", EXPECT: "(?s).*Mochi.*" }
+- tapOn:
+    id: me-pig-name-save
+- extendedWaitUntil:
+    visible:
+      id: me-pig-name
+      text: "(?s).*Mochi.*"
+    timeout: 5000
+# the round-up switch on
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-round-up }
+- tapOn:
+    id: me-round-up
+- extendedWaitUntil:
+    visible:
+      id: me-round-up
+      checked: true
+    timeout: 5000
+- tapOn:
+    id: tab-home
+- takeScreenshot: fj-full-home

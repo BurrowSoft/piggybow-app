@@ -148,3 +148,63 @@ replace_with(){
   [ "$IS" = "$S" ] && [ -n "$U0" ] && [ "$U0" = "$U1" ]
 }
 upgrade_to_head(){ replace_with "$APK" "the head's APK"; }
+
+# Backup rows (UX's rule after F-BK-1, 2 Dec: a backup row builds a journal
+# with every kind the schema carries and checks each one after restore).
+# journal_all <tag>: the whole journal (debuggable builds: run-as): every
+# store's live records (sembast, one JSON record per line, the last per key
+# wins), less the settings that stay on the phone; written to
+# $OUT/journal-<tag>.json and summed per store ("store count hash") on stdout.
+journal_all(){
+  A exec-out run-as "$P" cat files/journal.db > "$T/journal-$1.db" 2>/dev/null
+  [ -s "$T/journal-$1.db" ] || { echo "no journal file"; return 1; }
+  python3 - "$T/journal-$1.db" "$OUT/journal-$1.json" <<'PY'
+import json, sys, hashlib
+STAYS = {"format", "yesterday_feel_hidden", "year_review_hidden"}
+live = {}
+for line in open(sys.argv[1], encoding="utf-8"):
+    line = line.strip()
+    if not line:
+        continue
+    try:
+        r = json.loads(line)
+    except Exception:
+        continue
+    if not isinstance(r, dict) or "key" not in r:
+        continue
+    k = (r.get("store", "_main"), json.dumps(r["key"]))
+    if r.get("deleted"):
+        live.pop(k, None)
+    else:
+        live[k] = r.get("value")
+stores = {}
+for (store, key), v in live.items():
+    if store == "settings" and json.loads(key) in STAYS:
+        continue
+    stores.setdefault(store, {})[str(json.loads(key))] = v
+json.dump(stores, open(sys.argv[2], "w", encoding="utf-8"), indent=1, sort_keys=True)
+for s in sorted(stores):
+    print("%s %d %s" % (s, len(stores[s]), hashlib.sha256(json.dumps(stores[s], sort_keys=True).encode()).hexdigest()[:12]))
+PY
+}
+# journal_diff <tagA> <tagB>: what differs between two journal_all dumps,
+# record by record ("store/key: missing after | new after | changed");
+# nothing printed when they're the same
+journal_diff(){
+  python3 - "$OUT/journal-$1.json" "$OUT/journal-$2.json" <<'PY'
+import json, sys
+a = json.load(open(sys.argv[1], encoding="utf-8")); b = json.load(open(sys.argv[2], encoding="utf-8"))
+for s in sorted(set(a) | set(b)):
+    ra, rb = a.get(s, {}), b.get(s, {})
+    for k in sorted(set(ra) | set(rb)):
+        if k not in rb:
+            print("%s/%s: missing after" % (s, k))
+        elif k not in ra:
+            print("%s/%s: new after" % (s, k))
+        elif ra[k] != rb[k]:
+            print("%s/%s: changed" % (s, k))
+PY
+}
+# prefs_travel: the device prefs a backup carries (language, appearance,
+# theme, the pig's name, the outfit), as sorted "key=value" lines
+prefs_travel(){ A shell run-as "$P" cat shared_prefs/FlutterSharedPreferences.xml 2>/dev/null | tr -d '\r' | grep -oE 'name="flutter\.device\.(language|appearance|palette|pig_name|outfit)">[^<]*' | sed -E 's/name="flutter\.device\.([a-z_]+)">/\1=/' | sort; }
