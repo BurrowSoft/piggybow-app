@@ -1772,15 +1772,14 @@ class JournalStore extends ChangeNotifier {
       }
     }
     return (
-      journal: JournalSnapshot(
+      // Derived, not rebuilt: every part but the entries' photo names (and
+      // the photos, which are the file's own) goes as it is.
+      journal: journal.copyWith(
         entries: {
           for (final MapEntry(:key, :value) in journal.entries.entries)
             key: without.contains(key) ? ({...value}..remove('photo')) : value,
         },
-        goals: journal.goals,
-        categories: journal.categories,
-        repeats: journal.repeats,
-        settings: journal.settings,
+        photos: const {},
       ),
       photos: photos,
       leftOut: leftOut,

@@ -132,6 +132,27 @@ class JournalSnapshot {
   /// first: none in JournalStore.snapshot, the backup's own from
   /// JournalStore.photosForBackup.
   final Map<String, Uint8List> photos;
+
+  /// This snapshot with the parts given changed and every other part as it
+  /// is: what derives one snapshot from another, so a part added later is
+  /// never left behind by a copy that names each part.
+  JournalSnapshot copyWith({
+    Map<String, Map<String, Object?>>? entries,
+    Map<String, Map<String, Object?>>? goals,
+    Map<String, Map<String, Object?>>? categories,
+    Map<String, Map<String, Object?>>? repeats,
+    Map<String, Map<String, Object?>>? wants,
+    Map<String, Object?>? settings,
+    Map<String, Uint8List>? photos,
+  }) => JournalSnapshot(
+    entries: entries ?? this.entries,
+    goals: goals ?? this.goals,
+    categories: categories ?? this.categories,
+    repeats: repeats ?? this.repeats,
+    wants: wants ?? this.wants,
+    settings: settings ?? this.settings,
+    photos: photos ?? this.photos,
+  );
 }
 
 /// The settings that matter outside the journal.
