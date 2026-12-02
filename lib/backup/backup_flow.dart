@@ -92,8 +92,11 @@ typedef BackupMade = ({bool shared, int photosLeftOut});
 Future<void> _sealInIsolate(Object? data, String password, String path) =>
     Isolate.run(() => sealBackupToFile(path, data, password));
 
-Future<Object?> _openInIsolate(String path, String password) =>
-    Isolate.run(() => openBackupFile(path, password));
+// The isolate also turns each photo's base64 into its bytes, one at a time,
+// so a photo's string can go as its bytes come; they cross back uncopied.
+Future<Object?> _openInIsolate(String path, String password) => Isolate.run(
+  () async => decodeBackupPhotos(await openBackupFile(path, password)),
+);
 
 /// MainActivity's document picker, by these names (a test checks both
 /// sides).

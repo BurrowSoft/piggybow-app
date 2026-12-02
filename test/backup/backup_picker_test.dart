@@ -176,5 +176,25 @@ void main() {
         throwsA(isA<BackupWontOpen>()),
       );
     });
+
+    test("opening off the UI's isolate turns each photo into its bytes there", () async {
+      const hooks = BackupHooks();
+      final path = '${cache.path}/photos.piggybow';
+      await hooks.seal(
+        {
+          'journal': {
+            'photos': [
+              {'id': 'p', 'jpeg': base64.encode([1, 2, 3])},
+            ],
+          },
+        },
+        'correct horse',
+        path,
+      );
+      final opened = (await hooks.open(path, 'correct horse'))! as Map<String, Object?>;
+      final photo = ((opened['journal']! as Map<String, Object?>)['photos']! as List<Object?>).single! as Map<String, Object?>;
+      expect(photo['jpeg'], isA<Uint8List>());
+      expect(photo['jpeg'], [1, 2, 3]);
+    });
   });
 }

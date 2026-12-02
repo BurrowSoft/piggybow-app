@@ -294,6 +294,8 @@ Map<String, Map<String, Object?>> _records(Object? value) {
 
 /// The receipt photos part, in the file's order: each its id and its JPEG
 /// in base64, an id once. What the photos hold is checked by JournalStore.
+/// The photos part: each photo's id and its JPEG, in base64 as the file has
+/// it, or already its bytes ([decodeBackupPhotos]).
 Map<String, Uint8List> _photos(Object? value) {
   if (value is! List<Object?>) throw const NotABackup();
   final photos = <String, Uint8List>{};
@@ -301,9 +303,12 @@ Map<String, Uint8List> _photos(Object? value) {
     if (item is! Map<String, Object?>) throw const NotABackup();
     final id = item['id'];
     final jpeg = item['jpeg'];
-    if (id is! String || jpeg is! String || photos.containsKey(id)) {
-      throw const NotABackup();
+    if (id is! String || photos.containsKey(id)) throw const NotABackup();
+    if (jpeg is Uint8List) {
+      photos[id] = jpeg;
+      continue;
     }
+    if (jpeg is! String) throw const NotABackup();
     try {
       photos[id] = base64.decode(jpeg);
     } on FormatException {
@@ -311,6 +316,30 @@ Map<String, Uint8List> _photos(Object? value) {
     }
   }
   return photos;
+}
+
+/// [json] (what openBackup returned) with each receipt photo's base64 turned
+/// into its bytes, in place, one photo at a time. The opening isolate does
+/// this, so a restore never holds every photo's base64 and every photo's
+/// bytes at once; the bytes cross back without a copy. Anything this build
+/// can't read is left as it is, for [BackupSnapshot.fromJson] to refuse.
+Object? decodeBackupPhotos(Object? json) {
+  if (json is! Map<String, Object?>) return json;
+  final journal = json['journal'];
+  if (journal is! Map<String, Object?>) return json;
+  final photos = journal['photos'];
+  if (photos is! List<Object?>) return json;
+  for (final item in photos) {
+    if (item is! Map<String, Object?>) continue;
+    final jpeg = item['jpeg'];
+    if (jpeg is! String) continue;
+    try {
+      item['jpeg'] = base64.decode(jpeg);
+    } on FormatException {
+      // Left as it is: fromJson refuses it.
+    }
+  }
+  return json;
 }
 
 String? _optionalString(Object? value) => switch (value) {
