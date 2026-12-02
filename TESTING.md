@@ -34,6 +34,144 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #114 The daily reminder's "Add a spend" action — 08137b72 (landed; first 🟢 on 0d8fc120) — 🟢 — 2026-12-02 06:08 UTC
+Build: staging debug built in each job: 0d8fc120 (master 985b3f4d merged in), APK sha256 `95acab99b2167a7e58050bc1ce9d323690f69460c5f0d3934b4c863eaef67b97`; the landing head 08137b72 (master 0fdd8125 merged in), APK sha256 `98fb6dc17fecc15d15cd59178fe77ba0be6a770582d4d996fa5973f9f6125779` · Device: CI emulator, Android 14, zone UTC; the clock moved by root
+Rows: `group-114.sh` (flows 114r, 114l), `group-114b.sh`; the reminder posted by moving the clock to a few minutes before the first one scheduled and restarting Piggybow (an inexact alarm's window is fixed when it's scheduled); title, text and action from `dumpsys notification`
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46794206150) | 🟢 | `+3725: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `reminder_scheduler_test.dart` and `add_shortcut_test.dart` named |
+| RA-1 en-US, de-DE, es-ES, fr-FR, pt-BR (run 46800661944) | 🟢 5/5 | each posted, its one action "Add a spend" / "Ausgabe hinzufügen" / "Agregar gasto" / "Ajouter une dépense" / "Adicionar gasto"; texts "Anything to note today?", "Eine Minute für dein Geldtagebuch?", "¿Gastaste o ahorraste algo hoy? Anótalo.", "Quelque chose à noter aujourd'hui ?", "Um minutinho para o seu diário financeiro?"; the es-ES shade looked at (run 46794314016) |
+| RA-2w warm, RA-2c cold (run 46800661944) | 🟢 | the action from the shade: the Add sheet on Spent; cold with the process gone before the tap |
+| RA-2t the reminder's own tap, RA-2l the lock on (run 46809682615) | 🟢 | the own tap: Add; with the lock: the lock screen first (looked at), the PIN, then Add on Spent |
+| The landing head 08137b72: RA-2w, RA-2c, RA-2l (run 46817924314; CI 46817716757 `+3758`) | 🟢 | its master merge brought #176's sheets on the root navigator, so the action's paths ran again: Add on Spent warm and cold, the lock first with it on (the Add sheet's shot looked at); the texts and the own tap unchanged |
+History: run 46794314016 posted only es-ES (the script's 30 s lead against an inexact alarm's window); run 46800661944 ran past the job's 60 minutes before its evidence was uploaded, so its rows rest on the log.
+
+### #115 The store's rating prompt at a happy moment — 0fdd8125 — 🟢 (the dialog itself: phone row P11) — 2026-12-02 05:30 UTC
+Build: staging debug built in the job from 0fdd8125 (master 376c889 merged in): APK sha256 `2ef28bdb157c06965fe6f9efad8b0b8f7b11c0808792b99fca915425d5c7319d` · Device: CI emulator, Android 14 (no Play Store, no account), zone UTC; the clock moved by root
+Rows: `group-115.sh` (flows 115g, 115c), flows at 8d94f9c; the app's debug lines (`review: asked`, `review: flow unavailable|done`) and `device.rating_first_seen` / `device.rating_last_asked`; each goal reached read after its celebration closes, when the app asks
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46814186375) | 🟢 | `+3749: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `rating_rules_test.dart` and `rating_test.dart` named (b705ed42, run 46793860365) |
+| RV-0 the 14-day minimum (run 46814453604) | 🟢 | the first day: no ask; first_seen that day, last_asked unset |
+| RV-1 the ask, 14 days on | 🟢 | one `review: asked`, last_asked that day, then `review: flow unavailable`; Play Core's ReviewService binding in the log |
+| RV-2 harmless | 🟢 | Piggybow alive, no ANR, in front on Home's goal card |
+| RV-3 once | 🟢 | a second goal the same day: no ask, last_asked unchanged |
+| RV-4 the 90 days | 🟢 | 90 days after the ask: one ask again |
+History: run 46811443663 (b705ed42) failed RV-1..RV-4 on the row script (a Back after each clock move closed Piggybow), not the app.
+
+### #166 A keyboard focus fully in view above the add sheet's pinned bar — b6e2347a — retro 🟢 (landed on a UX waiver; KF-1 the soft-keyboard case ❌) — 2026-12-02 05:16 UTC
+Build: staging debug built in the job from b6e2347a, the landed head: APK sha256 `b2588d97a25cbe6b9a303b11bbc038ada5187119bfff167523b27571bbef5969` · Device: CI emulator, Android 14, zone UTC; it has a hardware keyboard ("AT Translated Set 2"), with the on-screen keyboard shown beside it by this image's setting
+Rows: `group-166.sh` (focus_box.py; flows 166s, 166h, 166t), flows at cc38f25; Shift+Tab sent as the hardware keyboard's own events
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46800657314) | 🟢 | `+3721: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!" |
+| The goldens (d1b50b03, the same `lib/` and `test/goldens`) | 🟢 | 442 PNGs: 440 byte-identical to master 985b3f4d, the 2 FR2 shots byte-identical to render 46789251692 (source 0b0b2bd9); the manifest 442 with 0 mismatches; FR2 looked at |
+| KF-1r Tab to Add, Shift+Tab back to Worth it (run 46813396549) | 🟢 | 6 presses (Repeat, the photo, the date, Not really, Not sure, Worth it); the chip and 8 dp clear of the list's bottom and Add; the ring whole (shot looked at) |
+| KF-1h Tab down, the on-screen keyboard off beside the hardware one | 🟢 | the note, then Worth it, its ring clear |
+| KF-2 the touch control | 🟢 | a touch on Worth it scrolls nothing |
+| KF-1 Tab down, the on-screen keyboard showing | ❌ | with the note focused the sheet is short and the items under the note aren't built, so Tab goes from the note to Add. The same on master before #166 (985b3f4d, run 46815949781): pre-existing, F-166-1, for the post-0.3.0 focus work |
+| The same rows on master before #166 (run 46815949781) | ⚪ | KF-1r, KF-1h and KF-2 pass there too: on this screen size Worth it lands well clear of the bar either way, so these rows show no regression rather than #166's fix, which rests on its widget tests and the FR2 golden (320 dp, text ×2) |
+History: runs 46791694241, 46793909129, 46796108984 and 46802231297 failed on the row script (disabling input methods didn't hold; `input keycombination` didn't hold Shift; a hideKeyboard with no keyboard pressed Back and closed the sheet), not the app.
+
+### master: #157 on master, Year in review's arrow keys — 879cefc9 — 🟢 (YK-1's first press: Android's touch mode) — 2026-12-02 02:02 UTC
+Build: debug built in each job: master b5e7206d (#157 landed on a UX waiver), then 879cefc9 · Device: CI emulator, Android 14; the clock set by root to 1 Dec 2026, 12:00 in Asia/Bangkok, YEAR_FULL
+Rows: `group-157.sh` (flows 157o, 157h; keys through `input keyevent`, the card and the focus from the accessibility dump), flows at a738a915, then 9cdf1a0f
+| Row / check | Result | Notes |
+|---|---|---|
+| Build lines | 🟢 | b5e7206d (run 46780220394): APK sha256 `c2669b1a983f7e13cf7214a85b6e4e37fd06960689d6e18e37ff67455671c02e`; 879cefc9 (run 46786877011): `5b1db8a293dbaa20c47b023ee7dd14b3879936c28e0eb4855326882a0cb51689`; both built in the job |
+| YK-2 Tab to →, Enter ×6 | 🟢 | both runs: the last card (thanks), the focus on Share my year |
+| YK-1k opened with Tab + Enter, → ×6, ← | 🟢 | intro, noted, saved, worth, goals, calm, thanks; ← calm (run 46786877011) |
+| YK-1 opened with a tap, → ×6, ← | ⚪ platform | both runs: the first → turns nothing (intro, intro, noted … calm; ← goals). No view has input focus before it (0 focused nodes), the app's view has it after. In a window started by touch with nothing focused, Android's touch-mode exit uses up the first navigation key, as in native apps. Not changed for 0.3.0 (F-157-1, closed) |
+
+### #177 Backup and restore streamed — 985b3f4d — ❌ on the 2× memory target, waived by UX (every other row 🟢) — 2026-12-02 01:57 UTC
+Build: debug built in the job from ccbe6143 (985b3f4d adds only #158's `lib/theme/theme.dart` and its tests; `android/` and the rest of `lib/` identical) · Device: CI emulator, Android 14, zone UTC, `ram 2048` (raised to 2560 MB), heapgrowthlimit 192m; 16 generated noise photos (24859680 bytes), the backup file 33247765 bytes
+Rows: `group-lowram2x.sh` (flows 142e, 142b, 142c, lrv_view, lrc_pick, lrc_leave), flows at dbd4e3c5; dumpsys every second, VmRSS / RssAnon every 200 ms; rises over the lowest of the first samples
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46787989746) | 🟢 | `+3716: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `backup_stream_test.dart` named in ccbe6143's run 46785501462; the goldens byte-identical to master d3f38b34's |
+| Build line (run 46785737707) | 🟢 | `head ccbe614379e955e786627a38863c56501211a621 \| APK sha256 36c57013d9d92863ee0b580c4a503421657d8375574c70804f8a6ab6e0e51a60 (built in this job)` |
+| LR-1, LR-2 | 🟢 | the file made; "Your journal is back.", 16 photos back, each opened in the viewer; alive, no ANR |
+| LR-3, LR-4 the restore's copy | 🟢 | none left in `cache/restore` after a restore; while Restore is open the copy is there (33247765 bytes, the file's size), and gone after Back with no restore |
+| LR-1m the backup's rise under 2× the file | ❌ | RSS +109 MB = 3.42×, PSS +99 MB = 3.13× (the file 31.7 MB); Dart's heap +54 MB |
+| LR-2m the restore's rise under 2× the file | ❌ | RSS +99 MB = 3.14×, PSS +91 MB = 2.86×; Dart's heap +82 MB; the Java heap's peak 7 MB (70 before) |
+| Against earlier builds (RSS at 200 ms) | | backup +456 (before #175) → +210 (#175) → +109; restore +219 → +160 → +99 |
+Note: a debug build compiles code as it first runs, inside each step's rise, and a streamed pipeline leaves garbage until a collection; a release build may rise less. This harness needs `run-as` (a debug build) to take the file. UX waived the two 2× rows (+109 / +99 MB being inside the 100–150 MB budget); F-LR-1 is mitigated, and closes on a phone row with the release build.
+
+### #175 Backup: the sealed payload in one byte buffer — 879cefc9 — 🟢 (F-LR-1 stays open) — 2026-12-02 01:12 UTC
+Build: debug built in each job: this PR at f69a91b3 (879cefc9 adds only #157's year-review screen and its test; `lib/backup` identical) and master d7ec5daa before it · Device: CI emulator, Android 14, zone UTC, `ram 2048` (raised to 2560 MB), heapgrowthlimit 192m; 16 generated noise photos (24859680 bytes), the backup file 33247757 bytes on both
+Rows: `group-lowram.sh`, flows at a738a915: `dumpsys meminfo` every second, and VmRSS / RssAnon every 200 ms by a loop on the device; rises from the app at rest (the lowest of the first samples)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46777456341) | 🟢 | `+3677: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; the two fixture tests (version 1's bytes, byte for byte; version 1 files open in every later build) named in f69a91b3's run 46773092750, `test/backup` unchanged since |
+| Build lines | 🟢 | f69a91b3 (run 46775543643): APK sha256 `9e9f530828ceb9a16139cedb1a0bb05c2b0eca739d12ef6e8d19b0646fdbbfa5`; d7ec5daa (run 46775673218): `05fa892852111283d9e868efa4f8a6f94a52b15f67f611e004a5d3987b4c018a`; both built in the job |
+| LR-1, LR-2 on both builds | 🟢 | the file made; "Your journal is back.", 16 photos back, each opened in the viewer; alive, no ANR |
+| The backup's peak rise | 🟢 | RSS at 200 ms +456 → +210 MB; PSS at 1 s +367 → +208; Dart's heap ("Unknown") +364 → +154. Three runs before the fix spread by 80 MB at 1 s: the drop is past it |
+| The restore's peak rise | 🟢 | RSS +219 → +160 MB; PSS +203 → +191; the Java heap's peak 70 MB on both (the picked file's read; the streamed restore's part) |
+| What's left (F-LR-1) | | the backup's rise still ~6.6× the file, against the 100–150 MB estimate: the streamed backup and restore are the follow-up |
+
+### master: the photo backup with a 128 MB app heap — ff032c56 — 🟢 — 2026-12-01 23:57 UTC
+Build: the same APK as the run above (debug, ff032c56) · Device: as above, with `dalvik.vm.heapgrowthlimit` 128m (set by root, the framework restarted)
+Rows: `group-lowram128.sh`, flows at 31169691
+| Row / check | Result | Notes |
+|---|---|---|
+| LR-1 (run 46768936538) | 🟢 | the file made, alive, no ANR; PSS 346 → 682 MB, Dart's heap ("Unknown") 147 → 493, the Java heap at most 12 MB |
+| LR-2 | 🟢 | 16 back, each opened, alive, no ANR; PSS 345 → 553 MB; the Java heap at most 70 MB, under the 128 MB limit: no out-of-memory |
+
+### #172 CI: the NDK in place before Gradle, and downloads that retry — 88962a0e — 🟢 — 2026-12-01 23:21 UTC
+Build: debug built in the job from 88962a0e (master 69411353 merged in) · Device: CI emulator, Android 14, zone UTC
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46764272299) | 🟢 | `+3671: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL, deno and trackers green; named in `android_ndk_workflow_test.dart`: the action installs the NDK Flutter builds with, every job that runs Gradle has the NDK first with the cache its workflow may use, three tries each checked, every download retries; `workflow_bash_test.dart`: every run step parses |
+| The workflow from this branch (run 46764460912) | 🟢 | `--ref ci/ndk-preinstall`, kind debug, tags smoke: the restore-only cache missed (`Cache not found for input keys: android-ndk-Linux-X64-28.2.13676358`), then `NDK 28.2.13676358: installed (try 1)` in 27 s, before the build |
+| Build line | 🟢 | `head 88962a0e3fad26115bb87c48978473f394f8c3e6 \| APK sha256 05fa892852111283d9e868efa4f8a6f94a52b15f67f611e004a5d3987b4c018a (debug, built in this job)`; installed = built |
+| Smoke | 🟢 | `2/2 Flows Passed in 3m 35s` (flows 00 and 10); no installable in the evidence |
+Note: this run proved the install path; "in place" shows once a workflow that saves the cache has run.
+
+### master: the photo backup on a low-RAM emulator — ff032c56 — 🟢 rows, F-LR-1 open on the memory peak — 2026-12-01 23:08 UTC
+Build: debug built in the job from ff032c56 · Device: CI emulator, Android 14, zone UTC, `ram 2048` raised by the image to 2560 MB (MemTotal 2534120 kB), heapgrowthlimit 192m; 16 generated noise photos (24859680 bytes kept)
+Rows: `group-lowram.sh` (flows 142e, 142b, 142c, lrv_view), flows at 9634c4ac; `dumpsys meminfo` every second in the background
+| Row / check | Result | Notes |
+|---|---|---|
+| Build line (run 46760808055) | 🟢 | `head ff032c56ca6fde33c90f27c71287412f120fbcb0 \| APK sha256 aedf5283ecd9214e66fb8d1d21d1d86a268056157b0e4cde4793adb3c9c69bcb (built in this job)` |
+| LR-1 Back up | 🟢 | a 33247733-byte file; Piggybow alive, no ANR |
+| LR-2 Delete everything → Restore | 🟢 | "Your journal is back.", 16 photos back, each of the 16 opened in the viewer; alive, no ANR |
+| The memory peaks (F-LR-1) | ❗ | Back up: TOTAL PSS 331 MB at rest → 760 MB in about 20 s, then about 500 MB held: +429 MB, ~13× the file, against the 100–150 MB estimate; the Java heap 7 MB and Native Heap 35 MB at that sample, Private Dirty 594 MB (anonymous memory: most likely Dart's own heap). Restore: 346 → 540 MB, one sample at Java heap 101 MB. Swap ~128 MB all through. A debug (JIT) build: its at-rest number is above a release build's; the rise is data |
+Run (b), the same rows with a 128 MB app heap: run 46768936538.
+
+### #151 A keyboard ring on menu items — 69411353 — 🟢 (device-free) — 2026-12-01 22:49 UTC
+Build: none of its own here · Device: —
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46760797836) | 🟢 | `+3665: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; named in `menu_keyboard_ring_test.dart` and `add_again_goldens_test.dart`: with a keyboard the focused item has the ring, by touch no ring even while the item has the focus, the ring at least 3:1 against the menu, RG1–RG4 |
+| The goldens | 🟢 | 436 PNGs: 434 byte-identical to master ff032c56, the 2 RG4 shots byte-identical to render 46756601786 (source 71fe8a88); the manifest 436 with 0 mismatches; RG4 looked at (the edit sheet's menu at 320 dp, text ×2: the ring drawn whole around "Add again today") |
+| ⚪ On the emulator | | not needed for a drawn ring: the keyboard and touch cases are widget tests, and RG4 shows the focused state |
+
+### #171 The emulator workflow's Inputs step parses again — ff032c56 — 🟢 — 2026-12-01 22:31 UTC
+Build: staging debug built in the job from ff032c56 · Device: CI emulator, Android 14, zone UTC, `ram 2048`
+| Row / check | Result | Notes |
+|---|---|---|
+| Why | | the Inputs step from #147 failed in a second on master (`unexpected EOF while looking for matching '`): an apostrophe inside a double-quoted default |
+| CI on this head, read per test (run 46757558344) | 🟢 | `+3658: All tests passed!`, 0 failed, 0 `[E]`; named in `workflow_bash_test.dart`: the reader finds a step that does not parse (the control), and every run step in the workflows and the composite actions parses |
+| The workflow from this branch (run 46757643939) | 🟢 | `--ref fix/emulator-inputs-quote`, kind debug, tags smoke, ram 2048: Inputs passes, its line ends `ram 2048M` |
+| Build line | 🟢 | `head ff032c56ca6fde33c90f27c71287412f120fbcb0 \| APK sha256 aedf5283ecd9214e66fb8d1d21d1d86a268056157b0e4cde4793adb3c9c69bcb (built in this job)` |
+| The ram input | 🟢 | `hw.ramSize=2048M` in the AVD's config; the memory line: `hw.ramSize 2048M \| MemTotal 2534120 kB \| dalvik.vm.heapgrowthlimit 192m \| dalvik.vm.heapsize 576m` |
+| Smoke (JUnit) | 🟢 | 2 tests, 0 failures: flow 00 (the start, every tab, alive after 60 s) and flow 10 (the journal loop); no installable in the evidence |
+Note: the emulator logged `Increasing RAM size to 2560MB`. This system image raises any smaller setting to 2560 MB, so a low-RAM row here runs at about 2.4 GB whatever `ram` says.
+
+### #142 Receipt photos in the backup file — 3cc9c65e — 🟢 (the left-out line ⏳) — 2026-12-01 21:43 UTC
+Build: staging debug built in the job from 3cc9c65e (master 47b5ae60 merged in, plus the goldens) · Device: CI emulator, Android 14, zone UTC; generated pictures only: the test receipt, and a 1600 × 1600 noise image that doesn't compress
+Flows: `group-142.sh` (flows 142e, 142b, 142c), flows at 5840bd44
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46736452920) | 🟢 | `+3654: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; named in `backup_photos_test.dart` and `backup_photos_ui_test.dart`: newest first by the entry's day up to the cap, the real cap (25 MiB exactly all go, the next one left out), a restore leaves exactly the file's photos, the left-out line read out and Done back to Me, nothing said when the share sheet is dismissed |
+| The goldens | 🟢 | 434 PNGs: 416 byte-identical to master 47b5ae60, the 18 changed shots byte-identical to render 46734734091 (source a99fcf7a); the manifest 434 with 0 mismatches; `backup_photos-left-out` and `restore_replace` looked at |
+| Build line (run 46745158544) | 🟢 | `head 3cc9c65e14e46f55ae4d7acf5fa319b8126bd1a7 \| APK sha256 aedf5283ecd9214e66fb8d1d21d1d86a268056157b0e4cde4793adb3c9c69bcb (built in this job)` |
+| BP-1 one photo, the round trip | 🟢 | the receipt's copy 122459 bytes; Back up made a 51985-byte file (the payload is gzip inside the seal, and the receipt compresses); Delete all my data → Restore: "Receipt1" back, its photo under the same name with the same sha256 |
+| BP-2 past the 25 MiB cap | 🟢 | 18 noise photos (1553730 bytes each, 27967140 in all): newest first, 16 fit (24859680 bytes), 2 don't; the file 33247869 bytes, 1.337 per photo byte that fits, against ~37.4 MB had all 18 gone in |
+| BP-3 that file restored | 🟢 | 16 photos back of 18: the count the cap leaves; which 16 rests on the unit test |
+| ⏳ The left-out line | | shows only after a backup that went somewhere; this image's share sheet offers no target that stays on the device (Nearby Share, Drive, Gmail) and account-backed targets are never used, so the backup was dismissed; the line rests on the widget tests |
+History: run 46738624531 failed 3 of 3 on the row script (a size floor that didn't allow for the gzip; a stat format adb's shell split), not the app: the app kept 16 of 18 and restored 16 there too. No installable in either run's evidence.
+
 ### #150 Snack bars float above the + instead of lifting it — 978f91e3 — 🟢 (TalkBack ⏳) — 2026-12-01 19:56 UTC
 Build: staging debug built in the job from 978f91e3 (master 60004777 merged in) · Device: CI emulator, Android 14, zone UTC
 Flows: `group-150.sh` (places from the accessibility dump, `snack_pos.py`), flows at 045b0346
