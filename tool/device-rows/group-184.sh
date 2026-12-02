@@ -101,14 +101,20 @@ if [ -n "${SWITCH_APK:-}" ]; then
   else row OF-3 FAIL "install -r of the plus-rows build"; replace_with "$APK" "the head's APK back (Plus on)"; fi
 else row OF-3 INFO "no switch_kind in this run: no Plus-off build"; fi
 
-# OF-4: the outfit in a backup, then Delete everything alone
+# OF-4: the outfit in a backup of a full journal (UX's rule after F-BK-1:
+# every kind, the whole journal compared record by record), then Delete
+# everything alone
+A push "$HERE/fixtures/receipt-test.jpg" /sdcard/Pictures/pb-receipt-test.jpg >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
+MF_NAME=fj-of4 mf flows/pb1/fj_full.yaml -e NOTE=Round4 -e WANT=Kettle; S0=$(journal_all of4-before); PF0=$(prefs_travel)
+printf '%s\n' "$S0" | sed 's/^/  /'; echo "  prefs: ${PF0//$'\n'/, }"
 if MF_NAME=142b-of4 mf flows/pb1/142b_backup_here.yaml -e TAG=of4; then
   SZ4=$(backup_copy of4); A shell input keyevent KEYCODE_BACK; sleep 2
   if [ "${SZ4:-0}" -gt 0 ] && MF_NAME=142c-of4 mf flows/pb1/142c_restore.yaml -e NOTE=Coffee -e TAG=of4 && MF_NAME=184r-of4 mf flows/pb1/184r_row.yaml -e ROW=Beanie -e TAG=restored; then
-    O=$(outfit_pref)
+    O=$(outfit_pref); S1=$(journal_all of4-after); PF1=$(prefs_travel); D=$(journal_diff of4-before of4-after)
+    [ -z "$D" ] && [ "$PF1" = "$PF0" ] || { O="$O (the journal's differences: '$(printf '%s' "$D" | tr '\n' ';' | cut -c1-500)'; prefs '${PF0//$'\n'/, }' → '${PF1//$'\n'/, }')"; }
     if [ "$O" = beanie ] && MF_NAME=186d-of4 mf flows/pb1/186d_delete.yaml && MF_NAME=184r-of4b mf flows/pb1/184r_row.yaml -e ROW=None -e TAG=deleted; then
       O2=$(outfit_pref)
-      if [ -z "$O2" ]; then row OF-4 PASS "a backup with Beanie ($SZ4 bytes), Delete everything, Restore: device.outfit beanie, Me's row 'Beanie' (shot 184-row-restored); Delete everything alone: device.outfit gone, Me's row None (shot 184-row-deleted)"
+      if [ -z "$O2" ]; then row OF-4 PASS "a full journal with Beanie ($SZ4 bytes), Delete everything, Restore: the whole journal the same record by record ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs the same (${PF1//$'\n'/, }), Me's row 'Beanie' (shot 184-row-restored); Delete everything alone: device.outfit gone, Me's row None (shot 184-row-deleted)"
       else row OF-4 FAIL "after Delete everything device.outfit '$O2'"; fi
     else row OF-4 FAIL "after the restore device.outfit '$O', or Delete everything / Me's row None (flows 186d / 184r)"; fi
   else row OF-4 FAIL "the restore, 'Coffee' or Me's row 'Beanie' (flows 142c / 184r)"; fi

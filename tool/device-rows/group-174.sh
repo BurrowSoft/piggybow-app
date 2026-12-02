@@ -116,19 +116,25 @@ if MF_NAME=174o-ch6 mf flows/pb1/174o_open.yaml -e TAG=friday-2 && MF_NAME=174st
   else row CH-6 FAIL "Sunday: Nothing today, or the pig's moment (flows 174k / 174d; Saturday read '$PS')"; fi
 else row CH-6 FAIL "Start on No-spend weekend (flows 174o / 174st)"; fi
 
-# CH-7: a backup round trip with one on and one done
+# CH-7: a backup round trip with one on and one done, in a full journal (UX's
+# rule after F-BK-1: every kind; the whole journal compared record by record)
+A push "$HERE/fixtures/receipt-test.jpg" /sdcard/Pictures/pb-receipt-test.jpg >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
 if MF_NAME=174o-ch7 mf flows/pb1/174o_open.yaml -e TAG=ch7 && MF_NAME=174st-ch7 mf flows/pb1/174st_start.yaml -e KIND=note_seven_days \
-   && MF_NAME=174a-ch7 mf flows/pb1/174a_spend.yaml -e NOTE=Lunch && MF_NAME=142b-ch7 mf flows/pb1/142b_backup_here.yaml -e TAG=ch7; then
+   && MF_NAME=fj-ch7 mf flows/pb1/fj_full.yaml -e NOTE=Lunch -e WANT=Kettle; then
+  S0=$(journal_all ch7-before); PF0=$(prefs_travel); printf '%s\n' "$S0" | sed 's/^/  /'
+  if MF_NAME=142b-ch7 mf flows/pb1/142b_backup_here.yaml -e TAG=ch7; then
   SZ=$(backup_copy ch7); A shell input keyevent KEYCODE_BACK; sleep 2
   if [ "${SZ:-0}" -gt 0 ] && MF_NAME=142c-ch7 mf flows/pb1/142c_restore.yaml -e NOTE=Lunch -e TAG=ch7 \
      && MF_NAME=174l-ch7 mf flows/pb1/174l_line.yaml -e 'TEXT=Your challenge: [0-9]+ of 7 days' -e TAG=restored \
      && MF_NAME=174o-ch7b mf flows/pb1/174o_open.yaml -e TAG=restored && dump ch7-page; then
+    S1=$(journal_all ch7-after); PF1=$(prefs_travel); D=$(journal_diff ch7-before ch7-after)
     PR=$(att "$(node ch7-page challenge-progress)" content-desc); DT=$(texts ch7-page | grep -E 'No-spend weekend' | head -1)
-    if [ -n "$(node ch7-page challenge-stop)" ] && [ -n "$(node ch7-page challenge-busy-no_spend_weekend)" ] && [ -n "$(node ch7-page challenge-done-0)" ]; then
-      row CH-7 PASS "a backup ($SZ bytes) with Note 7 days on and No-spend weekend done: Delete everything, Restore: Note 7 days on ('$PR', Stop), Done lists No-spend weekend, Home's line back (shots 174-line-restored, 174-page-restored)"
-    else row CH-7 FAIL "after the restore: progress '$PR', Stop $( [ -n "$(node ch7-page challenge-stop)" ] && echo yes || echo no), Done '$DT'"; fi
+    if [ -n "$(node ch7-page challenge-stop)" ] && [ -n "$(node ch7-page challenge-busy-no_spend_weekend)" ] && [ -n "$(node ch7-page challenge-done-0)" ] && [ -z "$D" ] && [ "$PF1" = "$PF0" ]; then
+      row CH-7 PASS "a full journal ($SZ bytes) with Note 7 days on and No-spend weekend done: Delete everything, Restore: the whole journal the same record by record ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs the same; Note 7 days on ('$PR', Stop), Done lists No-spend weekend, Home's line back (shots 174-line-restored, 174-page-restored)"
+    else row CH-7 FAIL "after the restore: progress '$PR', Stop $( [ -n "$(node ch7-page challenge-stop)" ] && echo yes || echo no), Done '$DT'; the journal's differences: '$(printf '%s' "$D" | tr '\n' ';' | cut -c1-500)'; prefs '${PF0//$'\n'/, }' → '${PF1//$'\n'/, }'"; fi
   else row CH-7 FAIL "the restore, Home's line or the page after it (flows 142c / 174l / 174o)"; fi
-else row CH-7 FAIL "Note 7 days on, a noted spend, or Back up (flows 174o / 174st / 174a / 142b)"; fi
+  else row CH-7 FAIL "flow 142b (Back up)"; fi
+else row CH-7 FAIL "Note 7 days on, or the full journal (flows 174o / 174st / fj_full)"; fi
 
 # CH-8n: each control its own node (the page with one on, then none on below; Home's line)
 N=""
