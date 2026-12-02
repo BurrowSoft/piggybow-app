@@ -95,7 +95,7 @@ class _CategoryPlansScreenState extends State<CategoryPlansScreen> {
     return TestId.container(
       'category-plans-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.catPlansTitle)),
+        appBar: AppBar(title: AppBarTitle(l10n.catPlansTitle)),
         body: plans == null
             ? const SizedBox.shrink()
             : ListView(
