@@ -10,9 +10,10 @@ import 'helpers.dart';
 
 /// Year in review with a keyboard or a D-pad: Tab reaches the arrows under
 /// the cards; Enter or Space on → goes through every card, on ← goes back;
-/// Done on the last card and × on any card leave. (Where the focus goes
-/// when → turns off on the last card, and what the arrow keys do, are
-/// logged as "yir keyboard:" lines.)
+/// when → turns off on the last card, the focus moves to "Share my year";
+/// the ← and → keys turn the cards from anywhere on the screen, Tab or not,
+/// while ↑ and ↓ still move the focus; Done on the last card and × on any
+/// card leave.
 void main() {
   /// 08:30 on 2 December 2026 in Bangkok.
   final december = DateTime.utc(2026, 12, 2, 1, 30);
@@ -83,7 +84,7 @@ void main() {
     expect(byId('yir-card-saved'), findsOneWidget);
     await press(tester, LogicalKeyboardKey.enter);
     expect(byId('yir-card-thanks'), findsOneWidget);
-    debugPrint('yir keyboard: → is off on the last card; the focus is now on ${focused()}');
+    expect(focused(), 'yir-share', reason: '→ is off on the last card: the focus moves to Share my year');
     await tabTo(tester, 'yir-done');
     await press(tester, LogicalKeyboardKey.enter);
     expect(byId('yir-screen'), findsNothing);
@@ -108,18 +109,39 @@ void main() {
     tester.expectScreen('home-screen');
   });
 
-  testWidgets('the arrow keys, logged', (tester) async {
+  testWidgets('the → and ← keys turn the cards, with no Tab first', (tester) async {
+    await open(tester);
+    expect(card(), 'yir-card-intro');
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(card(), 'yir-card-noted');
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(card(), 'yir-card-saved');
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(card(), 'yir-card-noted');
+    // None back from the first, none on from the last.
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(card(), 'yir-card-intro');
+    for (var i = 0; i < 5; i++) {
+      await press(tester, LogicalKeyboardKey.arrowRight);
+    }
+    expect(card(), 'yir-card-thanks');
+  });
+
+  testWidgets('with the focus on a button, → and ← still turn; ↑ and ↓ move the focus', (
+    tester,
+  ) async {
     await open(tester);
     await tabTo(tester, 'yir-next');
-    for (final key in [
-      LogicalKeyboardKey.arrowRight,
-      LogicalKeyboardKey.arrowLeft,
-      LogicalKeyboardKey.arrowUp,
-      LogicalKeyboardKey.arrowDown,
-    ]) {
-      await press(tester, key);
-      debugPrint('yir keyboard: ${key.keyLabel}: focus on ${focused()}, card ${card()}');
-    }
-    expect(tester.takeException(), isNull);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(card(), 'yir-card-noted');
+    expect(focused(), 'yir-next');
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(card(), 'yir-card-intro');
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focused(), 'yir-close', reason: '↑ moves the focus up to ×');
+    expect(card(), 'yir-card-intro');
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focused(), 'yir-next', reason: '↓ moves it back');
   });
 }
