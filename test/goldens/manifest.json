@@ -1,7 +1,7 @@
 {
-  "source_sha": "82f0c3ccaa24685e39cff12cc97b93f652157638",
-  "ref": "82f0c3ccaa24685e39cff12cc97b93f652157638",
-  "run_id": "46843822862",
+  "source_sha": "dedf1ece5b5eb9af9fbe2f87cc1cf40c94dea858",
+  "ref": "feat/tips-languages-app",
+  "run_id": "46858545243",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -2657,6 +2657,42 @@
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
       "sha256": "4825acde9f7e5b9af418d1eb002ffc7f7f54e9d75a86769d6393f3c8a2f1ed4e",
       "bytes": 171442,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_tips-sheet-de-end_dark_320x2.png",
+      "state": "TL1",
+      "test": "TL1 the consent sheet in German (320 dp, text ×2, dark)",
+      "sha256": "bb4935b3181b129f16215e221b79c03788710309fa97413b22a65e6e776ba852",
+      "bytes": 146151,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_tips-sheet-de-end_light_320x2.png",
+      "state": "TL1",
+      "test": "TL1 the consent sheet in German (320 dp, text ×2, light)",
+      "sha256": "860572ab2f0422c5558e7fc0d14d2f9fb086d4b373ca1dd04bb5fde8d9cdd8e3",
+      "bytes": 147224,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_tips-sheet-de_dark_320x2.png",
+      "state": "TL1",
+      "test": "TL1 the consent sheet in German (320 dp, text ×2, dark)",
+      "sha256": "f87ccce5739763dedb0504b86db69c511063c0244d6b59e85c11512aedd84157",
+      "bytes": 190153,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_tips-sheet-de_light_320x2.png",
+      "state": "TL1",
+      "test": "TL1 the consent sheet in German (320 dp, text ×2, light)",
+      "sha256": "fb30c0ff2ed681e31039f66aa3d10fb3adbc489921e172cfd8b5b0d5afc8027d",
+      "bytes": 191579,
       "width": 960,
       "height": 2340
     },
