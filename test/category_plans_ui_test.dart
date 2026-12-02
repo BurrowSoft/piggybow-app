@@ -214,11 +214,11 @@ void main() {
     await thisMonth(tester);
     await tester.revealId('sum-plans');
     expect(
-      tester.getSemantics(byId('sum-plan-food')).label,
+      tester.getSemantics(byId('sum-plan-food')).getSemanticsData().label,
       '$food\n${en.sumCatPlanProgress(r'$0.00', r'$3,000.00')}',
     );
     expect(
-      tester.getSemantics(byId('sum-plan-transport')).label,
+      tester.getSemantics(byId('sum-plan-transport')).getSemanticsData().label,
       '$transport\n${en.sumCatPlanReached}',
     );
     semantics.dispose();
