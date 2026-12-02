@@ -1,6 +1,7 @@
 package com.burrowsoft.piggybow
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -8,13 +9,18 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import com.burrowsoft.piggybow.widget.PiggybowWidget
 import com.burrowsoft.piggybow.widget.WidgetStore
+import com.google.android.play.core.review.ReviewInfo
+import com.google.android.play.core.review.ReviewManager
+import com.google.android.play.core.review.ReviewManagerFactory
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 // FlutterFragmentActivity: local_auth (app lock biometrics) needs it.
@@ -129,6 +135,56 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
+        // The store's rating prompt (lib/features/rating/rating_prompt.dart),
+        // at a happy moment: Play In-App Review, no plugin.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, REVIEW_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == REQUEST_REVIEW) {
+                    requestReview(result)
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    // Play decides whether its dialog shows (it keeps its own quota), and
+    // never says whether it did: Flutter is answered once the flow is over.
+    // Any failure is answered the same way, quietly: no error, no retry.
+    private fun requestReview(result: MethodChannel.Result) {
+        reviewLog("review: asked")
+        try {
+            val manager = ReviewManagerFactory.create(this)
+            manager.requestReviewFlow().addOnCompleteListener { request ->
+                if (request.isSuccessful) {
+                    launchReview(manager, request.result, result)
+                } else {
+                    reviewLog("review: flow unavailable")
+                    result.success(null)
+                }
+            }
+        } catch (e: Exception) {
+            reviewLog("review: flow unavailable")
+            result.success(null)
+        }
+    }
+
+    private fun launchReview(manager: ReviewManager, info: ReviewInfo, result: MethodChannel.Result) {
+        try {
+            manager.launchReviewFlow(this, info).addOnCompleteListener {
+                reviewLog("review: flow done")
+                result.success(null)
+            }
+        } catch (e: Exception) {
+            reviewLog("review: flow unavailable")
+            result.success(null)
+        }
+    }
+
+    // Each step of the review, for a tester reading logcat: debug builds
+    // only, and nothing about the person. Play never says whether its dialog
+    // showed, so "flow done" says only that the flow ended.
+    private fun reviewLog(line: String) {
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) Log.i("Piggybow", line)
     }
 
     override fun onDestroy() {
@@ -156,11 +212,14 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    // The picked file's name, and its bytes unless it's larger than [limit]:
-    // by its SIZE when the provider knows it, and while reading either way
+    // The picked file's name, and a copy of it in the app's own cache
+    // (restore/picked-….piggybow, its own name each pick: Dart reads it from
+    // there and deletes it, and what's left is swept at each start) unless it's larger than [limit]:
+    // by its SIZE when the provider knows it, and while copying either way
     // (an unknown size is never taken as small). Nor when its first bytes
-    // aren't [starts]: reading stops as soon as they're in. Read into memory
-    // only.
+    // aren't [starts]: copying stops as soon as they're in. Copied 64 KB at a
+    // time, so the file is never whole in memory; a copy that stops short is
+    // deleted.
     private fun readPicked(uri: Uri, limit: Long, starts: ByteArray): Map<String, Any?> {
         var name: String? = null
         var size: Long? = null
@@ -182,30 +241,47 @@ class MainActivity : FlutterFragmentActivity() {
         if (known != null && known > limit) {
             return mapOf("name" to name, "tooLarge" to true)
         }
-        val input =
-            contentResolver.openInputStream(uri)
-                ?: return mapOf("name" to name, "unreadable" to true)
-        val out = ByteArrayOutputStream()
-        var checked = starts.isEmpty()
-        input.use { stream ->
-            val buffer = ByteArray(64 * 1024)
-            var total = 0L
-            while (true) {
-                val read = stream.read(buffer)
-                if (read < 0) break
-                total += read
-                if (total > limit) return mapOf("name" to name, "tooLarge" to true)
-                out.write(buffer, 0, read)
-                if (!checked && out.size() >= starts.size) {
-                    val head = out.toByteArray().copyOf(starts.size)
-                    if (!head.contentEquals(starts)) return mapOf("name" to name, "notBackup" to true)
-                    checked = true
+        val folder = File(cacheDir, RESTORE_FOLDER)
+        folder.mkdirs()
+        // Its own name each pick: a copy the screen still holds is never
+        // overwritten.
+        val copy = File.createTempFile("picked-", ".piggybow", folder)
+        val head = ByteArray(starts.size)
+        var headRead = 0
+        var whole = false
+        try {
+            val input =
+                contentResolver.openInputStream(uri)
+                    ?: return mapOf("name" to name, "unreadable" to true)
+            input.use { stream ->
+                FileOutputStream(copy).use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val read = stream.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        if (total > limit) return mapOf("name" to name, "tooLarge" to true)
+                        if (headRead < head.size) {
+                            val n = minOf(read, head.size - headRead)
+                            System.arraycopy(buffer, 0, head, headRead, n)
+                            headRead += n
+                            if (headRead == head.size) {
+                                if (!head.contentEquals(starts)) return mapOf("name" to name, "notBackup" to true)
+                            }
+                        }
+                        out.write(buffer, 0, read)
+                    }
                 }
             }
+            // Shorter than how every backup starts.
+            if (headRead < head.size) return mapOf("name" to name, "notBackup" to true)
+            whole = true
+            return mapOf("name" to name, "path" to copy.absolutePath)
+        } finally {
+            // A copy that stopped short, or failed: gone.
+            if (!whole) copy.delete()
         }
-        // Shorter than how every backup starts.
-        if (!checked) return mapOf("name" to name, "notBackup" to true)
-        return mapOf("name" to name, "bytes" to out.toByteArray())
     }
 
     // Android 8+: Piggybow's own notification settings; before that, its app
@@ -249,5 +325,12 @@ class MainActivity : FlutterFragmentActivity() {
 
         const val BACKUP_CHANNEL = "com.burrowsoft.piggybow/backup"
         const val OPEN_BACKUP_FILE = "openBackupFile"
+
+        // Where a picked backup file's copy goes: cacheDir/restore.
+        const val RESTORE_FOLDER = "restore"
+
+        // lib/features/rating/rating_prompt.dart's reviewChannel and its method.
+        const val REVIEW_CHANNEL = "com.burrowsoft.piggybow/review"
+        const val REQUEST_REVIEW = "requestReview"
     }
 }

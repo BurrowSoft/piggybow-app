@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +9,7 @@ import '../../core/clock.dart';
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/percent.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -560,11 +563,11 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                       ? context.push(GoalRoutes.edit(goal.id))
                       : _end(),
                   itemBuilder: (_) => [
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'edit',
                       child: TestId('goal-edit', child: Text(l10n.goalEdit)),
                     ),
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'end',
                       child: TestId('goal-end', child: Text(l10n.goalEnd)),
                     ),
@@ -861,13 +864,31 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
     });
   }
 
+  /// A happy moment: the store's rating prompt (rating_prompt.dart), only
+  /// after the celebration is closed and fully gone, so the moment stays
+  /// the person's. "Start a new goal" replaces the screen without a pop,
+  /// so it never asks.
+  void _askAfterClose() {
+    final route = ModalRoute.of(context);
+    final rating = context.services.rating;
+    if (route == null || _goal == null) return;
+    // Once the route is disposed, its exit finished: a status listener on
+    // its animation can be dropped as the route is finalized, so this waits
+    // on the route's own future instead.
+    unawaited(route.completed.then((_) => rating.goalReached()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final goal = _goal;
     final locale = context.session.device.localeName;
-    return TestId.container(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _askAfterClose();
+      },
+      child: TestId.container(
       'goal-done-screen',
       child: Scaffold(
         body: SafeArea(
@@ -919,6 +940,7 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
                   ],
                 ),
         ),
+      ),
       ),
     );
   }

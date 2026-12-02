@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -147,6 +148,11 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
   _ReviewData? _data;
   var _index = 0;
 
+  /// The → under the cards, and "Share my year" on the last card: when →
+  /// turns off there, its focus moves to Share.
+  final _nextFocus = FocusNode(debugLabel: 'yir-next');
+  final _shareFocus = FocusNode(debugLabel: 'yir-share');
+
   @override
   void initState() {
     super.initState();
@@ -156,7 +162,21 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
   @override
   void dispose() {
     _pages.dispose();
+    _nextFocus.dispose();
+    _shareFocus.dispose();
     super.dispose();
+  }
+
+  /// Card [i] is on screen. On the last card → turns off: if it had the
+  /// focus, Share my year takes it, not the top of the screen.
+  void _onCard(int i, int count) {
+    final toShare = i == count - 1 && _nextFocus.hasPrimaryFocus;
+    setState(() => _index = i);
+    if (toShare) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _shareFocus.requestFocus();
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -229,9 +249,34 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     final l10n = AppLocalizations.of(context);
     final data = _data;
     final cards = data?.review.cards ?? const <ReviewCard>[];
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return TestId.container(
       'yir-screen',
-      child: Scaffold(
+      // The ← and → keys turn the cards from anywhere on the screen (swapped
+      // in a right-to-left language), even before a Tab: the screen holds
+      // the focus until a button takes it. ↑ and ↓ still move the focus.
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): rtl ? _next : _back,
+          const SingleActivator(LogicalKeyboardKey.arrowRight): rtl ? _back : _next,
+        },
+        child: Focus(
+          autofocus: true,
+          skipTraversal: true,
+          includeSemantics: false,
+          child: _scaffold(context, l10n, data, cards),
+        ),
+      ),
+    );
+  }
+
+  Widget _scaffold(
+    BuildContext context,
+    AppLocalizations l10n,
+    _ReviewData? data,
+    List<ReviewCard> cards,
+  ) {
+    return Scaffold(
         body: SafeArea(
           child: Column(
             children: [
@@ -252,7 +297,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
                 Expanded(
                   child: PageView(
                     controller: _pages,
-                    onPageChanged: (i) => setState(() => _index = i),
+                    onPageChanged: (i) => _onCard(i, cards.length),
                     children: [
                       for (final card in cards)
                         _ReviewPage(
@@ -262,6 +307,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
                           onNext: _next,
                           onShare: () => _share(data),
                           onDone: _close,
+                          shareFocus: _shareFocus,
                         ),
                     ],
                   ),
@@ -271,13 +317,13 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
                   count: cards.length,
                   onBack: _back,
                   onNext: _next,
+                  nextFocus: _nextFocus,
                 ),
               ],
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -293,6 +339,7 @@ class _ReviewPage extends StatelessWidget {
     required this.onNext,
     required this.onShare,
     required this.onDone,
+    required this.shareFocus,
   });
 
   final ReviewCard card;
@@ -301,6 +348,9 @@ class _ReviewPage extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onShare;
   final VoidCallback onDone;
+
+  /// Share my year's focus, on the last card.
+  final FocusNode shareFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -369,6 +419,7 @@ class _ReviewPage extends StatelessWidget {
                         'yir-share',
                         button: true,
                         child: FilledButton(
+                          focusNode: shareFocus,
                           onPressed: onShare,
                           child: ButtonLabel(l10n.yirShare),
                         ),
@@ -459,12 +510,16 @@ class _ReviewNav extends StatelessWidget {
     required this.count,
     required this.onBack,
     required this.onNext,
+    required this.nextFocus,
   });
 
   final int index;
   final int count;
   final VoidCallback onBack;
   final VoidCallback onNext;
+
+  /// →'s focus, so the last card can hand it on to Share my year.
+  final FocusNode nextFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -491,6 +546,7 @@ class _ReviewNav extends StatelessWidget {
             'yir-next',
             button: true,
             child: IconButton(
+              focusNode: nextFocus,
               onPressed: index < count - 1 ? onNext : null,
               tooltip: material.nextPageTooltip,
               icon: const Icon(Icons.arrow_forward),
