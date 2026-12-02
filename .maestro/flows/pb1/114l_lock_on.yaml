@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: "PR 114 - back to Home with no restart, then App lock on with the PIN 1357"
+tags: [pr114]
+---
+- runFlow:
+    when:
+      visible:
+        id: add-amount
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: add-amount
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
+- runFlow: ../../subflows/set_lock_1357.yaml
