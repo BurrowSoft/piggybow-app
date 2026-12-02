@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "PR 157 - the app started with no tap (am start), on Home (the row script then reaches Year in review's card with Tab)"
+tags: [pr157]
+---
+- launchApp:
+    clearState: false
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 20000

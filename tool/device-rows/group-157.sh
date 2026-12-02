@@ -53,6 +53,7 @@ print(card, focus)
 PY
 }
 key(){ A shell input keyevent "$1"; sleep 1; }
+anyfocus(){ grep -o 'focused="true"' "$OUT/$1.xml" 2>/dev/null | grep -c .; }
 
 day 1201 2026
 
@@ -61,7 +62,7 @@ if MF_NAME=157o-1 mf flows/pb1/157o_open.yaml; then
   SEQ="$(state yk1-0 | cut -d' ' -f1)"
   for i in 1 2 3 4 5 6; do key KEYCODE_DPAD_RIGHT; SEQ="$SEQ $(state "yk1-$i" | cut -d' ' -f1)"; done
   key KEYCODE_DPAD_LEFT; BACK=$(state yk1-left | cut -d' ' -f1)
-  echo "$(stamp) YK-1 cards: $SEQ; after ←: $BACK"
+  echo "$(stamp) YK-1 cards: $SEQ; after ←: $BACK; nodes with input focus before the first → $(anyfocus yk1-0), after it $(anyfocus yk1-1) (none before = a touch-started window with no focused view)"
   if [ "$SEQ" = "intro noted saved worth goals calm thanks" ] && [ "$BACK" = calm ]; then
     row YK-1 PASS "→ from the first card: $SEQ; ← once: $BACK"
   else
@@ -90,4 +91,33 @@ if MF_NAME=157o-2 mf flows/pb1/157o_open.yaml; then
   fi
 else
   row YK-2 FAIL "flow 157o (opening the review again)"
+fi
+
+# YK-1k (the control for YK-1): Year in review opened with the keyboard, not
+# a tap: the app started with no tap, Tab to Home's card, Enter. With the
+# window's focus already on the app, every → turns a card. If YK-1 loses only
+# its first → while this passes, the loss is Android's leaving touch mode
+# (the first navigation key in a window with no focused view gives the focus
+# and is used up), not the review's keys.
+A shell am force-stop "$P"
+if MF_NAME=157h-1k mf flows/pb1/157h_home.yaml; then
+  F="none"
+  for t in $(seq 1 40); do key KEYCODE_TAB; F=$(state "yk1k-tab$t" | cut -d' ' -f2); [ "$F" = home-year-review-open ] && break; done
+  echo "$(stamp) YK-1k the focus after Tab: $F"
+  if [ "$F" = home-year-review-open ]; then
+    key KEYCODE_ENTER; sleep 2
+    SEQ="$(state yk1k-0 | cut -d' ' -f1)"
+    for i in 1 2 3 4 5 6; do key KEYCODE_DPAD_RIGHT; SEQ="$SEQ $(state "yk1k-$i" | cut -d' ' -f1)"; done
+    key KEYCODE_DPAD_LEFT; BACK=$(state yk1k-left | cut -d' ' -f1)
+    echo "$(stamp) YK-1k cards: $SEQ; after ←: $BACK"
+    if [ "$SEQ" = "intro noted saved worth goals calm thanks" ] && [ "$BACK" = calm ]; then
+      row YK-1k PASS "opened with Tab + Enter, then → from the first card: $SEQ; ← once: $BACK"
+    else
+      row YK-1k FAIL "opened with Tab + Enter; →: '$SEQ' (intro noted saved worth goals calm thanks expected); ←: '$BACK' (calm expected)"
+    fi
+  else
+    row YK-1k FAIL "Tab never reached Home's Year in review card (home-year-review-open): the focus read '$F'"
+  fi
+else
+  row YK-1k FAIL "flow 157h (the app started with no tap)"
 fi
