@@ -121,6 +121,7 @@ class PrefsSnapshot {
     required this.localeCode,
     required this.appearance,
     required this.palette,
+    this.outfit,
     required this.reminderTime,
     required this.reminderWasOn,
     this.pigName,
@@ -148,6 +149,9 @@ class PrefsSnapshot {
 
   /// The chosen theme as stored; it shows only while Plus is live.
   final String? palette;
+
+  /// The pig's outfit's id (feature 46). Not carried yet (tests first).
+  final String? outfit;
 
   final ReminderTime reminderTime;
 

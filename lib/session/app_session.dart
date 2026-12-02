@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, debugPrint, kDebugMode;
 import 'package:flutter/material.dart' show ThemeMode;
 
+import '../pig/pig_outfit.dart';
 import '../theme/palettes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
@@ -1036,6 +1037,12 @@ class AppSession extends ChangeNotifier {
   /// whether or not Plus is active, so it comes back with Plus. What's shown
   /// is appliedPalette's: this only while Plus is active.
   PlusPalette? get chosenPalette => paletteByName(prefs.palette);
+
+  // Feature 46: not built yet (tests first).
+  PigOutfit? get chosenOutfit => throw UnimplementedError('feature 46');
+
+  Future<void> setOutfit(PigOutfit? outfit) async =>
+      throw UnimplementedError('feature 46');
 
   /// Me → Theme: [palette] null is Strawberry (the choice is cleared).
   Future<void> setPalette(PlusPalette? palette) async {

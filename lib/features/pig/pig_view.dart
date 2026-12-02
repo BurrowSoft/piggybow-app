@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../../pig/pig_outfit.dart';
 import '../../pig/pig_mood.dart';
 
 /// The pig's file for [mood]: `design/pig-{mood}.svg`, byte for byte.
@@ -36,7 +37,17 @@ Future<void> precacheSvgs(
 /// its line is in text beside it. Delighted hops once when it arrives,
 /// except under reduce-motion.
 class PigView extends StatefulWidget {
-  const PigView({super.key, required this.mood, this.size = 160});
+  const PigView({
+    super.key,
+    required this.mood,
+    this.size = 160,
+    this.outfit,
+    this.plain = false,
+  });
+
+  /// Feature 46, not built yet (tests first).
+  final PigOutfit? outfit;
+  final bool plain;
 
   final PigMood mood;
   final double size;

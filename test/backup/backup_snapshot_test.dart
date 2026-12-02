@@ -544,6 +544,7 @@ void main() {
         'device.locale': 'th',
         'device.appearance': 'dark',
         'device.pig_name': 'Oink',
+        'device.outfit': 'scarf',
       });
       final local = await SharedLocalPrefs.load();
       await fill(store);
@@ -570,6 +571,8 @@ void main() {
       expect(json, contains('"locale":"th"'));
       expect(json, contains('"appearance":"dark"'));
       expect(json, contains('"pig_name":"Oink"'));
+      // The pig's outfit (feature 46), as the theme travels.
+      expect(json, contains('"outfit":"scarf"'));
     });
 
     test("the year review's put-away year: a season on this phone", () async {
@@ -620,8 +623,9 @@ void main() {
     test('the journal settings that travel, pinned', () {
       // A setting that starts to travel raises the schema (with its step),
       // and is added here.
-      // Schema 4 (receipt photos, feature 43) added no setting.
-      expect(backupSchema, 4);
+      // Schema 4 (receipt photos, feature 43) added no setting; schema 5
+      // the pig's outfit (feature 46), in prefs.
+      expect(backupSchema, 5);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -781,6 +785,19 @@ void main() {
         reason: 'the first check is quiet',
       );
       expect((await target.entries()).length, full.entries.length);
+    });
+
+    test('a schema 4 file, from before outfits, still reads: no outfit '
+        '(feature 46); a schema 5 one brings it back', () {
+      final five = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
+      (five['prefs']! as Map<String, Object?>)['outfit'] = 'beanie';
+      expect(BackupSnapshot.fromJson(five).prefs.outfit, 'beanie');
+      final four = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
+      four['schema'] = 4;
+      (four['prefs']! as Map<String, Object?>).remove('outfit');
+      final back = BackupSnapshot.fromJson(four);
+      expect(back.prefs.outfit, isNull);
+      expect(back.prefs.localeCode, 'th');
     });
 
     test('a schema 1 file, from before repeats, still reads: no repeats and '
