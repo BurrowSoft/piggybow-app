@@ -22,12 +22,19 @@ import '../helpers.dart';
 void main() {
   const fast = BackupKdf(memoryKiB: 64, iterations: 1, parallelism: 1);
   final direct = BackupHooks(
-    seal: (data, password) => sealBackup(data, password, kdf: fast),
-    open: openBackup,
+    seal: (data, password, path) =>
+        sealBackupToFile(path, data, password, kdf: fast),
+    open: openBackupFile,
   );
   late Directory cache;
   setUp(() => cache = Directory.systemTemp.createTempSync('pb_backup'));
   tearDown(() => cache.deleteSync(recursive: true));
+
+  var files = 0;
+
+  /// [text] as a file in the cache, as a picked file's copy is.
+  String saved(String text) =>
+      (File('${cache.path}/picked-${++files}.piggybow')..writeAsStringSync(text)).path;
 
   /// This phone: one spend with a Thai note, in English, Thai offered too.
   Future<TestApp> start(WidgetTester tester) async {
@@ -115,7 +122,7 @@ void main() {
     expect(text, isNot(contains('ข้าวมันไก่')), reason: 'nothing in the clear');
 
     final back = (await tester.runAsync(
-      () => readBackup(text!, 'correct horse', hooks: direct),
+      () => readBackup(saved(text!), 'correct horse', hooks: direct),
     ))!;
     expect(back.journal.entries.values.single['note'], 'ข้าวมันไก่');
     expect(back.journal.settings['currency'], 'THB');
@@ -179,7 +186,7 @@ void main() {
     Future<Object?> outcome(String text, String password) =>
         tester.runAsync<Object?>(() async {
           try {
-            await readBackup(text, password, hooks: direct);
+            await readBackup(saved(text), password, hooks: direct);
             return null;
           } on Object catch (error) {
             return error;

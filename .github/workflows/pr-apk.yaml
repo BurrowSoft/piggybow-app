@@ -57,6 +57,12 @@ jobs:
           key: gradle-${{ runner.os }}-apk-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
           restore-keys: |
             gradle-${{ runner.os }}-apk-
+      # The NDK, before Gradle would fetch it once with no retry: from the
+      # cache ci.yaml saves (restore only: this builds a PR's code), else
+      # three checked tries.
+      - uses: ./.github/actions/android-ndk
+        with:
+          cache: restore
       - uses: ./.github/actions/flutter
         with:
           cache: true

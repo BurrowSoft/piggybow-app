@@ -76,6 +76,9 @@ Element _themed(Element root) {
 ///
 /// A file that calls this is tagged golden (`@Tags(['golden'])`) and loads
 /// the app's fonts first: test/goldens_manifest_test.dart checks both.
+///
+/// [keyboardFocus]: the app as a keyboard or a D-pad leaves it, focus shown,
+/// for a golden of the keyboard focus ring itself.
 Future<void> expectGolden(
   WidgetTester tester,
   Finder finder, {
@@ -85,6 +88,7 @@ Future<void> expectGolden(
   required Brightness brightness,
   required int width,
   required int textScale,
+  bool keyboardFocus = false,
 }) async {
   final name = goldenName(
     screen: screen,
@@ -120,9 +124,12 @@ Future<void> expectGolden(
   );
   // A golden shows the app as a finger leaves it: never the keyboard focus
   // ring a widget test can leave on a focused button (PB UX & PM's look at
-  // the first render: the + button's ring, which no phone shows).
+  // the first render: the + button's ring, which no phone shows). Unless
+  // it's a golden of that ring.
   final strategy = FocusManager.instance.highlightStrategy;
-  FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
+  FocusManager.instance.highlightStrategy = keyboardFocus
+      ? FocusHighlightStrategy.alwaysTraditional
+      : FocusHighlightStrategy.alwaysTouch;
   addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
   await tester.pumpAndSettle();
   final comparator = goldenFileComparator;

@@ -626,7 +626,8 @@ void main() {
     test('the journal settings that travel, pinned', () {
       // A setting that starts to travel raises the schema (with its step),
       // and is added here.
-      expect(backupSchema, 3);
+      // Schema 4 (receipt photos, feature 43) added no setting.
+      expect(backupSchema, 4);
       expect(JournalStore.travels, {
         'currency',
         'picks',
