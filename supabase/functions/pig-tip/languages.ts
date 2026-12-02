@@ -152,7 +152,8 @@ const spanish: LanguageRules = {
     words: [
       "contento", "contenta", "tranquilo", "tranquila", "satisfecho", "satisfecha", "orgulloso",
       "orgullosa", "cansado", "cansada", "relajado", "relajada", "listo", "lista", "agobiado",
-      "agobiada", "preocupado", "preocupada",
+      "agobiada", "preocupado", "preocupada", "aliviado", "aliviada", "emocionado", "emocionada",
+      "ilusionado", "ilusionada",
     ],
   },
   avoid: [
@@ -211,7 +212,7 @@ const french: LanguageRules = {
     words: [
       "content", "contente", "satisfait", "satisfaite", "fier", "fière", "fatigué", "fatiguée",
       "détendu", "détendue", "prêt", "prête", "serein", "sereine", "heureux", "heureuse",
-      "inquiet", "inquiète",
+      "inquiet", "inquiète", "ravi", "ravie", "soulagé", "soulagée", "motivé", "motivée",
     ],
   },
   avoid: [
@@ -273,7 +274,7 @@ const portuguese: LanguageRules = {
     words: [
       "tranquilo", "tranquila", "satisfeito", "satisfeita", "orgulhoso", "orgulhosa", "cansado",
       "cansada", "relaxado", "relaxada", "pronto", "pronta", "animado", "animada", "preocupado",
-      "preocupada", "aliviado", "aliviada",
+      "preocupada", "aliviado", "aliviada", "empolgado", "empolgada", "motivado", "motivada",
     ],
   },
   avoid: [
