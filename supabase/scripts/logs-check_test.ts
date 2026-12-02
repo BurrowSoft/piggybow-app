@@ -126,3 +126,22 @@ Deno.test("every why pig-tip's code writes is on the list", () => {
   assert(found.size >= 20, `found ${found.size}`);
   for (const why of found) assert(KNOWN_WHYS.has(why), why);
 });
+
+Deno.test("one language's lines: its code alone goes in the query, and only a tip language", () => {
+  const id = "0b7c3f9e-1d2a-4c5b-8e6f-7a8b9c0d1e2f";
+  assertEquals(queryFor(id, ""), queryFor(id));
+  assert(!queryFor(id).includes("'lang'"));
+  for (const language of ["en", "de", "es", "fr", "pt"]) {
+    const sql = queryFor(id, language);
+    assertEquals(sql, queryFor(id).replace(" group by", ` and JSONExtractString(event_message, 'lang') = '${language}' group by`));
+  }
+  for (const bad of ["it", "EN", "pt-BR", "en'", "en' or 1=1 --", " en", "de\n"]) {
+    let threw = false;
+    try {
+      queryFor(id, bad);
+    } catch {
+      threw = true;
+    }
+    assert(threw, JSON.stringify(bad));
+  }
+});

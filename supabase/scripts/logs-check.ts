@@ -15,12 +15,18 @@
 // stops with its status; nothing from a body is printed.
 //
 //   SUPABASE_DEPLOY_TOKEN=… PROJECT_REF=… [SINCE=<ISO time>] [UNTIL=<ISO time>] \
-//   deno run --allow-net=api.supabase.com \
-//     --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,SINCE,UNTIL \
+//   [TIP_LANG=de] deno run --allow-net=api.supabase.com \
+//     --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,SINCE,UNTIL,TIP_LANG \
 //     supabase/scripts/logs-check.ts
 //
 // SINCE defaults to an hour before UNTIL, UNTIL to now; the window is at
-// most 24 hours (the endpoint's own limit).
+// most 24 hours (the endpoint's own limit). TIP_LANG (one of the tip
+// languages) reads only the lines that name that language: a tip's lines
+// do, from the moment its request was read. A call turned away before that
+// (401, 400, 405, or 503 for a missing key) names none, so a check for one
+// language goes with a run without TIP_LANG over the same window.
+
+import { isTipLanguage } from "../functions/pig-tip/languages.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HOUR = 60 * 60 * 1000;
@@ -57,11 +63,14 @@ export function pigTipId(functions: unknown): string | null {
   return typeof id === "string" && UUID.test(id) ? id : null;
 }
 
-/** The query, fixed: the only thing put in it is [functionId], a checked
- * UUID. It counts on the server by status and why, over pig-tip's console
- * lines that carry a status (one per call), and returns those groups only. */
-export function queryFor(functionId: string): string {
+/** The query, fixed: the only things put in it are [functionId], a checked
+ * UUID, and [language] when given, one of the tip languages. It counts on
+ * the server by status and why, over pig-tip's console lines that carry a
+ * status (one per call), and with [language] only those that name it; it
+ * returns those groups only. */
+export function queryFor(functionId: string, language = ""): string {
   if (!UUID.test(functionId)) throw new Error("not a function id");
+  if (language !== "" && !isTipLanguage(language)) throw new Error("not a tip language");
   return [
     "select JSONExtractInt(event_message, 'status') as status,",
     "JSONExtractString(event_message, 'why') as why,",
@@ -70,6 +79,7 @@ export function queryFor(functionId: string): string {
     "where source = 'function_logs'",
     `and log_attributes['function_id'] = '${functionId}'`,
     "and JSONHas(event_message, 'status')",
+    ...(language === "" ? [] : [`and JSONExtractString(event_message, 'lang') = '${language}'`]),
     "group by status, why",
   ].join(" ");
 }
@@ -187,6 +197,11 @@ if (import.meta.main) {
     console.error(window.error);
     Deno.exit(2);
   }
+  const language = env("TIP_LANG");
+  if (language !== "" && !isTipLanguage(language)) {
+    console.error("TIP_LANG is one of the tip languages (en, de, es, fr, pt), or empty for every line");
+    Deno.exit(2);
+  }
   const api = `https://api.supabase.com/v1/projects/${ref}`;
   const get = async (what: string, url: string) => {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
@@ -202,14 +217,15 @@ if (import.meta.main) {
     console.error("pig-tip's id: not exactly one function named pig-tip; nothing was read.");
     Deno.exit(1);
   }
-  const params = new URLSearchParams({ sql: queryFor(id), iso_timestamp_start: window.start, iso_timestamp_end: window.end });
+  const params = new URLSearchParams({ sql: queryFor(id, language), iso_timestamp_start: window.start, iso_timestamp_end: window.end });
   const body = await get("the logs query", `${api}/analytics/endpoints/logs?${params}`);
   const report = reportOf((body as { result?: unknown } | null)?.result);
   if (report === null || (body as { error?: unknown } | null)?.error) {
     console.error("the logs query: an answer in another shape; nothing printed.");
     Deno.exit(1);
   }
-  console.log(`pig-tip's own log lines, ${window.start} to ${window.end}:`);
+  const only = language === "" ? "" : ` naming the language ${language} (a call turned away before its request was read names none)`;
+  console.log(`pig-tip's own log lines${only}, ${window.start} to ${window.end}:`);
   for (const line of report.lines) console.log(line);
   const said = {
     held: "Held: no 5xx, no region refusal.",
