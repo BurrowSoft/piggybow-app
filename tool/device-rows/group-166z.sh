@@ -24,7 +24,7 @@ box(){ A shell uiautomator dump /sdcard/166.xml >/dev/null 2>&1; A pull /sdcard/
 # Tab as the hardware keyboard's own key events: `input keyevent` moves the focus but never
 # puts Flutter in its keyboard highlight mode (no ring, so RevealFocused, which
 # acts only in that mode, stays off: runs 46823783155, 46823814857)
-KBD=$(A shell getevent -pl 2>/dev/null | tr -d '' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
+KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
 tab(){ if [ -n "$KBD" ]; then A shell "sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0"; else A shell input keyevent KEYCODE_TAB; fi; }
 
 A shell settings put secure show_ime_with_hard_keyboard 0
