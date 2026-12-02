@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybow/core/app_config.dart';
@@ -332,6 +333,24 @@ void main() {
       );
     });
   }
+
+  testWidgets('at 320 dp and text x2 every day number stays on one line', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester, width: 320);
+    await calendar(tester);
+    await tester.tapId('cal-prev');
+    await tester.pumpAndSettle();
+    for (var d = 1; d <= 30; d++) {
+      final id = 'cal-day-2026-09-${d.toString().padLeft(2, '0')}';
+      final number = tester.renderObject<RenderParagraph>(
+        find.descendant(of: byId(id), matching: find.text('$d')),
+      );
+      expect(number.computeLineMetrics(), hasLength(1), reason: id);
+    }
+  });
 
   testWidgets('Plus ending while the calendar is open: back to the list', (
     tester,
