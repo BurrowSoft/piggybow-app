@@ -420,6 +420,7 @@
   "plusPlanYearly": "Jährlich",
   "plusPriceYearly": "{price} pro Jahr",
   "plusTrialYearly": "7 Tage kostenlos, danach {price} pro Jahr",
+  "plusRenewsYearly": "Verlängert sich jedes Jahr, bis du kündigst.",
   "plusStartYearly": "Jahresabo starten",
   "plusStartTrial": "Kostenlose Woche starten",
   "plusRestore": "Käufe wiederherstellen",
