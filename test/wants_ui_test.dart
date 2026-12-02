@@ -206,8 +206,9 @@ void main() {
       await settle(tester, byId('want-row-${boots.id}'));
 
       /// The node the platform gets for [id]: one, not merged into another.
+      /// Its data, as sent: a TestId's id sits on a node merged into it.
       SemanticsFinder stop(String id) => find.semantics.byPredicate(
-        (n) => !n.isMergedIntoParent && n.identifier == id,
+        (n) => !n.isMergedIntoParent && n.getSemanticsData().identifier == id,
       );
       SemanticsData only(String id) {
         final nodes = stop(id).evaluate().toList();
