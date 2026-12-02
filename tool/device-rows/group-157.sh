@@ -52,7 +52,19 @@ for m in re.finditer(r"<node [^>]*>", x):
 print(card, focus)
 PY
 }
-key(){ A shell input keyevent "$1"; sleep 1; }
+# KEYS=hw (group-157r.sh): the keys as the emulator's hardware keyboard's own
+# events (sendevent), not `input keyevent` (the virtual keyboard)
+KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
+key(){
+  local c=""
+  if [ "${KEYS:-}" = hw ] && [ -n "$KBD" ]; then
+    case $1 in KEYCODE_DPAD_RIGHT) c=106 ;; KEYCODE_DPAD_LEFT) c=105 ;; KEYCODE_TAB) c=15 ;; KEYCODE_ENTER) c=28 ;; esac
+  fi
+  if [ -n "$c" ]; then A shell "sendevent $KBD 1 $c 1; sendevent $KBD 0 0 0; sendevent $KBD 1 $c 0; sendevent $KBD 0 0 0"
+  else A shell input keyevent "$1"; fi
+  sleep 1
+}
+echo "$(stamp) keys: ${KEYS:-input keyevent}${KEYS:+ via ${KBD:-no keyboard device found}}"
 anyfocus(){ grep -o 'focused="true"' "$OUT/$1.xml" 2>/dev/null | grep -c .; }
 
 day 1201 2026
