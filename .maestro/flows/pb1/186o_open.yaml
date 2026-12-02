@@ -1,10 +1,22 @@
 appId: ${APP_ID}
-name: "PR 186 - Me → App icon: the sheet (shot 186-sheet-TAG)"
+name: "PR 186 - Me → App icon: the sheet (shot 186-sheet-TAG); any sheet left open closed first (sheets cover the tabs since #176)"
 tags: [pr186]
 # env: TAG
 ---
 - launchApp:
     stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-seg-spent|app-icon-sheet|add-amount"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: "add-seg-spent|app-icon-sheet|add-amount"
+    commands:
+      - back
 - extendedWaitUntil:
     visible:
       id: tab-me
