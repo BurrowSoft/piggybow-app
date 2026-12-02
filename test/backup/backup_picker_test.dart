@@ -5,21 +5,25 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/backup/backup_file.dart';
 import 'package:piggybow/backup/backup_flow.dart';
+import 'package:piggybow/features/me/me_actions.dart' show sweepExports;
 
 /// Feature 21's way in and out of the phone: MainActivity's own document
-/// picker (nothing copied, the size checked first, never more than the cap
-/// read), and the real hooks, sealing and opening off the UI's isolate. On a
-/// phone the picker is a tester row: a backup, and a 1 GB video (no crash,
-/// "isn't a backup"), with the cache empty after.
+/// picker (the size checked first, never more than the cap copied, the copy
+/// only in the app's own cache, 64 KB at a time, and deleted after), and the
+/// real hooks, sealing and opening off the UI's isolate, by the file's path.
+/// On a phone the picker is a tester row: a backup, and a 1 GB video (no
+/// crash, "isn't a backup"), with the cache empty after.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel(backupChannel);
   MethodCall? asked;
   Object? answer;
+  late Directory cache;
 
   setUp(() {
     asked = null;
     answer = null;
+    cache = Directory.systemTemp.createTempSync('backup_picker');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           asked = call;
@@ -27,28 +31,37 @@ void main() {
         });
   });
 
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null),
-  );
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+    cache.deleteSync(recursive: true);
+  });
 
-  Uint8List bytesOf(String text) => Uint8List.fromList(utf8.encode(text));
+  var copies = 0;
+
+  /// A copy as MainActivity leaves one: [bytes] in the cache's restore folder.
+  String copyOf(List<int> bytes) {
+    final file = File('${cache.path}/restore/picked-${++copies}.piggybow')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(bytes);
+    return file.path;
+  }
+
+  const starts = '{"format":"piggybow-backup"';
 
   group('the picker (MainActivity)', () {
-    test('asks for at most the cap, and gives the picked file\'s name and '
-        'text', () async {
-      answer = {
-        'name': 'piggybow-backup-2026-09-30.piggybow',
-        'bytes': bytesOf('{"format":"piggybow-backup"}'),
-      };
+    test("asks for at most the cap, and gives the picked file's name and "
+        'its copy', () async {
+      final path = copyOf(utf8.encode('$starts,"version":1} ข้าว'));
+      answer = {'name': 'piggybow-backup-2026-09-30.piggybow', 'path': path};
       final picked = await pickBackupFile();
       expect(asked!.method, openBackupFileMethod);
-      expect(asked!.arguments, {
-        'maxBytes': backupMaxBytes,
-        'starts': '{"format":"piggybow-backup"',
-      });
+      expect(asked!.arguments, {'maxBytes': backupMaxBytes, 'starts': starts});
       expect(picked!.name, 'piggybow-backup-2026-09-30.piggybow');
-      expect(picked.text, '{"format":"piggybow-backup"}');
+      expect(picked.path, path);
+      expect(File(path).existsSync(), isTrue, reason: 'kept until restored');
+      await discardPicked(path);
+      expect(File(path).existsSync(), isFalse);
     });
 
     test('nothing picked: null, nothing said', () async {
@@ -56,35 +69,15 @@ void main() {
       expect(await pickBackupFile(), isNull);
     });
 
-    // MainActivity says "too large" by the file's SIZE before reading, and
-    // while reading when the size is unknown (null or -1): it never reads
+    // MainActivity says "too large" by the file's SIZE before copying, and
+    // while copying when the size is unknown (null or -1): it never copies
     // more than the cap + 1 bytes. Either way, not a backup.
     for (final (what, picked) in <(String, Map<String, Object?>)>[
       ('larger by its size', {'name': 'video.mp4', 'tooLarge': true}),
-      (
-        'an unknown size, larger while reading',
-        {'name': 'stream', 'tooLarge': true},
-      ),
+      ('an unknown size, larger while copying', {'name': 'stream', 'tooLarge': true}),
       ('unreadable', {'name': 'gone.piggybow', 'unreadable': true}),
-      (
-        'not text',
-        {
-          'name': 'photo.jpg',
-          'bytes': Uint8List.fromList([0xff, 0xfe, 0xfd, 0x00]),
-        },
-      ),
-      (
-        'more bytes than the cap, whatever was said',
-        {'name': 'big', 'bytes': Uint8List(backupMaxBytes + 1)},
-      ),
-      // MainActivity stopped reading: its first bytes weren't a backup's.
-      ('starting otherwise, read no further', {'name': 'notes.txt', 'notBackup': true}),
-      // And the same check here, before anything is decoded.
-      (
-        'bytes that start otherwise',
-        {'name': 'x.json', 'bytes': bytesOf('{"version":1,"format":"piggybow-backup"}')},
-      ),
-      ('shorter than a backup starts', {'name': 'tiny', 'bytes': bytesOf('{"format"')}),
+      // MainActivity stopped copying: its first bytes weren't a backup's.
+      ('starting otherwise, copied no further', {'name': 'notes.txt', 'notBackup': true}),
     ]) {
       test('$what: not a backup', () async {
         answer = picked;
@@ -92,8 +85,28 @@ void main() {
       });
     }
 
+    // And the same checks here, on the copy, which is then deleted.
+    for (final (what, bytes) in <(String, List<int>)>[
+      ('not text', [...utf8.encode(starts), 0xff, 0xfe, 0xfd, 0x00]),
+      ('more bytes than the cap, whatever was said', Uint8List(backupMaxBytes + 1)..setAll(0, utf8.encode(starts))),
+      ('bytes that start otherwise', utf8.encode('{"version":1,"format":"piggybow-backup"}')),
+      ('shorter than a backup starts', utf8.encode('{"format"')),
+    ]) {
+      test('a copy $what: not a backup, and the copy deleted', () async {
+        final path = copyOf(bytes);
+        answer = {'name': 'x', 'path': path};
+        await expectLater(pickBackupFile(), throwsA(isA<NotABackup>()));
+        expect(File(path).existsSync(), isFalse);
+      });
+    }
+
+    test("a copy that isn't there: not a backup", () async {
+      answer = {'name': 'x', 'path': '${cache.path}/restore/none.piggybow'};
+      await expectLater(pickBackupFile(), throwsA(isA<NotABackup>()));
+    });
+
     test('MainActivity: the same names, the size first, the cap while '
-        'reading, nothing written anywhere', () {
+        'copying, 64 KB at a time, into its own cache folder only', () {
       final kotlin = File(
         'android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt',
       ).readAsStringSync();
@@ -101,7 +114,7 @@ void main() {
       expect(kotlin, contains('OPEN_BACKUP_FILE = "$openBackupFileMethod"'));
       expect(kotlin, contains('OpenableColumns.SIZE'));
       expect(kotlin, contains('if (known != null && known > limit)'));
-      // An unknown size is never taken as small: the cap holds while reading.
+      // An unknown size is never taken as small: the cap holds while copying.
       expect(
         kotlin,
         contains(
@@ -109,7 +122,7 @@ void main() {
         ),
       );
       // The first bytes checked as soon as they're in: a file that starts
-      // otherwise, or is shorter, is read no further.
+      // otherwise, or is shorter, is copied no further.
       expect(
         kotlin,
         contains('pickStarts = (call.argument<String>("starts") ?: "").toByteArray(Charsets.UTF_8)'),
@@ -118,11 +131,26 @@ void main() {
         kotlin,
         contains('if (!head.contentEquals(starts)) return mapOf("name" to name, "notBackup" to true)'),
       );
-      expect(kotlin, contains('if (!checked) return mapOf("name" to name, "notBackup" to true)'));
-      // Read into memory only: nothing is written, nothing goes to the cache.
-      for (final never in ['cacheDir', 'FileOutputStream', 'copyTo(']) {
+      expect(kotlin, contains('if (headRead < head.size) return mapOf("name" to name, "notBackup" to true)'));
+      // The copy: in the app's own cache, the folder the start's sweep
+      // empties, its own name each pick, 64 KB at a time, and gone unless
+      // it's whole.
+      expect(kotlin, contains('RESTORE_FOLDER = "restore"'));
+      expect(kotlin, contains('val folder = File(cacheDir, RESTORE_FOLDER)'));
+      expect(kotlin, contains('File.createTempFile("picked-", ".piggybow", folder)'));
+      expect(kotlin, contains('val buffer = ByteArray(64 * 1024)'));
+      expect(kotlin, contains('if (!whole) copy.delete()'));
+      expect(kotlin, contains('return mapOf("name" to name, "path" to copy.absolutePath)'));
+      // Never whole in memory, never anywhere else.
+      for (final never in ['ByteArrayOutputStream', 'toByteArray()', 'externalCacheDir', 'getExternal', 'copyTo(']) {
         expect(kotlin, isNot(contains(never)), reason: never);
       }
+    });
+
+    test('a copy left behind goes at the next start', () async {
+      copyOf(utf8.encode(starts));
+      await sweepExports(cache: () async => cache);
+      expect(Directory('${cache.path}/restore').existsSync(), isFalse);
     });
 
     test('no plugin that copies a picked file: file_selector is gone', () {
@@ -137,13 +165,14 @@ void main() {
     });
   });
 
-  group('the real hooks, off the UI\'s isolate', () {
-    test('a round trip, and a wrong password won\'t open', () async {
+  group("the real hooks, off the UI's isolate", () {
+    test("a round trip by the file's path, and a wrong password won't open", () async {
       const hooks = BackupHooks();
-      final file = await hooks.seal({'note': 'ข้าวมันไก่'}, 'correct horse');
-      expect(await hooks.open(file, 'correct horse'), {'note': 'ข้าวมันไก่'});
+      final path = '${cache.path}/out.piggybow';
+      await hooks.seal({'note': 'ข้าวมันไก่'}, 'correct horse', path);
+      expect(await hooks.open(path, 'correct horse'), {'note': 'ข้าวมันไก่'});
       await expectLater(
-        hooks.open(file, 'wrong horse'),
+        hooks.open(path, 'wrong horse'),
         throwsA(isA<BackupWontOpen>()),
       );
     });

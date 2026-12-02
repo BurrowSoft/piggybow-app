@@ -7,7 +7,8 @@ import 'package:sembast/sembast_io.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:uuid/uuid.dart';
 
-import '../backup/backup_snapshot.dart' show JournalSnapshot, backupPhotosMaxBytes;
+import '../backup/backup_snapshot.dart'
+    show BackupJpeg, JournalSnapshot, backupPhotosMaxBytes;
 import '../core/backup.dart';
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
@@ -151,6 +152,10 @@ class JournalStore extends ChangeNotifier {
   /// Photo [id]'s bytes, or null.
   Future<Uint8List?> readPhoto(String id) async =>
       ReceiptPhotos.isId(id) ? await _photos?.read(id) : null;
+
+  /// Photo [id] as a backup carries it, or null when it isn't there.
+  Future<BackupJpeg?> photoForBackup(String id) async =>
+      ReceiptPhotos.isId(id) ? await _photos?.forBackup(id) : null;
 
   /// Deletes photo [id], unless an entry names it or a deleted entry Undo
   /// can still put back names it: a photo picked in the sheet and then
@@ -1528,7 +1533,12 @@ class JournalStore extends ChangeNotifier {
   /// older one are left out and counted (strictly newest first, so the
   /// oldest are the ones left out). Those entries, and any whose photo file
   /// is gone, name no photo in the file. Nothing on the phone changes.
-  Future<({JournalSnapshot journal, int leftOut})> photosForBackup(
+  ///
+  /// The photos are measured, not read: the backup reads each one as the
+  /// file is written ([BackupJpeg]), so only one is in memory at a time.
+  /// [journal]'s own photos stay empty.
+  Future<({JournalSnapshot journal, Map<String, BackupJpeg> photos, int leftOut})>
+  photosForBackup(
     JournalSnapshot journal, {
     int maxBytes = backupPhotosMaxBytes,
   }) async {
@@ -1541,7 +1551,7 @@ class JournalStore extends ChangeNotifier {
         final byWritten = y.createdAt.compareTo(x.createdAt);
         return byWritten != 0 ? byWritten : x.id.compareTo(y.id);
       });
-    final photos = <String, Uint8List>{};
+    final photos = <String, BackupJpeg>{};
     final without = <String>{};
     var total = 0;
     var leftOut = 0;
@@ -1554,7 +1564,7 @@ class JournalStore extends ChangeNotifier {
         without.add(e.id);
         continue;
       }
-      final jpeg = await readPhoto(id);
+      final jpeg = await photoForBackup(id);
       if (jpeg == null) {
         without.add(e.id);
       } else if (total + jpeg.length > maxBytes) {
@@ -1576,8 +1586,8 @@ class JournalStore extends ChangeNotifier {
         categories: journal.categories,
         repeats: journal.repeats,
         settings: journal.settings,
-        photos: photos,
       ),
+      photos: photos,
       leftOut: leftOut,
     );
   }
