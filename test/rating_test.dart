@@ -320,6 +320,18 @@ void main() {
       expect(kotlin, contains('ReviewManagerFactory.create(this)'));
       expect(kotlin, contains('requestReviewFlow()'));
       expect(kotlin, contains('launchReviewFlow(this, info)'));
+      // What a tester reads from logcat: one line per step, in debug builds
+      // only, and nothing about the person.
+      expect(
+        kotlin,
+        contains(
+          'if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) Log.i("Piggybow", line)',
+        ),
+      );
+      for (final line in ['review: asked', 'review: flow unavailable', 'review: flow done']) {
+        expect(kotlin, contains('reviewLog("$line")'), reason: line);
+      }
+      expect(RegExp(r'Log\.[a-z]\(').allMatches(kotlin), hasLength(1), reason: 'only reviewLog logs');
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(
         gradle,
