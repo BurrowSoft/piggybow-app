@@ -1,5 +1,14 @@
 import { assert, assertEquals } from "../functions/pig-tip/test_util.ts";
-import { liftedCap, MAX_DAILY_CAP, once, restoreHeld, type Settings, thenPutBack } from "./tips-run-settings.ts";
+import {
+  cancelPutBack,
+  liftedCap,
+  MAX_DAILY_CAP,
+  once,
+  restoreHeld,
+  type Settings,
+  settingsWriter,
+  thenPutBack,
+} from "./tips-run-settings.ts";
 
 Deno.test("the daily cap: the one read, raised by the run's size; anything else changes nothing", () => {
   assertEquals(liftedCap(300, 25), { was: 300, during: 325 });
@@ -71,4 +80,82 @@ Deno.test("the settings read back: held, or what was left, with its value", () =
   );
   assertEquals(restoreHeld({ ...was, region: "us-east-1" }, { ...row, region: null }), "region left null (was us-east-1)");
   assertEquals(restoreHeld(was, undefined), "the settings couldn't be read back");
+});
+
+/** A promise and its resolve, for a write held in flight. */
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+Deno.test("the run's writes go one at a time; after stop, the one in flight lands and no new one starts", async () => {
+  const order: string[] = [];
+  const first = deferred();
+  const writer = settingsWriter(async (sql) => {
+    order.push(`start ${sql}`);
+    if (sql === "raise") await first.promise;
+    order.push(`end ${sql}`);
+  });
+  const raise = writer.write("raise");
+  const region = writer.write("region");
+  await Promise.resolve();
+  assertEquals(order, ["start raise"], "the second waits for the first");
+  let stopped = false;
+  const stop = writer.stop().then(() => (stopped = true));
+  await Promise.resolve();
+  assertEquals(stopped, false, "stop waits for the writes in flight");
+  first.resolve();
+  await Promise.all([raise, region, stop]);
+  assertEquals(order, ["start raise", "end raise", "start region", "end region"]);
+  let refused = false;
+  await writer.write("later").catch(() => (refused = true));
+  assertEquals(refused, true);
+  assertEquals(order.includes("start later"), false, "nothing new is written after stop");
+
+  // A failed write doesn't hold the stop up.
+  const failing = settingsWriter(async () => {
+    throw new Error("HTTP 500");
+  });
+  await failing.write("raise").catch(() => {});
+  await failing.stop();
+});
+
+Deno.test("a cancel while the raise is in flight: the raise lands first, then the put-back, then the read-back", async () => {
+  const order: string[] = [];
+  const raised = deferred();
+  const writer = settingsWriter(async () => {
+    await raised.promise;
+    order.push("raised");
+  });
+  const raise = writer.write("raise").catch(() => {});
+  const put = once(async () => {
+    order.push("put back");
+  });
+  const cancelled = cancelPutBack(writer, put, async () => {
+    order.push("read back");
+    return null;
+  });
+  await Promise.resolve();
+  assertEquals(order, [], "nothing is put back while the raise is in flight");
+  raised.resolve();
+  assertEquals(await cancelled, null);
+  await raise;
+  assertEquals(order, ["raised", "put back", "read back"]);
+
+  // A failed put-back answers its reason, and nothing is read back.
+  const reads: string[] = [];
+  const failed = await cancelPutBack(settingsWriter(async () => {}), once(async () => {
+    throw new Error("HTTP 503");
+  }), async () => {
+    reads.push("read back");
+    return null;
+  });
+  assertEquals(failed, "HTTP 503");
+  assertEquals(reads, []);
+  // A read-back that finds a value left answers it.
+  assertEquals(
+    await cancelPutBack(settingsWriter(async () => {}), once(async () => {}), async () => "daily cap left 325 (was 300)"),
+    "daily cap left 325 (was 300)",
+  );
 });

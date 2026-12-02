@@ -40,7 +40,15 @@ import fixtures from "../fixtures/tips-run.json" with { type: "json" };
 import { validWhyDetail } from "../functions/pig-tip/filter.ts";
 import { genderedWords, isTipLanguage } from "../functions/pig-tip/languages.ts";
 import { runSql } from "./sql.ts";
-import { liftedCap, once, restoreHeld, type Settings, thenPutBack } from "./tips-run-settings.ts";
+import {
+  cancelPutBack,
+  liftedCap,
+  once,
+  restoreHeld,
+  type Settings,
+  settingsWriter,
+  thenPutBack,
+} from "./tips-run-settings.ts";
 
 /** $ per million tokens, input and output (list prices; Haiku's for
  * prompts up to 100K tokens). */
@@ -135,6 +143,9 @@ const askTip = (request: unknown, extra: Record<string, string> = {}) =>
     },
     body: JSON.stringify(request),
   });
+/** The run's own writes to tip_settings, one at a time: a cancel waits for
+ * the one in flight before putting them back. */
+const writer = settingsWriter((sql) => runSql(ref, token, sql));
 /** tip_settings back as they were: once, whoever asks first. */
 const put = once(async () => {
   await runSql(
@@ -145,10 +156,23 @@ const put = once(async () => {
       "updated_at = now() where id = 1",
   );
 });
-// A cancelled run (GitHub sends SIGINT, then SIGTERM) puts them back too.
+/** Null when the settings read now are the ones read before, or what was
+ * left (a failed read counts as not put back). */
+const readBack = async (): Promise<string | null> => {
+  let now: Record<string, unknown> | undefined;
+  try {
+    now = ((await runSql(ref, token, SETTINGS)) as Array<Record<string, unknown>>)[0];
+  } catch {
+    now = undefined;
+  }
+  return restoreHeld(wasSettings, now);
+};
+// A cancelled run: the workflow's step execs deno, so GitHub's SIGINT, then
+// SIGTERM, reach it here. No new setting is written, the one in flight lands
+// first, then they're put back and read back.
 const onSignal = () => {
-  put().then((why) => {
-    console.log(`Stopped: tip_settings ${why === null ? "put back" : `NOT put back (${why})`}.`);
+  cancelPutBack(writer, put, readBack).then((left) => {
+    console.log(`Stopped: tip_settings ${left === null ? "put back (read back)" : `NOT put back: ${left}`}.`);
     Deno.exit(130);
   });
 };
@@ -157,9 +181,7 @@ const { thrown, putBack } = await thenPutBack(async () => {
   // MODEL is one of two fixed names (checked above), so it's safe in the
   // SQL; the cap and the limit are whole numbers. No region named while the
   // weeks run: the runner's calls land anywhere.
-  await runSql(
-    ref,
-    token,
+  await writer.write(
     `update public.tip_settings set model = '${model}', enabled = true, region = null, ` +
       `per_person_daily = ${RUN_SIZE}, daily_cap = ${cap.during}, updated_at = now() where id = 1`,
   );
@@ -273,7 +295,7 @@ const { thrown, putBack } = await thenPutBack(async () => {
   // The region guard, end to end. A region the function can't be in gets no
   // tip, and the 204 says where it ran; pinned there with x-region, a tip
   // goes on as usual.
-  await runSql(ref, token, "update public.tip_settings set region = 'nowhere-0' where id = 1");
+  await writer.write("update public.tip_settings set region = 'nowhere-0' where id = 1");
   const away = await askTip(fixtures.weeks[0].request);
   await away.body?.cancel();
   const ranIn = away.headers.get("x-tip-region") ?? "";
@@ -287,7 +309,7 @@ const { thrown, putBack } = await thenPutBack(async () => {
     failures.push(`the guard, away: ${away.status} why ${awayWhy}, not 204 region`);
   }
   if (REGION.test(ranIn) && ranIn !== "unknown") {
-    await runSql(ref, token, `update public.tip_settings set region = '${ranIn}' where id = 1`);
+    await writer.write(`update public.tip_settings set region = '${ranIn}' where id = 1`);
     const home = await askTip(fixtures.weeks[0].request, { "x-region": ranIn });
     await home.body?.cancel();
     const homeWhy = home.headers.get("x-tip-why") ?? "none";
@@ -305,14 +327,8 @@ const { thrown, putBack } = await thenPutBack(async () => {
   }
 }, put);
 for (const signal of ["SIGINT", "SIGTERM"] as const) Deno.removeSignalListener(signal, onSignal);
-// Read back: put back means the settings read now are the ones read before.
-let after: Record<string, unknown> | undefined;
-try {
-  after = ((await runSql(ref, token, SETTINGS)) as Array<Record<string, unknown>>)[0];
-} catch {
-  after = undefined;
-}
-const left = putBack ?? restoreHeld(wasSettings, after);
+// Put back means the settings read now are the ones read before.
+const left = putBack ?? await readBack();
 const settingsLine = left === null
   ? `tip_settings put back: model ${wasModel}, enabled ${wasEnabled}, per person ${wasPerPerson}, ` +
     `region ${wasRegion}, daily_cap ${cap.was} (read back).`
