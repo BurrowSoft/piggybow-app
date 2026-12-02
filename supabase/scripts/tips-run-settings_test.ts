@@ -11,15 +11,31 @@ import {
 } from "./tips-run-settings.ts";
 
 Deno.test("the daily cap: the one read, raised by the run's size; anything else changes nothing", () => {
-  assertEquals(liftedCap(300, 25), { was: 300, during: 325 });
-  assertEquals(liftedCap(0, 25), { was: 0, during: 25 });
-  assertEquals(liftedCap(MAX_DAILY_CAP - 25, 25), { was: MAX_DAILY_CAP - 25, during: MAX_DAILY_CAP });
+  assertEquals(liftedCap(300, 25), { was: 300, usedToday: 0, during: 325 });
+  assertEquals(liftedCap(0, 25), { was: 0, usedToday: 0, during: 25 });
+  assertEquals(liftedCap(MAX_DAILY_CAP - 25, 25), { was: MAX_DAILY_CAP - 25, usedToday: 0, during: MAX_DAILY_CAP });
   for (const bad of ["300", 300.5, -1, MAX_DAILY_CAP + 1, null, undefined, Number.NaN]) {
     assertEquals(liftedCap(bad, 25), null, String(bad));
   }
   assertEquals(liftedCap(MAX_DAILY_CAP - 24, 25), null, "past the column's limit");
   assertEquals(liftedCap(300, 0), null);
   assertEquals(liftedCap(300, 2.5), null);
+});
+
+Deno.test("the daily cap with today's count: room for the run above the count when earlier runs passed the cap", () => {
+  // Earlier runs today took the count past the cap: the run still gets its size.
+  assertEquals(liftedCap(300, 25, 321), { was: 300, usedToday: 321, during: 346 });
+  // A count under the cap: the cap is the floor, as before.
+  assertEquals(liftedCap(300, 25, 120), { was: 300, usedToday: 120, during: 325 });
+  assertEquals(liftedCap(300, 25, 300), { was: 300, usedToday: 300, during: 325 });
+  // No row yet today: 0.
+  assertEquals(liftedCap(300, 25, undefined), { was: 300, usedToday: 0, during: 325 });
+  assertEquals(liftedCap(300, 25, null), { was: 300, usedToday: 0, during: 325 });
+  // A count that isn't a whole number, or a raise past the limit: nothing changes.
+  for (const bad of ["321", 321.5, -1, Number.NaN]) assertEquals(liftedCap(300, 25, bad), null, String(bad));
+  assertEquals(liftedCap(300, 25, MAX_DAILY_CAP - 24), null, "past the column's limit");
+  // What's put back is always the cap read, never the count.
+  assertEquals(liftedCap(300, 25, 999)?.was, 300);
 });
 
 Deno.test("the settings go back once, whoever asks first; a failed put-back says why, never throws", async () => {

@@ -91,13 +91,21 @@ const wasRegionName = typeof was.region === "string" && REGION.test(was.region) 
 const wasRegion = wasRegionName === null ? "null" : `'${wasRegionName}'`;
 /** Room for this run: its weeks, the guard's and the reports' calls. */
 const RUN_SIZE = fixtures.weeks.length + 5;
-/** The daily cap for everyone, raised by this run's size while it runs, so a
- * busy day's earlier runs can't stop it partway; put back after. */
-const cap = liftedCap(was.daily_cap, RUN_SIZE);
+/** Today's count of tips for everyone (UTC, as the function counts them): a
+ * count, nothing else. No row yet today is 0. */
+const [today] = (await runSql(
+  ref,
+  token,
+  "select count from public.tip_day where day = (now() at time zone 'utc')::date",
+)) as Array<Record<string, unknown>>;
+/** The daily cap for everyone, raised while the run asks its weeks to its
+ * own size above the cap or today's count, whichever is higher, so a busy
+ * day's earlier runs can't stop it partway; the cap read is put back after. */
+const cap = liftedCap(was.daily_cap, RUN_SIZE, today?.count);
 if (cap === null) {
   console.error(
-    `tip_settings.daily_cap (${String(was.daily_cap)}) isn't a whole number the run can raise by ${RUN_SIZE}: ` +
-      "nothing was changed",
+    `tip_settings.daily_cap (${String(was.daily_cap)}) or today's count (${String(today?.count)}) isn't a ` +
+      `whole number the run can raise by ${RUN_SIZE}: nothing was changed`,
   );
   Deno.exit(2);
 }
@@ -185,7 +193,9 @@ const { thrown, putBack } = await thenPutBack(async () => {
     `update public.tip_settings set model = '${model}', enabled = true, region = null, ` +
       `per_person_daily = ${RUN_SIZE}, daily_cap = ${cap.during}, updated_at = now() where id = 1`,
   );
-  console.log(`daily_cap: ${cap.was} before, ${cap.during} while the run asks its weeks.`);
+  console.log(
+    `daily_cap: ${cap.was} before (today's count ${cap.usedToday}), ${cap.during} while the run asks its weeks.`,
+  );
   const auth0 = await authCounts();
   const signup = await fetch(`${base}/auth/v1/signup`, {
     method: "POST",
