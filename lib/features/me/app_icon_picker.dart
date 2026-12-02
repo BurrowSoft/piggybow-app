@@ -104,29 +104,36 @@ class _AppIconSheet extends StatelessWidget {
 }
 
 /// An icon's picture (the launcher icon itself), its name, and "Plus" beside
-/// a Plus icon.
+/// a Plus icon. With large text on a narrow phone, "Plus" goes under the
+/// name, and the name under the picture when even its longest word can't
+/// fit beside it: a word is never broken.
 class _AppIconTitle extends StatelessWidget {
   const _AppIconTitle({required this.icon});
 
   final AppIcon icon;
 
+  static const double _picture = 40;
+  static const double _gap = 12;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
-    return Row(
+    final name = appIconName(l10n, icon);
+    final picture = ExcludeSemantics(
+      child: SvgPicture.asset(
+        'assets/app_icon/${icon.name}.svg',
+        width: _picture,
+        height: _picture,
+      ),
+    );
+    final label = Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ExcludeSemantics(
-          child: SvgPicture.asset(
-            'assets/app_icon/${icon.name}.svg',
-            width: 40,
-            height: 40,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Flexible(child: Text(appIconName(l10n, icon))),
-        if (icon != AppIcon.happy) ...[
-          const SizedBox(width: 8),
+        Text(name),
+        if (icon != AppIcon.happy)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
@@ -140,8 +147,42 @@ class _AppIconTitle extends StatelessWidget {
               ).textTheme.labelSmall?.copyWith(color: palette.accent),
             ),
           ),
-        ],
       ],
     );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final beside = constraints.maxWidth - _picture - _gap;
+        if (_longestWord(context, name) <= beside) {
+          return Row(
+            children: [
+              picture,
+              const SizedBox(width: _gap),
+              Expanded(child: label),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [picture, const SizedBox(height: 8), label],
+        );
+      },
+    );
+  }
+
+  /// How wide [text]'s longest word is, in the title's style and text size.
+  static double _longestWord(BuildContext context, String text) {
+    var widest = 0.0;
+    for (final word in text.split(RegExp(r'\s+'))) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: DefaultTextStyle.of(context).style),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+        locale: Localizations.maybeLocaleOf(context),
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    return widest;
   }
 }
