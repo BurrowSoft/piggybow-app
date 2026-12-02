@@ -1,6 +1,7 @@
 // Goldens: feature 44, the app icon, at 320 dp ×2, light and dark: the
 // picker without Plus on Android (the four pigs, a "Plus" beside three, the
-// Android line), and Me's row once Plus has ended with Delighted chosen.
+// Android line), in English and in German (its longest name under its
+// picture), and Me's row once Plus has ended with Delighted chosen.
 @Tags(['golden'])
 library;
 
@@ -36,9 +37,15 @@ void main() {
 
   /// Me, in a build with Plus and with Plus off, its App icon row in the
   /// middle of the screen.
-  Future<void> open(WidgetTester tester, LayoutCase c, {String? stored}) async {
+  Future<void> open(
+    WidgetTester tester,
+    LayoutCase c, {
+    String? stored,
+    String locale = 'en',
+  }) async {
     setLayout(tester, c);
     final app = TestApp(
+      chosenLocale: locale,
       config: const AppConfig(flavor: Flavor.staging, plusEnabled: true),
       plus: PlusEntitlement(
         store: FakePlusStore(),
@@ -59,25 +66,29 @@ void main() {
   }
 
   for (final c in layoutCases.where((c) => c.takesGolden)) {
-    testWidgets('AI1 the picker without Plus, on Android ($c)', (tester) async {
-      await open(tester, c);
-      await tester.tapId('me-app-icon');
-      tester.expectScreen('app-icon-sheet');
-      await expectSoundLayout(tester, reason: 'AI1');
-      await expectLayoutGoldens(
+    for (final (id, locale) in [('AI1', 'en'), ('AI3', 'de')]) {
+      testWidgets('$id the picker without Plus, on Android ($locale, $c)', (
         tester,
-        c,
-        find
-            .descendant(
-              of: byId('app-icon-sheet'),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-        screen: 'me',
-        state: 'app-icon-picker',
-        stateId: 'AI1',
-      );
-    });
+      ) async {
+        await open(tester, c, locale: locale);
+        await tester.tapId('me-app-icon');
+        tester.expectScreen('app-icon-sheet');
+        await expectSoundLayout(tester, reason: id);
+        await expectLayoutGoldens(
+          tester,
+          c,
+          find
+              .descendant(
+                of: byId('app-icon-sheet'),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+          screen: 'me',
+          state: locale == 'en' ? 'app-icon-picker' : 'app-icon-picker-$locale',
+          stateId: id,
+        );
+      });
+    }
 
     testWidgets("AI2 Me's row after Plus ended, Delighted chosen ($c)", (
       tester,
