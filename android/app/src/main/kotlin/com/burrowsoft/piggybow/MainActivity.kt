@@ -1,6 +1,7 @@
 package com.burrowsoft.piggybow
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -8,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import com.burrowsoft.piggybow.widget.PiggybowWidget
 import com.burrowsoft.piggybow.widget.WidgetStore
@@ -149,26 +151,40 @@ class MainActivity : FlutterFragmentActivity() {
     // never says whether it did: Flutter is answered once the flow is over.
     // Any failure is answered the same way, quietly: no error, no retry.
     private fun requestReview(result: MethodChannel.Result) {
+        reviewLog("review: asked")
         try {
             val manager = ReviewManagerFactory.create(this)
             manager.requestReviewFlow().addOnCompleteListener { request ->
                 if (request.isSuccessful) {
                     launchReview(manager, request.result, result)
                 } else {
+                    reviewLog("review: flow unavailable")
                     result.success(null)
                 }
             }
         } catch (e: Exception) {
+            reviewLog("review: flow unavailable")
             result.success(null)
         }
     }
 
     private fun launchReview(manager: ReviewManager, info: ReviewInfo, result: MethodChannel.Result) {
         try {
-            manager.launchReviewFlow(this, info).addOnCompleteListener { result.success(null) }
+            manager.launchReviewFlow(this, info).addOnCompleteListener {
+                reviewLog("review: flow done")
+                result.success(null)
+            }
         } catch (e: Exception) {
+            reviewLog("review: flow unavailable")
             result.success(null)
         }
+    }
+
+    // Each step of the review, for a tester reading logcat: debug builds
+    // only, and nothing about the person. Play never says whether its dialog
+    // showed, so "flow done" says only that the flow ended.
+    private fun reviewLog(line: String) {
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) Log.i("Piggybow", line)
     }
 
     override fun onDestroy() {
