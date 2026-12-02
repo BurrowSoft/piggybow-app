@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # #198 on master, after it lands (F-TL-1: the Timeline search's ✕ was folded
 # into the field's node; a post-landing check, not a gate), kind=debug.
+#   TS-2  the search typed into tl-search-field by its id still works (flow 84a)
 #   TS-1  with Timeline → Search open, tl-search-close is a node of its own:
 #         clickable, content-desc "Close search", bounds apart from the
 #         field's, and the field's node doesn't carry "Close search"; a tap on
@@ -30,3 +31,10 @@ if MF_NAME=198o mf flows/pb1/198o_search_open.yaml && dump ts1-open; then
   elif [ -z "$W" ]; then row TS-1 FAIL "the ✕'s node is right, but its tap didn't close the search (flow 198c)"
   else row TS-1 FAIL "$W"; fi
 else row TS-1 FAIL "Search didn't open (flow 198o), or no dump"; fi
+
+# TS-2: tl-search-field is now a container round the text field (#198), so
+# the search flow that types into it by id runs again: notes, a category, a
+# Thai note, no match, Back (flow 84a)
+if MF_NAME=84a-ts2 mf flows/pb1/84a_timeline_search.yaml; then
+  row TS-2 PASS "typing into tl-search-field by its id as before: 'coffee', 'transport', a Thai note, no match, Back (flow 84a, shots 84-coffee, 84-thai)"
+else row TS-2 FAIL "flow 84a (Timeline search typed by tl-search-field's id; the step is in its log)"; fi
