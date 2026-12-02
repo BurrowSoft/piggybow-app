@@ -56,10 +56,10 @@ export function onlyThisWeek(phrase: string): string {
   return `Speak only of this week ("${phrase}"); claim nothing about other weeks.`;
 }
 
-/** The app's words for its two things: a Spanish staging tip said a
+/** The words for the goal and a used-up plan: a Spanish staging tip said a
  * used-up weekly plan "llegó a su meta", the savings goal's word. */
 export function appWords({ goal, fullPlan }: { goal: string; fullPlan: string }): string {
-  return `Use the app's words: the savings goal is "${goal}"; a fully used weekly plan is "${fullPlan}", never a "${goal}".`;
+  return `Use these words: the savings goal is "${goal}"; a fully used weekly plan is "${fullPlan}", never a "${goal}".`;
 }
 
 /** The language's own gentle forms: the English prompt suggests with

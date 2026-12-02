@@ -138,13 +138,13 @@ Deno.test("tips that use the gentle forms pass their language's filter", () => {
 /** Portuguese's block as its staging round 1 ran it. */
 const PORTUGUESE_BLOCK_SHA256 = "033824ff44c8365edbfccf051eb9326d67e906ac78583ffc83eacca67f0ae37b";
 
-Deno.test("Spanish says the app's word for the goal, and a used-up plan is complete, never a goal; the other blocks are as they ran", async () => {
-  const line = 'Use the app\'s words: the savings goal is "meta"; a fully used weekly plan is "completo", never a "meta".';
+Deno.test("Spanish says the word for the goal, and a used-up plan is complete, never a goal; the other blocks are as they ran", async () => {
+  const line = 'Use these words: the savings goal is "meta"; a fully used weekly plan is "completo", never a "meta".';
   assertEquals(appWords(RULES.es.glossary!), line);
   assert(languageBlock("es").includes(`${gentleForms(RULES.es.name, RULES.es.gentle!)} ${line} `));
   for (const language of ["de", "fr", "pt"] as const) {
     assertEquals(RULES[language].glossary, undefined, language);
-    assert(!languageBlock(language).includes("the app's words"), language);
+    assert(!languageBlock(language).includes("Use these words"), language);
   }
   assertEquals(await sha256(languageBlock("pt")), PORTUGUESE_BLOCK_SHA256);
   assertEquals(await sha256(languageBlock("de")), GERMAN_BLOCK_SHA256);
