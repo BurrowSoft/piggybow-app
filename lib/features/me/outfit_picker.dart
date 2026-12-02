@@ -80,11 +80,11 @@ class _OutfitSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              // Three tiles a row at 320 dp, four from 340: each a 48 dp
-              // target and more.
+              // Two tiles a row on a phone, three from 400 dp: room for the
+              // longest name whole ("Weihnachtsmütze") at any text size.
               LayoutBuilder(
                 builder: (context, box) {
-                  final columns = box.maxWidth >= 340 ? 4 : 3;
+                  final columns = box.maxWidth >= 400 ? 3 : 2;
                   const gap = 8.0;
                   final width = (box.maxWidth - gap * (columns - 1)) / columns;
                   return Wrap(
