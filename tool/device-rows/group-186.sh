@@ -55,7 +55,16 @@ wait_entries(){ # wait_entries <want> <secs>
   for k in $(seq 1 "$2"); do e=$(entries); [ "$e" = "$1" ] && { echo "$e"; return 0; }; sleep 1; done
   echo "$e"; return 1
 }
-dump(){ A shell uiautomator dump /sdcard/186.xml >/dev/null 2>&1; A pull /sdcard/186.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/186.xml; }
+dump(){ # dump <tag>: the accessibility tree; retried while the screen settles (a dump right after
+  # an app opens can fail: no file, run 46860198809)
+  local k
+  for k in 1 2 3 4; do
+    rm -f "$OUT/$1.xml"; A shell uiautomator dump /sdcard/186.xml >/dev/null 2>&1; A pull /sdcard/186.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/186.xml
+    [ -s "$OUT/$1.xml" ] && grep -q "<node " "$OUT/$1.xml" && return 0
+    sleep 2
+  done
+  return 1
+}
 at(){ # at <tag> <regex on text or content-desc>: "x y" of the first match's centre, and the count
   python3 - "$OUT/$1.xml" "$2" <<'PY'
 import re, sys, html
@@ -229,6 +238,6 @@ else row IC-9 FAIL "Sleepy then the backup (flows 186o/186p/142b)"; fi
 # IC-10
 A shell cmd locale set-app-locales "$P" --locales de-DE; A shell settings put system font_scale 2.0; sleep 3
 if MF_NAME=186o-de mf flows/pb1/186o_open.yaml -e TAG=de-x2; then
-  dump ic10; N=$(grep -cE '(text|content-desc)="Begeistert"' "$OUT/ic10.xml")
+  dump ic10; N=$(grep -cE '(text|content-desc)="Begeistert(&#10;[^"]*)?"' "$OUT/ic10.xml")   # the label may carry "Plus" after a line break
   [ "$N" -ge 1 ] && row IC-10 PASS "German at text x2: the sheet shows 'Begeistert' (shot 186-sheet-de-x2, looked at for it beside its picture)" || row IC-10 FAIL "German at text x2: no 'Begeistert' in the sheet"
 else row IC-10 FAIL "flow 186o in German at text x2 (the Me row may sit lower: the step is in its log)"; fi
