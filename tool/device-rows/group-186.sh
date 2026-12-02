@@ -86,14 +86,28 @@ in_front(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep 
 same_journal(){ # the first spend from 186s on Timeline
   MF_NAME="186-j-$1" mf flows/pb1/186j_journal.yaml >/dev/null 2>&1
 }
+hold(){ # hold <x> <y> <ms>: a press held in place (motionevent, API 31+), then released
+  local s; s=$(awk -v m="$3" 'BEGIN { printf "%.1f", m / 1000 }')
+  A shell "input motionevent DOWN $1 $2; sleep $s; input motionevent UP $1 $2"
+}
+drag(){ # drag <x1> <y1> <x2> <y2>: press, hold 1.5 s, move in steps, release (a pin to the home screen)
+  A shell "input motionevent DOWN $1 $2; sleep 1.5; input motionevent MOVE $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 0.5; input motionevent MOVE $3 $4; sleep 0.8; input motionevent UP $3 $4"
+}
 longpress_add(){ # longpress_add <tag> <drawer|home>: long-press Piggybow's icon there, then "Add a spend": the Add sheet on Spent
   local tag=$1 where=$2 r x y n
   if [ "$where" = drawer ]; then r=$(drawer_find "$tag-$where"); else home; dump "$tag-$where"; r=$(at "$tag-$where" "$APPRE"); fi; read -r x y n <<<"$r"
 
   [ "${n:-0}" -gt 0 ] || { echo "$(stamp) $tag: no Piggybow icon on the $where"; return 1; }
-  A shell input swipe "$x" "$y" "$x" "$y" 1200; sleep 2; dump "$tag-menu"; snap "$tag-menu"
-  r=$(at "$tag-menu" "(Add a spend|Add)"); read -r x y n <<<"$r"   # the long or the short label
-  [ "${n:-0}" -gt 0 ] || { echo "$(stamp) $tag: no 'Add a spend' in the menu"; return 1; }
+  # a settle pause (the drawer may still be moving), then a held press; one
+  # retry with the menu closed (the menu was missed in run 46855123940)
+  local ix=$x iy=$y k
+  for k in 1 2; do
+    sleep 1; hold "$ix" "$iy" 1500; sleep 2; dump "$tag-menu"; snap "$tag-menu"
+    r=$(at "$tag-menu" "(Add a spend|Add)"); read -r x y n <<<"$r"   # the long or the short label
+    [ "${n:-0}" -gt 0 ] && break
+    A shell input keyevent KEYCODE_BACK; sleep 1
+  done
+  [ "${n:-0}" -gt 0 ] || { echo "$(stamp) $tag: no 'Add a spend' in the menu (2 tries)"; return 1; }
   A shell input tap "$x" "$y"; sleep 3; dump "$tag-add"
   grep -oE '<node [^>]*resource-id="add-seg-spent"[^>]*>' "$OUT/$tag-add.xml" | grep -q 'selected="true"'
 }
@@ -118,7 +132,7 @@ fi
 if [ -n "${UPGRADE_APK:-}" ]; then
   set -- $(drawer_find ic1-drawer)
   if [ "${3:-0}" -gt 0 ]; then
-    A shell input draganddrop "$1" "$2" $((SW / 2)) $((SH / 2)) 1500; sleep 2
+    drag "$1" "$2" $((SW / 2)) $((SH / 2)); sleep 2
     home; dump ic1-home-before; snap ic1-home-before; set -- $(at ic1-home-before "$APPRE"); HB=${3:-0}
     longpress_add ic1-old home && SB=yes || SB=no
     echo "$(stamp) IC-1 before the update: home icon $HB, 'Add a spend' $SB"
