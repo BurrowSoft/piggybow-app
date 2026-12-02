@@ -232,7 +232,7 @@ const french: LanguageRules = {
   name: "French",
   register: 'informally, as "tu"',
   ownWords: true,
-  gentle: ["tu pourrais…", "peut-être…"],
+  gentle: ["tu pourrais…", "et si tu…"],
   thisWeek: "cette semaine",
   // "or": gold, or literary "now/yet". ("nice" stays English: "c'est nice"
   // is a likelier slip than the city.)
@@ -248,7 +248,7 @@ const french: LanguageRules = {
     "(?<![\\p{L}\\p{N}'’-])(?:je|me|te|se|le|la|de|ne|que)\\s+(?!(?:oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
     "|(?<![\\p{L}\\p{N}'’-])ce\\s+(?!(?:à|en|oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
     "|(?<![\\p{L}\\p{N}'’-])si\\s+ils?(?!\\p{L})",
-  note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il".',
+  note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il", and end a question with " ?".',
   gender: {
     example: '« qui te fait du bien », not « dont tu es content »',
     words: [
