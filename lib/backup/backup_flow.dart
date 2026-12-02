@@ -17,6 +17,7 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../pig/pig_outfit.dart';
 import '../core/services.dart';
 import '../data/models.dart' show ReminderTime;
 import '../journal/journal_store.dart';
@@ -288,6 +289,10 @@ Future<void> restoreBackup(
   // while Plus is active here, as any theme does.
   final palette = paletteByName(prefs.palette);
   if (palette != null) await step(() => session.setPalette(palette));
+  // The pig's outfit (schema 5): a known one only; it shows only while Plus
+  // is active here.
+  final outfit = PigOutfit.fromId(prefs.outfit);
+  if (outfit != null) await step(() => session.setOutfit(outfit));
   // The pig's name (schema 2): a file with none keeps this phone's.
   final pigName = normalizePigName(prefs.pigName);
   if (pigName != null) await step(() => session.setPigName(pigName));

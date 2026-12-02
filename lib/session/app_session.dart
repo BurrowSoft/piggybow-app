@@ -1038,11 +1038,16 @@ class AppSession extends ChangeNotifier {
   /// is appliedPalette's: this only while Plus is active.
   PlusPalette? get chosenPalette => paletteByName(prefs.palette);
 
-  // Feature 46: not built yet (tests first).
-  PigOutfit? get chosenOutfit => throw UnimplementedError('feature 46');
+  /// The pig's outfit chosen in Me → Your pig → Outfit (feature 46), kept
+  /// on this device whether or not Plus is on, so it comes back with Plus.
+  /// What the pig wears is wornOutfit's.
+  PigOutfit? get chosenOutfit => PigOutfit.fromId(prefs.outfit);
 
-  Future<void> setOutfit(PigOutfit? outfit) async =>
-      throw UnimplementedError('feature 46');
+  /// Me → Outfit: [outfit] null is none.
+  Future<void> setOutfit(PigOutfit? outfit) async {
+    await prefs.setOutfit(outfit?.id);
+    notifyListeners();
+  }
 
   /// Me → Theme: [palette] null is Strawberry (the choice is cleared).
   Future<void> setPalette(PlusPalette? palette) async {

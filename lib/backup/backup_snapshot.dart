@@ -27,7 +27,8 @@ import 'backup_file.dart' show BackupBytes, BackupTooNew, NotABackup;
 /// 27) and the gentle milestones celebrated (feature 31), so an older build
 /// says it needs updating instead of refusing the file. 4: the receipt
 /// photos (feature 43), each as its id and its JPEG in base64, newest first.
-const backupSchema = 4;
+/// 5: the pig's outfit (feature 46), a pref that travels.
+const backupSchema = 5;
 
 /// The receipt photos' share of a backup file (feature 43): at most this
 /// much JPEG, newest first. The file's own limit is 50 MB, and base64 adds
@@ -44,9 +45,17 @@ const Map<int, BackupMigration> backupMigrations = {
   1: _schema1To2,
   2: _schema2To3,
   3: _schema3To4,
+  4: _schema4To5,
 };
 
 /// Schema 3 → 4: a schema 3 file has no receipt photos.
+/// Schema 4 → 5: a schema 4 file has no outfit (feature 46); everything
+/// else reads as it is.
+Map<String, Object?> _schema4To5(Map<String, Object?> m) {
+  if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
+  return {...m, 'schema': 5};
+}
+
 Map<String, Object?> _schema3To4(Map<String, Object?> m) {
   final journal = m['journal'];
   if (journal is! Map<String, Object?>) throw const NotABackup();
@@ -136,6 +145,7 @@ class PrefsSnapshot {
     localeCode: prefs.localeCode,
     appearance: prefs.appearance,
     palette: prefs.palette,
+    outfit: prefs.outfit,
     reminderTime: reminderTime,
     reminderWasOn: reminderOn,
     pigName: normalizePigName(prefs.pigName),
@@ -150,7 +160,7 @@ class PrefsSnapshot {
   /// The chosen theme as stored; it shows only while Plus is live.
   final String? palette;
 
-  /// The pig's outfit's id (feature 46). Not carried yet (tests first).
+  /// The pig's outfit's id (feature 46), as this phone keeps it.
   final String? outfit;
 
   final ReminderTime reminderTime;
@@ -227,6 +237,7 @@ class BackupSnapshot {
       'locale': prefs.localeCode,
       'appearance': prefs.appearance,
       'palette': prefs.palette,
+      'outfit': prefs.outfit,
       'reminder_time': prefs.reminderTime.wire,
       'reminder_on': prefs.reminderWasOn,
       'pig_name': prefs.pigName,
@@ -276,6 +287,7 @@ class BackupSnapshot {
         localeCode: _optionalString(prefs['locale']),
         appearance: _optionalString(prefs['appearance']),
         palette: _optionalString(prefs['palette']),
+        outfit: _optionalString(prefs['outfit']),
         reminderTime: _time(prefs['reminder_time']),
         reminderWasOn: _bool(prefs['reminder_on']),
         pigName: _optionalString(prefs['pig_name']),
