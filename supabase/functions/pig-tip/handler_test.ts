@@ -73,7 +73,7 @@ Deno.test("a tip: 200 with the tip, its signature, its model and its tokens", as
   assertEquals(res.headers.get("x-tip-model"), "claude-haiku-5-5");
   assertEquals(res.headers.get("x-tip-usage"), "in=612;out=88");
   assertEquals(calls, [`take ${UID} 2026-12-02`, "ask"]);
-  assertEquals(logs, [{ route: "tip", status: 200, model: "claude-haiku-5-5", in: 612, out: 88 }]);
+  assertEquals(logs, [{ route: "tip", lang: "en", status: 200, model: "claude-haiku-5-5", in: 612, out: 88 }]);
   assertQuietLogs(logs);
 });
 
@@ -101,7 +101,7 @@ Deno.test("204 when tips are off: nothing counted, no model asked", async () => 
   const { deps, calls, logs } = fake({ settings: async () => null });
   assertEquals((await handle(post("/pig-tip", week), deps)).status, 204);
   assertEquals(calls, []);
-  assertEquals(logs, [{ route: "tip", status: 204, why: "off" }]);
+  assertEquals(logs, [{ route: "tip", lang: "en", status: 204, why: "off" }]);
 });
 
 Deno.test("204 outside the settings' region, or where the runtime says none", async () => {
@@ -114,7 +114,7 @@ Deno.test("204 outside the settings' region, or where the runtime says none", as
     assertEquals(res.headers.get("x-tip-region"), where ?? "unknown");
     assertEquals(res.headers.get("x-tip-model"), null);
     assertEquals(calls, [], `nothing counted, no model asked: ${where}`);
-    assertEquals(logs, [{ route: "tip", status: 204, why: "region", region: where ?? "unknown" }]);
+    assertEquals(logs, [{ route: "tip", lang: "en", status: 204, why: "region", region: where ?? "unknown" }]);
     assertQuietLogs(logs);
   }
   // In its own region, or with no region named, the tip goes on as usual.
@@ -151,7 +151,7 @@ Deno.test("503 without a signing key: no tip, nothing counted, no model asked, n
   const { deps, calls, logs, reports } = fake({ signer: null });
   assertEquals((await handle(post("/pig-tip", week), deps)).status, 503);
   assertEquals(calls, []);
-  assertEquals(logs, [{ route: "tip", status: 503, why: "no_signing_key" }]);
+  assertEquals(logs, [{ route: "tip", lang: "en", status: 503, why: "no_signing_key" }]);
   const good = { tip: TIP, reason: "other", model: "claude-haiku-5-5", sig: SIG };
   assertEquals((await handle(post("/pig-tip/report", good), deps)).status, 503);
   assertEquals(reports, []);
@@ -163,7 +163,7 @@ Deno.test("204 at the daily cap, or with today's tip used: no model asked", asyn
     const { deps, calls, logs } = fake({ takeTip: async () => take });
     assertEquals((await handle(post("/pig-tip", week), deps)).status, 204, take);
     assert(!calls.includes("ask"), take);
-    assertEquals(logs, [{ route: "tip", status: 204, why: take }]);
+    assertEquals(logs, [{ route: "tip", lang: "en", status: 204, why: take }]);
   }
 });
 
@@ -172,7 +172,7 @@ Deno.test("204 when the model gives no tip, or the filter holds it back", async 
     ask: async () => ({ ok: false, why: "stop_refusal", model: "claude-haiku-5-5", inputTokens: 600, outputTokens: 3 }),
   });
   assertEquals((await handle(post("/pig-tip", week), noTip.deps)).status, 204);
-  assertEquals(noTip.logs, [{ route: "tip", status: 204, why: "stop_refusal", model: "claude-haiku-5-5", in: 600, out: 3 }]);
+  assertEquals(noTip.logs, [{ route: "tip", lang: "en", status: 204, why: "stop_refusal", model: "claude-haiku-5-5", in: 600, out: 3 }]);
 
   const guilty = "You overspent on fun this week.";
   const held = fake({
@@ -180,7 +180,7 @@ Deno.test("204 when the model gives no tip, or the filter holds it back", async 
   });
   const res = await handle(post("/pig-tip", week), held.deps);
   assertEquals(res.status, 204);
-  assertEquals(held.logs, [{ route: "tip", status: 204, why: "filter_guilt", model: "claude-sonnet-5-5", in: 610, out: 40 }]);
+  assertEquals(held.logs, [{ route: "tip", lang: "en", status: 204, why: "filter_guilt", model: "claude-sonnet-5-5", in: 610, out: 40 }]);
   assert(!JSON.stringify(held.logs).includes(guilty));
   // Why, as a code, for the staging run; never the text.
   assertEquals(res.headers.get("x-tip-why"), "filter_guilt");
@@ -300,4 +300,78 @@ Deno.test("forget: the caller's anonymous user is deleted", async () => {
   const stranger = fake();
   assertEquals((await handle(post("/pig-tip/forget", undefined, "Bearer bad"), stranger.deps)).status, 401);
   assertEquals(stranger.calls, []);
+});
+
+// Feature 47: a tip in the week's language. The fake model answers as the
+// real one would, in the language asked for; the filter checks the tip in
+// that language, and the log line names it (a code, never the tip).
+const IN_LANGUAGE = {
+  en: "You could keep one evening this week for something that feels worth it.",
+  de: "Vielleicht gönnst du dir diese Woche einen ruhigen Abend zu Hause.",
+  es: "Quizás podrías guardar un poco para un gusto que valga la pena.",
+  fr: "Tu pourrais garder une soirée tranquille pour toi cette semaine.",
+  pt: "Talvez você possa guardar um pouco para algo que valha a pena.",
+} as const;
+
+/** The fake model: [text] for every week, recording the language asked. */
+function answering(text: string, asked: string[]) {
+  return async (request: { language: string }): Promise<ModelAnswer> => {
+    asked.push(request.language);
+    return { ok: true, text, model: "claude-sonnet-5-5", inputTokens: 700, outputTokens: 60 };
+  };
+}
+
+Deno.test("each language: its tip, signed, and the log line names the language", async () => {
+  for (const [language, text] of Object.entries(IN_LANGUAGE)) {
+    const asked: string[] = [];
+    const { deps, logs } = fake({ ask: answering(text, asked) });
+    const res = await handle(post("/pig-tip", { ...week, language }), deps);
+    assertEquals(res.status, 200, language);
+    const body = await res.json();
+    assertEquals(body.tip, text, language);
+    assert(await SIGNER.verify("claude-sonnet-5-5", body.tip, body.sig), `${language}: the signature checks`);
+    assertEquals(asked, [language]);
+    assertEquals(logs, [{ route: "tip", lang: language, status: 200, model: "claude-sonnet-5-5", in: 700, out: 60 }]);
+    assert(!JSON.stringify(logs).includes(text), `${language}: the tip isn't logged`);
+  }
+});
+
+Deno.test("a tip in another language than the week's is held back: 204 filter_language", async () => {
+  const cases: Array<[string, string]> = [
+    ["de", IN_LANGUAGE.en],
+    ["es", IN_LANGUAGE.pt],
+    ["pt", IN_LANGUAGE.es],
+    ["fr", IN_LANGUAGE.es],
+    ["en", IN_LANGUAGE.de],
+  ];
+  for (const [language, text] of cases) {
+    const { deps, logs } = fake({ ask: answering(text, []) });
+    const res = await handle(post("/pig-tip", { ...week, language }), deps);
+    assertEquals(res.status, 204, language);
+    assertEquals(res.headers.get("x-tip-why"), "filter_language", language);
+    assertEquals(logs, [{ route: "tip", lang: language, status: 204, why: "filter_language", model: "claude-sonnet-5-5", in: 700, out: 60 }]);
+  }
+});
+
+Deno.test("guilt in the week's language is held back: 204 filter_guilt", async () => {
+  const guilty = {
+    de: "Du hast diese Woche zu viel ausgegeben.",
+    es: "Gastaste demasiado esta semana.",
+    fr: "Tu as trop dépensé cette semaine.",
+    pt: "Você gastou demais nesta semana.",
+  };
+  for (const [language, text] of Object.entries(guilty)) {
+    const { deps } = fake({ ask: answering(text, []) });
+    const res = await handle(post("/pig-tip", { ...week, language }), deps);
+    assertEquals(res.status, 204, language);
+    assertEquals(res.headers.get("x-tip-why"), "filter_guilt", language);
+  }
+});
+
+Deno.test("a language the contract doesn't list: 400, nothing counted, no model asked", async () => {
+  for (const language of ["it", "th", "EN", "pt-BR", ""]) {
+    const { deps, calls } = fake();
+    assertEquals((await handle(post("/pig-tip", { ...week, language }), deps)).status, 400, language);
+    assertEquals(calls, [], language);
+  }
 });

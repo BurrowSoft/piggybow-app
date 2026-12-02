@@ -1,0 +1,328 @@
+// The languages a tip is written in: the contract's list, and for each what
+// the prompt adds and what the filter checks. English's prompt and filter
+// lists are the ones the function had before the other four came; the
+// others' guilt patterns are tool/no_guilt.dart's (no-guilt.json), the rest
+// is here. A word in a list only ever holds a tip back: a false hit costs
+// the person a built-in tip that day, never a wrong one.
+
+export const LANGUAGES = ["en", "de", "es", "fr", "pt"] as const;
+export type TipLanguage = (typeof LANGUAGES)[number];
+
+export function isTipLanguage(value: unknown): value is TipLanguage {
+  return LANGUAGES.includes(value as TipLanguage);
+}
+
+export type LanguageRules = {
+  /** The language as the prompt names it. */
+  name: string;
+  /** How the tip speaks to the person: the app's own register. */
+  register: string;
+  /** Words the prompt says never to use: each is one this language's guilt
+   * patterns hold back (a test checks). */
+  avoid: string[];
+  /** Number words the prompt gives as examples: each one the filter holds
+   * back (a test checks). */
+  numberExamples: string[];
+  /** Counts and shares in words, as regex alternatives. Each language's
+   * "one", "once", "first" and "second" stay allowed, as in English: in a
+   * tip they're rarely a count. */
+  numberWords: string[];
+  /** Topics a tip never touches (tips, not advice), as regex alternatives. */
+  advice: string[];
+  /** Short, frequent words, for telling the five apart: a tip is held back
+   * when another language's words outnumber its own. A word may be in two
+   * lists (it counts for both), but never a common English one in another
+   * language's ("a", "no", "as", "do", "son"): a short English tip would
+   * read as that language. */
+  common: string[];
+};
+
+/** Before the other languages came, these were filter.ts's own lists. */
+const english: LanguageRules = {
+  name: "English",
+  register: 'as "you"',
+  avoid: [],
+  numberExamples: [],
+  numberWords: [
+    "zero",
+    "two|three|four|five|six|seven|eight|nine|ten|eleven|twelve",
+    "(thir|four|fif|six|seven|eigh|nine)teen",
+    "(twen|thir|for|fif|six|seven|eigh|nine)ty",
+    "hundreds?|thousands?|millions?|dozens?",
+    "twice|thrice",
+    "third|fourth|fifth|sixth|seventh|eighth|ninth|tenth",
+    "half|halfway|quarter",
+  ],
+  advice: [
+    "invest(s|ed|ing|ment|ments)?",
+    "stocks?",
+    "stock market",
+    "crypto(currency|currencies)?",
+    "bitcoin",
+    "loans?",
+    "credit cards?",
+    "debts?",
+    "mortgages?",
+    "tax(es)?",
+    "legal",
+    "lawyers?",
+    "doctors?",
+    "medic(al|ine|ines)",
+    "gambl(e|ed|es|ing)",
+    "betting",
+    "casinos?",
+    "lottery",
+  ],
+  common: [
+    "the", "and", "you", "your", "you're", "it", "it's", "is", "this", "that", "with", "for", "of",
+    "to", "be", "could", "maybe", "might", "week", "day", "days", "some", "something", "little",
+    "feel", "felt", "what", "about", "now", "can", "just", "if", "or", "how", "nice", "keep",
+  ],
+};
+
+// The other four: a word ends where letters end (the filter's own boundary,
+// Unicode-aware), so "\p{L}*" after a stem reaches its compounds and endings.
+const german: LanguageRules = {
+  name: "German",
+  register: 'informally, as "du"',
+  avoid: [
+    "zu viel ausgegeben",
+    "verschwendet",
+    "überzogen",
+    "versagt",
+    "verpasst",
+    "im Rückstand",
+    "du solltest",
+    "vergiss nicht",
+    "Serie",
+    "Schuld",
+    "schlechte Gewohnheit",
+    "leichtsinnig",
+  ],
+  numberExamples: ["zwei", "drei", "halb", "zweimal"],
+  numberWords: [
+    "null",
+    // "acht" stays out: "achte auf…" (take care) is too common in a kind tip.
+    "zwei|drei|vier|fünf|sechs|sieben|neun|zehn|elf|zwölf",
+    "(drei|vier|fünf|sech|sieb|acht|neun)zehn",
+    "(zwan|vier|fünf|sech|sieb|acht|neun)zig|dreißig",
+    "hundert\\p{L}*|tausend\\p{L}*|million\\p{L}*|dutzend\\p{L}*",
+    "(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)mal",
+    "dritte\\p{L}*|vierte\\p{L}*|fünfte\\p{L}*|sechste\\p{L}*|siebte\\p{L}*|neunte\\p{L}*|zehnte\\p{L}*",
+    "halb|halbe\\p{L}*|hälfte|drittel|viertel",
+  ],
+  advice: [
+    "invest\\p{L}*",
+    "aktie\\p{L}*",
+    "börse\\p{L}*",
+    "krypto\\p{L}*",
+    "bitcoin\\p{L}*",
+    "\\p{L}*kredit\\p{L}*",
+    "darlehen\\p{L}*",
+    "\\p{L}*schulden\\p{L}*",
+    "hypothek\\p{L}*",
+    "\\p{L}*steuer\\p{L}*",
+    "rechtlich\\p{L}*|anwalt\\p{L}*|anwält\\p{L}*",
+    "arzt\\p{L}*|ärzt\\p{L}*",
+    "medizin\\p{L}*|medikament\\p{L}*",
+    "glücksspiel\\p{L}*",
+    "wette|wetten",
+    "casino\\p{L}*|kasino\\p{L}*",
+    "lotto\\p{L}*|lotterie\\p{L}*",
+  ],
+  common: [
+    "und", "du", "dich", "dir", "dein", "deine", "deinen", "deiner", "ist", "die", "der", "das",
+    "den", "dem", "ein", "eine", "einen", "einem", "mit", "für", "vielleicht", "könntest",
+    "kannst", "diese", "dieser", "diesem", "woche", "etwas", "nicht", "auch", "noch", "sich",
+    "zu", "auf", "wie", "kleine", "kleinen", "schön",
+    "es", "dass", "wenn", "aber", "gut", "heute", "abend", "deinem",
+  ],
+};
+
+const spanish: LanguageRules = {
+  name: "Spanish (neutral, Latin American)",
+  register: 'informally, as "tú"',
+  avoid: [
+    "gastaste demasiado",
+    "desperdicio",
+    "te pasaste",
+    "fracaso",
+    "atrasado",
+    "deberías",
+    "no olvides",
+    "racha",
+    "culpa",
+    "mal hábito",
+    "irresponsable",
+  ],
+  numberExamples: ["dos", "tres", "la mitad", "dos veces"],
+  numberWords: [
+    "cero",
+    "dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince",
+    "dieci\\p{L}+|veint\\p{L}*|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa",
+    "cien|ciento\\p{L}*|mil|miles|millón|millones|docena\\p{L}*|decena\\p{L}*|centenar\\p{L}*",
+    "tercer\\p{L}*|cuart[oa]s?|quint[oa]s?|sext[oa]s?|séptim[oa]s?|octav[oa]s?|noven[oa]s?|décim[oa]s?",
+    "mitad|medio|media",
+  ],
+  advice: [
+    "invers\\p{L}*|invert\\p{L}*",
+    "bolsa de valores|mercado de valores|acciones de bolsa",
+    "cripto\\p{L}*",
+    "bitcoin\\p{L}*",
+    "préstamo\\p{L}*",
+    "crédito\\p{L}*",
+    "deuda\\p{L}*",
+    "hipoteca\\p{L}*",
+    "impuesto\\p{L}*",
+    "legal\\p{L}*|abogad\\p{L}*",
+    "médic\\p{L}*|medicina\\p{L}*|medicamento\\p{L}*|doctor\\p{L}*",
+    "apuesta\\p{L}*|apostar",
+    "casino\\p{L}*",
+    "lotería\\p{L}*",
+    "juegos? de azar",
+  ],
+  common: [
+    "y", "el", "los", "las", "del", "tu", "tus", "te", "ti", "un", "una", "unos", "para", "con",
+    "quizás", "quizá", "podrías", "puedes", "esta", "este", "semana", "día", "días", "algo",
+    "poco", "pequeño", "pequeña", "lo", "más", "muy", "ya", "hoy", "o", "es", "cada",
+    "también", "bien", "de", "la", "que", "qué", "en", "por", "al", "se", "su", "puede", "si",
+    "como", "pero", "mucho", "tiempo", "vale", "pena",
+  ],
+};
+
+const french: LanguageRules = {
+  name: "French",
+  register: 'informally, as "tu"',
+  avoid: [
+    "trop dépensé",
+    "gaspillé",
+    "dépassement",
+    "échec",
+    "raté",
+    "en retard",
+    "tu devrais",
+    "n'oublie pas",
+    "série",
+    "culpabilité",
+    "honte",
+    "mauvaise habitude",
+    "irresponsable",
+  ],
+  numberExamples: ["deux", "trois", "la moitié", "deux fois"],
+  numberWords: [
+    "zéro",
+    // "neuf" stays out: it's also "new".
+    "deux|trois|quatre|cinq|six|sept|huit|dix|onze|douze|treize|quatorze|quinze|seize",
+    "vingt\\p{L}*|trente|quarante|cinquante|soixante\\p{L}*",
+    "cent|cents|mille|million\\p{L}*|douzaine\\p{L}*|centaine\\p{L}*|dizaine\\p{L}*",
+    "troisième\\p{L}*|quatrième\\p{L}*|cinquième\\p{L}*|sixième\\p{L}*|septième\\p{L}*|huitième\\p{L}*|dixième\\p{L}*",
+    "moitié|demi\\p{L}*|quart|quarts",
+  ],
+  advice: [
+    "invest\\p{L}*",
+    "bourse",
+    "crypto\\p{L}*",
+    "bitcoin\\p{L}*",
+    "emprunt\\p{L}*|prêt immobilier|prêts? bancaires?",
+    "crédit\\p{L}*",
+    "dette\\p{L}*",
+    "hypothèque\\p{L}*",
+    "impôt\\p{L}*|fiscal\\p{L}*",
+    "juridique\\p{L}*|avocat\\p{L}*",
+    "médecin\\p{L}*|médical\\p{L}*|médicament\\p{L}*",
+    "jeux? d['’]argent",
+    "pari|paris|parier",
+    "casino\\p{L}*",
+    "loterie\\p{L}*|loto",
+  ],
+  common: [
+    "et", "le", "la", "les", "des", "du", "tu", "te", "ton", "ta", "tes", "toi", "un", "une",
+    "pour", "avec", "peut-être", "pourrais", "peux", "cette", "ce", "cet", "semaine", "jour",
+    "jours", "quelque", "chose", "petit", "petite", "est", "pas", "très", "chaque", "ça", "c'est",
+    "bien", "de", "en", "que", "à", "au", "aux", "se", "sa", "si", "mais", "peut", "comme", "tout",
+    "temps", "faire", "t'aider", "qui", "plaisir",
+  ],
+};
+
+const portuguese: LanguageRules = {
+  name: "Brazilian Portuguese",
+  register: 'as "você"',
+  avoid: [
+    "gastou demais",
+    "desperdício",
+    "estourou",
+    "fracasso",
+    "atrasado",
+    "você deveria",
+    "não esqueça",
+    "sequência",
+    "culpa",
+    "vergonha",
+    "hábito ruim",
+    "irresponsável",
+  ],
+  numberExamples: ["dois", "três", "metade", "duas vezes"],
+  numberWords: [
+    "zero",
+    "dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze",
+    "dezesseis|dezessete|dezoito|dezenove",
+    "vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa",
+    "cem|cento\\p{L}*|mil|milhares|milhão|milhões|dúzia\\p{L}*|dezena\\p{L}*|centena\\p{L}*",
+    "terceir[oa]s?|quart[oa]s?|quint[oa]s?|sext[oa]s?|sétim[oa]s?|oitav[oa]s?|non[oa]s?|décim[oa]s?",
+    "metade|meio|meia",
+  ],
+  advice: [
+    "invest\\p{L}*",
+    "bolsa de valores|ações da bolsa",
+    "cripto\\p{L}*",
+    "bitcoin\\p{L}*",
+    "empréstimo\\p{L}*",
+    "crédito\\p{L}*",
+    "dívida\\p{L}*",
+    "hipoteca\\p{L}*",
+    "imposto\\p{L}*",
+    "jurídic\\p{L}*|advogad\\p{L}*",
+    "médic\\p{L}*|medicina\\p{L}*|remédio\\p{L}*",
+    "apostas?|apostar",
+    "cassino\\p{L}*",
+    "loteria\\p{L}*",
+    "jogos? de azar",
+  ],
+  common: [
+    "e", "o", "os", "um", "uma", "você", "seu", "sua", "seus", "suas", "para", "com", "talvez",
+    "poderia", "pode", "pequeno", "pequena", "esta", "este", "essa", "esse", "semana", "dia",
+    "dias", "algo", "pouco", "mais", "hoje", "muito", "também", "bem", "não", "é", "da", "dos",
+    "das", "na", "em", "cada", "de", "que", "por", "se", "ao", "à", "como", "mas", "tempo", "vale",
+    "pena", "sempre", "nesta", "neste",
+  ],
+};
+
+export const RULES: Record<TipLanguage, LanguageRules> = {
+  en: english,
+  de: german,
+  es: spanish,
+  fr: french,
+  pt: portuguese,
+};
+
+/** [alternatives] as one pattern that matches only whole words, where a
+ * word ends at any letter or digit (JavaScript's \b sees only ASCII). */
+export function wholeWords(alternatives: string[]): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives.join("|")})(?![\\p{L}\\p{N}])`, "iu");
+}
+
+/** The words of [text], lowercased: letters, apostrophes and hyphens inside. */
+export function wordsOf(text: string): string[] {
+  return text.toLowerCase().replaceAll("’", "'").match(/\p{L}+(?:['-]\p{L}+)*/gu) ?? [];
+}
+
+/** How many of [text]'s words are each language's frequent words. */
+export function commonWordCounts(text: string): Record<TipLanguage, number> {
+  const words = wordsOf(text);
+  const counts = {} as Record<TipLanguage, number>;
+  for (const language of LANGUAGES) {
+    const common = new Set(RULES[language].common);
+    counts[language] = words.filter((w) => common.has(w)).length;
+  }
+  return counts;
+}

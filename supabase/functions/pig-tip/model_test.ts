@@ -1,7 +1,7 @@
 import fixtures from "../../fixtures/tips-run.json" with { type: "json" };
 import { validRequest } from "./contract.ts";
 import { askModel, isTipModel, MAX_TOKENS, type Reply, tipParams } from "./model.ts";
-import { SYSTEM_PROMPT, TIP_SCHEMA, userTurn } from "./prompt.ts";
+import { SYSTEM_PROMPT, systemPrompt, TIP_SCHEMA, userTurn } from "./prompt.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
 // The week as the function sees it: through the contract's own check.
@@ -22,6 +22,15 @@ Deno.test("the request: the prompt, the week, effort and {tip}, and nothing else
     effort: "low",
     format: { type: "json_schema", schema: TIP_SCHEMA },
   });
+});
+
+Deno.test("a week in another language: English's prompt with that language's block", () => {
+  for (const language of ["de", "es", "fr", "pt"] as const) {
+    const p = tipParams({ ...week, language }, sonnet);
+    assertEquals(p.system, systemPrompt(language), language);
+    assert(String(p.system).startsWith(SYSTEM_PROMPT), language);
+  }
+  assertEquals(tipParams(week, sonnet).system, SYSTEM_PROMPT);
 });
 
 Deno.test("the user's turn is the week exactly as the app sent it", () => {

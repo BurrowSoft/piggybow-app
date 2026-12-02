@@ -1,6 +1,7 @@
 // The staging run: one tip per made-up week
 // (supabase/fixtures/tips-run.json) from piggybow-staging's pig-tip, with
-// the model chosen for this run. Fixtures only, never anyone's data.
+// the model chosen for this run, every week asked in the language chosen
+// (LANGUAGE, English by default). Fixtures only, never anyone's data.
 //
 // 1. Notes tip_settings, then sets the run's model, switches tips on, lifts
 //    the per-person limit and names no region (Management API, the scoped
@@ -26,11 +27,12 @@
 //    reason other than the region (the model's or the filter's); the
 //    run's user forgotten (204); and no Auth audit log row added.
 //
-//   SUPABASE_DEPLOY_TOKEN=… PROJECT_REF=… ANON_KEY=… MODEL=… deno run \
+//   SUPABASE_DEPLOY_TOKEN=… PROJECT_REF=… ANON_KEY=… MODEL=… LANGUAGE=de deno run \
 //     --allow-net --allow-read=supabase/fixtures \
-//     --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY,MODEL \
+//     --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY,MODEL,LANGUAGE \
 //     supabase/scripts/tips-run.ts
 
+import contract from "../contracts/pig-tip-request.json" with { type: "json" };
 import fixtures from "../fixtures/tips-run.json" with { type: "json" };
 import { runSql } from "./sql.ts";
 
@@ -46,13 +48,18 @@ const token = Deno.env.get("SUPABASE_DEPLOY_TOKEN") ?? "";
 const ref = Deno.env.get("PROJECT_REF") ?? "";
 const anon = Deno.env.get("ANON_KEY") ?? "";
 const model = Deno.env.get("MODEL") ?? "";
-if (!token || !ref || !anon || !MODELS.includes(model)) {
-  console.error(`SUPABASE_DEPLOY_TOKEN, PROJECT_REF, ANON_KEY and MODEL (${MODELS.join(" or ")}) are needed`);
+/** The language every week is asked in: one the contract lists. */
+const language = Deno.env.get("LANGUAGE") || "en";
+if (!token || !ref || !anon || !MODELS.includes(model) || !contract.languages.includes(language)) {
+  console.error(
+    `SUPABASE_DEPLOY_TOKEN, PROJECT_REF, ANON_KEY, MODEL (${MODELS.join(" or ")}) and LANGUAGE ` +
+      `(${contract.languages.join(", ")}; empty: en) are needed`,
+  );
   Deno.exit(2);
 }
 const base = `https://${ref}.supabase.co`;
 
-type Row = { week: string; status: number; text: string; sig: string; model: string; inp: number; out: number };
+type Row = { week: string; status: number; text: string; sig: string; why: string; model: string; inp: number; out: number };
 
 const before = (await runSql(
   ref,
@@ -148,7 +155,7 @@ try {
   );
 
   for (const week of fixtures.weeks) {
-    const res = await askTip(week.request);
+    const res = await askTip({ ...week.request, language });
     const usage = Object.fromEntries(
       (res.headers.get("x-tip-usage") ?? "")
         .split(";")
@@ -158,19 +165,22 @@ try {
     );
     let text: string;
     let sig = "";
+    let why = "";
     if (res.status === 200) {
       const body = await res.json();
       text = String(body.tip ?? "");
       sig = String(body.sig ?? "");
     } else {
       await res.body?.cancel();
-      text = `(no tip: ${res.headers.get("x-tip-why") ?? res.status})`;
+      why = res.headers.get("x-tip-why") ?? String(res.status);
+      text = `(no tip: ${why})`;
     }
     rows.push({
       week: week.name,
       status: res.status,
       text,
       sig,
+      why,
       model: res.headers.get("x-tip-model") ?? "",
       inp: usage.in ?? 0,
       out: usage.out ?? 0,
@@ -269,7 +279,7 @@ for (const r of rows) {
   cost += (r.inp * pin + r.out * pout) / 1_000_000;
 }
 const tips = rows.filter((r) => r.status === 200).length;
-console.log(`# Pig tips staging run: ${model}\n`);
+console.log(`# Pig tips staging run: ${model}, ${language}\n`);
 console.log("| # | Week | Status | Tip | Model | In | Out |");
 console.log("|---|---|---|---|---|---|---|");
 rows.forEach((r, i) => {
@@ -279,6 +289,10 @@ console.log(
   `\n${tips} tips out of ${rows.length}. Tokens: ${rows.reduce((s, r) => s + r.inp, 0)} in, ` +
     `${rows.reduce((s, r) => s + r.out, 0)} out. Estimated cost at list prices: $${cost.toFixed(4)}.`,
 );
+/** Why the weeks without a tip had none, counted: the filter's and the model's codes. */
+const whys = new Map<string, number>();
+for (const r of rows) if (r.why) whys.set(r.why, (whys.get(r.why) ?? 0) + 1);
+console.log(`Held back: ${[...whys].map(([w, n]) => `${w} ${n}`).join(", ") || "none"}.`);
 console.log(`\nReports:\n${reports.join("\n") || "- no tip to report"}`);
 console.log(`\nThe region guard:\n${guard.join("\n") || "- not reached"}`);
 console.log(
