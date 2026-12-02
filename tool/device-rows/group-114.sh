@@ -66,7 +66,7 @@ fire_next(){ # fire_next <tag>: the reminder made to post soon; wait for it
   [ -n "$first" ] || { echo "$(stamp) $1: nothing scheduled"; return 1; }
   # the stored time is local (zone UTC here), like 2026-12-03T20:00:00.000
   secs=$(date -u -d "$(echo "$first" | cut -c1-19 | tr T ' ') UTC" +%s) || return 1
-  at=$((secs - 240))
+  at=$((secs - 150))
   # a notification of ours still up from an earlier step must not count: its
   # record's times now, compared with the record after the clock moves
   local before; before=$(stamp_of)
@@ -134,6 +134,9 @@ add_on_spent(){ # add_on_spent <tag>: the Add sheet is up with Spent selected (w
 }
 
 # RA-1, per language
+# RA_PART (group-114b.sh): all (default), 1 (RA-1 only), 2tl (RA-2t and RA-2l only): one job has 60 minutes, and each reminder takes about 5
+PART=${RA_PART:-all}
+if [ "$PART" = all ] || [ "$PART" = 1 ]; then
 for L in en-US de-DE es-ES fr-FR pt-BR; do
   A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1
   A shell cmd locale set-app-locales "$P" --locales "$L"
@@ -155,6 +158,8 @@ for L in en-US de-DE es-ES fr-FR pt-BR; do
     row "RA-1-$L" FAIL "flow 114r (start, first spend, Yes to the offer) in $L"
   fi
 done
+fi
+[ "$PART" = 1 ] && exit 0
 
 # RA-2, English, set up afresh
 A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1
@@ -163,6 +168,7 @@ if ! MF_NAME=114r-ra2 mf flows/pb1/114r_reminder_on.yaml; then
   row RA-2 FAIL "flow 114r (the English set-up)"; exit 1
 fi
 
+if [ "$PART" = all ]; then
 # RA-2w warm: in the background, the action
 A shell input keyevent KEYCODE_HOME; sleep 1
 if fire_next ra2w && shade_tap ra2w-shade "Add a spend"; then
@@ -186,6 +192,7 @@ if fire_next ra2c; then
   else row RA-2c FAIL "cold: the action not found in the shade"; fi
 else row RA-2c FAIL "cold: the reminder didn't post"; fi
 snap ra2c-add
+fi
 
 # RA-2t the reminder's own tap
 A shell input keyevent KEYCODE_BACK; sleep 1; A shell input keyevent KEYCODE_HOME; sleep 1
