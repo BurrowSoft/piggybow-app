@@ -24,9 +24,10 @@ void main() {
     expect(wf, isNot(contains('schedule:')));
     expect(wf, contains('\npermissions:\n  contents: read\n'));
     expect(wf, isNot(contains('secrets.')));
-    // Three checkouts (this workflow, the app, the flows), none keeping a token.
-    expect('uses: actions/checkout@'.allMatches(wf), hasLength(3));
-    expect('persist-credentials: false'.allMatches(wf), hasLength(3));
+    // Four checkouts (this workflow, the app, the commit the rows update
+    // from, the flows), none keeping a token.
+    expect('uses: actions/checkout@'.allMatches(wf), hasLength(4));
+    expect('persist-credentials: false'.allMatches(wf), hasLength(4));
   });
 
   // Job-level, not workflow-level: every push to any PR starts this
@@ -111,6 +112,97 @@ void main() {
     expect(run, contains(r'dalvik.vm.heapgrowthlimit $(prop dalvik.vm.heapgrowthlimit)'));
     expect(run, contains(r'dalvik.vm.heapsize $(prop dalvik.vm.heapsize)'));
     expect(run, contains('/^MemTotal:/'));
+  });
+
+  // The rows' extra APKs: an earlier commit's, to update in place from
+  // (upgrade_from), and a second kind from the head, to install over the
+  // first (switch_kind: plus-rows over plus-owned ends Plus). Staging debug
+  // builds only, so the runner's one debug key signs every APK and an
+  // install -r is a real update; with rows only, as the rows script
+  // installs them; outside the evidence, as the head's APK is.
+  test('upgrade_from and switch_kind: validated, debug kinds and rows only, built outside the evidence', () {
+    expect(
+      wf,
+      contains(
+        '      upgrade_from:\n'
+        '        description: "Rows only: an earlier app commit (the full sha) whose APK, in the same staging debug kind, is built too, for the rows to install first and update in place to the head\'s (UPGRADE_APK). Empty: none"\n'
+        '        required: false\n'
+        '        default: ""\n',
+      ),
+    );
+    expect(wf, contains('        options: [none, debug, reminder-now, plus-rows, plus-owned, tips-mock]\n'));
+    expect(wf, contains(r'UPGRADE_FROM: ${{ inputs.upgrade_from }}' '\n'));
+    expect(wf, contains(r'SWITCH_KIND: ${{ inputs.switch_kind }}' '\n'));
+    // A PR run builds neither.
+    expect(wf, contains('            UPGRADE_FROM= SWITCH_KIND=none\n'));
+    const sha = r'[[ -z "$UPGRADE_FROM" || "$UPGRADE_FROM" =~ ^[0-9a-f]{40}$ ]]';
+    const kinds = r'[[ "$SWITCH_KIND" =~ ^(none|debug|reminder-now|plus-rows|plus-owned|tips-mock)$ ]]';
+    for (final check in [
+      sha,
+      r'[[ "$UPGRADE_FROM" != "$HEAD_SHA" ]]',
+      kinds,
+      r'[[ "$SWITCH_KIND" != "$KIND" ]]',
+      r"debug_kinds='^(debug|reminder-now|plus-rows|plus-owned|tips-mock)$'",
+      r'[[ "$KIND" =~ $debug_kinds ]] || fail',
+      r'[ -n "$ROWS" ] || fail',
+    ]) {
+      expect(wf, contains(check));
+    }
+    // The checkout of the earlier commit only when there's one.
+    expect(
+      wf,
+      contains(
+        "        if: \${{ steps.in.outputs.upgrade_from != '' }}\n"
+        '        with:\n'
+        r'          ref: ${{ steps.in.outputs.upgrade_from }}' '\n'
+        '          path: app-from\n'
+        '          persist-credentials: false\n',
+      ),
+    );
+    // Built the same way as the head's staging APK, into the runner's temp
+    // folder, never the evidence.
+    final build = wf.substring(
+      wf.indexOf('- name: Build the APK under test'),
+      wf.indexOf('- name: Maestro'),
+    );
+    expect(build, contains(r'staging_apk . "$KIND" "$RUNNER_TEMP/under-test.apk"'));
+    expect(build, contains(r'staging_apk ../app-from "$KIND" "$RUNNER_TEMP/upgrade-from.apk"'));
+    expect(build, contains(r'staging_apk . "$SWITCH_KIND" "$RUNNER_TEMP/switch.apk"'));
+    expect(build, isNot(contains(r'$OUT')));
+    expect(
+      wf,
+      contains(
+        r"UPGRADE_APK: ${{ steps.in.outputs.upgrade_from != '' && format('{0}/upgrade-from.apk', runner.temp) || '' }}",
+      ),
+    );
+    expect(
+      wf,
+      contains(
+        r"SWITCH_APK: ${{ steps.in.outputs.switch_kind != 'none' && format('{0}/switch.apk', runner.temp) || '' }}",
+      ),
+    );
+    // run.sh hands them to the rows and never installs them itself.
+    expect(run, contains('export APK HEAD_SHA FLOWS_SHA OUT SERIAL APP_ID KIND UPGRADE_APK SWITCH_APK\n'));
+    expect(run, isNot(contains(r'install "$UPGRADE_APK"')));
+    expect(run, isNot(contains(r'install "$SWITCH_APK"')));
+    expect(run, isNot(contains(r'install -r')));
+    // The checks themselves, run.
+    if (Platform.isLinux || Platform.isMacOS) {
+      bool passes(String check, String name, String value) =>
+          Process.runSync('bash', ['-c', '$name="\$1"; $check', 'bash', value]).exitCode == 0;
+      for (final ok in ['', 'a' * 40, '0123456789abcdef0123456789abcdef01234567']) {
+        expect(passes(sha, 'UPGRADE_FROM', ok), isTrue, reason: "'$ok'");
+      }
+      for (final bad in ['a' * 39, 'A' * 40, 'master', 'a' * 41, r'$(id)']) {
+        expect(passes(sha, 'UPGRADE_FROM', bad), isFalse, reason: "'$bad'");
+      }
+      for (final ok in ['none', 'plus-rows', 'debug']) {
+        expect(passes(kinds, 'SWITCH_KIND', ok), isTrue, reason: "'$ok'");
+      }
+      for (final bad in ['', 'release', 'prod-release', 'plus-probe', 'plus-rows ']) {
+        expect(passes(kinds, 'SWITCH_KIND', bad), isFalse, reason: "'$bad'");
+      }
+    }
   });
 
   test('the scan for expressions in run steps sees one', () {
