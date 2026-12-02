@@ -51,16 +51,33 @@ class FakeLaunchActions implements LaunchActions {
   @override
   final ValueNotifier<bool> addSpendPending = ValueNotifier<bool>(false);
 
-  /// "Add a spend" used (or the app started from it).
-  void use() {
-    addSpendPending.value = true;
-  }
+  /// "Add a spend" used (or the app started from it): no amount said.
+  void use() => _ask(null);
 
   @override
   bool takeAddSpend() {
     if (!addSpendPending.value) return false;
     addSpendPending.value = false;
     return true;
+  }
+
+  /// Siri's "Add a spend", with the amount the person said ([said]; null:
+  /// none). Taken once with the Add.
+  void useVoice(String? said) => _ask(said);
+
+  /// The amount first: the shell answers the Add as soon as it's asked.
+  void _ask(String? said) {
+    _said = said;
+    addSpendPending.value = true;
+  }
+
+  String? _said;
+
+  @override
+  String? takeAddSpendAmount() {
+    final said = _said;
+    _said = null;
+    return said;
   }
 
   /// The reminder's "Add a spend": the same as the shortcut's.

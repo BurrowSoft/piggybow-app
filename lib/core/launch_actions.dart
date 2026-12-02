@@ -16,6 +16,10 @@ abstract class LaunchActions {
   /// Answers it: true once per use of the shortcut.
   bool takeAddSpend();
 
+  /// The amount said with "Add a spend" by voice, as said (text), taken
+  /// once with it; null when none was said, or the Add came another way.
+  String? takeAddSpendAmount();
+
   /// An "Add a spend" from inside the app: the reminder's action, tapped
   /// or started from. Answered as the shortcut's is.
   void askAddSpend();
@@ -42,6 +46,9 @@ class PlatformLaunchActions implements LaunchActions {
     _addSpend.value = false;
     return true;
   }
+
+  @override
+  String? takeAddSpendAmount() => null;
 
   @override
   void askAddSpend() => _addSpend.value = true;
