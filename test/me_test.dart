@@ -64,11 +64,19 @@ void main() {
     Future<void> Function(TestApp)? seed,
     AppConfig config = const AppConfig(flavor: Flavor.staging),
     double width = 360,
+    String deviceLocaleName = 'en_US',
+    String? deviceCountry = 'TH',
+    String currency = 'THB',
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = Size(width * 3, 1600 * 3);
     addTearDown(tester.view.reset);
-    final app = TestApp(config: config);
+    final app = TestApp(
+      config: config,
+      deviceLocaleName: deviceLocaleName,
+      deviceCountry: deviceCountry,
+      currency: currency,
+    );
     await tester.runAsync(app.openJournal);
     if (seed != null) await tester.runAsync(() => seed(app));
     await app.pump(tester, location: '/me');
@@ -260,6 +268,28 @@ void main() {
     tester.expectScreen('home-screen');
     expect(app.session.user!.id, newId);
   });
+
+  // As a fresh install would: Welcome offers the phone's region's currency
+  // again, never the old journal's (nor USD for want of one).
+  for (final (locale, country, before, after) in [
+    ('th_TH', 'TH', 'USD', 'THB'),
+    ('de_DE', 'DE', 'THB', 'EUR'),
+  ]) {
+    testWidgets('Delete everything on a $locale phone: the currency is the '
+        "region's again, $after", (tester) async {
+      final app = await openMe(
+        tester,
+        deviceLocaleName: locale,
+        deviceCountry: country,
+        currency: before,
+      );
+      expect(await tester.runAsync(app.journal.currency), before);
+      await tester.tapId('me-delete');
+      await tester.tapId('me-delete-confirm');
+      await waitFor(tester, byId('onb-welcome'));
+      expect(await tester.runAsync(app.journal.currency), after);
+    });
+  }
 
   testWidgets('a step that fails: Me says so, and Try again finishes it', (
     tester,
@@ -565,19 +595,24 @@ void main() {
       String? text;
       String? path;
       List<int>? bytes;
+      Rect? from;
+      const row = Rect.fromLTWH(0, 300, 360, 72);
       await tester.runAsync(
         () => exportJournal(
           app.services,
           cache: () async => cache,
-          share: (file) async {
+          origin: row,
+          share: (file, origin) async {
             name = file.name;
             path = file.path;
+            from = origin;
             bytes = await file.readAsBytes();
             text = utf8.decode(bytes!);
           },
         ),
       );
       expect(name, 'piggybow-2026-10-02.csv');
+      expect(from, row, reason: "the sheet points from the Export row (iPad)");
       // UTF-8 with a BOM (EF BB BF), so spreadsheets read Thai text right.
       expect(bytes!.take(3), [0xEF, 0xBB, 0xBF]);
       expect(text, contains('2026-10-01,saved,1200.50,THB'));

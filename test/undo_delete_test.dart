@@ -140,9 +140,9 @@ void main() {
       note: 'Coffee',
     );
     await store.deleteEntry(e.id);
-    store.forgetDeleted(e.id);
+    await store.forgetDeleted(e.id);
     await expectLater(store.restoreEntry(e.id), throwsStateError);
-    store.forgetDeleted('never-there');
+    await store.forgetDeleted('never-there');
   });
 
   testWidgets('with TalkBack or VoiceOver on, Undo stays until it is used', (

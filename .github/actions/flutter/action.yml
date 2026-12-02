@@ -65,7 +65,7 @@ runs:
           exit 1
         fi
         if [ ! -x "$DIR/flutter/bin/flutter" ]; then
-          curl -fsSL -o "$RUNNER_TEMP/flutter.tar.xz" \
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" \
             "https://storage.googleapis.com/flutter_infra_release/releases/$ARCHIVE"
           echo "$SHA256  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
           mkdir -p "$DIR"

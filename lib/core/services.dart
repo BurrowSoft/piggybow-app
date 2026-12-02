@@ -4,6 +4,7 @@ import '../features/plus/plus_entitlement.dart';
 import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
 import '../journal/journal_store.dart';
+import '../journal/receipt_picker.dart';
 import '../pig/milestones.dart' show Milestone;
 import '../pig/pig_mood.dart' show PigReaction;
 import '../tips/pig_tips.dart';
@@ -29,6 +30,7 @@ class AppServices {
     this.appLock,
     this.plus,
     this.pigTips,
+    this.receiptPicker,
     this.stagingTestError = stagingToolsEnabled ? throwStagingTestError : null,
     bool onboarded = true,
   }) : onboarded = ValueNotifier(onboarded);
@@ -52,6 +54,11 @@ class AppServices {
 
   /// The store's own rating prompt, at a happy moment (rating_prompt.dart).
   final RatingPrompt rating;
+
+  /// Receipt photos from the system's camera app or photo picker (feature
+  /// 43); null where there's none (most tests): the sheet then offers no
+  /// photo.
+  final ReceiptPicker? receiptPicker;
 
   /// What was just added, for the pig's reaction (plan §4.4): set after an
   /// Add, cleared when the app goes to the background.
