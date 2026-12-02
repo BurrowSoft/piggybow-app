@@ -45,7 +45,22 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
     READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "") +
     (rules.ownWords ? ` ${ownWords(rules.name)}` : "") +
     (rules.gentle ? ` ${gentleForms(rules.name, rules.gentle)}` : "") +
+    (rules.glossary ? ` ${appWords(rules.glossary)}` : "") +
+    (rules.thisWeek ? ` ${onlyThisWeek(rules.thisWeek)}` : "") +
     (rules.note ? ` ${rules.note}` : "");
+}
+
+/** What this week shows, and nothing about earlier weeks: the summary is one
+ * week's, and a French staging tip told the reader they save "chaque
+ * semaine". The days ahead stay open, as the prompt above asks. */
+export function onlyThisWeek(phrase: string): string {
+  return `Say only what this week ("${phrase}") shows; claim nothing about earlier weeks or habits.`;
+}
+
+/** The words for the goal and a used-up plan: a Spanish staging tip said a
+ * used-up weekly plan "llegó a su meta", the savings goal's word. */
+export function appWords({ goal, fullPlan }: { goal: string; fullPlan: string }): string {
+  return `Use these words: the savings goal is "${goal}"; a fully used weekly plan is "${fullPlan}", never a "${goal}".`;
 }
 
 /** The language's own gentle forms: the English prompt suggests with
