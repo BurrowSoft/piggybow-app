@@ -44,7 +44,7 @@ Deno.test("each block ends with the reading rules: only what the summary shows, 
     if (language === "en") continue;
     assert(languageBlock(language).endsWith(` ${READING}`), language);
   }
-  assert(READING.includes("plan_percent near 100 means the plan is nearly used up"));
+  assert(READING.includes("plan_percent near 100 means the plan is nearly reached"));
   assert(READING.includes("never what they didn't do"));
   assert(READING.includes("never tell them what suits them"));
   // English's prompt stays as it was: the rules are already in it.

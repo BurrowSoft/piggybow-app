@@ -47,10 +47,11 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
 
 /** The rules on reading the week, said again after the language: in other
  * languages the model kept English's words but loosened these (a plan at
- * 92 % read as room for the weekend; feelings not noted named as a lack). */
+ * 92 % read as room for the weekend; feelings not noted named as a lack).
+ * "Reached" is the English prompt's own word for a full plan. */
 export const READING =
   "Read the summary exactly as described above and state only what it shows (a plan_percent near 100 means " +
-  "the plan is nearly used up, with little room left); say what the person could do next, never what they " +
+  "the plan is nearly reached, with little room left); say what the person could do next, never what they " +
   "didn't do, and never tell them what suits them.";
 
 /** The system prompt for a tip in [language]. */
