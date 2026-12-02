@@ -132,7 +132,8 @@ class PrefsSnapshot {
     required bool reminderOn,
     required ReminderTime reminderTime,
   }) => PrefsSnapshot(
-    localeCode: prefs.localeCode,
+    // Me → Language is this phone's setting (feature 33): never in a file.
+    localeCode: null,
     appearance: prefs.appearance,
     palette: prefs.palette,
     reminderTime: reminderTime,
@@ -140,7 +141,9 @@ class PrefsSnapshot {
     pigName: normalizePigName(prefs.pigName),
   );
 
-  /// The app's language code; null: the phone's.
+  /// A language code. Files keep the key (schema 3's shape) but this
+  /// build always writes null, and a restore never applies one: the
+  /// language is the phone's own setting (Me → Language, feature 33).
   final String? localeCode;
 
   /// system | light | dark; null: system.

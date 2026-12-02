@@ -1,7 +1,10 @@
 // The words the model gets: a fixed system prompt, and the week's summary
 // (the request, already checked against the contract) as the user's turn.
+// English's system prompt is SYSTEM_PROMPT as it is; another language's is
+// SYSTEM_PROMPT with that language's block after it.
 
 import type { TipRequest } from "./contract.ts";
+import { RULES, type TipLanguage } from "./languages.ts";
 
 /** What the tip may be about, how it may sound, and how to read the week. */
 export const SYSTEM_PROMPT = `You write one short tip for a person who uses Piggybow, a private money journal. They note their spends and saves, and say how each spend felt: worth it, unsure, or not quite right. You get a summary of their week so far, never their notes, names or amounts.
@@ -28,6 +31,23 @@ How to read the summary:
 - picks: what makes them happy. "save" is saving something each week, "plan" is staying within their plan, and "worth" is spends that felt worth it.
 
 If the week has no spends and no saves yet, give a gentle tip for the week ahead.`;
+
+/** A language's block: write in it, in the app's register, and keep the
+ * rules above in it, with its own words to avoid (its guilt patterns') and
+ * its own number words (its filter's). Built from languages.ts, so the
+ * prompt and the filter can't disagree. */
+export function languageBlock(language: Exclude<TipLanguage, "en">): string {
+  const rules = RULES[language];
+  const quoted = (words: string[]) => words.map((w) => `"${w}"`).join(", ");
+  return `Language: write the tip in ${rules.name}, not English. Everything above applies in ${rules.name}: ` +
+    `speak to the person ${rules.register}; never use words like ${quoted(rules.avoid)}; ` +
+    `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}.`;
+}
+
+/** The system prompt for a tip in [language]. */
+export function systemPrompt(language: TipLanguage): string {
+  return language === "en" ? SYSTEM_PROMPT : `${SYSTEM_PROMPT}\n\n${languageBlock(language)}`;
+}
 
 /** The user's turn: the week's summary, exactly as the app sent it. */
 export function userTurn(request: TipRequest): string {
