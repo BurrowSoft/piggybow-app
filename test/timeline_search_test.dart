@@ -304,7 +304,9 @@ void main() {
     expect(text.getSemanticsData().tooltip, isNot('Close search'));
     // Its own tap (what TalkBack's double tap does) closes the search, as the ✕ does.
     tester.semantics.tap(
-      find.semantics.byPredicate((n) => n.identifier == 'tl-search-close' && !n.isMergedIntoParent),
+      find.semantics.byPredicate(
+        (n) => !n.isMergedIntoParent && n.getSemanticsData().identifier == 'tl-search-close',
+      ),
     );
     await tester.pumpAndSettle();
     expect(byId('tl-search-field'), findsNothing);
