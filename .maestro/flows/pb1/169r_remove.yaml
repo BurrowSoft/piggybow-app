@@ -49,6 +49,12 @@ tags: [pr169, lock]
     visible:
       id: "home-pig|tab-home|lock-screen"
     timeout: 20000
+# settled, then Home itself in view (no pass by not looking: a lock that came
+# up a moment after Home's first frame would be missed by an early read)
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: tab-home
 - assertNotVisible:
     id: lock-screen
 - takeScreenshot: 169-no-lock
