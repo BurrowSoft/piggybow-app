@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' show min;
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -148,12 +149,23 @@ void main() {
   test('the Flutter action: a download is checked by its sha256, and the SDK '
       'by its revision and its tracked files, before it runs', () {
     final a = actions[flutterAction]!;
+    // One release (one revision), one archive per runner: Linux x64 for every
+    // workflow, macOS arm64 for ios-compile.yaml, each with its own sha256.
+    // Any other runner stops.
     expect(
-      RegExp(
-        r'^          echo "sha256=[0-9a-f]{64}"$',
-        multiLine: true,
-      ).allMatches(a),
-      hasLength(1),
+      RegExp(r'^            sha256=[0-9a-f]{64}$', multiLine: true)
+          .allMatches(a),
+      hasLength(2),
+    );
+    expect(a, contains('          "Linux X64")\n'));
+    expect(a, contains('          "macOS ARM64")\n'));
+    expect(
+      a,
+      contains(
+        '          *)\n'
+        r'            echo "::error::No Flutter archive is pinned for $RUNNER_OS $RUNNER_ARCH."'
+        '\n            exit 1\n',
+      ),
     );
     expect(
       RegExp(
@@ -162,21 +174,33 @@ void main() {
       ).allMatches(a),
       hasLength(1),
     );
-    final download = a.indexOf('curl ');
-    final check = a.indexOf(
-      r'echo "$SHA256  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -',
-    );
-    final unpack = a.indexOf(r'tar -xJf "$RUNNER_TEMP/flutter.tar.xz"');
     final revision = a.indexOf(r'if [ "$head" != "$REVISION" ]; then');
     final tracked = a.indexOf(
       r'if ! git -C "$DIR/flutter" diff --quiet HEAD --; then',
     );
     final onPath = a.indexOf(r'>> "$GITHUB_PATH"');
     final firstRun = a.indexOf(r'"$DIR/flutter/bin/flutter" --version');
-    expect(download, greaterThan(0));
-    expect(check, greaterThan(download));
-    expect(unpack, greaterThan(check));
-    expect(revision, greaterThan(unpack));
+    // Each archive: downloaded, checked, then unpacked, before the revision
+    // check. macOS has no sha256sum; shasum -a 256 is its same check.
+    for (final (file, check, unpack) in [
+      (
+        'flutter.tar.xz',
+        r'echo "$SHA256  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -',
+        r'tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$DIR"',
+      ),
+      (
+        'flutter.zip',
+        r'echo "$SHA256  $RUNNER_TEMP/flutter.zip" | shasum -a 256 -c -',
+        r'unzip -q "$RUNNER_TEMP/flutter.zip" -d "$DIR"',
+      ),
+    ]) {
+      final download = a.indexOf('curl -fsSL --retry 3 --retry-all-errors -o '
+          '"\$RUNNER_TEMP/$file"');
+      expect(download, greaterThan(0), reason: file);
+      expect(a.indexOf(check), greaterThan(download), reason: file);
+      expect(a.indexOf(unpack), greaterThan(a.indexOf(check)), reason: file);
+      expect(revision, greaterThan(a.indexOf(unpack)), reason: file);
+    }
     expect(tracked, greaterThan(revision));
     expect(onPath, greaterThan(tracked));
     expect(firstRun, greaterThan(onPath));
@@ -250,8 +274,11 @@ steps:
     expect(firstRun, greaterThan(check));
   });
 
-  test('every download is checked by sha256 in the same step', () {
+  test('every download is checked by sha256 in the same step, before the '
+      'next download', () {
     var downloads = 0;
+    // sha256sum, or macOS's own shasum -a 256 (the Flutter action on a Mac).
+    final checked = RegExp(r'sha256sum -c -|shasum -a 256 -c -');
     // A workflow's steps sit six spaces in, an action's four.
     for (final (files, step) in [
       (workflows, '\n      - '),
@@ -260,12 +287,13 @@ steps:
       for (final w in files.entries) {
         for (final m in 'curl '.allMatches(w.value)) {
           downloads++;
-          final next = w.value.indexOf(step, m.start);
-          final s = w.value.substring(
-            m.start,
-            next < 0 ? w.value.length : next,
-          );
-          expect(s, contains('sha256sum -c -'), reason: '${w.key}: $s');
+          final ends = [
+            w.value.indexOf(step, m.start),
+            w.value.indexOf('curl ', m.end),
+          ].where((i) => i >= 0);
+          final end = ends.isEmpty ? w.value.length : ends.reduce(min);
+          final s = w.value.substring(m.start, end);
+          expect(checked.hasMatch(s), isTrue, reason: '${w.key}: $s');
         }
       }
     }
