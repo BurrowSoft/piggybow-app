@@ -47,10 +47,13 @@ void main() {
     });
 
     test('our own intents name the activity, never an alias (an alias is off whenever another icon is on)', () {
+      // The shortcut, through its first stop, which starts the activity itself.
       for (final flavor in ['main', 'dev', 'staging']) {
         final xml = read('android/app/src/$flavor/res/xml/shortcuts.xml');
-        expect(xml, contains('android:targetClass="com.burrowsoft.piggybow.PiggybowActivity"'), reason: flavor);
+        expect(xml, contains('android:targetClass="com.burrowsoft.piggybow.AddSpendShortcutActivity"'), reason: flavor);
       }
+      final stop = read('android/app/src/main/kotlin/com/burrowsoft/piggybow/AddSpendShortcutActivity.kt');
+      expect(RegExp(r'Intent\(this, PiggybowActivity::class\.java\)').allMatches(stop), hasLength(1));
       final widget = read('android/app/src/main/kotlin/com/burrowsoft/piggybow/widget/PiggybowWidget.kt');
       expect(RegExp(r'Intent\(context, PiggybowActivity::class\.java\)').allMatches(widget), hasLength(2));
       for (final file in Directory('android/app/src').listSync(recursive: true).whereType<File>()) {

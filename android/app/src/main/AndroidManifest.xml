@@ -24,7 +24,8 @@
         android:localeConfig="@xml/locales_config">
         <!-- The app's one activity. Never a launcher entry itself: the aliases below are,
              one per app icon (feature 44), so the icon can change without moving it. Our own
-             intents (the shortcut, the widget) name it, never an alias, and so does the
+             intents (the widget, and the shortcut through its first stop below) name it,
+             never an alias, and so does the
              system's launch intent (its INFO filter below), which the reminder's notification
              uses. -->
         <activity
@@ -113,6 +114,17 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
+        <!-- The shortcut's first stop (AddSpendShortcutActivity.kt): no window,
+             a task of its own, so the CLEAR_TASK Android gives every static
+             shortcut never finishes PiggybowActivity and its open sheet. Not
+             exported, and no intent filter: only the shortcut starts it. -->
+        <activity
+            android:name=".AddSpendShortcutActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- Sentry's start-up provider records app start timings for its
              performance tracing, which is off (tracesSampleRate 0, and no build
              has a DSN): removed, so no unused code runs at every start. Turning
