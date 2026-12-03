@@ -30,12 +30,14 @@ void main() {
 
   /// "Bike" reached today (tests run on Friday 2 October 2026 in Bangkok)
   /// by two saves going past its ฿1,000 target: ฿1,100 saved. And an active
-  /// goal, "Trip", and an ended one, "Car".
+  /// goal, "Trip", and an ended one, "Car". Unless [celebrated], a page in
+  /// the Home tab has Bike's celebration pushed over it, once (plan §3.4).
   Future<TestApp> open(
     WidgetTester tester, {
     required String location,
     TestApp? app,
     String? pigName,
+    bool celebrated = false,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
@@ -65,6 +67,7 @@ void main() {
       }
       await a.journal.putGoal(goal('g2', 'Trip'));
       await a.journal.putGoal(goal('g3', 'Car', status: GoalStatus.ended));
+      if (celebrated) await a.journal.markCelebrated('g1');
     });
     await a.pump(tester, location: location);
     await tester.pumpAndSettle();
@@ -108,7 +111,8 @@ void main() {
 
   for (final (id, why) in const [('g2', 'active'), ('g3', 'ended')]) {
     testWidgets('an $why goal has no "Share this goal"', (tester) async {
-      await open(tester, location: '/home/goal/$id');
+      // Bike already celebrated: nothing is pushed over this goal's page.
+      await open(tester, location: '/home/goal/$id', celebrated: true);
       await settle(tester, byId('goal-screen'));
       tester.expectScreen('goal-screen');
       expect(byId('goal-share'), findsNothing);
