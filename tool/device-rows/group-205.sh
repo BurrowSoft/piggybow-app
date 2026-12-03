@@ -241,33 +241,48 @@ widget_plus(){ # widget_plus <tag>: the home screen, the widget's "+" tapped (ec
 # activity (onNewIntent), where the Dart side must keep the open sheet.
 act(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "ActivityRecord\{[0-9a-f]+ u0 $P/[^ ]+ t[0-9]+\}"; }
 launch_of(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "intent=\{[^}]*cmp=$P/[^}]*\}"; }
-over_open(){ # over_open <row> <tag> <shortcut|widget>: the sheet open with 12 typed, then that Add again
-  local xy T0 A0 A1 P0 P1 F S s c t C N2 HOW
-  front; dump "$2-pre"; xy=$(rid "$2-pre" home-add)
-  [ -n "$xy" ] || { row "$1" FAIL "Home's Add (home-add) not found"; return; }
-  A shell input tap $xy; sleep 2; dump "$2-open"; xy=$(rid "$2-open" add-amount)
-  [ -n "$xy" ] && { A shell input tap $xy; sleep 1; A shell input text 12; sleep 1; }
-  dump "$2-typed"; snap "$2-typed" >/dev/null; T0=$(att "$(node "$2-typed" add-amount)" text)
+pics(){ A shell run-as "$P" find files cache -name '*.jpg' 2>/dev/null | tr -d '\r' | sort; }
+state(){ # state <dump tag>: "amount|note|category|photo" as the sheet shows them
+  local a n c p
+  a=$(att "$(node "$1" add-amount)" text); n=$(att "$(node "$1" add-note)" text)
+  c=$([ "$(att "$(node "$1" add-cat-food)" selected)" = true ] || [ "$(att "$(node "$1" add-cat-food)" checked)" = true ] && echo food || echo none)
+  p=$([ -n "$(node "$1" photo-thumb)" ] && echo photo || echo none)
+  echo "${a:-<empty>}|${n:-<empty>}|$c|$p"
+}
+over_open(){ # over_open <row> <tag> <shortcut|widget>: the sheet open and filled (12, Food, a note, a photo), not saved; then that Add again
+  local A0 A1 P0 P1 F S s c t C N2 HOW ST0 ST1 PI0 PI1 PI2 NOTE="Open$2"
+  A push "$HERE/fixtures/receipt-test.jpg" /sdcard/Pictures/pb-receipt-test.jpg >/dev/null 2>&1
+  A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
+  front
+  if ! MF_NAME="205f-$2" mf flows/pb1/205f_fill.yaml -e "NOTE=$NOTE"; then
+    row "$1" FAIL "flow 205f: the sheet filled (12, Food, the note, the photo) (the step is in its log)"; front; close_sheet "$2-closed" >/dev/null; return
+  fi
+  for k in 1 2; do dump "$2-filled"; grep -q 'resource-id="add-amount"' "$OUT/$2-filled.xml" && break; sleep 1; done
+  ST0=$(state "$2-filled"); PI0=$(pics | tr '\n' ' ')
   A0=$(act); P0=$(A shell pidof "$P" | tr -d '\r')
-  if ! printf '%s' "$T0" | grep -q 12; then row "$1" FAIL "the sheet with 12 typed ('$T0')"; close_sheet "$2-closed" >/dev/null; return; fi
+  echo "$(stamp) $1: the sheet before: $ST0; the app's pictures: ${PI0:-none}"
   if [ "$3" = shortcut ]; then
     shortcut "$2" || { row "$1" FAIL "the long-press menu's 'Add a spend'"; front; close_sheet "$2-closed" >/dev/null; return; }
   else
     HOW=$(widget_plus "$2"); [ "$HOW" = "the widget's +" ] || { row "$1" FAIL "no + on the widget's face"; front; close_sheet "$2-closed" >/dev/null; return; }
   fi
   S=$(sheet "$2-again"); snap "$2-again" >/dev/null; read -r s c t <<<"$S"
+  ST1=$(state "$2-again"); PI1=$(pics | tr '\n' ' ')
   A1=$(act); P1=$(A shell pidof "$P" | tr -d '\r'); F=$(launch_of)
   echo "$(stamp) $1: the activity $A0 → $A1; pid $P0 → $P1; its start $F"
-  C=$(close_sheet "$2-closed"); N2=$(entries "$2")
-  if [ "$c" != 1 ]; then row "$1" FAIL "the $3 over an open sheet (12 typed): '$S', not ONE sheet (shots $2-typed, $2-again)"
-  elif printf '%s' "$t" | grep -q 12; then
-    if [ "$C" = closed ] && [ "$N2" = "$E0" ]; then row "$1" PASS "the sheet open with 12 typed, the $3: still one sheet, the 12 kept ('$t'), no sheet over it (the same activity: $([ "$A1" = "$A0" ] && echo yes || echo no)); Back: closed, nothing saved (entries $E0 → $N2) (shots $2-typed, $2-again)"
-    else row "$1" FAIL "one sheet with the 12 kept, but after Back: $C, entries $E0 → $N2"; fi
-  elif [ "$A1" != "$A0" ]; then row "$1" INFO "the $3 over an open sheet (12 typed): one sheet, on Spent, empty; the 12 gone with the old activity: Android started a new one ($A0 → $A1, pid $P0 → $P1; $F). Back: $C, entries $E0 → $N2 (shots $2-typed, $2-again)"
-  else row "$1" FAIL "the $3 over an open sheet: one sheet but the 12 gone in the same activity ($A1): the open sheet replaced (shots $2-typed, $2-again)"; fi
+  echo "$(stamp) $1: the sheet after: $ST1; the app's pictures: ${PI1:-none}"
+  C=$(close_sheet "$2-closed"); sleep 2; N2=$(entries "$2"); PI2=$(pics | tr '\n' ' ')
+  echo "$(stamp) $1: after Back: $C; entries $E0 → $N2; the app's pictures: ${PI2:-none}"
+  local SAME; [ "$A1" = "$A0" ] && SAME=yes || SAME=no
+  if [ "$c" != 1 ]; then row "$1" FAIL "the $3 over an open, filled sheet: '$S', not ONE sheet (shots 205-filled-$NOTE, $2-again)"
+  elif [ "$ST1" = "$ST0" ]; then
+    if [ "$C" = closed ] && [ "$N2" = "$E0" ]; then row "$1" PASS "the sheet open and filled ($ST0), the $3: still one sheet, everything kept ($ST1), no sheet over it (the same activity: $SAME); Back: closed, nothing saved (entries $E0 → $N2); the app's pictures before / with it / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
+    else row "$1" FAIL "one sheet with everything kept, but after Back: $C, entries $E0 → $N2"; fi
+  elif [ "$SAME" = no ]; then row "$1" INFO "the $3 over an open, filled sheet: one sheet ('$S'); what was in it before ($ST0) and after ($ST1): lost with the old activity, as Android started a new one ($A0 → $A1, pid $P0 → $P1; $F). Back: $C, entries $E0 → $N2; the app's pictures before / after / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
+  else row "$1" FAIL "the $3 over an open, filled sheet: one sheet, but in the same activity ($A1) it changed: $ST0 → $ST1 (the open sheet replaced?) (shots 205-filled-$NOTE, $2-again)"; fi
 }
 
-PART=${LA_PART:-all}   # six: only the set-up, LA-6, LA-5w, the widget and LA-6w (a re-run, a control)
+PART=${LA_PART:-all}   # control: group-205s (LA-6 and LA-6w on master, then on the head in place, and LA-5w)
 
 # --- set-up: the start, a first spend, Yes to the reminder (flow 114r) ----
 A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1

@@ -1,0 +1,66 @@
+appId: ${APP_ID}
+name: "PR 205 - from Home, Add: 12 in Food, the note NOTE and the newest photo from Android's photo picker, NOT saved: the sheet left open (shot 205-filled-NOTE)"
+tags: [pr205]
+# env: NOTE. A picture in Pictures first (the row script pushes the test
+# receipt). 142e's steps without its Add.
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: add-amount
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-add }
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "12", EXPECT: ".*12.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-food }
+- tapOn:
+    id: add-cat-food
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-note, TEXT: "${NOTE}", EXPECT: ".*${NOTE}.*" }
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-photo }
+- tapOn:
+    id: add-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 10000
+- tapOn:
+    id: photo-choose
+- runFlow: 140p_pick.yaml
+- extendedWaitUntil:
+    visible:
+      id: "photo-thumb|photo-replace|photo-remove|add-submit"
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: photo-thumb }
+- assertVisible:
+    id: photo-thumb
+- takeScreenshot: 205-filled-${NOTE}
