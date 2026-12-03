@@ -8,7 +8,8 @@
 #         (Piggybow in front with Sleepy picked: every resume cancels the
 #         shown reminders, so this is the one way a reminder in the shade can
 #         name the old entry), then the leave (the switch), then its body
-#         tapped: Piggybow opens (in front, on its tabs), reusing the running activity: ONE
+#         tapped: the Add sheet on Spent (a reminder's own tap opens it), Back:
+#         nothing saved; reusing the running activity: ONE
 #         activity record after the tap, the same task and the same record as at
 #         the leave (dumpsys activity activities)
 #   IC-7r the same with a fresh reminder (Happy picked again first), its "Add
@@ -296,7 +297,7 @@ place_widget && WIDGET=1 || echo "$(stamp) the widget wasn't placed"
 PI1=""
 if pending_post ic7b; then
   PI1=$PI_AT_POST; A logcat -c
-  if shade_tap ic7b-shade "$BODYRE"; then opened_row IC-7b ic7b "a reminder $PENDING_NOTE; its body tapped"
+  if shade_tap ic7b-shade "$BODYRE"; then sleep 2; door_row IC-7b ic7b "a reminder $PENDING_NOTE; its body tapped (a reminder's own tap opens the Add sheet: home_shell's _reminderTapped)"
   else row IC-7b FAIL "the reminder ($PENDING_NOTE) isn't in the shade after the leave (ic7b-shade.xml)"; fi
 else row IC-7b FAIL "the set-up for a stale reminder: $PENDING_NOTE"; [ "$(launch_on)" = IconSleepy ] || switch_to sleepy Sleepy IconSleepy ic7s1 >/dev/null; fi
 INST_BEFORE=""; A shell cmd statusbar collapse >/dev/null 2>&1; home
