@@ -57,7 +57,9 @@ def inside(a, o): return a[0] >= o[0] and a[1] >= o[1] and a[2] <= o[2] and a[3]
 for rid, b, _ in nodes:
     if rid.startswith("sum-plan-") and rid != "sum-plan-bar":
         words = " | ".join(t for r2, b2, t in nodes if t and inside(b2, b))
-        print("%s\t%s" % (rid[len("sum-plan-"):], words))
+        # a merged row's label holds a line break ("Food & drinks\n฿20.00 of ฿50.00",
+        # run 47038311381): one line per row, or the shell reads only its first part
+        print("%s\t%s" % (rid[len("sum-plan-"):], " / ".join(words.split("\n"))))
     if rid == "sum-plans":
         print("CARD\t%d,%d,%d,%d" % b)
 PY
