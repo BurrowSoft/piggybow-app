@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: "PR 205 - the open Add sheet scrolled to its photo (if it has one; the row script reads the dump)"
+tags: [pr205]
+# No assert: an absent photo is a reading the row script makes, the sheet
+# scrolled through first (reveal: down, then back up).
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: photo-thumb }

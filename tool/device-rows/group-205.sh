@@ -257,15 +257,19 @@ launch_of(){ # the start's intent as dumpsys prints it (Android 14 writes "Inten
   A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "([Ii]ntent=?\{|Intent \{)[^}]*$P/[^}]*\}"
 }
 pics(){ A shell run-as "$P" find files cache -name '*.jpg' 2>/dev/null | tr -d '\r' | sort; }
-state(){ # state <dump tag>: "amount|note|category|photo" as the sheet shows them; the amount read
-  # after flow 205a scrolls the sheet to it (it can be above the dump: run 47012912950)
+state(){ # state <tag>: "amount|note|category|photo", each read where it's in view, the same
+  # way before and after (run 47029977668 read the photo at the bottom before and at the
+  # top after, and called it gone): the sheet scrolled to its photo (flow 205t), then to
+  # its amount (flow 205a); the sheet is left at its top
   local a n c p
-  n=$(att "$(node "$1" add-note)" text)
-  if [ -n "$(node "$1" add-amount)" ]; then a=$(att "$(node "$1" add-amount)" text)
-  elif MF_NAME="205a-$1" mf flows/pb1/205a_amount.yaml >/dev/null 2>&1 && dump "$1-amt"; then a=$(att "$(node "$1-amt" add-amount)" text)
-  else a="<not read>"; fi
-  c=$([ "$(att "$(node "$1" add-cat-food)" selected)" = true ] || [ "$(att "$(node "$1" add-cat-food)" checked)" = true ] && echo food || echo none)
-  p=$([ -n "$(node "$1" photo-thumb)" ] && echo photo || echo none)
+  MF_NAME="205t-$1" mf flows/pb1/205t_thumb.yaml >/dev/null 2>&1; dump "$1-low"
+  p=$([ -n "$(node "$1-low" photo-thumb)" ] && echo photo || echo none)
+  n=$(att "$(node "$1-low" add-note)" text)
+  if MF_NAME="205a-$1" mf flows/pb1/205a_amount.yaml >/dev/null 2>&1 && dump "$1-top"; then
+    a=$(att "$(node "$1-top" add-amount)" text)
+    [ -n "$n" ] || n=$(att "$(node "$1-top" add-note)" text)
+    c=$([ "$(att "$(node "$1-top" add-cat-food)" selected)" = true ] || [ "$(att "$(node "$1-top" add-cat-food)" checked)" = true ] && echo food || echo none)
+  else a="<not read>"; c="<not read>"; fi
   echo "${a:-<empty>}|${n:-<empty>}|$c|$p"
 }
 over_open(){ # over_open <row> <tag> <shortcut|widget>: the sheet open and filled (12, Food, a note, a photo), not saved; then that Add again
@@ -435,13 +439,20 @@ if [ -n "${LA_215:-}" ]; then
   echo "$(stamp) S215-6: the shortcut's starts (shortcut-starts.txt):"; sed 's/^/  /' "$OUT/shortcut-starts.txt" 2>/dev/null | cut -c1-260
   if [ "${N6:-0}" -gt 0 ] && [ "$D6" = 0 ]; then row S215-6 PASS "the launcher's shortcut starts the non-exported first stop (.AddSpendShortcutActivity in $N6 of Android's START lines, shortcut-starts.txt), no permission denial; the rows above it opened the sheet"
   else row S215-6 FAIL "START lines naming .AddSpendShortcutActivity: ${N6:-0}; permission denials: $D6 (shortcut-starts.txt)"; fi
-  # S215-5: Recents shows one Piggybow task (the overview itself, read)
-  A shell dumpsys activity recents 2>/dev/null | tr -d '\r' > "$OUT/recents.txt"
-  front; home; A shell input keyevent KEYCODE_APP_SWITCH; sleep 3; dump s215-recents; snap s215-recents >/dev/null
-  R5=$(at s215-recents "$APPRE"); read -r x5 y5 n5 <<<"$R5"
-  T5=$(grep -E '^\s*\* Recent #[0-9]+: Task\{' "$OUT/recents.txt" | grep -c "$P")
-  F5=$(grep -c 'AddSpendShortcutActivity' "$OUT/recents.txt")
-  A shell input keyevent KEYCODE_HOME; sleep 2
-  if [ "${n5:-0}" = 1 ]; then row S215-5 PASS "Recents (the overview, read): one Piggybow task (shot s215-recents); dumpsys recents: $T5 task(s) with Piggybow's affinity, the first stop named $F5 time(s) (recents.txt)"
-  else row S215-5 FAIL "Recents (the overview): ${n5:-0} Piggybow task(s), want 1 (shot s215-recents); dumpsys: $T5 task(s), the first stop named $F5 time(s)"; fi
+  # S215-5: a use of the shortcut adds nothing to Recents. Read as dumpsys's
+  # recent tasks before and after one warm use (the overview's cards carry no
+  # app name for the dump; and a test run leaves Recents entries of its own,
+  # such as Maestro's first launch: run 47029977668's #8, so "exactly one" isn't
+  # the shortcut's to answer)
+  rc(){ A shell dumpsys activity recents 2>/dev/null | tr -d '\r' > "$OUT/recents-$1.txt"; grep -E '^\s*\* Recent #[0-9]+: Task\{' "$OUT/recents-$1.txt" | grep -c "$P"; }
+  front; R0=$(rc before)
+  if shortcut s215; then
+    S=$(sheet s215-add)
+    case "$S" in lock*) pin s215-add; sleep 2; S=$(sheet s215-add2) ;; esac   # the lock is on from LA-3: the PIN first
+    C=$(close_sheet s215-closed)
+    R1=$(rc after); F5=$(grep -c 'AddSpendShortcutActivity' "$OUT/recents-after.txt")
+    home; A shell input keyevent KEYCODE_APP_SWITCH; sleep 3; snap s215-recents >/dev/null; A shell input keyevent KEYCODE_HOME; sleep 2
+    if add_ok "$S" && [ "$C" = closed ] && [ "$R1" = "$R0" ] && [ "$F5" = 0 ]; then row S215-5 PASS "one more use of the shortcut, warm: the sheet as it should be ('$S'), and Recents the same: Piggybow's entries $R0 → $R1, the first stop never listed (recents-before.txt, recents-after.txt; the overview: shot s215-recents)"
+    else row S215-5 FAIL "the sheet '$S', Back: $C; Piggybow's Recents entries $R0 → $R1; the first stop listed $F5 time(s)"; fi
+  else row S215-5 FAIL "the long-press menu's 'Add a spend'"; fi
 fi
