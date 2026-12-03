@@ -81,38 +81,45 @@ void main() {
   });
 
   // Pig tips turned on (the flows tagged tips, which tap "Yes, turn on
-  // tips"; the rows group-tips and group-94l) only against this runner's
-  // mock server: never a build with a real tips server in it, such as the
-  // store's (prod-release). tips-lang, which only checks where tips are
-  // offered, stays allowed on the store's build.
+  // tips"; rows such as group-tips and group-94l) only against this
+  // runner's mock server: never a build with a real tips server in it, such
+  // as the store's (prod-release). Closed by default: any row named for
+  // tips is refused, and group-94l, unless it's on the list of rows that
+  // never turn tips on (tips-lang, which only checks where tips are
+  // offered, stays allowed on the store's build).
   test('pig tips turned on only with kind=tips-mock, refused in Inputs '
-      'before anything is built', () {
+      'before anything is built; rows named for tips refused unless listed', () {
+    const allow = r"tips_rows_off='^(tips-lang)$'";
     const check =
-        r'[[ "$KIND" == tips-mock || ( "$TAGS" != *tips* && ! "$ROWS" =~ ^(group-tips|group-94l)$ ) ]]';
+        r'[[ "$KIND" == tips-mock || ( "$TAGS" != *tips* && "$ROWS" != group-94l && ( "$ROWS" != *tips* || "$ROWS" =~ $tips_rows_off ) ) ]]';
     final inputs = wf.indexOf('\n      - name: Inputs\n');
     final at = wf.indexOf(check);
     expect(inputs, greaterThan(0));
     expect(at, greaterThan(inputs));
     expect(at, lessThan(wf.indexOf('\n      - uses: actions/checkout@')));
     expect(at, lessThan(wf.indexOf('- name: Build the APK under test')));
+    // The list is set on the line right before the check, and only there.
+    expect(wf, contains('          $allow\n          $check'));
+    expect('tips_rows_off='.allMatches(wf), hasLength(1));
     expect(
       wf.substring(at, wf.indexOf('\n', at)),
       endsWith(
-        '|| fail "pig tips turned on (tags with tips, rows group-tips or '
-        'group-94l): only with kind=tips-mock, its mock server"',
+        '|| fail "pig tips turned on (tags with tips; rows named for tips but '
+        'tips-lang, or group-94l): only with kind=tips-mock, its mock server"',
       ),
     );
     // The check itself, run: what it lets through and what it stops.
     if (Platform.isLinux || Platform.isMacOS) {
       bool passes(String kind, String tags, String rows) => Process.runSync(
         'bash',
-        ['-c', 'KIND="\$1" TAGS="\$2" ROWS="\$3"; $check', 'bash', kind, tags, rows],
+        ['-c', 'KIND="\$1" TAGS="\$2" ROWS="\$3"; $allow; $check', 'bash', kind, tags, rows],
       ).exitCode == 0;
       for (final (kind, tags, rows) in [
         ('debug', 'smoke', ''), // a PR's label run
         ('tips-mock', 'tips', ''),
         ('tips-mock', 'smoke', 'group-tips'),
         ('tips-mock', 'smoke', 'group-94l'),
+        ('tips-mock', 'smoke', 'tips-new'),
         ('prod-release', 'smoke', 'tips-lang'),
         ('prod-release', 'smoke', 'release-smoke-b'),
         ('plus-owned', 'smoke', 'group-bk'),
@@ -127,6 +134,10 @@ void main() {
         ('prod-release', 'smoke', 'group-tips'),
         ('prod-release', 'smoke', 'group-94l'),
         ('plus-owned', 'smoke', 'group-tips'),
+        // Closed by default: a new row named for tips, not on the list.
+        ('prod-release', 'smoke', 'tips-new'),
+        ('debug', 'smoke', 'group-tips2'),
+        ('prod-release', 'smoke', 'tips-lang2'),
       ]) {
         expect(passes(kind, tags, rows), isFalse, reason: '$kind $tags $rows');
       }
