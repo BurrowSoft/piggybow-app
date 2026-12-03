@@ -2,9 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import '../challenges/challenges.dart' show ChallengeKind;
 
+import '../features/app_icon/app_icon.dart' show AppIconPlatform;
 import '../features/plus/plus_entitlement.dart';
 import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
+import '../journal/entry_draft.dart';
 import '../journal/journal_store.dart';
 import '../journal/receipt_picker.dart';
 import '../pig/milestones.dart' show Milestone;
@@ -33,6 +35,7 @@ class AppServices {
     this.plus,
     this.pigTips,
     this.receiptPicker,
+    this.appIcons,
     this.stagingTestError = stagingToolsEnabled ? throwStagingTestError : null,
     bool onboarded = true,
   }) : onboarded = ValueNotifier(onboarded);
@@ -57,10 +60,18 @@ class AppServices {
   /// The store's own rating prompt, at a happy moment (rating_prompt.dart).
   final RatingPrompt rating;
 
+  /// The app icon's switch (feature 44, app_icon.dart); null where there's
+  /// none (most tests, a build without Plus): the icon then never changes.
+  final AppIconPlatform? appIcons;
+
   /// Receipt photos from the system's camera app or photo picker (feature
   /// 43); null where there's none (most tests): the sheet then offers no
   /// photo.
   final ReceiptPicker? receiptPicker;
+
+  /// The entry sheet a photo pick left when Android closed the app, found
+  /// at the start (restoreDraft, main.dart): HomeShell opens it again, once.
+  final pendingDraft = ValueNotifier<EntryDraft?>(null);
 
   /// What was just added, for the pig's reaction (plan §4.4): set after an
   /// Add, cleared when the app goes to the background.

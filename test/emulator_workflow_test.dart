@@ -31,17 +31,27 @@ void main() {
   });
 
   // Job-level, not workflow-level: every push to any PR starts this
-  // workflow, and a run whose job is skipped must not join the group (it
+  // workflow, and a run whose job is skipped must not join a group (it
   // would displace a pending dispatch).
-  test('one emulator at a time; a running one is never cancelled', () {
+  test('emulators side by side, never the same test twice at once; the '
+      "store's build one at a time; a running one is never cancelled", () {
     expect(
       wf,
       contains(
-        '\n    concurrency:\n      group: emulator\n'
+        '\n    concurrency:\n'
+        "      group: emulator-\${{ inputs.kind == 'prod-release' && 'prod-release' || "
+        "format('{0}-{1}-{2}', inputs.head_sha || github.event.pull_request.head.sha, "
+        "inputs.kind || 'debug', inputs.rows || inputs.tags || 'smoke') }}\n"
         '      cancel-in-progress: false\n',
       ),
     );
+    expect('concurrency:'.allMatches(wf), hasLength(1));
     expect(wf, isNot(contains('\nconcurrency:')));
+    // The group's parts are the inputs that make one test: the app commit,
+    // the APK's kind and what runs on it; a PR's label run has none of them.
+    for (final input in ['head_sha', 'kind', 'rows', 'tags']) {
+      expect(wf, contains('\n      $input:\n'), reason: input);
+    }
   });
 
   test('inputs reach the shell only as env, and are validated', () {
@@ -71,40 +81,56 @@ void main() {
   });
 
   // Pig tips turned on (the flows tagged tips, which tap "Yes, turn on
-  // tips"; the rows group-tips and group-94l) only against this runner's
-  // mock server: never a build with a real tips server in it, such as the
-  // store's (prod-release). tips-lang, which only checks where tips are
-  // offered, stays allowed on the store's build.
+  // tips"; rows such as group-tips and group-94l) only against this
+  // runner's mock server: never a build with a real tips server in it, such
+  // as the store's (prod-release). Closed by default: any row named for
+  // tips is refused, and group-94l, unless it's on the list of rows that
+  // never turn tips on (tips-lang, which only checks where tips are
+  // offered, stays allowed on the store's build).
   test('pig tips turned on only with kind=tips-mock, refused in Inputs '
-      'before anything is built', () {
+      'before anything is built; rows named for tips refused unless listed', () {
+    const allow = r"tips_rows_off='^(tips-lang)$'";
     const check =
-        r'[[ "$KIND" == tips-mock || ( "$TAGS" != *tips* && ! "$ROWS" =~ ^(group-tips|group-94l)$ ) ]]';
+        r'[[ "$KIND" == tips-mock || ( "$TAGS" != *tips* && "$ROWS" != group-94l && ( "$ROWS" != *tips* || "$ROWS" =~ $tips_rows_off ) ) ]]';
     final inputs = wf.indexOf('\n      - name: Inputs\n');
     final at = wf.indexOf(check);
     expect(inputs, greaterThan(0));
     expect(at, greaterThan(inputs));
     expect(at, lessThan(wf.indexOf('\n      - uses: actions/checkout@')));
     expect(at, lessThan(wf.indexOf('- name: Build the APK under test')));
+    // The list is set on the line right before the check, and only there.
+    expect(wf, contains('          $allow\n          $check'));
+    expect('tips_rows_off='.allMatches(wf), hasLength(1));
     expect(
       wf.substring(at, wf.indexOf('\n', at)),
       endsWith(
-        '|| fail "pig tips turned on (tags with tips, rows group-tips or '
-        'group-94l): only with kind=tips-mock, its mock server"',
+        '|| fail "pig tips turned on (tags with tips; rows named for tips but '
+        'tips-lang, or group-94l): only with kind=tips-mock, its mock server"',
       ),
     );
     // The check itself, run: what it lets through and what it stops.
     if (Platform.isLinux || Platform.isMacOS) {
       bool passes(String kind, String tags, String rows) => Process.runSync(
         'bash',
-        ['-c', 'KIND="\$1" TAGS="\$2" ROWS="\$3"; $check', 'bash', kind, tags, rows],
+        ['-c', 'KIND="\$1" TAGS="\$2" ROWS="\$3"; $allow; $check', 'bash', kind, tags, rows],
       ).exitCode == 0;
       for (final (kind, tags, rows) in [
         ('debug', 'smoke', ''), // a PR's label run
         ('tips-mock', 'tips', ''),
         ('tips-mock', 'smoke', 'group-tips'),
         ('tips-mock', 'smoke', 'group-94l'),
-        ('prod-release', 'smoke', 'tips-lang'),
-        ('prod-release', 'smoke', 'release-smoke-b'),
+        ('tips-mock', 'smoke', 'tips-new'),
+        // Every rows script the store's build has run, as before.
+        for (final rows in [
+          'tips-lang',
+          'release-smoke-a',
+          'release-smoke-b',
+          'store-backup',
+          'smoke6c',
+          'group-145',
+          'group-6c21',
+        ])
+          ('prod-release', 'smoke', rows),
         ('plus-owned', 'smoke', 'group-bk'),
       ]) {
         expect(passes(kind, tags, rows), isTrue, reason: '$kind $tags $rows');
@@ -117,6 +143,10 @@ void main() {
         ('prod-release', 'smoke', 'group-tips'),
         ('prod-release', 'smoke', 'group-94l'),
         ('plus-owned', 'smoke', 'group-tips'),
+        // Closed by default: a new row named for tips, not on the list.
+        ('prod-release', 'smoke', 'tips-new'),
+        ('debug', 'smoke', 'group-tips2'),
+        ('prod-release', 'smoke', 'tips-lang2'),
       ]) {
         expect(passes(kind, tags, rows), isFalse, reason: '$kind $tags $rows');
       }
