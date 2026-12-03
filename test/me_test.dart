@@ -93,7 +93,11 @@ void main() {
       find.text('Saving something each week · Spends that feel worth it'),
       findsOneWidget,
     );
-    expect(find.text('Not set'), findsOneWidget, reason: 'no plan yet');
+    expect(
+      find.descendant(of: byId('me-plan'), matching: find.text('Not set')),
+      findsOneWidget,
+      reason: 'no plan yet',
+    );
   });
 
   testWidgets('the plan: set in the dialog, shown, then removed', (
@@ -109,7 +113,10 @@ void main() {
 
     await tester.tapId('me-plan');
     await tester.tapId('me-plan-remove');
-    await settle(tester, find.text('Not set'));
+    await settle(
+      tester,
+      find.descendant(of: byId('me-plan'), matching: find.text('Not set')),
+    );
     expect(await tester.runAsync(app.journal.planMinor), isNull);
   });
 

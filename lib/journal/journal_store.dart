@@ -233,6 +233,60 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The monthly plan per spending category (feature 37), by category id,
+  /// in minor units of the home currency; empty when none is set.
+  Future<Map<String, int>> categoryPlans() async {
+    final v = await _settings.record('category_plans').get(_db);
+    if (v is! Map) return const {};
+    return {
+      for (final MapEntry(:key, :value) in v.entries)
+        if (key is String && value is int && value > 0) key: value,
+    };
+  }
+
+  /// Sets [categoryId]'s monthly plan to [minor] (feature 37): a built-in's
+  /// id or one of your own, above 0 and at most the cap.
+  Future<void> setCategoryPlan(String categoryId, int minor) async {
+    if (!_planCategory(categoryId)) {
+      throw ArgumentError.value(categoryId, 'categoryId', 'not a category');
+    }
+    if (minor <= 0 || minor > maxAmountMinor) {
+      throw ArgumentError.value(minor, 'minor', 'not a plan amount');
+    }
+    await _db.transaction((txn) async {
+      final record = _settings.record('category_plans');
+      final now = await record.get(txn);
+      await record.put(txn, {
+        if (now is Map) ...now.cast<String, Object?>(),
+        categoryId: minor,
+      });
+    });
+    notifyListeners();
+  }
+
+  /// Takes [categoryId]'s plan away (feature 37), silently; nothing happens
+  /// when it has none.
+  Future<void> removeCategoryPlan(String categoryId) async {
+    await _db.transaction((txn) async {
+      final record = _settings.record('category_plans');
+      final now = await record.get(txn);
+      if (now is! Map || !now.containsKey(categoryId)) return;
+      final rest = {...now.cast<String, Object?>()}..remove(categoryId);
+      if (rest.isEmpty) {
+        await record.delete(txn);
+      } else {
+        await record.put(txn, rest);
+      }
+    });
+    notifyListeners();
+  }
+
+  /// A category a plan can be for: a built-in's id, or one of your own.
+  static bool _planCategory(Object? id) =>
+      SpendCategory.fromId(id) != null ||
+      (CustomCategory.isCustomId(id) &&
+          (id as String).length > CustomCategory.idPrefix.length);
+
   /// Whether nothing was noted or set yet: no entry, no goal, no repeat, no
   /// picks and no plan (the currency may be set). Launch fixtures write only
   /// into such a journal.
@@ -242,7 +296,8 @@ class JournalStore extends ChangeNotifier {
       await _repeats.count(_db) == 0 &&
       await _wants.count(_db) == 0 &&
       !await _settings.record('picks').exists(_db) &&
-      !await _settings.record('plan_minor').exists(_db);
+      !await _settings.record('plan_minor').exists(_db) &&
+      !await _settings.record('category_plans').exists(_db);
 
   /// Whether onboarding (plan §3.1) was finished; Delete everything erases
   /// it with the rest.
@@ -1751,6 +1806,8 @@ class JournalStore extends ChangeNotifier {
     // keeps both; progress is worked out from the journal.
     'challenge',
     'challenges_done',
+    // Category plans (feature 37).
+    'category_plans',
   };
 
   static const _travelsPrefix = 'celebrated.';
@@ -2176,6 +2233,17 @@ class JournalStore extends ChangeNotifier {
     'challenge' => ActiveChallenge.fromMap(value) != null,
     'challenges_done' =>
       value is List && value.every((d) => DoneChallenge.fromMap(d) != null),
+    // Category plans (feature 37): a known category each, a plan above 0
+    // and at most the cap.
+    'category_plans' =>
+      value is Map &&
+          value.entries.every(
+            (p) =>
+                _planCategory(p.key) &&
+                p.value is int &&
+                (p.value as int) > 0 &&
+                (p.value as int) <= maxAmountMinor,
+          ),
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&
