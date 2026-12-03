@@ -1,7 +1,7 @@
 {
-  "source_sha": "3c0723f268b2720364014afa16169a116a2b7565",
-  "ref": "3c0723f268b2720364014afa16169a116a2b7565",
-  "run_id": "47113645828",
+  "source_sha": "3c808a5647c8c9ef536eb0dfcbaa30420dd8d10c",
+  "ref": "tmp/217-render",
+  "run_id": "47122297781",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3510,8 +3510,8 @@
       "file": "me_row-keyboard_dark_320x2.png",
       "state": "FR6",
       "test": "FR6 Me, the Home currency row focused with a keyboard (320 dp, text ×2, dark)",
-      "sha256": "c82e8d53fe6e764a02592bd26227cf3393daee112ccf4f5b7559696a4dc8197f",
-      "bytes": 178410,
+      "sha256": "fe8f9cd0d974541bf9f59c1b3ccd8f1d7ed7ef6127c982bb2b295b58dfb41bb0",
+      "bytes": 183268,
       "width": 960,
       "height": 2340
     },
@@ -3519,8 +3519,8 @@
       "file": "me_row-keyboard_light_320x2.png",
       "state": "FR6",
       "test": "FR6 Me, the Home currency row focused with a keyboard (320 dp, text ×2, light)",
-      "sha256": "8ecd3948a280fca5b0bd60c1e1145c615d5ef831fc528699f1adc4d2f9c7092a",
-      "bytes": 178732,
+      "sha256": "922432bee3689bf3d489d07ce7f67f5f440ff6b04546d6345d03b22ab6ceb803",
+      "bytes": 183564,
       "width": 960,
       "height": 2340
     },
@@ -3528,8 +3528,8 @@
       "file": "me_switch-keyboard_dark_320x2.png",
       "state": "FR7",
       "test": "FR7 Me, the pig's letters switch focused with a keyboard (320 dp, text ×2, dark)",
-      "sha256": "a2a1565f8f13dba700d1b24561cc52e35bdf800e522219bd8d72906cd6820a67",
-      "bytes": 188099,
+      "sha256": "ef7b8bcaba91082bd3a7c7ecd5990c2ce6323c2efc0881947a23348a7c24e5cf",
+      "bytes": 169375,
       "width": 960,
       "height": 2340
     },
@@ -3537,8 +3537,8 @@
       "file": "me_switch-keyboard_light_320x2.png",
       "state": "FR7",
       "test": "FR7 Me, the pig's letters switch focused with a keyboard (320 dp, text ×2, light)",
-      "sha256": "dee493d57dbe8d5845b8c947a79ded18b81209524c5218cb5cb209c0c7a6ff36",
-      "bytes": 187974,
+      "sha256": "823e0b994610c0faf79356327964ba5f006a81e51d641601e8fb08118488f4e2",
+      "bytes": 169358,
       "width": 960,
       "height": 2340
     },
@@ -4995,8 +4995,8 @@
       "file": "timeline_row-keyboard_dark_320x2.png",
       "state": "FR5",
       "test": "FR5 Timeline, a row focused with a keyboard (320 dp, text ×2, dark)",
-      "sha256": "e14dab126325224caa5ca6d44254839fbcec9a38ab815dc051ef813455107b96",
-      "bytes": 129888,
+      "sha256": "20f8b168740546a7036ce8dd30cbea73c94a665143a8a9b1670274d8701bc481",
+      "bytes": 132090,
       "width": 960,
       "height": 2340
     },
@@ -5004,8 +5004,8 @@
       "file": "timeline_row-keyboard_light_320x2.png",
       "state": "FR5",
       "test": "FR5 Timeline, a row focused with a keyboard (320 dp, text ×2, light)",
-      "sha256": "3825183f87b251888bb651ecf28527c1fe2f8b3bded6b9e747312ffe5d13c3a5",
-      "bytes": 130890,
+      "sha256": "5360b986c899c8b27b10cf6e67dd4725db9d6c7b7d30834dfce17b7cf47c14b5",
+      "bytes": 133067,
       "width": 960,
       "height": 2340
     },
