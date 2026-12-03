@@ -11,11 +11,18 @@
 // tips are made only there (where the runtime says the function runs).
 // Every tip is signed, and a report is kept only with its tip's signature;
 // without a signing key there are no tips (503). Each request logs one
-// line: the route, the status and why, the model and its token counts.
+// line: the route, the status and why, the tip's language, the model and
+// its token counts.
 // Never the request, the tip or the user's id.
+//
+// A tip held back answers 204 with why as a code (x-tip-why) and, held for
+// its language or a French elision, what tripped it (x-tip-why-detail):
+// English's listed word, the languages' counts, or the elided word and the
+// letter after it, from fixed lists, never the tip's own words. The staging
+// run prints it; the log line doesn't carry it; the app reads neither.
 
 import { validRequest, type TipRequest } from "./contract.ts";
-import { checkTip, MAX_TIP_CHARS } from "./filter.ts";
+import { checkTip, MAX_TIP_CHARS, validWhyDetail, whyDetail } from "./filter.ts";
 import { isTipModel, type ModelAnswer, type ModelSettings } from "./model.ts";
 import type { Signer } from "./sign.ts";
 
@@ -144,42 +151,48 @@ async function tip(
     log({ status: 400, why: "invalid_value" });
     return json(400, { code: "invalid_value" });
   }
+  // From here on, each line names the tip's language (a code, never data).
+  const logged = (line: Record<string, unknown>) => log({ lang: request.language, ...line });
   const settings = await deps.settings();
   if (settings === null) {
-    log({ status: 204, why: "off" });
+    logged({ status: 204, why: "off" });
     return noTip();
   }
   // Outside the settings' region (or nowhere said): no tip, nothing
   // counted, no model asked. The app pins the region, so this is a guard.
   if (settings.region !== null && deps.region !== settings.region) {
     const where = deps.region ?? "unknown";
-    log({ status: 204, why: "region", region: where });
+    logged({ status: 204, why: "region", region: where });
     return noTip({ "x-tip-why": "region", "x-tip-region": where });
   }
   // Before anything is counted or asked.
   const signer = deps.signer;
-  if (signer === null) return noKey(log);
+  if (signer === null) return noKey(logged);
   const take = await deps.takeTip(uid, deps.today());
   if (take !== "ok") {
-    log({ status: 204, why: take });
+    logged({ status: 204, why: take });
     return noTip();
   }
   const answer = await deps.ask(request, settings);
   const usage = { in: answer.inputTokens ?? 0, out: answer.outputTokens ?? 0 };
   if (!answer.ok) {
     const model = answer.model ?? settings.model;
-    log({ status: 204, why: answer.why, model, ...usage });
+    logged({ status: 204, why: answer.why, model, ...usage });
     return noTip(modelHeaders(model, usage, answer.why));
   }
-  const verdict = checkTip(answer.text);
+  const verdict = checkTip(answer.text, request.language);
   if (!verdict.ok) {
     const why = `filter_${verdict.why}`;
-    log({ status: 204, why, model: answer.model, ...usage });
-    return noTip(modelHeaders(answer.model, usage, why));
+    logged({ status: 204, why, model: answer.model, ...usage });
+    const detail = whyDetail(answer.text, request.language);
+    return noTip({
+      ...modelHeaders(answer.model, usage, why),
+      ...(detail !== undefined && validWhyDetail(detail) ? { "x-tip-why-detail": detail } : {}),
+    });
   }
   // The app keeps the signature with the tip, for a report.
   const sig = await signer.sign(answer.model, verdict.tip);
-  log({ status: 200, model: answer.model, ...usage });
+  logged({ status: 200, model: answer.model, ...usage });
   return json(200, { tip: verdict.tip, sig }, modelHeaders(answer.model, usage));
 }
 

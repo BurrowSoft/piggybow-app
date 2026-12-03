@@ -68,6 +68,7 @@ flutter:
     - assets/brand/
     # The pig (design/pig-*.svg, byte for byte).
     - assets/pig/
+    - assets/pig/outfits/
     # Staging builds only: the launch fixtures read the mood contract's cases.
     - path: test/contracts/pig_mood_cases.json
       flavors:

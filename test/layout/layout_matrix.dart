@@ -47,19 +47,30 @@ void setLayout(WidgetTester tester, LayoutCase c, {double keyboard = 0}) {
 }
 
 /// What every state must hold: no overflow or layout error; every tap area
-/// at least 48 × 48 dp, with a label; no word broken in the middle; no line
-/// that is only "?" or "…".
+/// at least 48 × 48 dp, with a label (one named exception, decision 130:
+/// the month calendar's days below 360 dp); no word broken in the middle;
+/// no line that is only "?" or "…".
 Future<void> expectSoundLayout(WidgetTester tester, {String? reason}) async {
   expect(
     tester.takeException(),
     isNull,
     reason: 'no overflow or layout error: $reason',
   );
+  final narrow =
+      tester.view.physicalSize.width / tester.view.devicePixelRatio <
+      calendarFullWidthFrom;
   await expectLater(
     tester,
-    meetsGuideline(androidTapTargetGuideline),
+    meetsGuideline(AppTapTargetGuideline(calendarDaysExempt: narrow)),
     reason: reason,
   );
+  if (narrow) {
+    await expectLater(
+      tester,
+      meetsGuideline(const CalendarDayTapTargetGuideline()),
+      reason: reason,
+    );
+  }
   await expectLater(
     tester,
     meetsGuideline(labeledTapTargetGuideline),
@@ -67,6 +78,48 @@ Future<void> expectSoundLayout(WidgetTester tester, {String? reason}) async {
   );
   expectWholeWords(tester, reason: reason);
 }
+
+/// From this width (dp) seven 48 dp columns fit, page padding included: the
+/// month calendar's days are held to the full 48 × 48 there.
+const calendarFullWidthFrom = 360.0;
+
+/// Whether [node] is a day of the month calendar (feature 36), by its own id.
+bool isCalendarDay(SemanticsNode node) =>
+    _calendarDay.hasMatch(node.getSemanticsData().identifier);
+
+/// A day's own id, cal-day-YYYY-MM-DD (not cal-day-sheet or another
+/// cal-day- id).
+final _calendarDay = RegExp(r'^cal-day-\d{4}-\d{2}-\d{2}$');
+
+/// Android's 48 × 48 dp tap targets for everything, as
+/// androidTapTargetGuideline, except, when [calendarDaysExempt], the month
+/// calendar's days (decision 130): below 360 dp seven 48 dp columns can't
+/// fit, so those are held to [CalendarDayTapTargetGuideline] instead.
+class AppTapTargetGuideline extends MinimumTapTargetGuideline {
+  const AppTapTargetGuideline({required this.calendarDaysExempt})
+    : super(size: const Size(48, 48), link: _androidTapTargets);
+
+  final bool calendarDaysExempt;
+
+  @override
+  bool shouldSkipNode(SemanticsNode node) =>
+      (calendarDaysExempt && isCalendarDay(node)) || super.shouldSkipNode(node);
+}
+
+/// The month calendar's days below 360 dp (decision 130): at least 40 dp
+/// wide, as Material's date picker's days, and the full 48 dp tall. Other
+/// nodes are [AppTapTargetGuideline]'s.
+class CalendarDayTapTargetGuideline extends MinimumTapTargetGuideline {
+  const CalendarDayTapTargetGuideline()
+    : super(size: const Size(40, 48), link: _androidTapTargets);
+
+  @override
+  bool shouldSkipNode(SemanticsNode node) =>
+      !isCalendarDay(node) || super.shouldSkipNode(node);
+}
+
+const _androidTapTargets =
+    'https://support.google.com/accessibility/android/answer/7101858';
 
 final _wordChar = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
@@ -87,12 +140,13 @@ bool _isThai(String text) => text.runes.any((r) => r >= 0x0E00 && r <= 0x0E7F);
 
 /// A text that lost part of itself: more lines than it may have (its last
 /// line cut, ellipsized or faded), or kept to one line and wider than its
-/// box (faded or clipped at the edge, as a chip's own label is). An amount
-/// scaled down to fit (FittedBox) is laid out at its own width, so it isn't.
+/// box (faded or clipped at the edge, as a chip's own label is), by more
+/// than a float's rounding. An amount scaled down to fit (FittedBox) is
+/// laid out at its own width, so it isn't.
 bool isCut(RenderParagraph p) =>
     p.didExceedMaxLines ||
     (!p.softWrap &&
-        p.getMaxIntrinsicWidth(double.infinity) > p.size.width + 0.5);
+        p.getMaxIntrinsicWidth(double.infinity) > p.size.width + 0.01);
 
 /// Every text on screen is whole ([isCut]: nothing faded or ellipsized),
 /// and every soft line break falls between words: never with a letter or a
@@ -165,8 +219,12 @@ void expectOneLine(WidgetTester tester, String text, {String? reason}) {
   }
 }
 
-/// [p]'s text laid out again as it is on screen (same style, scale, width
-/// and line limit), for its line breaks; null if it holds a widget.
+/// [p]'s text laid out again as it is on screen, for its line breaks: the
+/// same style, scale and line limit, at the paragraph's own constraints,
+/// exactly as RenderParagraph lays it out, so the breaks are the screen's
+/// to the pixel. Not at its size: a box that's its longest line
+/// (TextWidthBasis.longestLine) is narrower than the width its lines were
+/// broken at. Null if it holds a widget.
 TextPainter? _painterOf(RenderParagraph p) {
   var widgets = false;
   p.text.visitChildren((span) => !(widgets = span is PlaceholderSpan));
@@ -182,7 +240,12 @@ TextPainter? _painterOf(RenderParagraph p) {
     textWidthBasis: p.textWidthBasis,
     textHeightBehavior: p.textHeightBehavior,
     ellipsis: p.overflow == TextOverflow.ellipsis ? '…' : null,
-  )..layout(maxWidth: p.softWrap ? p.size.width + 0.5 : double.infinity);
+  )..layout(
+    minWidth: p.constraints.minWidth,
+    maxWidth: p.softWrap || p.overflow == TextOverflow.ellipsis
+        ? p.constraints.maxWidth
+        : double.infinity,
+  );
 }
 
 /// Goldens (decision 44) are taken in two of the matrix's cases: 320 dp at
@@ -195,13 +258,14 @@ extension LayoutGolden on LayoutCase {
 /// brightness are in the name). Most screens take them in the
 /// [LayoutGolden.takesGolden] cases; a screen may name others. [stateId] is
 /// the state's id in PB Mobile Tester's list. The file that calls it is
-/// tagged golden.
+/// tagged golden. [keyboardFocus]: as a keyboard leaves it (expectGolden).
 Future<void> expectLayoutGolden(
   WidgetTester tester,
   LayoutCase c, {
   required String screen,
   required String state,
   required String stateId,
+  bool keyboardFocus = false,
 }) {
   return expectGolden(
     tester,
@@ -212,6 +276,7 @@ Future<void> expectLayoutGolden(
     brightness: c.brightness,
     width: c.width.toInt(),
     textScale: c.textScale.toInt(),
+    keyboardFocus: keyboardFocus,
   );
 }
 

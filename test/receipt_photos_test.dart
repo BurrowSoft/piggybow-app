@@ -242,11 +242,12 @@ void main() {
       expect(folder.existsSync(), isFalse);
     });
 
-    test('a backup made here carries no photo id (the file holds no photos yet)', () async {
+    test('a snapshot names the photo but holds none: the backup file adds them '
+        '(photosForBackup, backup_photos_test)', () async {
       await spend(photo: a);
       final snapshot = await store.snapshot();
-      expect(snapshot.entries.values.single.containsKey('photo'), isFalse);
-      expect(jsonEncode(snapshot.entries), isNot(contains(a)));
+      expect(snapshot.entries.values.single['photo'], a);
+      expect(snapshot.photos, isEmpty);
     });
 
     test('a restore replaces the folder: no photo of the old journal stays', () async {

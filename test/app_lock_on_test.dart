@@ -56,9 +56,11 @@ void main() {
       );
       await tester.runAsync(app.openJournal);
       await app.pump(tester, location: '/me');
-      for (var i = 0; i < 40 && byId('me-lock').evaluate().isEmpty; i++) {
+      for (var i = 0; i < 40 && byId('me-happy').evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
+      // Me builds lazily: its Privacy rows are further down.
+      await tester.revealId('me-lock');
       await tester.pumpAndSettle();
       expect(byId('me-lock'), findsOneWidget);
       expect(

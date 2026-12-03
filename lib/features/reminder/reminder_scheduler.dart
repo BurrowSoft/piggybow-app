@@ -15,6 +15,7 @@ class ReminderCopy {
     required this.bodies,
     required this.channelName,
     required this.channelDescription,
+    this.addSpend,
   }) : assert(bodies.length == reminderBodyCount);
 
   final String title;
@@ -27,6 +28,10 @@ class ReminderCopy {
   /// Notifications).
   final String channelName;
   final String channelDescription;
+
+  /// The reminder's one action, "Add a spend": the Add sheet on Spent, as
+  /// the home-screen shortcut opens it. Null: no action.
+  final String? addSpend;
 
   /// The body of the reminder that fires on [day] (its local date).
   String bodyFor(DateTime day) => bodies[reminderBody(day) - 1];
@@ -41,7 +46,9 @@ abstract interface class ReminderScheduler {
   Future<void> cancelAll();
 
   /// A reminder tapped (a start from one included) and not yet answered:
-  /// the Add sheet opens once for it (plan §3.10).
+  /// the Add sheet opens once for it (plan §3.10). Its "Add a spend" action
+  /// isn't a tap: it goes the shortcut's way (PlatformReminderScheduler's
+  /// onAddSpend).
   ValueListenable<bool> get tapPending;
 
   /// Answers the pending tap: true once, then false until another one, so
@@ -56,12 +63,22 @@ abstract interface class ReminderScheduler {
 /// phone idles (no exact-alarm permission). The plugin's boot receiver
 /// re-schedules them after a restart (RECEIVE_BOOT_COMPLETED).
 class PlatformReminderScheduler implements ReminderScheduler {
-  PlatformReminderScheduler([FlutterLocalNotificationsPlugin? plugin])
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  PlatformReminderScheduler({
+    FlutterLocalNotificationsPlugin? plugin,
+    this.onAddSpend,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
   Future<void>? _ready;
   final _tapPending = ValueNotifier<bool>(false);
+
+  /// The reminder's "Add a spend" tapped, or a start from it: main.dart
+  /// hands it to the shortcut's own path (LaunchActions), so it ends the
+  /// way the shortcut does.
+  final VoidCallback? onAddSpend;
+
+  /// The words of the iOS category's action, as last registered.
+  String? _categoryTitle;
 
   @override
   ValueListenable<bool> get tapPending => _tapPending;
@@ -77,10 +94,26 @@ class PlatformReminderScheduler implements ReminderScheduler {
   Future<void> listen() async {
     await _init();
     final launch = await _plugin.getNotificationAppLaunchDetails();
-    if (launch?.didNotificationLaunchApp ?? false) _tapPending.value = true;
+    if (launch?.didNotificationLaunchApp ?? false) {
+      _answer(launch!.notificationResponse);
+    }
+  }
+
+  /// "Add a spend" asks for the Add sheet the shortcut's way; anything else
+  /// is a tap on the reminder itself, as before.
+  void _answer(NotificationResponse? response) {
+    if (response?.actionId == addSpendActionId) {
+      onAddSpend?.call();
+    } else {
+      _tapPending.value = true;
+    }
   }
 
   static const channelId = 'daily_reminder';
+
+  /// The reminder's action, and the iOS category that carries it.
+  static const addSpendActionId = 'add_spend';
+  static const categoryId = 'daily_reminder';
 
   /// Every daily reminder, scheduled or already shown.
   Future<void> _cancelDaily() async {
@@ -94,21 +127,55 @@ class PlatformReminderScheduler implements ReminderScheduler {
     }
   }
 
-  Future<void> _init() => _ready ??= _plugin
+  Future<void> _init() => _ready ??= _initialize(null);
+
+  /// Starts the plugin; on iOS with the category for [addSpend], if given.
+  Future<void> _initialize(String? addSpend) => _plugin
       .initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('ic_notification'),
+        settings: InitializationSettings(
+          android: const AndroidInitializationSettings('ic_notification'),
           // Permission is asked when the reminder is turned on, never by
           // merely starting the plugin.
           iOS: DarwinInitializationSettings(
             requestAlertPermission: false,
             requestBadgePermission: false,
             requestSoundPermission: false,
+            notificationCategories: [
+              if (addSpend != null) _category(addSpend),
+            ],
           ),
         ),
-        onDidReceiveNotificationResponse: (_) => _tapPending.value = true,
+        onDidReceiveNotificationResponse: _answer,
       )
       .then((_) {});
+
+  /// iOS draws a notification's actions from its category, and only the
+  /// plugin's initialize registers categories: it runs again when the
+  /// action's words change (the app's language). Android's actions travel
+  /// with each notification, so there it never runs again.
+  Future<void> _registerCategory(String? addSpend) async {
+    if (addSpend == null || addSpend == _categoryTitle) return;
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios == null) return;
+    await _initialize(addSpend);
+    _categoryTitle = addSpend;
+  }
+
+  /// "Add a spend" as an iOS action: in the foreground, so the app opens.
+  static DarwinNotificationCategory _category(String addSpend) =>
+      DarwinNotificationCategory(
+        categoryId,
+        actions: [
+          DarwinNotificationAction.plain(
+            addSpendActionId,
+            addSpend,
+            options: {DarwinNotificationActionOption.foreground},
+          ),
+        ],
+      );
 
   /// The plugin only makes a channel the first time one of its notifications
   /// shows, so the phone's settings wouldn't list it until then. Made as soon
@@ -140,13 +207,28 @@ class PlatformReminderScheduler implements ReminderScheduler {
       color: PiggybowColors.deepRose,
       category: AndroidNotificationCategory.reminder,
       visibility: NotificationVisibility.public,
+      // "Add a spend": the app opens (the shortcut's way), and the
+      // reminder goes from the shade.
+      actions: copy.addSpend == null
+          ? null
+          : [
+              AndroidNotificationAction(
+                addSpendActionId,
+                copy.addSpend!,
+                showsUserInterface: true,
+                cancelNotification: true,
+              ),
+            ],
     ),
-    iOS: const DarwinNotificationDetails(),
+    iOS: DarwinNotificationDetails(
+      categoryIdentifier: copy.addSpend == null ? null : categoryId,
+    ),
   );
 
   @override
   Future<void> replaceAll(List<PlannedReminder> plan, ReminderCopy copy) async {
     await _init();
+    await _registerCategory(copy.addSpend);
     await _cancelDaily();
     if (plan.isNotEmpty) await _ensureChannel(channelId, copy);
     final details = _dailyDetails(copy);

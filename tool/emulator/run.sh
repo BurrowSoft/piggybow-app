@@ -8,7 +8,9 @@
 # env: APK (built in the same job from HEAD_SHA), HEAD_SHA, FLOWS_DIR (the
 #      flows_ref checkout), FLOWS_REF, TAGS, KIND, ROWS, ZONE, OUT (the
 #      evidence folder); SERIAL (default emulator-5554), APP_ID (default the
-#      staging package). Rows scripts also get FLOWS_SHA.
+#      staging package). Rows scripts also get FLOWS_SHA, and UPGRADE_APK
+#      and SWITCH_APK when the run built them (upgrade_from, switch_kind):
+#      the rows install those; this script never does.
 set -euo pipefail
 : "${APK:?}" "${HEAD_SHA:?}" "${FLOWS_DIR:?}" "${FLOWS_REF:?}" "${TAGS:?}" "${KIND:?}" "${ZONE:?}" "${OUT:?}"
 ROWS=${ROWS:-}
@@ -27,6 +29,15 @@ esac
 if [ "$(prop ro.kernel.qemu)" != 1 ] && [ "$(prop ro.boot.qemu)" != 1 ]; then
   echo "REFUSING: $SERIAL does not report an emulator"; exit 9
 fi
+
+# The memory every row ran with (the low-RAM rows set it with the ram input):
+# the AVD's hw.ramSize, what the device reports, and an app's heap limits.
+# The action appends its own hw.ramSize after any the profile wrote: the
+# last one is the one it applies.
+avd_ram=$(grep -E '^hw\.ramSize' "$HOME/.android/avd/test.avd/config.ini" 2>/dev/null | tail -1 | tr -d ' \r' | cut -d= -f2 || true)
+meminfo=$(A shell cat /proc/meminfo | tr -d '\r')
+mem_total=$(awk '/^MemTotal:/ {print $2 " kB"}' <<< "$meminfo")
+echo "memory: hw.ramSize ${avd_ram:-unset} | MemTotal ${mem_total:-unknown} | dalvik.vm.heapgrowthlimit $(prop dalvik.vm.heapgrowthlimit) | dalvik.vm.heapsize $(prop dalvik.vm.heapsize)"
 
 # The Plus probe (kind plus-probe) is its own script, on a Play Store image:
 # no adb root there, and no zone, navigation or flows to set up.
@@ -72,7 +83,12 @@ echo "zone $ZONE ($(A shell date | tr -d '\r')) | locale $locale | gesture navig
 FLOWS_SHA=$(git -C "$FLOWS_DIR" rev-parse HEAD)
 echo "head $HEAD_SHA | flows $FLOWS_REF = $FLOWS_SHA | kind $KIND | APK sha256 $(sha256sum < "$APK" | cut -c1-64) (built in this job)"
 
-export APK HEAD_SHA FLOWS_SHA OUT SERIAL APP_ID KIND
+# The rows' extra APKs, when the run built them: the rows install them.
+UPGRADE_APK=${UPGRADE_APK:-} SWITCH_APK=${SWITCH_APK:-}
+[ -z "$UPGRADE_APK" ] || echo "UPGRADE_APK sha256 $(sha256sum < "$UPGRADE_APK" | cut -c1-64) (upgrade_from, built in this job)"
+[ -z "$SWITCH_APK" ] || echo "SWITCH_APK sha256 $(sha256sum < "$SWITCH_APK" | cut -c1-64) (switch_kind, built in this job)"
+
+export APK HEAD_SHA FLOWS_SHA OUT SERIAL APP_ID KIND UPGRADE_APK SWITCH_APK
 export FLOWS="$FLOWS_DIR/.maestro"
 # From here on, relative paths (Maestro's takeScreenshot files) land in the
 # evidence.

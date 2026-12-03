@@ -34,6 +34,344 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### master: #206's backup with the wait list — 76070e9 — 🟢 (post-landing) — 2026-12-03 00:15 UTC
+Build: plus-owned built in the job from 76070e9, APK sha256 `02a002159fdda84416f43b0d13410ee5623190f455492e60bcfb5a213644996f` (the same as on #206's head: the same commit) · Device: CI emulator, Android 14, zone UTC
+Rows: `group-bk.sh`, flows at 037e27f5
+| Row / check | Result | Notes |
+|---|---|---|
+| BK-1 a full round trip (run 46996722042) | 🟢 | Back up (52645 bytes), Delete everything, Restore: every store the same record by record (categories 1, entries 2, goals 1, repeats 1, settings 5, wants 1), the pig's name, the photo's name and sha256. F-BK-1 closed |
+
+### #170 The gentle challenges' rules and the backup's schema 6 — fa12b127 — 🟢 — 2026-12-03 00:03 UTC
+Build: plus-owned built in the job from fa12b127 (merges master 76070e9; 0 behind), APK sha256 `8166609b070756bb311a8ccba741d024a1d5dbc0cd226d45012d50176d428fed`; the older build master 76070e9 (schema 5) as `upgrade_from`, plus-owned, APK sha256 `c8bd2cb05c215fc11bf8ccb40f093816865ee75b228bfb5767458c1b99ebfd49` · Device: CI emulator, Android 14, zone UTC
+Rows: `group-170.sh` (flows 150s, fj_full, 142b, 142c, 186r, 163n, 170w, 137a, 142e, 170t), flows at 037e27f5; a generated test receipt the only picture. #170 has no challenge screen: a challenge is put on by writing the journal's own settings records with the app stopped. The journal is compared store by store, record by record
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46933980557) | 🟢 | `+3926: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `challenges_test.dart` and `backup_snapshot_test.dart`'s "a schema 5 file, from before the gentle challenges, still restores" named |
+| CB-1 a schema-5 backup on this build (run 46996672728) | 🟢 | a full journal on master's build, Back up (52649 bytes); this build freshly installed, Restore: every store the same (categories 1, entries 2, goals 1, repeats 1, settings 5, wants 1), the pig's name, the photo's name and sha256; no challenge on, none done |
+| CB-2 this build's round trip with a challenge on | 🟢 | wait_wants on, note_seven_days done; Back up (52713 bytes), Delete everything, Restore: every store the same (settings 7 with both challenge records, wants 1) |
+| CB-3 this build's schema-6 file on master's build | 🟢 | "This backup was made by a newer Piggybow. Update the app, then try again." (shot looked at), no Replace asked, the same process, the journal as it was |
+History: an earlier CB-1 on this PR led to F-BK-1 (a want missing after a restore), seen in the file's size and the code, then confirmed on master's build; fixed by #206 and merged in here.
+
+### #206 A backup keeps the wait list (F-BK-1) — 76070e9 — 🟢 — 2026-12-02 17:29 UTC
+Build: plus-owned built in the job from 76070e9 (master 479f8ec, 0 behind), APK sha256 `02a002159fdda84416f43b0d13410ee5623190f455492e60bcfb5a213644996f` · Device: CI emulator, Android 14, zone UTC
+Rows: `group-bk.sh` (flows 150s, fj_full, 142b, 142c), flows at 037e27f5; a generated test receipt the only picture. The journal is read from its file before and after and compared store by store, record by record
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46930332074) | 🟢 | `+3914: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `backup_snapshot_test.dart`'s "every part of the journal comes back through a sealed file" and `backup_photos_test.dart`'s "backUpToFile keeps the wait list" named |
+| BK-1 a full round trip (run 46932429346) | 🟢 | a record of every kind: an own category, an entry with its photo, a repeating spend and its entry, a goal, a want, the round-up switch, the pig's name; Back up (52645 bytes), Delete everything, Restore: every store the same (categories 1, entries 2, goals 1, repeats 1, wants 1, settings 5), the pig's name the same, the photo the same name and sha256 |
+History: F-BK-1 was found on #170's backup rows. The same BK-1 on master 479f8ec (runs 46923380275 and 46925991592) differed only in `wants/<id>: missing after`, the want this PR keeps. #163's own backup rows (WB-1/2) had checked only an entry and its photo, so they missed it; since then every backup row compares the whole journal.
+
+### master: #198's Timeline search close, its own node — ba78225 — 🟢 (post-landing) — 2026-12-02 15:26 UTC
+Build: debug built in the job from ba78225, APK sha256 `d7475df60367f74ab30b9084a0b98da6260f646eff4ae55e1ff4c9ca1c38b2e0` · Device: CI emulator, Android 14, zone UTC
+Rows: `group-198.sh` (flows 198o, 198c, 84a), flows at 4e97e1c1
+| Row / check | Result | Notes |
+|---|---|---|
+| TS-1 the ✕ its own node (run 46911845428) | 🟢 | with Search open, `tl-search-close` a clickable Button, "Close search", [943,275][1070,401]; the field (`tl-search-field`, [42,275][1070,401]) no longer carries it; a tap on it by its node closes the search, Search and the row back (shots looked at) |
+| TS-2 typing by the field's id (the id now a container) | 🟢 | flow 84a: "coffee", "transport", a Thai note, no match, Back, as before |
+
+### #165 The wait list's screens, Home's card and what let go counts — 0e057cc — 🟢 (F-165-1 found on ba9b91e, fixed here) — 2026-12-02 14:10 UTC
+Build: debug built in each job from 0e057cc (master eb7dd18, 0 behind), APK sha256 `8e573520de1b0cf7299d1a425abff498a2c2837a0a5fcaff3516550932e6aa1b` · Device: CI emulator, Android 14; the clock moved day by day by root, zone Asia/Bangkok; keys as the hardware keyboard's own events
+Rows: `group-165.sh` (flows 165a, 165n, 165h, 165l, 165y, 165t, 165w, 165q, 165r, 165u, 165k), flows at f51fe8eb; `group-165u.sh`, flows at a14c2ad3
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46889710121) | 🟢 | `+3909: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `wants_ui_test.dart`'s "for a screen reader, the row and its menu are two stops" named |
+| WL-1..WL-6 (run 46892718454) | 🟢 | add with "Asks tomorrow"; no card the same day; the card, Let it go, "Wants you let go: $80.00"; Yes → the Add sheet with 50 and the note; Ask me tomorrow, back the next day, $100.00; 7 days → "Asks on …", no card the next day |
+| WL-7n the row's menu | 🟢 | `want-row-menu-<id>` its own clickable node "Remove" inside the row's bounds; the row's label as before; a tap on the row opens the question |
+| WL-7t / WL-7k Remove by touch, by keyboard | 🟢 | touch: gone, Undo, back as it was; keyboard: the ring on ⋮ and on Remove (shots looked at), Enter removes |
+| Summary after a Remove that stayed | 🟢 | "Wants you let go: $100.00" before and after |
+| WL-7u-t / WL-7u-k Undo, timed (run 46897152709) | 🟢 | Undo 1.3 s after a touch Remove and 1.6 s after a keyboard Remove: the row back as it was |
+| A Remove left alone, after a relaunch | ⏳ | not reached: while a Maestro flow runs Flutter sees a screen reader and keeps the snack up by design, so the flow's wait for it to close timed out |
+History: run 46877990540 on ba9b91e: F-165-1 (the menu folded into the row's node: MergeSemantics), fixed in 0e057cc; WL-5/6 failed there on the row script (a 14 px sliver of the card counted as visible). Run 46892718454's keyboard Undo came after the snack's own close (~4 s): the tap, not the app. Keyboard users and the Undo time limit, app-wide: F-UNDO-1 (not this PR).
+
+### #163 The wait list's data and the backup's schema 5 — e0c8c16 — 🟢 — 2026-12-02 11:07 UTC
+Build: staging debug built in the job from d172f239 (e0c8c16 is d172f239 plus master ae0d097, which brings only #192's pig-tip server files: `lib/`, `android/`, `ios/`, the assets and the pubspec unchanged), APK sha256 `b539ee1993707e3674a4505a28773147665a4a63f6081299890720fca9e6bf79`; the older build master cddb5ba (schema 4) as `upgrade_from`, APK sha256 `c2d6e2986183e2612b600f219a2fe8f3581d15a024f9ecfc8aa636d97366b74a` · Device: CI emulator, Android 14, zone UTC
+Rows: `group-163.sh` (flows 163n and the backup flows), flows at 521bbc0d; a generated test receipt the only picture
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46865165756) | 🟢 | `+3855: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `backup_snapshot_test.dart` named with the schema 4 file cases |
+| WB-1 a schema-4 backup on the new build (run 46864849053) | 🟢 | on the older build "Older1" with the receipt, Back up (51977 bytes); #163's build freshly installed, Restore from onboarding: "Older1" on Timeline, its photo back under the same name and sha256 |
+| WB-2 #163's own round trip | 🟢 | "Round2" with the photo, Back up (51989 bytes), Delete everything, Restore: back, the photo's name and sha256 the same |
+
+### #187 The emulator workflow's `upgrade_from` and `switch_kind` inputs — b5b03af — 🟢 — 2026-12-02 10:19 UTC
+Build: the workflow from `ci/emulator-upgrade-switch` (its files byte-identical between the head the dispatches ran from and b5b03af) · Device: CI emulator, Android 14, zone UTC
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46857370491) | 🟢 | `+3840: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `emulator_workflow_test.dart` named |
+| With the new inputs (run 46855123940) | 🟢 | head 7d38f450 (#186, plus-owned), upgrade_from 7aa1ef43, switch_kind plus-rows, rows group-186p: three APKs built and their sha256 logged; `UPGRADE_APK` and `SWITCH_APK` set; the older build installed first; `install -r` of the head's APK kept the uid (10192 → 10192) and the older build's journal; the plus-rows APK over it and back, the uid kept; 16 min inside the 80-minute timeout these inputs set; no installable in the evidence |
+| Without them (run 46843732041) | 🟢 | master 7aa1ef43, kind debug, tags smoke: one APK, the two variables empty, `2/2 Flows Passed` |
+History: runs 46843692960 and 46852178227 failed on the row script (the drawer's first swipe; Android 14 prints the uid as appId=), not the workflow. The other icon rows in 46855123940 are #186's.
+
+### #162 Me → Language, the app's language chosen in the app — 57009ad — 🟢 — 2026-12-02 09:33 UTC
+Build: staging debug built in the job from 57009ad (master 7aa1ef43 merged in, then the goldens), APK sha256 `f72d8478a31294d34a495762195bca7a197e23f4575296c51f10fd019ed502c4` · Device: CI emulator, Android 14 in en-US, zone UTC
+Rows: `group-162.sh`, flows at 0784a45b; the reminder's language read without the shade: its channel name from `dumpsys notification --noredact`, and the scheduled notification in the app's shared_prefs
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46845201514) | 🟢 | `+3838: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `language_choice_test.dart` named |
+| LP-0 the English control (run 46849823894) | 🟢 | Me, $5.00 on Timeline, "December", the channel "Daily reminder" |
+| LP-1 → Deutsch | 🟢 | at once, the same process (pid 5610): "Ich", $5.00 still in the phone's format, "Dezember" |
+| LP-3 the reminder follows | 🟢 | the channel "Tägliche Erinnerung", the scheduled notification in German |
+| LP-2 → Phone's language | 🟢 | English again at once, the same process |
+| LP-4 Delete everything | 🟢 | Welcome in English, Language reads "Phone's language" |
+The Language sheet looked at: over the tab bar, all six choices without scrolling. History: run 46847230098 read the channel without `--noredact` (names cut to "Dai…"), so LP-0/2/3 failed on the script there.
+
+### tests/retro: a public-repo hygiene fix — cb9651bf — done — 2026-12-02 08:39 UTC
+A comment added to a row script in tests/retro (commit a602ef0) held a personal detail. The fix: the line removed (8c1dfaf), then the branch rewritten. The two commits were folded into one, cb9651bf, with the same tree as 8c1dfaf (an empty diff) and the commit identity the noreply one. The branch was force-pushed with a lease on 8c1dfaf, after checking that no open pull request or running workflow used that history. The tester's commits now go through only when a scan of their added lines finds nothing.
+
+### master: #158's focus ring on a device — b4de0855 — retro 🟢 (Me's switch rows: out of scope, F-158-1 → the focus work) — 2026-12-02 07:27 UTC
+Build: debug built in the job from b4de0855: APK sha256 `f56c51b9cd154c549af10f09ee11e7c8cd196a904b29485fbf65bb1d9a28689a` · Device: CI emulator, Android 14, zone UTC; the on-screen keyboard off beside the hardware one
+Rows: `group-158.sh` (flows 158a, 158c, 158t, 158s, 158m), flows at 052a5e8b; Tab as the hardware keyboard's own events; per target a shot (looked at) and the dark pixels round it, focused against a Tab later
+| Row / check | Result | Notes |
+|---|---|---|
+| FR-1 Categories' back button (run 46830075474) | 🟢 | the ring round the arrow (dark px 1899 focused, 399 after; perimeter 504) |
+| FR-2 the add sheet's Worth it chip | 🟢 (the shot) | the dark outline and grey fill drawn; the pixel check skipped (the chip's box grows 5 px while focused) |
+| FR-3 Timeline's + button | 🟢 | the ring round the + (dark px 2893 focused, 325 after; perimeter 588) |
+| FR-4 Me's "Ask how yesterday's spends felt" switch | ❌ (not #158's) | the row takes the focus: a light grey band, no ring on the switch's track. List tiles were out of #158's scope: F-158-1, triaged to the post-0.3.0 focus work |
+
+### master: #157's arrow keys with real key events — b4de0855 — 🟢 (YK-1's first press: still Android's touch mode) — 2026-12-02 07:15 UTC
+Build: debug built in the job from b4de0855: APK sha256 `f56c51b9cd154c549af10f09ee11e7c8cd196a904b29485fbf65bb1d9a28689a` · Device: CI emulator, Android 14; the clock set by root to 1 Dec 2026 noon in Asia/Bangkok, YEAR_FULL
+Rows: `group-157r.sh` (`group-157.sh` with the keys as the hardware keyboard's own events), flows at 8476b441
+| Row / check | Result | Notes |
+|---|---|---|
+| Why | | the earlier #157 rows sent `input keyevent`, which leaves Flutter out of its keyboard highlight mode; this run asks whether YK-1's lost first press was the harness |
+| YK-1 opened with a tap, → ×6, ← (run 46829770072) | ⚪ platform | the first → still turns nothing (intro, intro, noted … calm; ← goals); 0 focused nodes before it, 1 after: Android's touch-mode exit, as before (F-157-1 stays closed) |
+| YK-2 Tab to →, Enter ×6 | 🟢 | the last card, the focus on Share my year |
+| YK-1k opened with Tab + Enter, → ×6, ← | 🟢 | intro … thanks; ← calm |
+
+### master: #166's fix seen on a device (a demo) — 985b3f4d before, 471063ce with it — 🟢 — 2026-12-02 07:02 UTC
+Build: debug built in each job · Device: CI emulator, Android 14, zone UTC; 320 dp wide (`wm size 840x1867` at density 420), text ×2 after onboarding, the on-screen keyboard off beside the hardware one
+Rows: `group-166z.sh` (flows 150s, 166o), flows at d2b907bd; Tab sent as the hardware keyboard's own key events
+| Row / check | Result | Notes |
+|---|---|---|
+| KF-Z on 985b3f4d, before #166 (run 46826551700) | ❌ (expected) | Worth it's bottom (y 1557) on the list's bottom (1557): the ring's bottom edge cut where the list meets the bar (shot looked at) |
+| KF-Z on 471063ce, with #166 (run 46826582289) | 🟢 | Worth it's bottom (y 1536) 21 px (8 dp) clear of the list's bottom and Add; the ring whole (shot looked at) |
+Note: `input keyevent` moves the focus but leaves Flutter out of its keyboard highlight mode (no ring, so `RevealFocused` stays off); runs 46823783155 and 46823814857 used it and read the same on both builds. #166's retro KF-1 and KF-1h used it too (the focus order only); KF-1r used the hardware keyboard's events.
+
+### #114 The daily reminder's "Add a spend" action — 08137b72 (landed; first 🟢 on 0d8fc120) — 🟢 — 2026-12-02 06:08 UTC
+Build: staging debug built in each job: 0d8fc120 (master 985b3f4d merged in), APK sha256 `95acab99b2167a7e58050bc1ce9d323690f69460c5f0d3934b4c863eaef67b97`; the landing head 08137b72 (master 0fdd8125 merged in), APK sha256 `98fb6dc17fecc15d15cd59178fe77ba0be6a770582d4d996fa5973f9f6125779` · Device: CI emulator, Android 14, zone UTC; the clock moved by root
+Rows: `group-114.sh` (flows 114r, 114l), `group-114b.sh`; the reminder posted by moving the clock to a few minutes before the first one scheduled and restarting Piggybow (an inexact alarm's window is fixed when it's scheduled); title, text and action from `dumpsys notification`
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46794206150) | 🟢 | `+3725: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `reminder_scheduler_test.dart` and `add_shortcut_test.dart` named |
+| RA-1 en-US, de-DE, es-ES, fr-FR, pt-BR (run 46800661944) | 🟢 5/5 | each posted, its one action "Add a spend" / "Ausgabe hinzufügen" / "Agregar gasto" / "Ajouter une dépense" / "Adicionar gasto"; texts "Anything to note today?", "Eine Minute für dein Geldtagebuch?", "¿Gastaste o ahorraste algo hoy? Anótalo.", "Quelque chose à noter aujourd'hui ?", "Um minutinho para o seu diário financeiro?"; the es-ES shade looked at (run 46794314016) |
+| RA-2w warm, RA-2c cold (run 46800661944) | 🟢 | the action from the shade: the Add sheet on Spent; cold with the process gone before the tap |
+| RA-2t the reminder's own tap, RA-2l the lock on (run 46809682615) | 🟢 | the own tap: Add; with the lock: the lock screen first (looked at), the PIN, then Add on Spent |
+| The landing head 08137b72: RA-2w, RA-2c, RA-2l (run 46817924314; CI 46817716757 `+3758`) | 🟢 | its master merge brought #176's sheets on the root navigator, so the action's paths ran again: Add on Spent warm and cold, the lock first with it on (the Add sheet's shot looked at); the texts and the own tap unchanged |
+History: run 46794314016 posted only es-ES (the script's 30 s lead against an inexact alarm's window); run 46800661944 ran past the job's 60 minutes before its evidence was uploaded, so its rows rest on the log.
+
+### #115 The store's rating prompt at a happy moment — 0fdd8125 — 🟢 (the dialog itself: phone row P11) — 2026-12-02 05:30 UTC
+Build: staging debug built in the job from 0fdd8125 (master 376c889 merged in): APK sha256 `2ef28bdb157c06965fe6f9efad8b0b8f7b11c0808792b99fca915425d5c7319d` · Device: CI emulator, Android 14 (no Play Store, no account), zone UTC; the clock moved by root
+Rows: `group-115.sh` (flows 115g, 115c), flows at 8d94f9c; the app's debug lines (`review: asked`, `review: flow unavailable|done`) and `device.rating_first_seen` / `device.rating_last_asked`; each goal reached read after its celebration closes, when the app asks
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46814186375) | 🟢 | `+3749: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `rating_rules_test.dart` and `rating_test.dart` named (b705ed42, run 46793860365) |
+| RV-0 the 14-day minimum (run 46814453604) | 🟢 | the first day: no ask; first_seen that day, last_asked unset |
+| RV-1 the ask, 14 days on | 🟢 | one `review: asked`, last_asked that day, then `review: flow unavailable`; Play Core's ReviewService binding in the log |
+| RV-2 harmless | 🟢 | Piggybow alive, no ANR, in front on Home's goal card |
+| RV-3 once | 🟢 | a second goal the same day: no ask, last_asked unchanged |
+| RV-4 the 90 days | 🟢 | 90 days after the ask: one ask again |
+History: run 46811443663 (b705ed42) failed RV-1..RV-4 on the row script (a Back after each clock move closed Piggybow), not the app.
+
+### #166 A keyboard focus fully in view above the add sheet's pinned bar — b6e2347a — retro 🟢 (landed on a UX waiver; KF-1 the soft-keyboard case ❌) — 2026-12-02 05:16 UTC
+Build: staging debug built in the job from b6e2347a, the landed head: APK sha256 `b2588d97a25cbe6b9a303b11bbc038ada5187119bfff167523b27571bbef5969` · Device: CI emulator, Android 14, zone UTC; it has a hardware keyboard ("AT Translated Set 2"), with the on-screen keyboard shown beside it by this image's setting
+Rows: `group-166.sh` (focus_box.py; flows 166s, 166h, 166t), flows at cc38f25; Shift+Tab sent as the hardware keyboard's own events
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46800657314) | 🟢 | `+3721: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!" |
+| The goldens (d1b50b03, the same `lib/` and `test/goldens`) | 🟢 | 442 PNGs: 440 byte-identical to master 985b3f4d, the 2 FR2 shots byte-identical to render 46789251692 (source 0b0b2bd9); the manifest 442 with 0 mismatches; FR2 looked at |
+| KF-1r Tab to Add, Shift+Tab back to Worth it (run 46813396549) | 🟢 | 6 presses (Repeat, the photo, the date, Not really, Not sure, Worth it); the chip and 8 dp clear of the list's bottom and Add; the ring whole (shot looked at) |
+| KF-1h Tab down, the on-screen keyboard off beside the hardware one | 🟢 | the note, then Worth it, its ring clear |
+| KF-2 the touch control | 🟢 | a touch on Worth it scrolls nothing |
+| KF-1 Tab down, the on-screen keyboard showing | ❌ | with the note focused the sheet is short and the items under the note aren't built, so Tab goes from the note to Add. The same on master before #166 (985b3f4d, run 46815949781): pre-existing, F-166-1, for the post-0.3.0 focus work |
+| The same rows on master before #166 (run 46815949781) | ⚪ | KF-1r, KF-1h and KF-2 pass there too: on this screen size Worth it lands well clear of the bar either way, so these rows show no regression rather than #166's fix, which rests on its widget tests and the FR2 golden (320 dp, text ×2) |
+History: runs 46791694241, 46793909129, 46796108984 and 46802231297 failed on the row script (disabling input methods didn't hold; `input keycombination` didn't hold Shift; a hideKeyboard with no keyboard pressed Back and closed the sheet), not the app.
+
+### master: #157 on master, Year in review's arrow keys — 879cefc9 — 🟢 (YK-1's first press: Android's touch mode) — 2026-12-02 02:02 UTC
+Build: debug built in each job: master b5e7206d (#157 landed on a UX waiver), then 879cefc9 · Device: CI emulator, Android 14; the clock set by root to 1 Dec 2026, 12:00 in Asia/Bangkok, YEAR_FULL
+Rows: `group-157.sh` (flows 157o, 157h; keys through `input keyevent`, the card and the focus from the accessibility dump), flows at a738a915, then 9cdf1a0f
+| Row / check | Result | Notes |
+|---|---|---|
+| Build lines | 🟢 | b5e7206d (run 46780220394): APK sha256 `c2669b1a983f7e13cf7214a85b6e4e37fd06960689d6e18e37ff67455671c02e`; 879cefc9 (run 46786877011): `5b1db8a293dbaa20c47b023ee7dd14b3879936c28e0eb4855326882a0cb51689`; both built in the job |
+| YK-2 Tab to →, Enter ×6 | 🟢 | both runs: the last card (thanks), the focus on Share my year |
+| YK-1k opened with Tab + Enter, → ×6, ← | 🟢 | intro, noted, saved, worth, goals, calm, thanks; ← calm (run 46786877011) |
+| YK-1 opened with a tap, → ×6, ← | ⚪ platform | both runs: the first → turns nothing (intro, intro, noted … calm; ← goals). No view has input focus before it (0 focused nodes), the app's view has it after. In a window started by touch with nothing focused, Android's touch-mode exit uses up the first navigation key, as in native apps. Not changed for 0.3.0 (F-157-1, closed) |
+
+### #177 Backup and restore streamed — 985b3f4d — ❌ on the 2× memory target, waived by UX (every other row 🟢) — 2026-12-02 01:57 UTC
+Build: debug built in the job from ccbe6143 (985b3f4d adds only #158's `lib/theme/theme.dart` and its tests; `android/` and the rest of `lib/` identical) · Device: CI emulator, Android 14, zone UTC, `ram 2048` (raised to 2560 MB), heapgrowthlimit 192m; 16 generated noise photos (24859680 bytes), the backup file 33247765 bytes
+Rows: `group-lowram2x.sh` (flows 142e, 142b, 142c, lrv_view, lrc_pick, lrc_leave), flows at dbd4e3c5; dumpsys every second, VmRSS / RssAnon every 200 ms; rises over the lowest of the first samples
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46787989746) | 🟢 | `+3716: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `backup_stream_test.dart` named in ccbe6143's run 46785501462; the goldens byte-identical to master d3f38b34's |
+| Build line (run 46785737707) | 🟢 | `head ccbe614379e955e786627a38863c56501211a621 \| APK sha256 36c57013d9d92863ee0b580c4a503421657d8375574c70804f8a6ab6e0e51a60 (built in this job)` |
+| LR-1, LR-2 | 🟢 | the file made; "Your journal is back.", 16 photos back, each opened in the viewer; alive, no ANR |
+| LR-3, LR-4 the restore's copy | 🟢 | none left in `cache/restore` after a restore; while Restore is open the copy is there (33247765 bytes, the file's size), and gone after Back with no restore |
+| LR-1m the backup's rise under 2× the file | ❌ | RSS +109 MB = 3.42×, PSS +99 MB = 3.13× (the file 31.7 MB); Dart's heap +54 MB |
+| LR-2m the restore's rise under 2× the file | ❌ | RSS +99 MB = 3.14×, PSS +91 MB = 2.86×; Dart's heap +82 MB; the Java heap's peak 7 MB (70 before) |
+| Against earlier builds (RSS at 200 ms) | | backup +456 (before #175) → +210 (#175) → +109; restore +219 → +160 → +99 |
+Note: a debug build compiles code as it first runs, inside each step's rise, and a streamed pipeline leaves garbage until a collection; a release build may rise less. This harness needs `run-as` (a debug build) to take the file. UX waived the two 2× rows (+109 / +99 MB being inside the 100–150 MB budget); F-LR-1 is mitigated, and closes on a phone row with the release build.
+
+### #175 Backup: the sealed payload in one byte buffer — 879cefc9 — 🟢 (F-LR-1 stays open) — 2026-12-02 01:12 UTC
+Build: debug built in each job: this PR at f69a91b3 (879cefc9 adds only #157's year-review screen and its test; `lib/backup` identical) and master d7ec5daa before it · Device: CI emulator, Android 14, zone UTC, `ram 2048` (raised to 2560 MB), heapgrowthlimit 192m; 16 generated noise photos (24859680 bytes), the backup file 33247757 bytes on both
+Rows: `group-lowram.sh`, flows at a738a915: `dumpsys meminfo` every second, and VmRSS / RssAnon every 200 ms by a loop on the device; rises from the app at rest (the lowest of the first samples)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46777456341) | 🟢 | `+3677: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; the two fixture tests (version 1's bytes, byte for byte; version 1 files open in every later build) named in f69a91b3's run 46773092750, `test/backup` unchanged since |
+| Build lines | 🟢 | f69a91b3 (run 46775543643): APK sha256 `9e9f530828ceb9a16139cedb1a0bb05c2b0eca739d12ef6e8d19b0646fdbbfa5`; d7ec5daa (run 46775673218): `05fa892852111283d9e868efa4f8a6f94a52b15f67f611e004a5d3987b4c018a`; both built in the job |
+| LR-1, LR-2 on both builds | 🟢 | the file made; "Your journal is back.", 16 photos back, each opened in the viewer; alive, no ANR |
+| The backup's peak rise | 🟢 | RSS at 200 ms +456 → +210 MB; PSS at 1 s +367 → +208; Dart's heap ("Unknown") +364 → +154. Three runs before the fix spread by 80 MB at 1 s: the drop is past it |
+| The restore's peak rise | 🟢 | RSS +219 → +160 MB; PSS +203 → +191; the Java heap's peak 70 MB on both (the picked file's read; the streamed restore's part) |
+| What's left (F-LR-1) | | the backup's rise still ~6.6× the file, against the 100–150 MB estimate: the streamed backup and restore are the follow-up |
+
+### master: the photo backup with a 128 MB app heap — ff032c56 — 🟢 — 2026-12-01 23:57 UTC
+Build: the same APK as the run above (debug, ff032c56) · Device: as above, with `dalvik.vm.heapgrowthlimit` 128m (set by root, the framework restarted)
+Rows: `group-lowram128.sh`, flows at 31169691
+| Row / check | Result | Notes |
+|---|---|---|
+| LR-1 (run 46768936538) | 🟢 | the file made, alive, no ANR; PSS 346 → 682 MB, Dart's heap ("Unknown") 147 → 493, the Java heap at most 12 MB |
+| LR-2 | 🟢 | 16 back, each opened, alive, no ANR; PSS 345 → 553 MB; the Java heap at most 70 MB, under the 128 MB limit: no out-of-memory |
+
+### #172 CI: the NDK in place before Gradle, and downloads that retry — 88962a0e — 🟢 — 2026-12-01 23:21 UTC
+Build: debug built in the job from 88962a0e (master 69411353 merged in) · Device: CI emulator, Android 14, zone UTC
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46764272299) | 🟢 | `+3671: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL, deno and trackers green; named in `android_ndk_workflow_test.dart`: the action installs the NDK Flutter builds with, every job that runs Gradle has the NDK first with the cache its workflow may use, three tries each checked, every download retries; `workflow_bash_test.dart`: every run step parses |
+| The workflow from this branch (run 46764460912) | 🟢 | `--ref ci/ndk-preinstall`, kind debug, tags smoke: the restore-only cache missed (`Cache not found for input keys: android-ndk-Linux-X64-28.2.13676358`), then `NDK 28.2.13676358: installed (try 1)` in 27 s, before the build |
+| Build line | 🟢 | `head 88962a0e3fad26115bb87c48978473f394f8c3e6 \| APK sha256 05fa892852111283d9e868efa4f8a6f94a52b15f67f611e004a5d3987b4c018a (debug, built in this job)`; installed = built |
+| Smoke | 🟢 | `2/2 Flows Passed in 3m 35s` (flows 00 and 10); no installable in the evidence |
+Note: this run proved the install path; "in place" shows once a workflow that saves the cache has run.
+
+### master: the photo backup on a low-RAM emulator — ff032c56 — 🟢 rows, F-LR-1 open on the memory peak — 2026-12-01 23:08 UTC
+Build: debug built in the job from ff032c56 · Device: CI emulator, Android 14, zone UTC, `ram 2048` raised by the image to 2560 MB (MemTotal 2534120 kB), heapgrowthlimit 192m; 16 generated noise photos (24859680 bytes kept)
+Rows: `group-lowram.sh` (flows 142e, 142b, 142c, lrv_view), flows at 9634c4ac; `dumpsys meminfo` every second in the background
+| Row / check | Result | Notes |
+|---|---|---|
+| Build line (run 46760808055) | 🟢 | `head ff032c56ca6fde33c90f27c71287412f120fbcb0 \| APK sha256 aedf5283ecd9214e66fb8d1d21d1d86a268056157b0e4cde4793adb3c9c69bcb (built in this job)` |
+| LR-1 Back up | 🟢 | a 33247733-byte file; Piggybow alive, no ANR |
+| LR-2 Delete everything → Restore | 🟢 | "Your journal is back.", 16 photos back, each of the 16 opened in the viewer; alive, no ANR |
+| The memory peaks (F-LR-1) | ❗ | Back up: TOTAL PSS 331 MB at rest → 760 MB in about 20 s, then about 500 MB held: +429 MB, ~13× the file, against the 100–150 MB estimate; the Java heap 7 MB and Native Heap 35 MB at that sample, Private Dirty 594 MB (anonymous memory: most likely Dart's own heap). Restore: 346 → 540 MB, one sample at Java heap 101 MB. Swap ~128 MB all through. A debug (JIT) build: its at-rest number is above a release build's; the rise is data |
+Run (b), the same rows with a 128 MB app heap: run 46768936538.
+
+### #151 A keyboard ring on menu items — 69411353 — 🟢 (device-free) — 2026-12-01 22:49 UTC
+Build: none of its own here · Device: —
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46760797836) | 🟢 | `+3665: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; named in `menu_keyboard_ring_test.dart` and `add_again_goldens_test.dart`: with a keyboard the focused item has the ring, by touch no ring even while the item has the focus, the ring at least 3:1 against the menu, RG1–RG4 |
+| The goldens | 🟢 | 436 PNGs: 434 byte-identical to master ff032c56, the 2 RG4 shots byte-identical to render 46756601786 (source 71fe8a88); the manifest 436 with 0 mismatches; RG4 looked at (the edit sheet's menu at 320 dp, text ×2: the ring drawn whole around "Add again today") |
+| ⚪ On the emulator | | not needed for a drawn ring: the keyboard and touch cases are widget tests, and RG4 shows the focused state |
+
+### #171 The emulator workflow's Inputs step parses again — ff032c56 — 🟢 — 2026-12-01 22:31 UTC
+Build: staging debug built in the job from ff032c56 · Device: CI emulator, Android 14, zone UTC, `ram 2048`
+| Row / check | Result | Notes |
+|---|---|---|
+| Why | | the Inputs step from #147 failed in a second on master (`unexpected EOF while looking for matching '`): an apostrophe inside a double-quoted default |
+| CI on this head, read per test (run 46757558344) | 🟢 | `+3658: All tests passed!`, 0 failed, 0 `[E]`; named in `workflow_bash_test.dart`: the reader finds a step that does not parse (the control), and every run step in the workflows and the composite actions parses |
+| The workflow from this branch (run 46757643939) | 🟢 | `--ref fix/emulator-inputs-quote`, kind debug, tags smoke, ram 2048: Inputs passes, its line ends `ram 2048M` |
+| Build line | 🟢 | `head ff032c56ca6fde33c90f27c71287412f120fbcb0 \| APK sha256 aedf5283ecd9214e66fb8d1d21d1d86a268056157b0e4cde4793adb3c9c69bcb (built in this job)` |
+| The ram input | 🟢 | `hw.ramSize=2048M` in the AVD's config; the memory line: `hw.ramSize 2048M \| MemTotal 2534120 kB \| dalvik.vm.heapgrowthlimit 192m \| dalvik.vm.heapsize 576m` |
+| Smoke (JUnit) | 🟢 | 2 tests, 0 failures: flow 00 (the start, every tab, alive after 60 s) and flow 10 (the journal loop); no installable in the evidence |
+Note: the emulator logged `Increasing RAM size to 2560MB`. This system image raises any smaller setting to 2560 MB, so a low-RAM row here runs at about 2.4 GB whatever `ram` says.
+
+### #142 Receipt photos in the backup file — 3cc9c65e — 🟢 (the left-out line ⏳) — 2026-12-01 21:43 UTC
+Build: staging debug built in the job from 3cc9c65e (master 47b5ae60 merged in, plus the goldens) · Device: CI emulator, Android 14, zone UTC; generated pictures only: the test receipt, and a 1600 × 1600 noise image that doesn't compress
+Flows: `group-142.sh` (flows 142e, 142b, 142c), flows at 5840bd44
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46736452920) | 🟢 | `+3654: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; named in `backup_photos_test.dart` and `backup_photos_ui_test.dart`: newest first by the entry's day up to the cap, the real cap (25 MiB exactly all go, the next one left out), a restore leaves exactly the file's photos, the left-out line read out and Done back to Me, nothing said when the share sheet is dismissed |
+| The goldens | 🟢 | 434 PNGs: 416 byte-identical to master 47b5ae60, the 18 changed shots byte-identical to render 46734734091 (source a99fcf7a); the manifest 434 with 0 mismatches; `backup_photos-left-out` and `restore_replace` looked at |
+| Build line (run 46745158544) | 🟢 | `head 3cc9c65e14e46f55ae4d7acf5fa319b8126bd1a7 \| APK sha256 aedf5283ecd9214e66fb8d1d21d1d86a268056157b0e4cde4793adb3c9c69bcb (built in this job)` |
+| BP-1 one photo, the round trip | 🟢 | the receipt's copy 122459 bytes; Back up made a 51985-byte file (the payload is gzip inside the seal, and the receipt compresses); Delete all my data → Restore: "Receipt1" back, its photo under the same name with the same sha256 |
+| BP-2 past the 25 MiB cap | 🟢 | 18 noise photos (1553730 bytes each, 27967140 in all): newest first, 16 fit (24859680 bytes), 2 don't; the file 33247869 bytes, 1.337 per photo byte that fits, against ~37.4 MB had all 18 gone in |
+| BP-3 that file restored | 🟢 | 16 photos back of 18: the count the cap leaves; which 16 rests on the unit test |
+| ⏳ The left-out line | | shows only after a backup that went somewhere; this image's share sheet offers no target that stays on the device (Nearby Share, Drive, Gmail) and account-backed targets are never used, so the backup was dismissed; the line rests on the widget tests |
+History: run 46738624531 failed 3 of 3 on the row script (a size floor that didn't allow for the gzip; a stat format adb's shell split), not the app: the app kept 16 of 18 and restored 16 there too. No installable in either run's evidence.
+
+### #150 Snack bars float above the + instead of lifting it — 978f91e3 — 🟢 (TalkBack ⏳) — 2026-12-01 19:56 UTC
+Build: staging debug built in the job from 978f91e3 (master 60004777 merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-150.sh` (places from the accessibility dump, `snack_pos.py`), flows at 045b0346
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46723330614) | 🟢 | `+3622: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; named: "Added" floats above the +, "Added" is read out (a live region), and the controls a fixed snack bar lifts the + / a floating one leaves it |
+| The goldens | 🟢 | 428 PNGs: 416 byte-identical to master 60004777, 12 byte-identical to render 46721537416 (source 23bded62); the manifest 428 with 0 mismatches; the round-up offer and Add again looked at |
+| Build line (run 46728728365) | 🟢 | `head 978f91e30ca295b5b1944698515b5025f69bf3f8 \| APK sha256 d21fdfaaae0896445d576a7c811e5255c18266aa9014bf7523d143f01e377375 (built in this job)` |
+| FS-1, FS-2 "Added" | 🟢 | floats above "+ Add" and the tab bar (shot looked at), the + where it was; goes by itself within 15 s |
+| FS-3, FS-3b, FS-3u, FS-4 Add again | 🟢 | the Undo snack above the + and the tab bar, the + unmoved; left alone it goes (no screen reader on this driver); Undo removes only the copy; a swipe down closes it within 1 s |
+| FS-5, FS-6, FS-7 the round-up offer | 🟢 | "Added." / "Hinzugefügt." on its own line, then the question, above the + and the tab bar, at text ×1, ×2 and in German |
+| ⏳ TalkBack | | the snack read out, the offer waiting with TalkBack on: the tester, in the TalkBack row on a phone |
+History: run 46725648762 failed three rows on the row script (the Undo snack expected to stay under this driver, a swipe right, onboarding at ×2), not the app.
+
+### master: #149 on master, a spend's category once on Timeline — 60004777 — 🟢 — 2026-12-01 19:08 UTC
+Build: staging debug built in the job from 60004777 · Device: CI emulator, Android 14, zone UTC, en-US
+Flows: `group-149.sh` (flow 149a), flows at 82c85bd5
+| Row / check | Result | Notes |
+|---|---|---|
+| Build line (run 46720982437) | 🟢 | `head 600047774ecfa514f1d8b756f52d1a80f24d15d9 \| APK sha256 72e32a4d39b00df660fe6c506c8e1b8ec3b75becfee5757a860503a34f03f04f (built in this job)` |
+| CO-1 no note, no feeling | 🟢 | the row's spoken label: "Food & drinks \| $1.00" |
+| CO-2 no note, Worth it | 🟢 | "Food & drinks \| Worth it \| $2.00" |
+| CO-3 a note, Worth it | 🟢 | "Lunch \| Food & drinks · Worth it \| $3.00" |
+| CO-4 a note, no feeling | 🟢 | "Lunch \| Food & drinks \| $4.00" (shot looked at: the same four rows) |
+
+### #149 Timeline: a spend with no note names its category once — 60004777 — 🟢 (device-free; the emulator rows on master above) — 2026-12-01 18:57 UTC
+Build: none of its own here · Device: —
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46717173064) | 🟢 | `+3620: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; master e9049b61's 3608 plus this PR's 12 (`timeline_category_once_test.dart` 7, `timeline_category_goldens_test.dart` 5), the rest proved by the count |
+| The goldens | 🟢 | 428 PNGs: 423 byte-identical to master e9049b61, the 5 TC1 shots byte-identical to render 46715159290 (source 22d781a3); the manifest 428 with 0 mismatches; TC1 looked at in English and German |
+
+### #140 Receipt photos: picking, the app's copy, the sheet and the Timeline mark — e9049b61 — 🟢 (the camera on a phone ⏳) — 2026-12-01 18:26 UTC
+Build: staging debug built in the job from e9049b61 (67125d55 on master 75d9fbb1, plus the keyboard fix and its test) · Device: CI emulator, Android 14, zone UTC; a generated 1500 × 3200 test receipt with an Exif segment and a comment as markers
+Flows: `group-140.sh` (MF-1 `manifest-components.sh`; flows 140a, 140p_pick, 140b, 140c, 140k/140k2, 140d1/140d2, 137b), flows at f247170d
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46708149999) | 🟢 | `+3608: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; deno, SQL and trackers green; `receipt_photo_keyboard_test.dart` named. Its control: red on 52f4f142 (run 46705347439, `+3607 -1`: photo-take at 656, expected ≤ 480) |
+| The goldens | 🟢 | none changed after 67125d55; there, 423 PNGs: 407 byte-identical to master 75d9fbb1, the 16 RC1–RC4 shots byte-identical to render 46685434037 (source c3984746); the manifest 423 with 0 mismatches |
+| MF-1 the merged manifest | 🟢 | `aapt2` on each job's APK, master 75d9fbb1 (run 46691529114) against this PR: only `ImagePickerFileProvider` (exported=false) and `ModuleDependencies` (enabled=false, exported=false) added; `<queries>` and permissions unchanged |
+| Build line (run 46710629919) | 🟢 | `head e9049b61a05825b2e44f9c5e1bd7459406237b41 \| APK sha256 206fba4a8dd9278039bd1585b02065e0f9d53343bae859ea34aad8b5289ac35c (built in this job)` |
+| RP-1 the pick | 🟢 | Add a receipt photo → Choose from gallery → Android's photo picker → the test receipt; the thumbnail, Replace, Remove; the viewer; after Add, Timeline: "Has a receipt photo" |
+| RP-2 the app's copy | 🟢 | one `<v4 id>.jpg`, 750 × 1600 (long side ≤ 1600, the shape kept), no Exif and neither marker (the source's are the control); no picker copy in `cache/`; the original unchanged |
+| RP-3, RP-4 | 🟢 | Remove photo + Save changes: the mark and the file gone; Delete everything with a photo: the folder gone, the original unchanged |
+| RP-6 the keyboard up | 🟢 3/3 | the amount's keyboard shown at every tap: the Take a photo / Choose from gallery / Cancel sheet above it 3 of 3 (shots looked at) |
+| RP-7 Don't keep activities (evidence) | INFO | on while the picker was up: Piggybow paused under the picker's sheet, not closed (the same process); back, the draft whole with the photo; the unsaved photo swept at the next start |
+| ⏳ the camera | | the emulator image's camera app crashes at start (no camera device) and Android closes the screen under it; the round trip on a phone: the tester, with a person there |
+History: F-140-1 on 67125d55 (the choices behind the keyboard: 1 of 3 in RP-6, run 46699342293) → fixed here. Runs 46691518306 and 46695866585 failed on the row script (a focus check that named the launcher over the picker's sheet; the keyboard), not the app.
+
+### master: the goal-screen flows after #146 — 2b104eb9 — 🟢 (86a ❌ on its own stale step, 🟢 on the fixed flow) — 2026-12-01 15:52 UTC
+Build: staging debug built in each job from 2b104eb9 · Device: CI emulator, Android 14, zone UTC
+Rows: `group-146m.sh` (flows at e1c47ff2), `pr60.sh` with fake_now 2026-11-28T05:00:00Z (e1c47ff2), `pr61.sh` (ef56e0af)
+| Row / check | Result | Notes |
+|---|---|---|
+| Why | | #146 puts the goal's name as a heading at the top of the goal's detail, so the rest of that screen sits lower |
+| GM-21 flow 21 (run 46672007445) | 🟢 | the celebration once; "You reached Bike!" at once, never the first-save line; the reached goal read-only; the same after a relaunch |
+| GM-93b flow 93b (same run) | 🟢 | a euro save on a goal with a take-out; the "Saved Today" row tapped with no scroll; editing below the taken-out amount refused, above kept |
+| TD-1..3 flows 79a–c (run 46672016628) | 🟢 3/0 | the target date, the pace line (79a's outlook asserted with no scroll), 79b at font scale 2.0, 79c no line |
+| TO-1, TO-2 flows 86a, 86b (run 46677675420) | 🟢 2/0 | Take out refused over the saved amount, $50 out on the goal, Timeline and Summary, deleted again; the refusal at font scale 2.0 (shots looked at) |
+History: GM-86a ❌ in run 46672007445 on the flow, not the app: it still tapped the take-out's delete confirmation, gone since "Undo after a delete" (#123, 29 Nov); the app deleted at once with "Deleted." and Undo, the goal back. The flow fixed (ef56e0af), and every literal id in the flows checked against master's code: no other stale one.
+
+### #137 Receipt photos: the store, its deletes and the backup rules (no UI yet) — 22954b0b — 🟢 — 2026-12-01 15:43 UTC
+Build: staging debug built in the job from 22954b0b (the final head, master 2b104eb9 merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-137.sh` (`group-137ps.sh`, `group-137flows.sh`, `pr87.sh`), flows at 87e75288
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46671905588) | 🟢 | `+3554: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; `receipt_photos_test.dart` and `receipt_photos_platform_test.dart` named per case (the start's sweep, Delete all my data, Undo keeps the photo, a restore replaces the folder, no photo id in a backup, Android's backup rules name only the journal and the settings) |
+| Build line (run 46674834057) | 🟢 | `head 22954b0b4d22e44c6202540648cdde5a433ec952 \| APK sha256 83738437f8690c232ac49924a769ae42bea3c0dfbbd2b3bb1d2de155df7c2b9b (built in this job)` |
+| PS-1 the folder | 🟢 | after the first start, `files/` holds `journal.db` and `receipt_photos`; the folder empty |
+| PS-2 the start's sweep | 🟢 | planted with `run-as`, the app stopped: a `.jpg` with a valid photo id no entry names, a `.jpg.part`, `stray.txt`, a `junk/` folder (4 listed: the control); after a start, the folder there and empty |
+| PS-3 Delete everything | 🟢 | a photo planted while the app runs (listed); after Delete everything, gone, with its folder (back, empty, at the next start) |
+| 137-10, 137-76 | 🟢 | flow 10 (delete with Undo), flow 76 (Add again; Undo removes only the copy) |
+| BK-1..9, BK-4c | 🟢 10/0 | `pr87.sh`: the backup file's rows, a restore replacing the journal included |
+| ⏳ a photo added and kept | | the picker, the camera and the viewer come with the PR that brings the UI |
+History: the run's `log.txt` kept only the last child's rows (each child reopened it); the rows were read from the job's log. Fixed in the flows at 7952aa93.
+
+### #146 Chips wrap whole words; the goal's name is the detail's heading — 2b104eb9 — 🟢 (read out as a heading ⏳) — 2026-12-01 14:48 UTC
+Build: staging debug built in the job from 2b104eb9 (the final head, master df597ba1 merged in) · Device: CI emulator, Android 14, zone UTC
+Flows: `group-146.sh` (flows 146a, 146b, the accessibility dump), flows at 064b5582
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 46667210358) | 🟢 | `+3528: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; SQL and deno green; named in `test/goal_screens_test.dart`: "the bar says Savings goal; the goal's name is the heading, whole" |
+| Build line (run 46669759205) | 🟢 | `head 2b104eb9ff98c67d4a2df03514e81ea6f64485be \| APK sha256 c292cf60b6877bbcad170d7d8757f8cc41fbea4d339a13714d2c0f6acbaaa122 (built in this job)` |
+| HD-1 font scale 1.0 | 🟢 | a 40-character name, "Unforgettable mountain holidays together": the bar says "Savings goal"; the name is the heading, whole over two lines (shot looked at) |
+| HD-2 320 dp wide, font scale 2.0 | 🟢 | the bar one line, "Savings goal"; the heading four lines, one word each; "Unforgettable" scaled down to fit whole; no word cut, no "…" (shot looked at) |
+| HD-3 the accessibility dump | 🟢 | the `goal-name-heading` node reads the whole name, x 54–1026 of 1080 px, under the bar's node |
+| ⏳ read out as a heading | | the dump has no heading attribute; the header flag rests on the widget test (`isSemantics(isHeader: true)`). TalkBack on a phone: the tester, in the TalkBack row on the store build |
+
 ### #143 Delete everything: the phone's currency again, as a fresh install — 7999edce — 🟢 — 2026-12-01 09:23 UTC
 Build: staging debug built in the job from 7999edce (the post-merge head, master b6c2362f merged in) · Device: CI emulator, Android 14, zone UTC
 Flows: `group-143.sh` (flow 143a), flows at 4d7cc80
