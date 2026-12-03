@@ -15,6 +15,11 @@ object WidgetStore {
     fun load(context: Context): String? =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(SNAPSHOT, null)
 
+    /** Delete everything (F-WG-1): the whole file goes, not only its key. */
+    fun clear(context: Context) {
+        context.deleteSharedPreferences(FILE)
+    }
+
     /** Kept before the widget is drawn from it (commit, not apply). */
     fun save(context: Context, snapshot: String) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)

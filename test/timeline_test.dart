@@ -91,6 +91,7 @@ void main() {
       money(12050),
       money(5000),
     ], extra: (t) => {t.colorScheme.primary});
+    expect(find.text(money(12050)), findsWidgets);
     expect(find.textContaining('-${money(12050)}'), findsNothing);
     expect(find.textContaining('−'), findsNothing, reason: 'no minus sign');
     expect(byId('tl-add'), findsOneWidget);

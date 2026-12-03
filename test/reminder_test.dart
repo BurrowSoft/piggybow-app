@@ -193,6 +193,7 @@ void main() {
     testWidgets('a reminder tapped opens the Add sheet', (tester) async {
       final app = TestApp();
       await app.pump(tester);
+      tester.expectScreen('home-screen');
       expect(find.byType(EntrySheet), findsNothing);
       app.reminders.tap();
       await tester.pumpAndSettle();

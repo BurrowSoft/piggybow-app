@@ -78,7 +78,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: SizedBox(width: 240, child: Rainbow(percent: 100)),
               ),
               const SizedBox(height: 8),
-              const Center(child: PigView(mood: PigMood.happy)),
+              const Center(child: PigView(plain: true, mood: PigMood.happy)),
               const SizedBox(height: 24),
               WholeWordsText(
                 l10n.onbWelcomeTitle,

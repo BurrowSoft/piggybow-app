@@ -341,13 +341,16 @@ void main() {
       expect(jsonEncode(request.toJson()), isNot(contains(a)));
     });
 
-    test('only the journal, the photo store, the entry, its sheet and its Timeline row name '
-        'a photo: never the tips, the suggestions, the CSV or a share', () {
+    test('only the journal, the photo store, the entry, its sheet, the sheet\'s draft and its '
+        'Timeline row name a photo: never the tips, the suggestions, the CSV or a share', () {
       final reads = RegExp(r'\.photo\b|receipt_photos|ReceiptPhotos');
       final allowed = {
         'lib/journal/entry.dart',
         'lib/journal/journal_store.dart',
         'lib/journal/receipt_photos.dart',
+        // The sheet's draft while a pick is out: beside the journal, on the
+        // phone only, out of its backup (entry_draft_test).
+        'lib/journal/entry_draft.dart',
         // The sheet that adds, shows and removes it, and the Timeline row's
         // mark: on the phone, never sent.
         'lib/features/add/entry_sheet.dart',

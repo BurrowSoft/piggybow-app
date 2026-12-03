@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../core/action_snack.dart';
 import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
 import '../../core/chip_label.dart';
@@ -34,6 +35,7 @@ import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
 import '../../tips/tips.dart';
+import '../../challenges/challenges.dart' show ChallengeKind;
 import '../../wants/want.dart';
 import '../add/entry_sheet.dart';
 import '../goal/rainbow.dart';
@@ -43,6 +45,7 @@ import '../repeat/repeat_choice.dart';
 import '../review/year_review_card.dart';
 import '../shell/home_shell.dart' show homeIsOnScreen, homeOnScreen;
 import '../shell/tab_top.dart';
+import '../challenges/challenges_screen.dart';
 import '../tips/tips_ui.dart';
 import '../wants/wants_screen.dart';
 
@@ -77,7 +80,11 @@ class _HomeData {
     required this.yearReview,
     required this.nothingDays,
     this.dueWants = const [],
+    this.challenge,
   });
+
+  /// The gentle challenge on and its steps (feature 41); null when none.
+  final ({ChallengeKind kind, int steps})? challenge;
 
   /// The wait list's wants due today or before (feature 35), the one due
   /// longest first: Home asks about one at a time.
@@ -166,6 +173,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       services.lastAdd.addListener(_lastAddChanged);
       services.justAdded.addListener(_added);
       services.lastMilestone.addListener(_rebuild);
+      services.lastChallengeDone.addListener(_rebuild);
       homeOnScreen.addListener(_onScreenChanged);
       services.pigTips?.on.addListener(_loadTip);
       _lifecycle = AppLifecycleListener(onResume: _load);
@@ -180,6 +188,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     _services?.lastAdd.removeListener(_lastAddChanged);
     _services?.justAdded.removeListener(_added);
     _services?.lastMilestone.removeListener(_rebuild);
+    _services?.lastChallengeDone.removeListener(_rebuild);
     homeOnScreen.removeListener(_onScreenChanged);
     _services?.pigTips?.on.removeListener(_loadTip);
     _lifecycle?.dispose();
@@ -296,14 +305,16 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       night: isNight(services.clock.nowIn(services.localDay.zone).hour),
       lastAdd: services.lastAdd.value,
       milestone: services.lastMilestone.value,
+      challengeDone: services.lastChallengeDone.value,
       nothingToday: data.nothingDays.contains(services.localDay.todayWire),
       hold: _hold,
       moment: moment,
     );
   }
 
-  /// Nothing today (feature 27): today noted, with no money; the snackbar's
-  /// Undo takes it back.
+  /// Nothing today (feature 27): today noted, with no money; the message's
+  /// Undo takes it back (showActionSnack, F-UNDO-1: after a key, Undo puts
+  /// the focus back on Nothing today).
   Future<void> _nothingToday() async {
     final services = context.services;
     final l10n = AppLocalizations.of(context);
@@ -323,17 +334,14 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       messenger?.showSnackBar(SnackBar(content: Text(l10n.errGeneric)));
       return;
     }
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.nothingTodaySnack),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () => store.unmarkNothingDay(day),
-          ),
-        ),
-      );
+    if (messenger == null) return;
+    await showActionSnack(
+      messenger,
+      lines: [l10n.nothingTodaySnack],
+      action: l10n.undo,
+      onAction: () => store.unmarkNothingDay(day),
+      focusAfter: const ActionSnackFocus(used: ['home-week-nothing']),
+    );
   }
 
   Future<void> _load() async {
@@ -388,6 +396,10 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
           : null,
       nothingDays: await store.nothingDays(),
       dueWants: dueFirst(await store.wants(), localDay.todayWire),
+      challenge: switch (await store.challengeProgress()) {
+        final p? => (kind: p.challenge.kind, steps: p.steps),
+        null => null,
+      },
     );
     // A goal just reached is celebrated once (plan §3.4); an ended goal
     // never is.
@@ -438,6 +450,18 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
           zone: services.localDay.zone,
         );
         if (shown != null && mounted) services.lastMilestone.value = shown;
+        // A gentle challenge done (feature 41): recorded once, and the
+        // pig's moment when Home is on screen and no other moment is up.
+        if (homeIsOnScreen &&
+            services.lastMilestone.value == null &&
+            services.lastChallengeDone.value == null) {
+          final done = await services.journal.finishChallenge(
+            today: services.localDay.todayWire,
+          );
+          if (done != null && mounted) {
+            services.lastChallengeDone.value = done;
+          }
+        }
       } while (_checkAgain && mounted);
     } on Object catch (error, stack) {
       FlutterError.reportError(
@@ -572,6 +596,15 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                   ],
                   const SizedBox(height: 16),
                   _WeekCard(data: data, onNothingToday: _nothingToday),
+                  // The gentle challenge on (feature 41): a quiet line, no
+                  // card, no nudges.
+                  if (data.challenge case final on?)
+                    _ChallengeLine(
+                      text: l10n.chHomeLine(
+                        challengeProgressText(l10n, on.kind, on.steps),
+                      ),
+                      onTap: () => unawaited(openChallenges(context)),
+                    ),
                   if (data.unfeltYesterday.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     _YesterdayCard(
@@ -898,6 +931,58 @@ class _NoGoalCard extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Home's line while a gentle challenge is on (feature 41): a line, not a
+/// card. Its text starts where the cards' text does (a card's 4 dp margin
+/// and 16 dp padding), a chevron at its end says a tap opens the page, the
+/// row is at least 48 dp tall, and TalkBack and VoiceOver hear "Opens the
+/// challenge" after it.
+class _ChallengeLine extends StatelessWidget {
+  const _ChallengeLine({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: TestId(
+        'home-challenge',
+        button: true,
+        child: Semantics(
+          hint: AppLocalizations.of(context).chHomeLineHint,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: WholeWordsText(
+                        text,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

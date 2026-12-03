@@ -312,8 +312,34 @@ void main() {
       };
       for (final MapEntry(:key, :value) in bad.entries) {
         expect(() => BackupSnapshot.fromJson(value), throwsA(isA<NotABackup>()), reason: key);
+        // The same once the opening isolate has turned what it could into
+        // bytes: what it can't read it leaves for fromJson to refuse.
+        expect(
+          () => BackupSnapshot.fromJson(decodeBackupPhotos(jsonDecode(jsonEncode(value)))),
+          throwsA(isA<NotABackup>()),
+          reason: '$key, decoded first',
+        );
       }
       expect(BackupSnapshot.fromJson(good).journal.photos.keys, [a]);
+    });
+
+    test("decoded in the opening isolate: each photo's base64 becomes its bytes, "
+        'in place, and the file reads the same either way', () async {
+      await spend('2026-11-01', photo: a, size: 6, fill: 1);
+      await spend('2026-11-20', photo: b, size: 8, fill: 2);
+      final made = await store.photosForBackup(await store.snapshot());
+      final text = fileJson(made.journal, made.photos);
+      final decoded = decodeBackupPhotos(jsonDecode(jsonEncode(text)))! as Map<String, Object?>;
+      final photos = (decoded['journal']! as Map<String, Object?>)['photos']! as List<Object?>;
+      expect([for (final p in photos) (p! as Map<String, Object?>)['jpeg']], [jpegOf(8, 2), jpegOf(6, 1)]);
+      expect([for (final p in photos) (p! as Map<String, Object?>)['jpeg']], everyElement(isA<Uint8List>()));
+      final viaBytes = BackupSnapshot.fromJson(decoded).journal.photos;
+      final viaText = BackupSnapshot.fromJson(text).journal.photos;
+      expect(viaBytes.keys, [b, a]);
+      expect(viaBytes, viaText);
+      // Anything that isn't a backup's JSON passes through untouched.
+      expect(decodeBackupPhotos('not a map'), 'not a map');
+      expect(decodeBackupPhotos({'journal': 7}), {'journal': 7});
     });
 
     test('checked before anything is touched: a photo with metadata, not a JPEG, '

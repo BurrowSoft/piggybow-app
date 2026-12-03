@@ -275,15 +275,19 @@ class _PlanCard extends StatelessWidget {
     final price = wholePrice(plan.price);
     // Yearly only (decision 85): a plan of another period needs its own
     // strings first.
-    final (id, name, trialLine, priceLine, startLabel) = switch (plan.period) {
-      PlusPeriod.year => (
-        'plus-plan-yearly',
-        l10n.plusPlanYearly,
-        l10n.plusTrialYearly(price),
-        l10n.plusPriceYearly(price),
-        l10n.plusStartYearly,
-      ),
-    };
+    // The renewal line is the period's own (Apple 3.1.2): a new period
+    // brings its own, never a year's.
+    final (id, name, trialLine, priceLine, renewsLine, startLabel) =
+        switch (plan.period) {
+          PlusPeriod.year => (
+            'plus-plan-yearly',
+            l10n.plusPlanYearly,
+            l10n.plusTrialYearly(price),
+            l10n.plusPriceYearly(price),
+            l10n.plusRenewsYearly,
+            l10n.plusStartYearly,
+          ),
+        };
     return TestId.container(
       id,
       child: Card(
@@ -316,6 +320,18 @@ class _PlanCard extends StatelessWidget {
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface),
                   ),
                 ),
+              // Under the price, wherever it shows: the renewal (Apple
+              // 3.1.2; the Terms' renewal clause).
+              const SizedBox(height: 4),
+              TestId.container(
+                '$id-renews',
+                child: WholeWordsText(
+                  renewsLine,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               TestId(
                 '$id-start',

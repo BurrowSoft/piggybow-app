@@ -56,7 +56,7 @@ void main() {
 
   test("the channel's method is the same on both sides", () {
     expect(
-      read('android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt'),
+      read('android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt'),
       contains('const val UPDATE_WIDGET = "${ChannelWidgetBridge.method}"'),
     );
   });
@@ -83,10 +83,10 @@ void main() {
   test("the widget's taps: #58's action for +, its own for the widget, both "
       'marked as from the widget', () {
     final widget = read('android/app/src/main/kotlin/com/burrowsoft/piggybow/widget/PiggybowWidget.kt');
-    expect(widget, contains('.setAction(MainActivity.ACTION_ADD_SPEND)'));
-    expect(widget, contains('.putExtra(MainActivity.EXTRA_FROM_WIDGET, true)'));
-    expect(widget, contains('.setAction(MainActivity.ACTION_OPEN_FROM_WIDGET)'));
-    expect(widget, isNot(contains('const val ACTION_ADD_SPEND')), reason: "MainActivity's, once");
+    expect(widget, contains('.setAction(PiggybowActivity.ACTION_ADD_SPEND)'));
+    expect(widget, contains('.putExtra(PiggybowActivity.EXTRA_FROM_WIDGET, true)'));
+    expect(widget, contains('.setAction(PiggybowActivity.ACTION_OPEN_FROM_WIDGET)'));
+    expect(widget, isNot(contains('const val ACTION_ADD_SPEND')), reason: "PiggybowActivity's, once");
     final main = read('lib/main.dart').replaceAll(RegExp(r'\s+'), ' ');
     expect(main, contains('PlatformLaunchActions(onFromWidget: () => appLock?.lockNow())'));
   });

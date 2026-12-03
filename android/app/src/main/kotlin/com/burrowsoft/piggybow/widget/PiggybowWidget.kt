@@ -10,7 +10,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
-import com.burrowsoft.piggybow.MainActivity
+import com.burrowsoft.piggybow.PiggybowActivity
 import com.burrowsoft.piggybow.R
 import java.time.ZonedDateTime
 
@@ -189,8 +189,8 @@ class PiggybowWidget : AppWidgetProvider() {
         private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
             context,
             REQUEST_OPEN,
-            Intent(context, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_OPEN_FROM_WIDGET)
+            Intent(context, PiggybowActivity::class.java)
+                .setAction(PiggybowActivity.ACTION_OPEN_FROM_WIDGET)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -203,9 +203,9 @@ class PiggybowWidget : AppWidgetProvider() {
         private fun addSpend(context: Context): PendingIntent = PendingIntent.getActivity(
             context,
             REQUEST_ADD,
-            Intent(context, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_ADD_SPEND)
-                .putExtra(MainActivity.EXTRA_FROM_WIDGET, true)
+            Intent(context, PiggybowActivity::class.java)
+                .setAction(PiggybowActivity.ACTION_ADD_SPEND)
+                .putExtra(PiggybowActivity.EXTRA_FROM_WIDGET, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
