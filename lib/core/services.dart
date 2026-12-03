@@ -6,6 +6,8 @@ import '../features/app_icon/app_icon.dart' show AppIconPlatform;
 import '../features/plus/plus_entitlement.dart';
 import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
+import '../features/widget/widget_sync.dart'
+    show ChannelWidgetBridge, WidgetBridge;
 import '../journal/entry_draft.dart';
 import '../journal/journal_store.dart';
 import '../journal/receipt_picker.dart';
@@ -35,12 +37,17 @@ class AppServices {
     this.plus,
     this.pigTips,
     this.receiptPicker,
+    this.widget = const ChannelWidgetBridge(),
     this.appIcons,
     this.stagingTestError = stagingToolsEnabled ? throwStagingTestError : null,
     bool onboarded = true,
   }) : onboarded = ValueNotifier(onboarded);
 
   final Clock clock;
+
+  /// The home-screen widget's store on the phone: Delete everything clears
+  /// it, whatever Plus says (F-WG-1).
+  final WidgetBridge widget;
 
   /// Today on this phone (its live time zone).
   final LocalDay localDay;

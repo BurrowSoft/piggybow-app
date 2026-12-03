@@ -100,6 +100,13 @@ class PiggybowActivity : FlutterFragmentActivity() {
                     // The Android version, read once at start-up: Android 7
                     // can't draw dark navigation-bar icons (lib/core/system_bars.dart).
                     result.success(Build.VERSION.SDK_INT)
+                } else if (call.method == CLEAR_WIDGET) {
+                    // Delete everything (lib/features/me/me_actions.dart),
+                    // whatever Plus says: the widget's store gone, and every
+                    // widget drawn again from nothing (F-WG-1).
+                    WidgetStore.clear(this)
+                    PiggybowWidget.drawAll(this)
+                    result.success(null)
                 } else if (call.method == TAKE_LAUNCH_ACTION) {
                     // The shortcut's action, once: taking it clears it.
                     result.success(launchAction)
@@ -380,6 +387,9 @@ class PiggybowActivity : FlutterFragmentActivity() {
 
         // lib/features/widget/widget_sync.dart's ChannelWidgetBridge.method.
         const val UPDATE_WIDGET = "updateWidget"
+
+        // ChannelWidgetBridge.clearMethod: Delete everything's.
+        const val CLEAR_WIDGET = "clearWidget"
 
         const val BACKUP_CHANNEL = "com.burrowsoft.piggybow/backup"
         const val OPEN_BACKUP_FILE = "openBackupFile"
