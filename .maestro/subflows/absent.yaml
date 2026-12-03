@@ -1,0 +1,19 @@
+# No pass by not looking: ID counts as absent only on the screen ANCHOR
+# shows (its own id, asserted first), after a scroll down and back up
+# (reveal's) that would have brought ID into view anywhere on that screen.
+# Then the screen is asserted again (the scroll didn't leave it).
+# env: ID, ANCHOR (home-screen, me-screen, goal-screen, or a tab when the
+# screen has no id of its own)
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: ${ANCHOR}
+    timeout: 15000
+- runFlow:
+    file: reveal.yaml
+    env: { ID: "${ID}" }
+- assertNotVisible:
+    id: ${ID}
+- assertVisible:
+    id: ${ANCHOR}

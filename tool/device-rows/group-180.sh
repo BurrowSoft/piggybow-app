@@ -35,7 +35,9 @@ DAY=$(A shell date +%F | tr -d '\r')
 if MF_NAME=180d mf flows/pb1/180d_day.yaml -e DAY="$DAY"; then
   dump cal3
   TABS=$(grep -oE 'resource-id="tab-(home|timeline|summary|me)"' "$OUT/cal3.xml" | sort -u | tr '\n' ' ')
-  if [ -z "$TABS" ]; then row CAL-3 PASS "today ($DAY) tapped: the day's sheet, over the tabs (none in the tree while it's up; shot 180-day-sheet)"
+  # no pass by not looking: the day's sheet itself in the same dump first
+  if ! grep -q 'resource-id="cal-day-sheet"' "$OUT/cal3.xml"; then row CAL-3 FAIL "no day's sheet in the dump (cal3): 'no tabs' couldn't be read on it"
+  elif [ -z "$TABS" ]; then row CAL-3 PASS "today ($DAY) tapped: the day's sheet (in the dump), over the tabs (none in the tree while it's up; shot 180-day-sheet)"
   else row CAL-3 FAIL "the day's sheet up, but the tabs are still in the tree: $TABS (under the sheet, not covered?)"; fi
 else row CAL-3 FAIL "flow 180d (today's cell cal-day-$DAY, or its sheet)"; fi
 

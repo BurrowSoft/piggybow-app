@@ -128,7 +128,10 @@ target_row(){ # target_row <row> <tag> <file bytes>
 # LR_CACHE (group-lowram2x.sh): the restore's copy of the picked file
 # (cache/restore/picked-*.piggybow) is gone after a restore, and when the
 # Restore screen closes without one
-picked_count(){ A shell run-as "$P" ls cache/restore 2>/dev/null | tr -d '\r' | grep -c '^picked-.*\.piggybow$'; }
+picked_count(){ # picked-*.piggybow copies in cache/restore; "unread" when the app's cache can't be listed (no pass by not looking)
+  A shell run-as "$P" ls -a cache 2>/dev/null | tr -d '\r' | grep -qx '\.' || { echo unread; return; }
+  A shell run-as "$P" ls cache/restore 2>/dev/null | tr -d '\r' | grep -c '^picked-.*\.piggybow$'
+}
 backup_copy(){
   local name; name=$(A shell run-as "$P" ls cache/export 2>/dev/null | tr -d '\r' | grep -E '^piggybow-backup-[0-9-]+\.piggybow$' | head -1)
   [ -n "$name" ] || { echo 0; return 1; }

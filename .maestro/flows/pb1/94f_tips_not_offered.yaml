@@ -6,8 +6,9 @@ tags: [tips, lang]
 ---
 - runFlow: ../../subflows/launch_keep_locale.yaml   # the script cleared the app, then set its language
 - runFlow: ../../subflows/to_home.yaml
-- assertNotVisible:
-    id: home-idea-ai
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-idea-ai, ANCHOR: home-screen }
 # The app really is in the language set (a positive check: otherwise an
 # English app would pass these rows for the wrong reason)
 - assertVisible:

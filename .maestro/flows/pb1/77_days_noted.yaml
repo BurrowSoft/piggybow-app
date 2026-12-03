@@ -14,8 +14,9 @@ tags: [noted]
 - runFlow:
     file: ../../subflows/add_spend.yaml
     env: { AMOUNT: "7", CAT: "food" }
-- assertNotVisible:
-    id: home-week-noted
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-week-noted, ANCHOR: home-screen }
 # A spend on Monday: 2 days
 - runFlow:
     file: ../../subflows/add_dated.yaml

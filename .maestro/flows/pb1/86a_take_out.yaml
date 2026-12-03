@@ -9,8 +9,9 @@ tags: [takeout]
 - runFlow:
     file: ../../subflows/create_goal.yaml
     env: { NAME: "Bike", AMOUNT: "500", START: "0" }
-- assertNotVisible:
-    id: goal-take-out                             # nothing saved yet
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: goal-take-out, ANCHOR: goal-screen }                             # nothing saved yet
 - runFlow:
     file: ../../subflows/add_savings.yaml
     env: { AMOUNT: "200", GOAL: "Bike" }

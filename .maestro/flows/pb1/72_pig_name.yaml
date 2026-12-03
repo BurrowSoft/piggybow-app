@@ -4,8 +4,9 @@ tags: [pigname]
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
 - runFlow: ../../subflows/to_home.yaml
-- assertNotVisible:
-    id: home-pig-name                               # no name yet
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-pig-name, ANCHOR: home-screen }                               # no name yet
 # Name it: Mochi
 - tapOn:
     id: tab-me
@@ -62,8 +63,9 @@ tags: [pigname]
     text: "(?s).*Give your pig a name.*"
 - tapOn:
     id: tab-home
-- assertNotVisible:
-    id: home-pig-name
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-pig-name, ANCHOR: home-screen }
 # At most 20 characters: a 24-character paste keeps its first 20
 - tapOn:
     id: tab-me

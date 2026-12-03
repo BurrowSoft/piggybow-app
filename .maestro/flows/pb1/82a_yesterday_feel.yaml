@@ -6,8 +6,9 @@ tags: [yesterday]
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
 - runFlow: ../../subflows/to_home.yaml
-- assertNotVisible:
-    id: home-yesterday                            # nothing yesterday yet
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-yesterday, ANCHOR: home-screen }                            # nothing yesterday yet
 - runFlow:
     file: ../../subflows/add_dated.yaml
     env: { SEG: add-seg-spent, AMOUNT: "5", CAT: "food", DAY: "Friday, November 27, 2026" }

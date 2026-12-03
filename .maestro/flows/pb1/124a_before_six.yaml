@@ -7,6 +7,7 @@ tags: [pig, nothing-today]
 - runFlow: ../../subflows/to_home.yaml
 - waitForAnimationToEnd:
     timeout: 3000
-- assertNotVisible:
-    id: home-week-nothing
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-week-nothing, ANCHOR: home-screen }
 - takeScreenshot: 124a-1759

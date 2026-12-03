@@ -4,4 +4,8 @@ tags: [snack, diag]
 # Run by group-020snack-anim1.sh at 15 s and at 60 s after part 1.
 ---
 - takeScreenshot: 020d-at-${AT}
+# Piggybow on its tabs first (no pass by not looking: a crash or another app
+# in front would hide the snack too)
+- assertVisible:
+    id: "tab-home|tab-timeline|tab-summary|tab-me"
 - assertNotVisible: "Added again for today"

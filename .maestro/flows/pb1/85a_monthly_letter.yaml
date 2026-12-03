@@ -6,8 +6,9 @@ tags: [letter]
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
 - runFlow: ../../subflows/to_home.yaml
-- assertNotVisible:
-    id: home-letter                               # no November entries yet
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-letter, ANCHOR: home-screen }                               # no November entries yet
 # November: two worth-it Food spends, a Transport spend, a save; 3 days
 - runFlow:
     file: ../../subflows/add_dated_prev_month.yaml
@@ -43,8 +44,9 @@ tags: [letter]
 - assertVisible:
     id: home-letter-days
 - assertVisible: "(?s).*You noted something on 3 days\\..*"
-- assertNotVisible:
-    id: home-letter-goals                         # no goal reached in November
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-letter-goals, ANCHOR: home-screen }    # no goal reached in November
 - takeScreenshot: 85-letter
 # Me's switch: off hides it, on brings it back
 - tapOn:
@@ -60,8 +62,9 @@ tags: [letter]
     id: me-letters
 - tapOn:
     id: tab-home
-- assertNotVisible:
-    id: home-letter
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-letter, ANCHOR: home-screen }
 - tapOn:
     id: tab-me
 - runFlow:

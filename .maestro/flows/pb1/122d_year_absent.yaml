@@ -6,29 +6,15 @@ tags: [review]
 - runFlow:
     file: ../../subflows/year_fixture.yaml
     env: { FIXTURE: "${FIXTURE}" }
-- assertNotVisible:
-    id: home-year-review
-- swipe:
-    direction: UP
-- assertNotVisible:
-    id: home-year-review
-- swipe:
-    direction: UP
-- assertNotVisible:
-    id: home-year-review
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-year-review, ANCHOR: home-screen }
 - takeScreenshot: 122d-home-${FIXTURE}
 - tapOn:
     id: tab-me
-- assertNotVisible:
-    id: me-year-review
-- swipe:
-    direction: UP
-- assertNotVisible:
-    id: me-year-review
-- swipe:
-    direction: UP
-- assertNotVisible:
-    id: me-year-review
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: me-year-review, ANCHOR: me-screen }
 - runFlow:
     file: ../../subflows/reveal.yaml
     env: { ID: me-delete }

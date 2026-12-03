@@ -4,8 +4,9 @@ tags: [pb1, reminder]
 ---
 - runFlow: ../../subflows/fresh_launch_notif_unset.yaml
 - runFlow: ../../subflows/to_home.yaml
-- assertNotVisible:
-    id: home-reminder-yes             # not before the first entry
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-reminder-yes, ANCHOR: home-screen }             # not before the first entry
 - runFlow: ../../subflows/add_first_spend.yaml
 - extendedWaitUntil:
     visible:
@@ -20,8 +21,9 @@ tags: [pb1, reminder]
     visible: "Allow"                  # Android 13+'s permission dialog (system UI)
     timeout: 10000
 - tapOn: "Allow"
-- assertNotVisible:
-    id: home-reminder-yes             # answered
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-reminder-yes, ANCHOR: home-screen }             # answered
 - tapOn:
     id: tab-me
 - runFlow:
@@ -42,5 +44,6 @@ tags: [pb1, reminder]
     visible:
       id: home-pig
     timeout: 20000
-- assertNotVisible:
-    id: home-reminder-yes
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-reminder-yes, ANCHOR: home-screen }
