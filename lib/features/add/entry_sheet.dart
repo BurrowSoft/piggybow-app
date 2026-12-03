@@ -1221,11 +1221,15 @@ class _EntrySheetState extends State<EntrySheet> {
               child: RevealFocused(
               child: currency == null || date == null || today == null
                   ? const SizedBox.shrink()
-                  : SingleChildScrollView(
+                  // Its own focus group (F-166-1): Tab goes through every
+                  // control of the form, in reading order, before the bar's
+                  // Add below it. Ordered with the bar, the controls scrolled
+                  // below the fold came after Add (with the keyboard up,
+                  // little of the form is in view), and Tab skipped them.
+                  : FocusTraversalGroup(
+                  child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
+                      children: [
                         SegmentedButton<EntryType>(
                           showSelectedIcon: false,
                           segments: [
@@ -1624,9 +1628,9 @@ class _EntrySheetState extends State<EntrySheet> {
                             repeat: _repeatOf!,
                             onManage: () => _manageRepeat(_repeatOf!),
                           ),
-                        ],
-                      ),
+                      ],
                     ),
+                  ),
               ),
             ),
             if (_failed)
