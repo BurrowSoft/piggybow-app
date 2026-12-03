@@ -64,7 +64,7 @@ void main() {
       expect(byId('challenge-start-${kind.id}'), findsOneWidget);
     }
     expect(en.chNoteWeek, 'Note 7 days');
-    expect(en.chNoSpendWeekendHow, 'Mark a Saturday and Sunday "Nothing today".');
+    expect(en.chNoSpendWeekendHow, 'Mark a Saturday and Sunday “Nothing today”.');
 
     await tester.tapId('challenge-start-note_seven_days');
     await tester.pumpAndSettle();

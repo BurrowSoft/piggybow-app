@@ -269,7 +269,7 @@ void main() {
     );
     expect(
       en.calDayMarked(en.nothingTodayButton),
-      'You marked this day "Nothing today".',
+      'You marked this day “Nothing today”.',
     );
     // A sheet has no Back button: the system back closes it.
     await tester.binding.handlePopRoute();
