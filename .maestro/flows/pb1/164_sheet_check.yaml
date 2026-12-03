@@ -3,10 +3,16 @@ name: "PR 164 part - the Add sheet as typed (12, Food, Lunch receipt; shot 164-r
 tags: [pr164]
 # env: TAG
 ---
+# The sheet first (its Cancel), wherever it's scrolled: a sheet rebuilt after
+# the activity was destroyed comes back where the user left it, at the photo,
+# with the amount above the fold. Then the amount brought into view and read.
 - extendedWaitUntil:
     visible:
-      id: add-amount
+      id: add-back
     timeout: 20000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-amount }
 - assertVisible:
     id: add-amount
     text: "(?s).*12.*"
