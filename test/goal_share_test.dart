@@ -110,6 +110,7 @@ void main() {
     testWidgets('an $why goal has no "Share this goal"', (tester) async {
       await open(tester, location: '/home/goal/$id');
       await settle(tester, byId('goal-screen'));
+      tester.expectScreen('goal-screen');
       expect(byId('goal-share'), findsNothing);
     });
   }
