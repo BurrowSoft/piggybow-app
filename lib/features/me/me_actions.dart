@@ -15,7 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
-import '../widget/widget_sync.dart' show WidgetBridge;
+import '../widget/widget_bridge.dart' show WidgetBridge;
 
 /// The folders in the app's own cache that hold export files: ours, the
 /// one share_plus copies a file into for the share sheet, and the one

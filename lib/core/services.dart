@@ -6,8 +6,7 @@ import '../features/app_icon/app_icon.dart' show AppIconPlatform;
 import '../features/plus/plus_entitlement.dart';
 import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
-import '../features/widget/widget_sync.dart'
-    show ChannelWidgetBridge, WidgetBridge;
+import '../features/widget/widget_bridge.dart';
 import '../journal/entry_draft.dart';
 import '../journal/journal_store.dart';
 import '../journal/receipt_picker.dart';
