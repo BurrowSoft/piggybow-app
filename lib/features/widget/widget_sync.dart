@@ -42,7 +42,7 @@ class ChannelWidgetBridge implements WidgetBridge {
   static const method = 'updateWidget';
 
   /// The settings channel's method that takes away what the widget keeps
-  /// (MainActivity.kt; on an iPhone, the App Group's widget/ from 39-3).
+  /// (PiggybowActivity.kt; on an iPhone, the App Group's widget/ from 39-3).
   static const clearMethod = 'clearWidget';
 
   /// Takes away what the widget keeps (Delete everything, F-WG-1), on every

@@ -142,10 +142,10 @@ void main() {
       expect(asked, 1);
     });
 
-    test('MainActivity answers it, under the same name, by deleting the '
+    test('PiggybowActivity answers it, under the same name, by deleting the '
         "widget's store", () {
       final kotlin = File(
-        'android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt',
+        'android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt',
       ).readAsStringSync();
       expect(
         kotlin,
