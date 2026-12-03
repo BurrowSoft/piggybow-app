@@ -77,6 +77,12 @@ void main() {
   testWidgets('a long-press offers Add again today: the copy is dated today, with the '
       'same type, amount, category and note, and no feeling yet', (tester) async {
     final app = await open(tester, seed: lunch);
+    // The control: a row that offers Add again offers TalkBack its
+    // long-press too.
+    expect(
+      tester.getSemantics(byId('tl-row-entry-1')),
+      containsSemantics(hasTapAction: true, hasLongPressAction: true),
+    );
     await longPress(tester, 'tl-row-entry-1');
     expect(find.text('Add again today'), findsOneWidget);
     await tester.tapId('tl-repeat');
@@ -250,6 +256,11 @@ void main() {
       },
     );
     expect(byId('tl-row-entry-1').hitTestable(), findsOneWidget);
+    // TalkBack offers no long-press on it: one would only repeat the tap.
+    expect(
+      tester.getSemantics(byId('tl-row-entry-1')),
+      containsSemantics(hasTapAction: true, hasLongPressAction: false),
+    );
     await longPress(tester, 'tl-row-entry-1');
     // With nothing to offer on a long-press, the press is a tap: its edit
     // sheet opens (the old test tapped the row again, under that sheet).
