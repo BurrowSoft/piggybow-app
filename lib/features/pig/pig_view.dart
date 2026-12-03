@@ -3,8 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../challenges/challenges.dart' show ChallengeKind;
 import '../../l10n/gen/app_localizations.dart';
+import '../../pig/pig_outfit.dart';
 import '../../pig/pig_mood.dart';
+import '../challenges/challenges_screen.dart' show challengeName;
 
 /// The pig's file for [mood]: `design/pig-{mood}.svg`, byte for byte.
 String pigAsset(PigMood mood) => 'assets/pig/pig-${mood.name}.svg';
@@ -14,6 +17,8 @@ String pigAsset(PigMood mood) => 'assets/pig/pig-${mood.name}.svg';
 /// instead of leaving its place blank until the file is decoded.
 Future<void> precachePigs() => precacheSvgs([
   for (final mood in PigMood.values) pigAsset(mood),
+  // The outfits too (feature 46): Home never shows the pig a frame without.
+  for (final outfit in PigOutfit.values) outfit.asset,
 ]);
 
 /// Decodes [assets] into flutter_svg's cache. Startup never waits on it
@@ -36,7 +41,20 @@ Future<void> precacheSvgs(
 /// its line is in text beside it. Delighted hops once when it arrives,
 /// except under reduce-motion.
 class PigView extends StatefulWidget {
-  const PigView({super.key, required this.mood, this.size = 160});
+  const PigView({
+    super.key,
+    required this.mood,
+    this.size = 160,
+    this.outfit,
+    this.plain = false,
+  });
+
+  /// An outfit given outright (the outfit sheet's tiles, the goldens'
+  /// grid); otherwise the one the scope above says the pig wears.
+  final PigOutfit? outfit;
+
+  /// No outfit, whatever the scope says (onboarding, None's tile).
+  final bool plain;
 
   final PigMood mood;
   final double size;
@@ -87,11 +105,38 @@ class _PigViewState extends State<PigView> with SingleTickerProviderStateMixin {
         offset: Offset(0, -12 * math.sin(math.pi * _hop.value)),
         child: child,
       ),
-      child: SvgPicture.asset(
-        pigAsset(widget.mood),
-        width: widget.size,
-        height: widget.size,
+      child: _withOutfit(
+        widget,
+        context,
+        SvgPicture.asset(
+          pigAsset(widget.mood),
+          width: widget.size,
+          height: widget.size,
+        ),
       ),
+    ),
+  );
+}
+
+/// [face] with the outfit [widget] wears over it (feature 46), the same
+/// size, so the layer lands in its zone of the head and hops with the pig.
+Widget _withOutfit(PigView widget, BuildContext context, Widget face) {
+  final outfit =
+      widget.outfit ?? (widget.plain ? null : PigOutfitScope.maybeOf(context));
+  if (outfit == null) return face;
+  return SizedBox(
+    width: widget.size,
+    height: widget.size,
+    child: Stack(
+      children: [
+        face,
+        SvgPicture.asset(
+          outfit.asset,
+          key: ValueKey('pig-outfit-${outfit.id}'),
+          width: widget.size,
+          height: widget.size,
+        ),
+      ],
     ),
   );
 }
@@ -117,6 +162,13 @@ String pigLineText(
     'pigDelightedBand' => l10n.pigDelightedBand(args['band'] as int? ?? 1),
     'pigDelightedGoal' => l10n.pigDelightedGoal(
       args['goalName'] as String? ?? '',
+    ),
+    // A gentle challenge done (feature 41), by its name.
+    'chDone' => l10n.chDone(
+      challengeName(
+        l10n,
+        ChallengeKind.fromId(args['challenge']) ?? ChallengeKind.noSpendWeekend,
+      ),
     ),
     'pigSleepy1' => l10n.pigSleepy1,
     'pigSleepy2' => l10n.pigSleepy2,

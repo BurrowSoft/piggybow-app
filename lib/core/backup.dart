@@ -7,6 +7,25 @@ import 'local_prefs.dart';
 /// iPhone: its argument, a folder, is kept out of every backup.
 const excludeFromBackupMethod = 'excludeFromBackup';
 
+/// The settings channel's method that AppDelegate.swift answers on an
+/// iPhone: a file's Data Protection class, set and read back.
+const protectFileMethod = 'protectFile';
+
+/// iPhone: sets [path]'s Data Protection class to
+/// [protection] (a FileProtection's name) and reads it back. The class the
+/// file has now, or null when it couldn't be set or read (no such method:
+/// Android; or an error).
+Future<String?> protectFile(String path, String protection) async {
+  try {
+    return await const MethodChannel(settingsChannel).invokeMethod<String>(
+      protectFileMethod,
+      {'path': path, 'protection': protection},
+    );
+  } on Object {
+    return null;
+  }
+}
+
 /// iPhone: keeps [folder] and everything in it out of
 /// the iPhone's backups: iCloud Backup and a Mac's. Whether a Quick Start
 /// transfer skips it too is checked by hand on two iPhones.

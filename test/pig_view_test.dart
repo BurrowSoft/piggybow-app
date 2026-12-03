@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/features/pig/pig_view.dart';
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/pig/pig_mood.dart';
+import 'package:piggybow/pig/pig_outfit.dart';
 
 /// The pig's look and words (plan §4.1, §4.3, §4.4): the four moods' files
 /// parse, every line the mood contract can show has its own text, and the
@@ -152,22 +153,28 @@ void main() {
     );
   });
 
-  testWidgets('the four pigs are decoded before the first frame', (
+  testWidgets('the four pigs and the outfits are decoded before the first frame', (
     tester,
   ) async {
     await tester.runAsync(() async {
       svg.cache.clear();
       await precachePigs();
     });
-    expect(svg.cache.count, PigMood.values.length);
-    // Each pig's widget asks for those very keys: nothing new is decoded.
+    final decoded = PigMood.values.length + PigOutfit.values.length;
+    expect(svg.cache.count, decoded);
+    // Each pig's widget, wearing any outfit, asks for those very keys:
+    // nothing new is decoded.
     for (final mood in PigMood.values) {
-      await tester.pumpWidget(MaterialApp(home: PigView(mood: mood)));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-      expect(svg.cache.count, PigMood.values.length, reason: mood.name);
+      for (final outfit in [null, ...PigOutfit.values]) {
+        await tester.pumpWidget(
+          MaterialApp(home: PigView(mood: mood, outfit: outfit)),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+        expect(svg.cache.count, decoded, reason: '${mood.name} ${outfit?.id}');
+      }
     }
     final main = File('lib/main.dart').readAsStringSync();
     final start = main.indexOf('final pigsLoad = precachePigs();');
