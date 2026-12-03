@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: "#122 in the year card's preview: Send tapped (the row script reads the system's sheet)"
+tags: [review]
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: yir-share-send }
+- tapOn:
+    id: yir-share-send

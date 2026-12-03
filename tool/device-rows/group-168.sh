@@ -21,6 +21,10 @@
 #         render is steady, so bytes compare)
 #   GS-6c Beanie chosen, then Plus off (the plus-rows build in place, the pref
 #         kept) → byte for byte the plain one
+#   GS-3c the cold-start sweep: after GS-3 (share, Back), a force-stop and a
+#         cold start: nothing under cache/share_plus or cache/export (cache/
+#         listed before and after; a copy before is required, or nothing is
+#         proven)
 #   GS-3d a card shared, Back, then Delete everything: cache/ and files/
 #         listed whole (recursively): no piggybow-goal.png, nothing under
 #         share_plus ("unread" when they can't be listed: never a pass)
@@ -47,6 +51,13 @@ outfit_pref(){ # device.outfit; empty when the prefs were read without it, "unre
 export_ls(){ A shell run-as "$P" ls -la cache/export 2>&1 | tr -d '\r'; }   # a read folder lists "." and ".."
 sha_of(){ printf '%s' "$1" | awk '{print $3}'; }
 BAD_CHUNKS='tEXt|iTXt|zTXt|eXIf|tIME'
+tree_files(){ # tree_files <name> [dirs…]: every file under those dirs (default cache files) as dir/name; "unread: …" (false) when each wasn't listed or found missing
+  local name=$1 l d; shift; [ $# -gt 0 ] || set -- cache files
+  l=$(A shell run-as "$P" ls -laR "$@" 2>&1 | tr -d '\r'); printf '%s\n' "$l" > "$OUT/$name.txt"
+  printf '%s' "$l" | grep -q '^run-as:' && { echo "unread: $(printf '%s' "$l" | head -2 | tr '\n' ' ' | cut -c1-160)"; return 1; }
+  for d in "$@"; do printf '%s\n' "$l" | grep -qE "^$d:\$|$d: No such file" || { echo "unread: $d not listed ($name.txt)"; return 1; }; done
+  printf '%s\n' "$l" | awk '/:$/ { d = substr($0, 1, length($0) - 1); next } /^[-l]/ { n = $NF; if (n != "." && n != "..") print d "/" n }'
+}
 
 share_round(){ # share_round <tag>: Share → the sheet up → the file read → Back → the preview → the file gone
   SR_SHEET=""; SR_LS=""; SR_INFO=""; SR_GONE=""; SR_PREVIEW=""; SR_WORDS=""; SR_SP=""; SR_START=""
@@ -145,6 +156,23 @@ else
   row GS-3 FAIL "Share: amounts not back off ($SW2B), or: ${SR_SHEET:-} ${SR_GONE:-}"
 fi
 
+# ---- GS-3c the cold-start sweep: GS-3's share and Back, then a force-stop and a cold start
+if [ -n "$PA" ]; then
+  if B=$(tree_files gs3c-before cache); then
+    before=$(printf '%s\n' "$B" | grep -E '^cache/(share_plus|export)/' | tr '\n' ' ')
+    A shell am force-stop "$P"; sleep 1; A shell monkey -p "$P" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    app_top && sleep 6
+    TA=$(top); snap gs3c-cold >/dev/null
+    if AF=$(tree_files gs3c-after cache); then
+      after=$(printf '%s\n' "$AF" | grep -E '^cache/(share_plus|export)/' | tr '\n' ' ')
+      echo "$(stamp) GS-3c before the cold start: '$before'; after it: '$after' ($TA)"
+      if [ -z "$before" ]; then row GS-3c FAIL "no copy in cache/share_plus or cache/export before the cold start (gs3c-before.txt): nothing for the sweep to prove"
+      elif printf '%s' "$TA" | grep -q "$P/" && [ -z "$after" ]; then row GS-3c PASS "share and Back left '$before'; after a force-stop and a cold start (Piggybow in front), cache/ listed whole: nothing under share_plus or export (gs3c-before.txt, gs3c-after.txt)"
+      else row GS-3c FAIL "after the cold start: '$after' still there, or Piggybow not in front ('$TA')"; fi
+    else row GS-3c FAIL "$AF: no pass without the listing"; fi
+  else row GS-3c FAIL "$B: no pass without the listing"; fi
+else row GS-3c FAIL "not run: no share in GS-3"; fi
+
 # ---- GS-4 from Me → Reached goals
 if MF_NAME=168r-gs4 mf flows/pb1/168r_reached.yaml -e TAG=gs4 && MF_NAME=168s-gs4 mf flows/pb1/168s_open.yaml -e OPEN=goal-share -e TAG=reached && dump gs4; then
   CARD4=$($DI "$OUT/gs4.xml" goal-share-card)
@@ -194,19 +222,13 @@ else
 fi
 
 # ---- GS-3d a shared card, then Delete everything: no copy of it left
-tree_files(){ # tree_files: every file under cache/ and files/ as dir/name, or "unread: …" when they weren't both listed
-  local l; l=$(A shell run-as "$P" ls -laR cache files 2>&1 | tr -d '\r'); printf '%s\n' "$l" > "$OUT/gs3d-ls.txt"
-  if printf '%s' "$l" | grep -q '^run-as:' || ! { printf '%s' "$l" | grep -qE '^cache:$|cache: No such file'; } || ! { printf '%s' "$l" | grep -qE '^files:$|files: No such file'; }; then
-    echo "unread: $(printf '%s' "$l" | head -3 | tr '\n' ' ' | cut -c1-160)"; return 1
-  fi
-  printf '%s\n' "$l" | awk '/:$/ { d = substr($0, 1, length($0) - 1); next } /^[-l]/ { n = $NF; if (n != "." && n != "..") print d "/" n }'
-}
 card_png gs3d; echo "$(stamp) GS-3d the share before: $SR_INFO; after Back, share_plus's folder: '${SR_SP:-empty}'"
 if [ -n "$CP" ] && MF_NAME=168d mf flows/pb1/168d_delete.yaml; then
-  if TF=$(tree_files); then
+  if TF=$(tree_files gs3d-ls); then
     left=$(printf '%s\n' "$TF" | grep -E 'piggybow-goal|share_plus/' | tr '\n' ' ')
+    CN=$(printf '%s\n' "$TF" | grep -c '^cache/'); CL=$(printf '%s\n' "$TF" | grep '^cache/' | head -6 | tr '\n' ' ')
     echo "$(stamp) GS-3d after Delete everything: $(printf '%s\n' "$TF" | grep -c .) files under cache/ and files/ (gs3d-ls.txt); left of the card: '${left}'"
-    if [ -z "$left" ]; then row GS-3d PASS "a card shared and Back, then Delete everything: cache/ and files/ listed whole ($(printf '%s\n' "$TF" | grep -c .) files; gs3d-ls.txt), no piggybow-goal.png and nothing under share_plus"
+    if [ -z "$left" ]; then row GS-3d PASS "a card shared and Back, then Delete everything: cache/ and files/ listed whole ($(printf '%s\n' "$TF" | grep -c .) files; gs3d-ls.txt), no piggybow-goal.png and nothing under share_plus; cache/ now holds $CN file(s): ${CL:-none}"
     else row GS-3d FAIL "after Delete everything, the card is still on the phone: $left (gs3d-ls.txt)"; fi
   else row GS-3d FAIL "$TF (gs3d-ls.txt): no pass without the listing"; fi
 else

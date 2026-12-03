@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+name: "#122 from the year card's preview: Me → Delete all my data, then onboarding again to Home"
+tags: [review]
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "yir-share-screen"
+    commands:
+      - tapOn:
+          id: yir-share-close
+- runFlow:
+    when:
+      visible:
+        id: "yir-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- tapOn:
+    id: me-delete
+- tapOn:
+    id: me-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 20000
+- runFlow: ../../subflows/to_home.yaml

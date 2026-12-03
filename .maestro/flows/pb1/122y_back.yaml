@@ -1,0 +1,10 @@
+appId: ${APP_ID}
+name: "#122 back from the system's sheet: the year card's preview again (shot 122y-back-TAG)"
+tags: [review]
+# env: TAG
+---
+- extendedWaitUntil:
+    visible:
+      id: yir-share-screen
+    timeout: 10000
+- takeScreenshot: 122y-back-${TAG}

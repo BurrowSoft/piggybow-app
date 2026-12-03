@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: "#122 YEAR_FULL: the review opened from Home, to its last card, then its share preview (shot 122s-preview)"
+tags: [review]
+---
+- runFlow:
+    file: ../../subflows/year_fixture.yaml
+    env: { FIXTURE: YEAR_FULL }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-year-review-open }
+- tapOn:
+    id: home-year-review-open
+- extendedWaitUntil:
+    visible:
+      id: yir-screen
+    timeout: 10000
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: yir-next
+- assertVisible:
+    id: yir-card-thanks
+- tapOn:
+    id: yir-share
+- extendedWaitUntil:
+    visible:
+      id: yir-share-screen
+    timeout: 10000
+- takeScreenshot: 122s-preview
