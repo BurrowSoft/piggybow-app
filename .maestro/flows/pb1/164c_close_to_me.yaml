@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "PR 164 - a start that brings a draft back: the Add sheet comes (after Home's tabs), closed with its ✕; then Me (shot 164-me-TAG)"
+tags: [pr164]
+# env: TAG. The sheet opens a moment after the tabs: wait for it, not for
+# the tabs (run 47057658771's DR-6 pressed Back before it came).
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: add-amount
+    timeout: 20000
+- tapOn:
+    id: add-back
+- extendedWaitUntil:
+    notVisible:
+      id: add-amount
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- tapOn:
+    id: tab-me
+- extendedWaitUntil:
+    visible:
+      id: me-screen
+    timeout: 10000
+- takeScreenshot: 164-me-${TAG}

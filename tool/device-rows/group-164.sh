@@ -18,7 +18,9 @@
 #         the picker is up, then the photo picked: Android starts Piggybow
 #         again; the sheet comes back as typed WITH the picked photo (the
 #         plugin's lost data), and Add saves it
-#   DR-3c that photo through the same compress path as an ordinary pick's
+#   DR-3d "Don't keep activities" on (the emulator's developer setting): the
+#         pick reaches a new screen; the sheet back as typed WITH the photo
+#   DR-3c (after DR-3d; DR-3c-k after DR-3k) that photo through the same compress path as an ordinary pick's
 #         (DR-2): the same bytes, or the same dimensions and size within 2%
 #   DR-6  Delete everything wipes a draft (entry_draft.json gone, files/
 #         read), and the next start opens no sheet
@@ -34,6 +36,7 @@ PIC=/sdcard/Pictures/pb-receipt-test.jpg
 cleanup(){
   A shell rm -f "$PIC" >/dev/null 2>&1
   A shell settings put global auto_time 1 >/dev/null 2>&1   # DR-5 moved the clock
+  A shell settings put global always_finish_activities 0 >/dev/null 2>&1   # DR-3d
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
   rows_exit
 }
@@ -144,10 +147,10 @@ if MF_NAME=DR-3k-setup mf flows/pb1/164s_plain.yaml; then
           # at least the same size class and pixel dimensions
           PH3=$(photo_info dr3k); echo "$(stamp) DR-3k's stored photo: $PH3 (DR-2's: ${PH2:-not read})"
           read -r s2 b2 d2 <<<"${PH2:-none}"; read -r s3 b3 d3 <<<"$PH3"
-          if [ "$s2" = none ] || [ "$s3" = none ] || [ -z "${PH2:-}" ]; then row DR-3c FAIL "a stored photo not read (DR-2 '${PH2:-not read}', DR-3k '$PH3')"
-          elif [ "$s3" = "$s2" ]; then row DR-3c PASS "the restored pick's stored photo is byte for byte the ordinary pick's ($s3, $b3 bytes, $d3): the same compress path"
-          elif [ "$d3" = "$d2" ] && [ "$d3" != "?x?" ] && awk -v a="$b2" -v b="$b3" 'BEGIN { exit !(b >= a * 0.98 && b <= a * 1.02) }'; then row DR-3c PASS "the restored pick's stored photo has the ordinary pick's dimensions ($d3) and size within 2% ($b2 → $b3 bytes): the same compress path (bytes differ: $s2 / $s3)"
-          else row DR-3c FAIL "the restored pick's stored photo ($PH3) isn't the ordinary pick's ($PH2): another path?"; fi
+          if [ "$s2" = none ] || [ "$s3" = none ] || [ -z "${PH2:-}" ]; then row DR-3c-k FAIL "a stored photo not read (DR-2 '${PH2:-not read}', DR-3k '$PH3')"
+          elif [ "$s3" = "$s2" ]; then row DR-3c-k PASS "the restored pick's stored photo is byte for byte the ordinary pick's ($s3, $b3 bytes, $d3): the same compress path"
+          elif [ "$d3" = "$d2" ] && [ "$d3" != "?x?" ] && awk -v a="$b2" -v b="$b3" 'BEGIN { exit !(b >= a * 0.98 && b <= a * 1.02) }'; then row DR-3c-k PASS "the restored pick's stored photo has the ordinary pick's dimensions ($d3) and size within 2% ($b2 → $b3 bytes): the same compress path (bytes differ: $s2 / $s3)"
+          else row DR-3c-k FAIL "the restored pick's stored photo ($PH3) isn't the ordinary pick's ($PH2): another path?"; fi
         else
           row DR-3k FAIL "the sheet came back as typed and Add saved it, but the picked photo was NOT attached (the lost data read before it was stored?) (shot 164-after-kill, 164-after-kill.xml)"
         fi
@@ -176,26 +179,57 @@ fi
 restored DR-4 164s_lock.yaml 164l_restored_locked.yaml "with the app lock on: the lock screen first, no sheet over it; after the PIN 1357, the sheet as typed, and Add saved it"
 
 # DR-6: Delete everything wipes a draft. A real draft's body (from the
-# picker setup) written back to entry_draft.json while Piggybow sits on Me,
-# then Me → Delete all my data: the file gone (read where a sibling file is
-# still readable: no pass by not looking), and the next start opens no sheet.
+# picker setup) kept; the start that brings the sheet back, the sheet closed
+# with its ✕ (it drops that draft), Me; the body written back to
+# entry_draft.json with Piggybow in front on Me (no launch after, so it isn't
+# read again); Me → Delete all my data (flow 164d, no launch): the file gone
+# (read where files/ is still readable: no pass by not looking), and the next
+# start opens Home with no sheet.
 if MF_NAME=DR-6-setup mf flows/pb1/164s_plain.yaml && draft_here && draft_holds; then
   BODY=$(draft_body); A shell am force-stop "$P"; A shell input keyevent KEYCODE_BACK; sleep 1
-  if MF_NAME=DR-6-open mf flows/pb1/164o_open.yaml -e TAG=dr6; then
-    A shell input keyevent KEYCODE_BACK; sleep 1   # the sheet the draft brought back, closed (it drops that draft)
+  if MF_NAME=DR-6-me mf flows/pb1/164c_close_to_me.yaml -e TAG=dr6; then
     B=$(printf '%s' "$BODY" | base64 -w0)
     A shell "run-as $P sh -c 'echo $B | base64 -d > $D'"
-    if draft_here && draft_holds && MF_NAME=DR-6-delete mf flows/pb1/186d_delete.yaml; then
+    if draft_here && draft_holds && MF_NAME=DR-6-delete mf flows/pb1/164d_delete_here.yaml; then
       LS=$(files_ls); A shell am force-stop "$P"
       if [ -n "$LS" ] && ! draft_here && MF_NAME=DR-6-after mf flows/pb1/164o_open.yaml -e TAG=dr6-after; then
-        A shell uiautomator dump /sdcard/164.xml >/dev/null 2>&1; A pull /sdcard/164.xml "$OUT/164-dr6.xml" >/dev/null 2>&1
+        sleep 4; A shell uiautomator dump /sdcard/164.xml >/dev/null 2>&1; A pull /sdcard/164.xml "$OUT/164-dr6.xml" >/dev/null 2>&1
         if grep -q 'resource-id="tab-home"' "$OUT/164-dr6.xml" && ! grep -q 'resource-id="add-amount"' "$OUT/164-dr6.xml"; then
-          row DR-6 PASS "a draft in entry_draft.json, then Delete all my data: the draft gone (files/ read: $LS), and the next start opened Home with no sheet (shot 164-open-dr6-after)"
+          row DR-6 PASS "a draft in entry_draft.json under Me, then Delete all my data: the draft gone (files/ read: $LS), and the next start opened Home with no sheet, 4 s after the tabs (shot 164-open-dr6-after)"
         else row DR-6 FAIL "after Delete all my data the next start showed the sheet, or not Home (164-dr6.xml)"; fi
       else row DR-6 FAIL "after Delete all my data: files/ '$LS', the draft $(draft_here && echo 'STILL THERE' || echo gone)"; fi
-    else row DR-6 FAIL "the draft written back while on Me, or Delete all my data (flow 186d)"; fi
-  else row DR-6 FAIL "the start after the setup (flow 164o)"; fi
+    else row DR-6 FAIL "the draft written back while on Me ($(draft_here && echo there || echo 'not there')), or Delete all my data (flow 164d)"; fi
+  else row DR-6 FAIL "the start with the draft: the sheet, its ✕, then Me (flow 164c)"; fi
 else row DR-6 FAIL "no draft as typed with the picker up (flow 164s_plain)"; fi
+
+# DR-3d: Android's "Don't keep activities" (the emulator's developer setting,
+# always_finish_activities; never a phone's): Piggybow's screen is finished
+# as the photo picker opens, so the pick's answer reaches a new one (the
+# plugin's lost data, as behind a phone's full-screen camera). The sheet
+# comes back as typed WITH the picked photo; Add saves it; then DR-3c: that
+# photo through the ordinary pick's compress path.
+A shell settings put global always_finish_activities 1
+echo "$(stamp) DR-3d always_finish_activities: $(A shell settings get global always_finish_activities | tr -d '\r')"
+if MF_NAME=DR-3d-setup mf flows/pb1/164s_plain.yaml && draft_here && draft_holds; then
+  if MF_NAME=DR-3d-pick mf flows/pb1/140p_pick.yaml; then
+    sleep 4; A shell uiautomator dump /sdcard/164.xml >/dev/null 2>&1; A pull /sdcard/164.xml "$OUT/164-dka.xml" >/dev/null 2>&1
+    THUMB=$(grep -c 'resource-id="photo-thumb"' "$OUT/164-dka.xml" 2>/dev/null)
+    AMT=$(grep -c 'resource-id="add-amount"' "$OUT/164-dka.xml" 2>/dev/null)
+    echo "$(stamp) DR-3d after the pick: top $(top_activity); the sheet $([ "${AMT:-0}" -gt 0 ] && echo up || echo 'not in the dump'), the photo $([ "${THUMB:-0}" -gt 0 ] && echo attached || echo 'not attached')"
+    if MF_NAME=DR-3d-check mf flows/pb1/164_sheet_check.yaml -e TAG=dka; then
+      if [ "${THUMB:-0}" -gt 0 ]; then
+        row DR-3d PASS "\"Don't keep activities\" on: Piggybow's screen finished as the picker opened; the pick came back to a new one with the Add sheet as typed (12, Food, 'Lunch receipt') and the photo attached, and Add saved it (164-dka.xml)"
+        PH3=$(photo_info dr3d); echo "$(stamp) DR-3d's stored photo: $PH3 (DR-2's: ${PH2:-not read})"
+        read -r s2 b2 d2 <<<"${PH2:-none}"; read -r s3 b3 d3 <<<"$PH3"
+        if [ -z "${PH2:-}" ] || [ "$s2" = none ] || [ "$s3" = none ]; then row DR-3c FAIL "a stored photo not read (DR-2 '${PH2:-not read}', DR-3d '$PH3')"
+        elif [ "$s3" = "$s2" ]; then row DR-3c PASS "the photo that came back is stored byte for byte as the ordinary pick's ($s3, $b3 bytes, $d3): the same compress path"
+        elif [ "$d3" = "$d2" ] && [ "$d3" != "?x?" ] && awk -v a="$b2" -v b="$b3" 'BEGIN { exit !(b >= a * 0.98 && b <= a * 1.02) }'; then row DR-3c PASS "the photo that came back has the ordinary pick's dimensions ($d3) and size within 2% ($b2 → $b3 bytes): the same compress path (bytes differ: $s2 / $s3)"
+        else row DR-3c FAIL "the photo that came back ($PH3) isn't stored as the ordinary pick's ($PH2): another path?"; fi
+      else row DR-3d FAIL "the sheet came back as typed and Add saved it, but the picked photo was NOT attached (164-dka.xml)"; row DR-3c FAIL "no photo came back to compare"; fi
+    else row DR-3d FAIL "after the pick, the sheet as typed didn't come back, or Add (flow 164_sheet_check; 164-dka.xml)"; fi
+  else row DR-3d FAIL "the pick (flow 140p_pick) with Don't keep activities on"; fi
+else row DR-3d FAIL "no draft as typed with the picker up (flow 164s_plain), Don't keep activities on"; fi
+A shell settings put global always_finish_activities 0
 
 # DR-5: a draft older than a day is dropped. The picker up, the app
 # stopped, the clock 25 hours on (root): the next start opens Home, no sheet,
