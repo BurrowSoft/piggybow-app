@@ -11,6 +11,7 @@ import 'package:piggybow/journal/draft_restore.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/journal/entry_draft.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
+import 'package:piggybow/wants/want.dart';
 
 import 'app_lock_test.dart' show FakeBiometrics;
 import 'helpers.dart';
@@ -259,5 +260,87 @@ void main() {
     expect(byId('lock-screen'), findsNothing);
     expect(find.byType(EntrySheet), findsOneWidget, reason: 'the sheet again');
     expect(noteText(tester), 'Market');
+  });
+
+  group('"Yes, add it" on a want', () {
+    Future<void> settle(WidgetTester tester, Finder f) async {
+      for (var i = 0; i < 40 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    /// Boots, on the wait list since yesterday: Home asks about it today.
+    Future<Want> boots(WidgetTester tester, TestApp app) async => (await tester.runAsync(
+      () => app.journal.addWant(name: 'Boots', amountMinor: 120000, currency: 'THB', waitDays: 1, today: '2026-10-01'),
+    ))!;
+
+    testWidgets('while the camera is out, the draft names the want; Add then answers it', (tester) async {
+      phone(tester);
+      final app = appFor();
+      await tester.runAsync(app.openJournal);
+      final want = await boots(tester, app);
+      await app.pump(tester);
+      await settle(tester, byId('home-want'));
+      await tester.tapId('home-want-yes');
+      await settle(tester, byId('add-amount'));
+      await tester.tapId('add-cat-shopping');
+      String? whileOut;
+      picker.onPick = () => whileOut = drafts.text;
+      picker.answers.add(ReceiptPicked(picture(7)));
+      await tester.revealId('add-photo');
+      await tester.tapId('add-photo');
+      await tester.tapId('photo-take');
+      await tester.pumpAndSettle();
+      expect(whileOut, isNotNull, reason: 'kept while the camera was out');
+      final kept = EntryDraft.fromJson(jsonDecode(whileOut!));
+      expect(kept?.note, 'Boots');
+      expect(kept?.wantId, want.id);
+      await tester.tapId('add-submit');
+      await settleStore(tester);
+      await tester.pumpAndSettle();
+      final saved = (await entries(tester, app)).single;
+      final answered = (await tester.runAsync(app.journal.wants))!.single;
+      expect(answered.status, WantStatus.added);
+      expect(answered.entryId, saved.id);
+    });
+
+    testWidgets('back after Android closed the app: Add answers the want, and Home asks about it no more', (tester) async {
+      phone(tester);
+      final app = appFor();
+      picker.lost = ReceiptPicked(picture(7));
+      await tester.runAsync(app.openJournal);
+      final want = await boots(tester, app);
+      // What the sheet kept as the camera went out, then what main does.
+      final draft = EntryDraft(
+        type: EntryType.spent,
+        amount: '1200.00',
+        currency: 'THB',
+        category: SpendCategory.shopping,
+        note: 'Boots',
+        wantId: want.id,
+      );
+      await tester.runAsync(() => app.journal.saveDraft(draft));
+      final back = await tester.runAsync(() => restoreDraft(journal: app.journal, picker: picker));
+      expect(back?.wantId, want.id);
+      app.services.pendingDraft.value = back;
+      await app.pump(tester);
+      expect(find.byType(EntrySheet), findsOneWidget, reason: 'the sheet again');
+      expect(noteText(tester), 'Boots');
+      await settle(tester, byId('home-want'));
+      expect(byId('home-want'), findsOneWidget, reason: 'Home, behind the sheet, still asks');
+      await tester.tapId('add-submit');
+      await settleStore(tester);
+      await tester.pumpAndSettle();
+      final saved = (await entries(tester, app)).single;
+      expect((saved.amountMinor, saved.note), (120000, 'Boots'));
+      expect(saved.photo, isNotNull, reason: "with the camera's photo");
+      final answered = (await tester.runAsync(app.journal.wants))!.single;
+      expect(answered.status, WantStatus.added);
+      expect(answered.entryId, saved.id);
+      expect(answered.decidedOn, '2026-10-02');
+      tester.expectScreen('home-screen');
+      expect(byId('home-want'), findsNothing, reason: 'answered: no second "Yes, add it"');
+    });
   });
 }

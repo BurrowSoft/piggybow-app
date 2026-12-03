@@ -41,6 +41,7 @@ class EntryDraft {
     this.photo,
     this.picked = const {},
     this.recoverTried = false,
+    this.wantId,
   });
 
   final EntryType type;
@@ -79,6 +80,10 @@ class EntryDraft {
   /// as a photo whose copy closed the app once would close it every start.
   final bool recoverTried;
 
+  /// The want a new spend answers (its "Yes, add it"): a sheet that comes
+  /// back still answers it, so the want isn't asked about again.
+  final String? wantId;
+
   /// Every photo the draft keeps from the start's sweep.
   Set<String> get photos => {?photo, ...picked};
 
@@ -105,6 +110,7 @@ class EntryDraft {
     photo: photo ?? this.photo,
     picked: picked ?? this.picked,
     recoverTried: recoverTried ?? this.recoverTried,
+    wantId: wantId,
   );
 
   Map<String, Object?> toJson() => {
@@ -124,6 +130,7 @@ class EntryDraft {
     'photo': photo,
     'picked': [...picked],
     'recover_tried': recoverTried,
+    'want': wantId,
   };
 
   /// The draft [json] holds, or null when any of it is off: an unknown
@@ -133,7 +140,7 @@ class EntryDraft {
     if (json is! Map<String, Object?>) return null;
     const texts = [
       'editing', 'amount', 'currency', 'rate', 'direction', 'category', 'custom', //
-      'feeling', 'note', 'date', 'goal', 'repeat', 'photo',
+      'feeling', 'note', 'date', 'goal', 'repeat', 'photo', 'want',
     ];
     for (final key in texts) {
       if (json[key] != null && json[key] is! String) return null;
@@ -176,6 +183,7 @@ class EntryDraft {
       photo: photo,
       picked: {for (final id in picked) id as String},
       recoverTried: tried,
+      wantId: json['want'] as String?,
     );
   }
 }
