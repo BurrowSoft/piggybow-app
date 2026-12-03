@@ -422,6 +422,26 @@ void main() {
       tester.expectScreen('goal-screen');
       expect(line(), findsNothing);
     });
+
+    testWidgets('reached, the way people get there: the celebration, closed, '
+        'then the detail, with no line', (tester) async {
+      await open(
+        tester,
+        location: GoalRoutes.detail('g1'),
+        until: byId('goal-done-screen'),
+        seed: (app) async {
+          await app.journal.putGoal(
+            bike(target: 10000, targetDate: '2026-12-31'),
+          );
+          await save(app, 10000, '2026-10-01');
+        },
+      );
+      tester.expectScreen('goal-done-screen');
+      await tester.tapId('goal-done-close');
+      await settle(tester, byId('goal-screen'));
+      tester.expectScreen('goal-screen');
+      expect(line(), findsNothing);
+    });
   });
 
   test('no guilt: the pace and the target pass the copy check, and never '
