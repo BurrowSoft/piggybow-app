@@ -251,9 +251,10 @@ void main() {
     );
     expect(byId('tl-row-entry-1').hitTestable(), findsOneWidget);
     await longPress(tester, 'tl-row-entry-1');
-    expect(byId('tl-repeat'), findsNothing);
-    await tester.tapId('tl-row-entry-1');
+    // With nothing to offer on a long-press, the press is a tap: its edit
+    // sheet opens (the old test tapped the row again, under that sheet).
     tester.expectScreen('edit-save');
+    expect(byId('tl-repeat'), findsNothing);
     expect(byId('edit-more'), findsNothing);
     expect((await entries(tester, app)).length, 1);
   });
