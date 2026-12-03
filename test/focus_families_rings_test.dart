@@ -37,11 +37,13 @@ void main() {
     tester.element(find.descendant(of: byId(id), matching: find.byType(Text)).first),
   );
 
-  /// A touch somewhere harmless: Flutter then shows focus as for touch.
+  /// A touch that does nothing: a finger down, then cancelled, so it's no
+  /// tap (at the screen's corner a tap would close the Add sheet, its
+  /// barrier being there). Flutter then shows focus as for touch.
   Future<void> touch(WidgetTester tester) async {
     final gesture = await tester.createGesture(kind: PointerDeviceKind.touch);
     await gesture.down(const Offset(1, 1));
-    await gesture.up();
+    await gesture.cancel();
     await tester.pump();
   }
 
