@@ -1,7 +1,7 @@
 {
-  "source_sha": "78f8cb666035288660b283dbed96928156de4278",
-  "ref": "78f8cb666035288660b283dbed96928156de4278",
-  "run_id": "46752178964",
+  "source_sha": "a4fecc780f8e3f43403c990d575a2c8cd6810cd0",
+  "ref": "a4fecc780f8e3f43403c990d575a2c8cd6810cd0",
+  "run_id": "47071230342",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1485,8 +1485,8 @@
       "file": "goal-detail_reached-end_dark_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, dark)",
-      "sha256": "047e0ca8f82b1f72123acff40b31b1ee275fcaf5834ea87931baa3b0249e7c8f",
-      "bytes": 192025,
+      "sha256": "8daa606a14ecaf4781acc37f4af03ac68d1d6bfd2fc1715b5c93b224092dde2f",
+      "bytes": 191775,
       "width": 960,
       "height": 2340
     },
@@ -1494,8 +1494,8 @@
       "file": "goal-detail_reached-end_light_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, light)",
-      "sha256": "104147940ae0e3755f77629c6028c690710312c48b8887adab527ab53462f54f",
-      "bytes": 185772,
+      "sha256": "43172cd4912faa5d14e5122397de32bce6bc3c6deb009ebfe310f1535da7f172",
+      "bytes": 185795,
       "width": 960,
       "height": 2340
     },
@@ -1503,8 +1503,8 @@
       "file": "goal-detail_reached_dark_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, dark)",
-      "sha256": "cf20e97551328e9255951dffc10b1670400c15bf6e5276e0391eba1368d5783f",
-      "bytes": 199382,
+      "sha256": "0a688d453bb96154f363ff883db3dd231a695299433c009d37afcb68152e607f",
+      "bytes": 200656,
       "width": 960,
       "height": 2340
     },
@@ -1512,8 +1512,8 @@
       "file": "goal-detail_reached_light_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, light)",
-      "sha256": "ed93fe8c212c040b1446a6db1c77087eed3c9bc31dc123a08aeeb04d461921f7",
-      "bytes": 192360,
+      "sha256": "182b48565bfab0387e0217c43fdf210e5d7e70b6461eb18acf40c7c7bba0fa09",
+      "bytes": 194002,
       "width": 960,
       "height": 2340
     },
