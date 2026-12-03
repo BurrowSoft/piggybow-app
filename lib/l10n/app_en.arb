@@ -773,6 +773,8 @@
   "widgetDescription": "Today's spending and your goal",
   "@widgetDescription": {"description": "Android shows it, not the app: the widget picker's description (android/app/src/main/res/values/widget.xml, pinned by a test)."},
   "mePrivacyWidget": "The widget shows today's spending and a goal on your home screen. With the app lock on, it shows only the pig and \"Tap to open\".",
+  "mePrivacyWidgetIos": "The widget shows today's spending and a goal on your Home Screen. With the app lock on, it shows only the pig and \"Tap to open\". On a locked iPhone, its amounts and goal show only if your iPhone allows widgets when locked (in Settings, under Face ID or Touch ID & Passcode).",
+  "@mePrivacyWidgetIos": {"description": "Me → Your privacy, an iPhone in a build with Plus, in place of mePrivacyWidget (lib/l10n/platform_text.dart). Shown only once the iPhone widget is in the build and its locked-iPhone behaviour has been checked on an iPhone: what the line says must be true. The Settings path is the iPhone's own menu name in each language."},
   "addRepeat": "Repeat",
   "repeatNone": "Doesn't repeat",
   "repeatHomeCurrencyOnly": "Repeats work in your home currency for now.",

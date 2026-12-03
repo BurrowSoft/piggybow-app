@@ -42,6 +42,8 @@ const platformWorded = {
   'lockForgotBodyDevice',
   'lockForgotUseDevice',
   'lockForgotBodyEraseOnly',
+  // The widget: an iPhone's line also says what a locked iPhone shows.
+  'mePrivacyWidget',
 };
 
 /// Another platform, its store, its keyboard or its phones, as words; and a

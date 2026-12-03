@@ -514,6 +514,7 @@
   "widgetPlus": "Inclus dans Plus",
   "widgetDescription": "Tes dépenses du jour et ton objectif",
   "mePrivacyWidget": "Le widget affiche les dépenses du jour et un objectif sur ton écran d'accueil. Quand le verrouillage de l'app est activé, il n'affiche que ton petit cochon et « Touche pour ouvrir ».",
+  "mePrivacyWidgetIos": "Le widget affiche les dépenses du jour et un objectif sur ton écran d'accueil. Quand le verrouillage de l'app est activé, il n'affiche que ton petit cochon et « Touche pour ouvrir ». Sur un iPhone verrouillé, ses montants et l'objectif ne s'affichent que si ton iPhone autorise les widgets quand il est verrouillé (dans Réglages, sous Face ID et code ou Touch ID et code).",
   "addRepeat": "Répéter",
   "repeatNone": "Pas de répétition",
   "repeatHomeCurrencyOnly": "Pour l'instant, les répétitions se font dans ta devise principale.",
