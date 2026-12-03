@@ -34,3 +34,30 @@ tags: [pr168]
     visible:
       id: tab-me
     timeout: 15000
+# Each tab keeps its own pages: Me may still hold Reached goals and a goal's
+# page from an earlier row (run 47085439151: Me opened on Rainy day's page).
+# Me tapped, then its own pages backed out of.
+- tapOn:
+    id: tab-me
+- runFlow:
+    when:
+      visible:
+        id: "goal-screen|reached-goals-screen|goal-share-screen"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: "goal-screen|reached-goals-screen"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: "goal-screen|reached-goals-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: me-screen
+    timeout: 10000
