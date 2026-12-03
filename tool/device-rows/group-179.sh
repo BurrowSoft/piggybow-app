@@ -94,4 +94,8 @@ PY
 )
 rm -f "$OUT/179-card.raw"
 echo "$(stamp) strong red samples (every 2nd pixel): card ${RED% *}, whole screen ${RED#* }"
-[ "${RED% *}" = 0 ] && row CP-5 PASS "no strong red in the Monthly plans card (whole screen: ${RED#* }; shot 179-card, looked at)" || row CP-5 FAIL "strong red in the card: ${RED% *} samples (shot 179-card)"
+# no pass by not looking: the card itself must be in the dump (else the
+# check would read the default whole-screen box)
+if [ -z "$CARD" ]; then row CP-5 FAIL "the Monthly plans card (sum-plans) isn't in the dump: no card to read for red (shot 179-card)"
+elif [ "${RED% *}" = 0 ]; then row CP-5 PASS "no strong red in the Monthly plans card at $CARD (whole screen: ${RED#* }; shot 179-card, looked at)"
+else row CP-5 FAIL "strong red in the card: ${RED% *} samples (shot 179-card)"; fi
