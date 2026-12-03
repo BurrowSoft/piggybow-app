@@ -45,7 +45,8 @@ void main() {
 
   test('fr: « … » with a no-break space inside', () {
     expect(strings('fr'), isNotEmpty);
-    const space = {' ', ' '};
+    // A no-break space, or the narrow one.
+    const space = {'\u00A0', '\u202F'};
     bool cramped(String v) {
       for (var i = 0; i < v.length; i++) {
         if (v[i] == '«' && (i + 1 >= v.length || !space.contains(v[i + 1]))) {
@@ -59,6 +60,6 @@ void main() {
     expect(keysWhere('fr', cramped), isEmpty);
     // The control: a guillemet with an ordinary space is caught.
     expect(cramped('« Répéter »'), isTrue);
-    expect(cramped('« Répéter »'), isFalse);
+    expect(cramped('«\u00A0Répéter\u00A0»'), isFalse);
   });
 }
