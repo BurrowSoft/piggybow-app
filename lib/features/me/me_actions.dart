@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/services.dart';
 import '../../data/device_backend.dart';
 import '../../export/csv_export.dart';
+import '../../export/wants_csv.dart';
 import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
@@ -96,36 +97,53 @@ Future<String> journalCsv(
   ]);
 }
 
+/// The wait list (feature 35) as Export's second file, or null when it's
+/// empty: no file then.
+Future<String?> wantsCsv(AppServices services) async {
+  final wants = await services.journal.wants();
+  return wants.isEmpty ? null : buildWantsCsv(wants);
+}
+
 /// Me → Export my data: the file piggybow-YYYY-MM-DD.csv (UTF-8 with a BOM)
-/// goes through the share sheet, with nothing else in the share (no subject,
-/// no text), and is deleted once the sheet returns. [origin] is the Export
-/// row's place on screen: on an iPad the sheet points from it (Piggybow is an
-/// iPhone app, but iPads run iPhone apps too).
+/// and, with a wait list, piggybow-wants-YYYY-MM-DD.csv beside it (feature
+/// 35) go through the share sheet, with nothing else in the share (no
+/// subject, no text), and are deleted once the sheet returns. [origin] is
+/// the Export row's place on screen: on an iPad the sheet points from it
+/// (Piggybow is an iPhone app, but iPads run iPhone apps too).
 Future<void> exportJournal(
   AppServices services, {
   AppLocalizations? l10n,
   Future<Directory> Function()? cache,
-  Future<void> Function(XFile file, Rect? origin)? share,
+  Future<void> Function(List<XFile> files, Rect? origin)? share,
   Rect? origin,
 }) async {
   final root = await (cache ?? getTemporaryDirectory)();
   final folder = Directory('${root.path}/export');
   await folder.create(recursive: true);
-  final file = File(
-    '${folder.path}/${csvFileName(services.localDay.today)}',
-  );
-  await file.writeAsString(await journalCsv(services, l10n: l10n));
+  final today = services.localDay.today;
+  final files = [File('${folder.path}/${csvFileName(today)}')];
   try {
-    final xfile = XFile(file.path, mimeType: 'text/csv');
-    await (share ?? _shareSheet)(xfile, origin);
+    await files.first.writeAsString(await journalCsv(services, l10n: l10n));
+    final wants = await wantsCsv(services);
+    if (wants != null) {
+      final second = File('${folder.path}/${wantsCsvFileName(today)}');
+      files.add(second);
+      await second.writeAsString(wants);
+    }
+    await (share ?? _shareSheet)([
+      for (final f in files) XFile(f.path, mimeType: 'text/csv'),
+    ], origin);
   } finally {
-    if (await file.exists()) await file.delete();
+    for (final f in files) {
+      if (await f.exists()) await f.delete();
+    }
   }
 }
 
-Future<void> _shareSheet(XFile file, Rect? origin) => SharePlus.instance.share(
-  ShareParams(files: [file], sharePositionOrigin: origin),
-);
+Future<void> _shareSheet(List<XFile> files, Rect? origin) =>
+    SharePlus.instance.share(
+      ShareParams(files: files, sharePositionOrigin: origin),
+    );
 
 /// Me → Delete all my data (plan §3.8, the §4.7 wipe list, decision 67):
 /// the journal; the scheduled reminders; the app lock's secure storage,
@@ -186,6 +204,8 @@ Future<bool> deleteEverything(
   await step(() async => services.appLock?.eraseAll());
   await step(() async => services.pigTips?.eraseEnd(tipsDelete));
   await step(session.prefs.clear);
+  // Me → Language back to the phone's, at once (the prefs above held it).
+  await step(() => session.chooseLanguage(null));
   await step(() async {
     final backend = session.account;
     if (backend is DeviceBackend) {

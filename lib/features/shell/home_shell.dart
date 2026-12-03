@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/launch_actions.dart';
 import '../../core/services.dart';
 import '../../journal/entry.dart';
+import '../../journal/journal_store.dart';
+import '../../money/money.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
 import '../../session/app_session.dart' show Routes;
@@ -63,17 +65,21 @@ class _HomeShellState extends State<HomeShell> {
     });
   }
 
-  /// The home-screen shortcut, "Add a spend": Home, then the Add sheet on
-  /// Spent, once per use, and none over a sheet already up. With the lock on,
-  /// the lock screen covers it until the person unlocks.
+  /// The home-screen shortcut, "Add a spend" (or Siri's): Home, then the
+  /// Add sheet on Spent, once per use, and none over a sheet already up;
+  /// Siri's with the amount said filled in. Nothing is saved until Save.
+  /// With the lock on, the lock screen covers it until the person unlocks.
   void _addSpendAsked() {
     final launch = _launch;
     if (!mounted || launch == null || !launch.takeAddSpend()) return;
+    final said = launch.takeAddSpendAmount();
     if (entrySheetOpen) return;
+    final journal = context.services.journal;
     GoRouter.of(context).go(Routes.home);
     // After the frame that shows Home, so the sheet opens over it.
-    WidgetsBinding.instance.endOfFrame.then((_) {
-      if (mounted && !entrySheetOpen) showEntrySheet(context, start: EntryType.spent);
+    WidgetsBinding.instance.endOfFrame.then((_) async {
+      final prefill = await _saidPrefill(said, journal);
+      if (mounted && !entrySheetOpen) showEntrySheet(context, start: EntryType.spent, prefill: prefill);
     });
   }
 
@@ -197,3 +203,17 @@ String tabLabel(AppLocalizations l10n, AppTab tab) => switch (tab) {
   AppTab.summary => l10n.tabSummary,
   AppTab.me => l10n.tabMe,
 };
+
+/// The amount said with Siri's "Add a spend", as the Add sheet's prefill:
+/// read in the journal's currency as if typed into the amount field, with a
+/// currency sign around it left out. None when nothing was said, or it isn't
+/// an amount the field would take: the sheet then opens empty.
+Future<EntryPrefill?> _saidPrefill(String? said, JournalStore journal) async {
+  if (said == null) return null;
+  final currency = await journal.currency();
+  if (currency == null) return null;
+  final minor = parseAmount(said.replaceAll(_currencySign, '').trim(), currency).minor;
+  return minor == null ? null : EntryPrefill(amountMinor: minor, currency: currency);
+}
+
+final _currencySign = RegExp(r'\p{Sc}', unicode: true);

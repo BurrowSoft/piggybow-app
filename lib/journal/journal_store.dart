@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../backup/backup_snapshot.dart'
     show BackupJpeg, JournalSnapshot, backupPhotosMaxBytes;
+import '../challenges/challenges.dart';
 import '../core/backup.dart';
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
@@ -19,6 +20,7 @@ import '../pig/milestones.dart';
 import '../pig/pig_mood.dart' show HappyPick;
 import '../repeat/repeat.dart';
 import '../repeat/schedule.dart';
+import '../wants/want.dart';
 import 'category.dart';
 import 'entry.dart';
 import 'goal.dart';
@@ -185,6 +187,7 @@ class JournalStore extends ChangeNotifier {
   static final _goals = stringMapStoreFactory.store('goals');
   static final _categories = stringMapStoreFactory.store('categories');
   static final _repeats = stringMapStoreFactory.store('repeats');
+  static final _wants = stringMapStoreFactory.store('wants');
   static final _settings = StoreRef<String, Object?>('settings');
 
   // ------------------------------------------------------------ settings
@@ -230,6 +233,60 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The monthly plan per spending category (feature 37), by category id,
+  /// in minor units of the home currency; empty when none is set.
+  Future<Map<String, int>> categoryPlans() async {
+    final v = await _settings.record('category_plans').get(_db);
+    if (v is! Map) return const {};
+    return {
+      for (final MapEntry(:key, :value) in v.entries)
+        if (key is String && value is int && value > 0) key: value,
+    };
+  }
+
+  /// Sets [categoryId]'s monthly plan to [minor] (feature 37): a built-in's
+  /// id or one of your own, above 0 and at most the cap.
+  Future<void> setCategoryPlan(String categoryId, int minor) async {
+    if (!_planCategory(categoryId)) {
+      throw ArgumentError.value(categoryId, 'categoryId', 'not a category');
+    }
+    if (minor <= 0 || minor > maxAmountMinor) {
+      throw ArgumentError.value(minor, 'minor', 'not a plan amount');
+    }
+    await _db.transaction((txn) async {
+      final record = _settings.record('category_plans');
+      final now = await record.get(txn);
+      await record.put(txn, {
+        if (now is Map) ...now.cast<String, Object?>(),
+        categoryId: minor,
+      });
+    });
+    notifyListeners();
+  }
+
+  /// Takes [categoryId]'s plan away (feature 37), silently; nothing happens
+  /// when it has none.
+  Future<void> removeCategoryPlan(String categoryId) async {
+    await _db.transaction((txn) async {
+      final record = _settings.record('category_plans');
+      final now = await record.get(txn);
+      if (now is! Map || !now.containsKey(categoryId)) return;
+      final rest = {...now.cast<String, Object?>()}..remove(categoryId);
+      if (rest.isEmpty) {
+        await record.delete(txn);
+      } else {
+        await record.put(txn, rest);
+      }
+    });
+    notifyListeners();
+  }
+
+  /// A category a plan can be for: a built-in's id, or one of your own.
+  static bool _planCategory(Object? id) =>
+      SpendCategory.fromId(id) != null ||
+      (CustomCategory.isCustomId(id) &&
+          (id as String).length > CustomCategory.idPrefix.length);
+
   /// Whether nothing was noted or set yet: no entry, no goal, no repeat, no
   /// picks and no plan (the currency may be set). Launch fixtures write only
   /// into such a journal.
@@ -237,8 +294,10 @@ class JournalStore extends ChangeNotifier {
       await _entries.count(_db) == 0 &&
       await _goals.count(_db) == 0 &&
       await _repeats.count(_db) == 0 &&
+      await _wants.count(_db) == 0 &&
       !await _settings.record('picks').exists(_db) &&
-      !await _settings.record('plan_minor').exists(_db);
+      !await _settings.record('plan_minor').exists(_db) &&
+      !await _settings.record('category_plans').exists(_db);
 
   /// Whether onboarding (plan §3.1) was finished; Delete everything erases
   /// it with the rest.
@@ -1418,16 +1477,290 @@ class JournalStore extends ChangeNotifier {
     });
   }
 
+  // ---------------------------------------------------------------- wants
+
+  /// The wait list (feature 35): every want, waiting or answered, in the
+  /// order they went on it.
+  Future<List<Want>> wants() async {
+    final list = [
+      for (final s in await _wants.find(_db)) ?Want.fromMap(s.key, s.value),
+    ];
+    list.sort((a, b) {
+      final day = a.addedOn.compareTo(b.addedOn);
+      if (day != 0) return day;
+      final made = a.createdAt.compareTo(b.createdAt);
+      return made != 0 ? made : a.id.compareTo(b.id);
+    });
+    return list;
+  }
+
+  /// The want [id], or null when there's none (or none this build reads).
+  Future<Want?> want(String id) async {
+    final m = await _wants.record(id).get(_db);
+    return m == null ? null : Want.fromMap(id, m);
+  }
+
+  /// Puts [name] on the wait list on [today] (a wire date) for [waitDays]
+  /// days: it asks on [today] + [waitDays]. An [ArgumentError] for a name
+  /// empty or over [Want.nameMax] characters once trimmed, an amount not
+  /// above 0 or over [maxAmountMinor], a currency this build doesn't list,
+  /// another wait than [Want.waits], or a day that isn't one.
+  Future<Want> addWant({
+    required String name,
+    int? amountMinor,
+    required String currency,
+    required int waitDays,
+    required String today,
+  }) async {
+    final trimmed = name.trim();
+    if (!Want.validName(trimmed)) throw ArgumentError.value(name, 'name');
+    if (amountMinor != null &&
+        (amountMinor <= 0 || amountMinor > maxAmountMinor)) {
+      throw ArgumentError.value(amountMinor, 'amountMinor');
+    }
+    if (!supportedCurrencies.contains(currency)) {
+      throw ArgumentError.value(currency, 'currency');
+    }
+    if (!Want.waits.contains(waitDays)) {
+      throw ArgumentError.value(waitDays, 'waitDays');
+    }
+    final now = _clock.nowUtc();
+    final want = Want(
+      id: _newId(),
+      name: trimmed,
+      amountMinor: amountMinor,
+      currency: currency,
+      waitDays: waitDays,
+      addedOn: _plusDays(today, 0),
+      dueOn: _plusDays(today, waitDays),
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _wants.record(want.id).put(_db, want.toMap());
+    notifyListeners();
+    return want;
+  }
+
+  /// "Ask me tomorrow": the waiting want [id] asks again the day after
+  /// [today], and nothing else changes (nothing is counted). False when
+  /// it's not there or was answered already.
+  Future<bool> askWantTomorrow(String id, {required String today}) {
+    final tomorrow = _plusDays(today, 1);
+    return _answerWant(
+      id,
+      // Never on or before the day it was added (a clock set back).
+      (w) => w.copyWith(
+        dueOn: tomorrow.compareTo(w.addedOn) > 0
+            ? tomorrow
+            : _plusDays(w.addedOn, 1),
+      ),
+    );
+  }
+
+  /// "Let it go" on [today]: never asks again, and counts as let go that
+  /// day. False when it's not there or was answered already.
+  Future<bool> letWantGo(String id, {required String today}) {
+    final day = _plusDays(today, 0);
+    return _answerWant(
+      id,
+      (w) => w.copyWith(status: WantStatus.letGo, decidedOn: day),
+    );
+  }
+
+  /// "Yes, add it": [entryId], the spend just saved for it, answered the
+  /// waiting want [id] on [today]. False when it's not there or was
+  /// answered already.
+  Future<bool> wantAdded(
+    String id, {
+    required String entryId,
+    required String today,
+  }) {
+    if (entryId.isEmpty) throw ArgumentError.value(entryId, 'entryId');
+    final day = _plusDays(today, 0);
+    return _answerWant(
+      id,
+      (w) => w.copyWith(
+        status: WantStatus.added,
+        decidedOn: day,
+        entryId: entryId,
+      ),
+    );
+  }
+
+  /// The waiting want [id], changed by [change] (and stamped) in one
+  /// transaction; false when it's not there or was answered already.
+  Future<bool> _answerWant(String id, Want Function(Want) change) async {
+    final now = _clock.nowUtc();
+    final changed = await _db.transaction((txn) async {
+      final m = await _wants.record(id).get(txn);
+      final want = m == null ? null : Want.fromMap(id, m);
+      if (want == null || !want.waiting) return false;
+      await _wants
+          .record(id)
+          .put(txn, change(want).copyWith(updatedAt: now).toMap());
+      return true;
+    });
+    if (changed) notifyListeners();
+    return changed;
+  }
+
+  /// Takes the want [id] off the list for good. The want as it was, for
+  /// Undo ([restoreWant]); null when there was none.
+  Future<Want?> removeWant(String id) async {
+    final m = await _db.transaction((txn) async {
+      final m = await _wants.record(id).get(txn);
+      if (m != null) await _wants.record(id).delete(txn);
+      return m;
+    });
+    if (m == null) return null;
+    notifyListeners();
+    return Want.fromMap(id, m);
+  }
+
+  /// Undo of [removeWant]: [want] back, exactly as it was.
+  Future<void> restoreWant(Want want) async {
+    await _wants.record(want.id).put(_db, want.toMap());
+    notifyListeners();
+  }
+
+  /// Every want let go with an amount (feature 35): the day it was let go
+  /// and its amount in the journal's currency. One in another currency
+  /// counts at that currency's last rate, and is left out without one (or
+  /// when it converts to nothing). Summary and the monthly letter sum them
+  /// by period; they're never part of Spent.
+  Future<List<({String day, int homeMinor})>> letGoAmounts() async {
+    final home = await currency() ?? 'USD';
+    final rates = <String, Rate?>{};
+    return [
+      for (final w in await wants())
+        if (w.status == WantStatus.letGo &&
+            w.decidedOn != null &&
+            w.amountMinor != null)
+          if (w.currency == home)
+            (day: w.decidedOn!, homeMinor: w.amountMinor!)
+          else if (await _inHome(w, home, rates) case final minor?)
+            (day: w.decidedOn!, homeMinor: minor),
+    ];
+  }
+
+  Future<int?> _inHome(Want w, String home, Map<String, Rate?> rates) async {
+    final rate = rates.containsKey(w.currency)
+        ? rates[w.currency]
+        : rates[w.currency] = await lastRate(w.currency);
+    return rate == null
+        ? null
+        : toHomeMinor(
+            amountMinor: w.amountMinor!,
+            currency: w.currency,
+            home: home,
+            rate: rate,
+          );
+  }
+
+  /// [day] (a wire date) [days] days later; an [ArgumentError] when [day]
+  /// isn't a date.
+  static String _plusDays(String day, int days) {
+    final d = parseWireDate(day) ?? (throw ArgumentError.value(day, 'today'));
+    return wireDate(DateTime(d.year, d.month, d.day + days));
+  }
+
+  // ----------------------------------------------------------- challenges
+
+  /// The gentle challenge on (feature 41), or null.
+  Future<ActiveChallenge?> activeChallenge() async =>
+      ActiveChallenge.fromMap(await _settings.record('challenge').get(_db));
+
+  /// The challenges done, in the order they were.
+  Future<List<DoneChallenge>> challengesDone() async {
+    final value = await _settings.record('challenges_done').get(_db);
+    return value is List
+        ? [for (final m in value) ?DoneChallenge.fromMap(m)]
+        : const [];
+  }
+
+  /// Starts [kind] on [today] (a wire date). One at a time: a [StateError]
+  /// while another is on.
+  Future<void> startChallenge(ChallengeKind kind, {required String today}) async {
+    if (parseWireDate(today) == null) {
+      throw ArgumentError.value(today, 'today');
+    }
+    await _db.transaction((txn) async {
+      final record = _settings.record('challenge');
+      if (ActiveChallenge.fromMap(await record.get(txn)) != null) {
+        throw StateError('a challenge is on');
+      }
+      await record.put(txn, ActiveChallenge(kind, today).toMap());
+    });
+    notifyListeners();
+  }
+
+  /// Stops the challenge on, silently: nothing records that it stopped.
+  Future<void> stopChallenge() async {
+    await _settings.record('challenge').delete(_db);
+    notifyListeners();
+  }
+
+  /// The challenge on and its steps so far, worked out from the journal
+  /// (never stored); null when none is on.
+  Future<({ActiveChallenge challenge, int steps})?> challengeProgress() async {
+    final on = await activeChallenge();
+    if (on == null) return null;
+    final facts = ChallengeFacts(
+      entries: await entries(),
+      nothingDays: await nothingDays(),
+      wants: await wants(),
+    );
+    return (
+      challenge: on,
+      steps: challengeSteps(on.kind, startedOn: on.startedOn, facts: facts),
+    );
+  }
+
+  /// When the challenge on has all its steps: done on [today], listed with
+  /// the others, and no longer on, in one transaction. Its kind, once (for
+  /// the pig's moment); null otherwise.
+  Future<ChallengeKind?> finishChallenge({required String today}) async {
+    if (parseWireDate(today) == null) {
+      throw ArgumentError.value(today, 'today');
+    }
+    final progress = await challengeProgress();
+    if (progress == null || progress.steps < progress.challenge.kind.target) {
+      return null;
+    }
+    final kind = progress.challenge.kind;
+    final finished = await _db.transaction((txn) async {
+      // Still the same one on: another finish may have taken it.
+      final on = ActiveChallenge.fromMap(
+        await _settings.record('challenge').get(txn),
+      );
+      if (on != progress.challenge) return false;
+      final value = await _settings.record('challenges_done').get(txn);
+      final done = value is List
+          ? [for (final m in value) ?DoneChallenge.fromMap(m)]
+          : <DoneChallenge>[];
+      await _settings.record('challenges_done').put(txn, [
+        for (final d in done) d.toMap(),
+        DoneChallenge(kind, today).toMap(),
+      ]);
+      await _settings.record('challenge').delete(txn);
+      return true;
+    });
+    if (!finished) return null;
+    notifyListeners();
+    return kind;
+  }
+
   // ---------------------------------------------------------------- all
 
-  /// Erases every entry, goal, category of your own, repeat and journal
-  /// setting on the phone, then every receipt photo.
+  /// Erases every entry, goal, category of your own, repeat, want and
+  /// journal setting on the phone, then every receipt photo.
   Future<void> wipe() async {
     await _db.transaction((txn) async {
       await _entries.delete(txn);
       await _goals.delete(txn);
       await _categories.delete(txn);
       await _repeats.delete(txn);
+      await _wants.delete(txn);
       await _settings.delete(txn);
       // Still this format: an emptied journal isn't an older one.
       await _settings.record('format').put(txn, format);
@@ -1469,6 +1802,12 @@ class JournalStore extends ChangeNotifier {
     // The gentle milestones celebrated (feature 31): a restore never
     // celebrates one again.
     'milestones',
+    // The gentle challenge on and the ones done (feature 41): a restore
+    // keeps both; progress is worked out from the journal.
+    'challenge',
+    'challenges_done',
+    // Category plans (feature 37).
+    'category_plans',
   };
 
   static const _travelsPrefix = 'celebrated.';
@@ -1490,6 +1829,8 @@ class JournalStore extends ChangeNotifier {
     'goals',
     'categories',
     'repeats',
+    // The wait list (feature 35, schema 5).
+    'wants',
     'settings',
   };
 
@@ -1509,6 +1850,7 @@ class JournalStore extends ChangeNotifier {
         s.key: ?_categoryRecord(s.key, s.value),
     };
     final repeats = await _repeats.find(txn);
+    final wants = await _wants.find(txn);
     final settings = await _settings.find(txn);
     return JournalSnapshot(
       entries: {
@@ -1520,6 +1862,7 @@ class JournalStore extends ChangeNotifier {
       goals: {for (final s in goals) s.key: ?_goalRecord(s.key, s.value)},
       categories: categories,
       repeats: {for (final s in repeats) s.key: ?_repeatRecord(s.key, s.value)},
+      wants: {for (final s in wants) s.key: ?_wantRecord(s.key, s.value)},
       settings: {
         for (final s in settings)
           if (_settingFits(s.key, s.value)) s.key: _plain(s.value),
@@ -1577,15 +1920,14 @@ class JournalStore extends ChangeNotifier {
       }
     }
     return (
-      journal: JournalSnapshot(
+      // Derived, not rebuilt: every part but the entries' photo names (and
+      // the photos, which are the file's own) goes as it is.
+      journal: journal.copyWith(
         entries: {
           for (final MapEntry(:key, :value) in journal.entries.entries)
             key: without.contains(key) ? ({...value}..remove('photo')) : value,
         },
-        goals: journal.goals,
-        categories: journal.categories,
-        repeats: journal.repeats,
-        settings: journal.settings,
+        photos: const {},
       ),
       photos: photos,
       leftOut: leftOut,
@@ -1646,6 +1988,11 @@ class JournalStore extends ChangeNotifier {
       repeats[key] =
           _repeatRecord(key, value) ?? (throw FormatException('repeat $key'));
     }
+    final wants = <String, Map<String, Object?>>{};
+    for (final MapEntry(:key, :value) in snapshot.wants.entries) {
+      wants[key] =
+          _wantRecord(key, value) ?? (throw FormatException('want $key'));
+    }
     final settings = <String, Object?>{};
     for (final MapEntry(:key, :value) in snapshot.settings.entries) {
       if (!_settingFits(key, value)) throw FormatException('setting $key');
@@ -1656,6 +2003,7 @@ class JournalStore extends ChangeNotifier {
       goals: goals,
       categories: categories,
       repeats: repeats,
+      wants: wants,
       settings: settings,
       photos: photos,
     );
@@ -1726,6 +2074,19 @@ class JournalStore extends ChangeNotifier {
     return repeat.toMap();
   }
 
+  /// The want as this store writes it (feature 35), or null for one it
+  /// can't read, would refuse, or can't show: a currency this build
+  /// doesn't list or an amount over [maxAmountMinor].
+  static Map<String, Object?>? _wantRecord(String id, Map<String, Object?> m) {
+    final want = Want.fromMap(id, m);
+    if (want == null ||
+        !supportedCurrencies.contains(want.currency) ||
+        (want.amountMinor ?? 0) > maxAmountMinor) {
+      return null;
+    }
+    return want.toMap();
+  }
+
   /// The goal as this store writes it, or null for one it can't read or
   /// can't show (a target or a start over [maxAmountMinor]).
   static Map<String, Object?>? _goalRecord(String id, Map<String, Object?> m) {
@@ -1739,7 +2100,7 @@ class JournalStore extends ChangeNotifier {
   }
 
   /// Replaces the whole journal with [snapshot] (a restore): every entry, goal,
-  /// repeat and travelling setting goes, and the snapshot's take their place,
+  /// repeat, want and travelling setting goes, and the snapshot's take their place,
   /// stamps and all, so a restored rainbow doesn't celebrate again. All of it
   /// is checked first ([checkSnapshot]: nothing is touched on a
   /// [FormatException]); the writing is one transaction, so a failure halfway
@@ -1805,6 +2166,7 @@ class JournalStore extends ChangeNotifier {
       await _goals.delete(txn);
       await _categories.delete(txn);
       await _repeats.delete(txn);
+      await _wants.delete(txn);
       for (final s in await _settings.find(txn)) {
         if (travelsWith(s.key)) await _settings.record(s.key).delete(txn);
       }
@@ -1820,6 +2182,9 @@ class JournalStore extends ChangeNotifier {
       }
       for (final MapEntry(:key, :value) in checked.repeats.entries) {
         await _repeats.record(key).put(txn, value);
+      }
+      for (final MapEntry(:key, :value) in checked.wants.entries) {
+        await _wants.record(key).put(txn, value);
       }
       for (final MapEntry(:key, :value) in checked.settings.entries) {
         await _settings.record(key).put(txn, value);
@@ -1864,6 +2229,21 @@ class JournalStore extends ChangeNotifier {
       value is List &&
           value.every((id) => Milestone.fromId(id) != null) &&
           value.toSet().length == value.length,
+    // The gentle challenge on, and the ones done (feature 41).
+    'challenge' => ActiveChallenge.fromMap(value) != null,
+    'challenges_done' =>
+      value is List && value.every((d) => DoneChallenge.fromMap(d) != null),
+    // Category plans (feature 37): a known category each, a plan above 0
+    // and at most the cap.
+    'category_plans' =>
+      value is Map &&
+          value.entries.every(
+            (p) =>
+                _planCategory(p.key) &&
+                p.value is int &&
+                (p.value as int) > 0 &&
+                (p.value as int) <= maxAmountMinor,
+          ),
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&

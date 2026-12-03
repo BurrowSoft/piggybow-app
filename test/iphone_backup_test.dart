@@ -124,7 +124,7 @@ void main() {
 
   group('prefs a backup brought back, with no journal', () {
     MemoryLocalPrefs restored() => MemoryLocalPrefs(
-      localeCode: 'en',
+      language: 'en',
       welcomeSeen: true,
       accountOnDevice: true,
       deviceAccount: '{"id":"device-1"}',
@@ -269,8 +269,10 @@ void main() {
       expect(swift, contains('if #available(iOS 16, *)'));
       expect(swift, contains('UIApplication.openNotificationSettingsURLString'));
       expect(swift, contains('UIApplication.openSettingsURLString'));
-      // androidSdk, updateWidget and the rest: not implemented on an iPhone.
-      expect(RegExp(r'case AppDelegate\.').allMatches(swift), hasLength(2));
+      // Siri's Add a spend and its amount (voice_add_test.dart) are the other
+      // two; androidSdk, updateWidget and the rest: not implemented on an
+      // iPhone.
+      expect(RegExp(r'case AppDelegate\.').allMatches(swift), hasLength(4));
       expect(swift, contains('result(FlutterMethodNotImplemented)'));
     },
   );

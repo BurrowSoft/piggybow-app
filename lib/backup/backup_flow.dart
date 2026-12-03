@@ -289,7 +289,7 @@ Future<void> restoreBackup(
   // while Plus is active here, as any theme does.
   final palette = paletteByName(prefs.palette);
   if (palette != null) await step(() => session.setPalette(palette));
-  // The pig's outfit (schema 5): a known one only; it shows only while Plus
+  // The pig's outfit (schema 8): a known one only; it shows only while Plus
   // is active here.
   final outfit = PigOutfit.fromId(prefs.outfit);
   if (outfit != null) await step(() => session.setOutfit(outfit));

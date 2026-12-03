@@ -93,7 +93,11 @@ void main() {
       find.text('Saving something each week · Spends that feel worth it'),
       findsOneWidget,
     );
-    expect(find.text('Not set'), findsOneWidget, reason: 'no plan yet');
+    expect(
+      find.descendant(of: byId('me-plan'), matching: find.text('Not set')),
+      findsOneWidget,
+      reason: 'no plan yet',
+    );
   });
 
   testWidgets('the plan: set in the dialog, shown, then removed', (
@@ -109,7 +113,10 @@ void main() {
 
     await tester.tapId('me-plan');
     await tester.tapId('me-plan-remove');
-    await settle(tester, find.text('Not set'));
+    await settle(
+      tester,
+      find.descendant(of: byId('me-plan'), matching: find.text('Not set')),
+    );
     expect(await tester.runAsync(app.journal.planMinor), isNull);
   });
 
@@ -152,7 +159,12 @@ void main() {
     await tester.tapId('me-reminder');
     await settle(tester, byId('me-reminder-time'));
     expect(app.notifications.requests, 1);
-    expect(find.text('8:00 PM'), findsOneWidget, reason: 'plan §3.10: 20:00');
+    // The time on one line (a no-break space before PM).
+    expect(
+      find.text('8:00\u00a0PM'),
+      findsOneWidget,
+      reason: 'plan §3.10: 20:00',
+    );
   });
 
   testWidgets("notifications off: the notice, and the phone's settings", (
@@ -219,8 +231,10 @@ void main() {
     final oldId = app.session.user!.id;
     await tester.tapId('me-reminder');
     await tester.tapId('me-theme-dark');
-    await app.prefs.setLocaleCode('en');
+    await app.prefs.setLanguage('en');
     await app.prefs.setWelcomeSeen();
+    await app.prefs.setRatingFirstSeen('2026-09-01');
+    await app.prefs.setRatingLastAsked('2026-09-20');
     // What a plugin may leave in the app's cache: a copy in a folder named
     // by a random id, and anything else.
     final copy = Directory(
@@ -243,10 +257,13 @@ void main() {
     expect(app.reminders.cancels, greaterThan(0));
     expect(app.reminders.scheduled, isEmpty);
     expect(app.prefs.appearance, isNull);
-    expect(app.prefs.localeCode, isNull);
+    expect(app.prefs.language, isNull);
     expect(app.prefs.palette, isNull);
     expect(app.prefs.welcomeSeen, isFalse);
     expect(app.prefs.sessionEndedNoEmail, isFalse);
+    // The rating prompt's two dates.
+    expect(app.prefs.ratingFirstSeen, isNull);
+    expect(app.prefs.ratingLastAsked, isNull);
     // A new device account: a new id, nothing of the old one.
     final newId = app.session.user!.id;
     expect(newId, isNot(oldId));
@@ -387,6 +404,8 @@ void main() {
     await tester.runAsync(app.openJournal);
     await app.pump(tester, location: '/me');
     await settle(tester, byId('me-happy'));
+    // Me builds lazily: its Privacy rows are further down.
+    await tester.revealId('me-lock');
     final notice = find.text('Off after a restore. Turn it on again.');
     expect(notice, findsOneWidget);
     await tester.tapId('me-lock');
@@ -408,6 +427,8 @@ void main() {
     await tester.runAsync(app.openJournal);
     await app.pump(tester, location: '/me');
     await settle(tester, byId('me-happy'));
+    // Me builds lazily: its Privacy rows are further down.
+    await tester.revealId('me-lock');
     Finder row(String state) {
       return find.descendant(of: byId('me-lock'), matching: find.text(state));
     }
@@ -597,7 +618,10 @@ void main() {
           app.services,
           cache: () async => cache,
           origin: row,
-          share: (file, origin) async {
+          share: (files, origin) async {
+            // The journal alone: no wait list, no second file.
+            expect(files, hasLength(1));
+            final file = files.single;
             name = file.name;
             path = file.path;
             from = origin;
@@ -613,6 +637,55 @@ void main() {
       expect(text, contains('2026-10-01,saved,1200.50,THB'));
       expect(text, contains('Bike'));
       expect(File(path!).existsSync(), isFalse, reason: 'deleted after');
+    });
+
+    testWidgets('a wait list goes as its own second file, deleted after too '
+        '(feature 35)', (tester) async {
+      final app = TestApp();
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() async {
+        await app.journal.addEntry(
+          type: EntryType.spent,
+          amountMinor: 4500,
+          currency: 'THB',
+          localDate: '2026-10-01',
+          category: SpendCategory.food,
+        );
+        await app.journal.addWant(
+          name: 'New headphones',
+          amountMinor: 249000,
+          currency: 'THB',
+          waitDays: 7,
+          today: '2026-10-01',
+        );
+      });
+      await app.pump(tester);
+      final names = <String>[];
+      final texts = <String>[];
+      final paths = <String>[];
+      await tester.runAsync(
+        () => exportJournal(
+          app.services,
+          cache: () async => cache,
+          share: (files, origin) async {
+            for (final f in files) {
+              names.add(f.name);
+              paths.add(f.path);
+              texts.add(utf8.decode(await f.readAsBytes()));
+            }
+          },
+        ),
+      );
+      expect(names, ['piggybow-2026-10-02.csv', 'piggybow-wants-2026-10-02.csv']);
+      expect(texts.first, contains('2026-10-01,spent,45.00,THB'));
+      expect(texts.first, isNot(contains('New headphones')));
+      expect(
+        texts.last,
+        contains('2026-10-01,New headphones,2490.00,THB,7,2026-10-08,waiting,'),
+      );
+      for (final p in paths) {
+        expect(File(p).existsSync(), isFalse, reason: 'deleted after: $p');
+      }
     });
 
     test('nothing is left from before: the sweep at each start', () async {

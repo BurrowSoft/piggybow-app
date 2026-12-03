@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/backup/backup_file.dart';
 import 'package:piggybow/backup/backup_snapshot.dart';
+import 'package:piggybow/challenges/challenges.dart';
 import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/core/local_prefs.dart';
 import 'package:piggybow/data/models.dart' show ReminderTime;
@@ -147,6 +148,46 @@ void main() {
       today: DateTime(2026, 11, 28),
       zone: 'Asia/Bangkok',
     );
+    // Schema 5: the wait list (feature 35), one want waiting, one let go
+    // and one answered by a spend. Last, so the ids above stay as they are.
+    await s.addWant(
+      name: 'New headphones',
+      amountMinor: 249000,
+      currency: 'THB',
+      waitDays: 7,
+      today: '2026-11-27',
+    );
+    final boots = await s.addWant(
+      name: 'Boots',
+      currency: 'THB',
+      waitDays: 1,
+      today: '2026-11-26',
+    );
+    await s.letWantGo(boots.id, today: '2026-11-27');
+    final mug = await s.addWant(
+      name: 'A mug',
+      amountMinor: 35000,
+      currency: 'THB',
+      waitDays: 1,
+      today: '2026-11-26',
+    );
+    final first = (await s.entries()).first;
+    await s.wantAdded(mug.id, entryId: first.id, today: '2026-11-27');
+    final scarf = await s.addWant(
+      name: 'A scarf',
+      currency: 'THB',
+      waitDays: 1,
+      today: '2026-11-26',
+    );
+    await s.letWantGo(scarf.id, today: '2026-11-28');
+    // Schema 6: a gentle challenge done (three wants waited for) and one on
+    // (feature 41).
+    await s.startChallenge(ChallengeKind.waitWants, today: '2026-11-20');
+    await s.finishChallenge(today: '2026-11-28');
+    await s.startChallenge(ChallengeKind.noSpendWeekend, today: '2026-11-28');
+    // Schema 7: category plans (feature 37), a built-in's and your own's.
+    await s.setCategoryPlan('food', 300000);
+    await s.setCategoryPlan('c:bubble', 50000);
   }
 
   /// Another journal, so a restore has something to replace.
@@ -160,6 +201,13 @@ void main() {
       currency: 'EUR',
       localDate: '2026-11-01',
       category: SpendCategory.transport,
+    );
+    // A want of its own, which a restore replaces too.
+    await s.addWant(
+      name: 'Old want',
+      currency: 'EUR',
+      waitDays: 1,
+      today: '2026-11-01',
     );
   }
 
@@ -176,6 +224,52 @@ void main() {
   ).toJson()['journal']! as Map<String, Object?>;
 
   group('a restore', () {
+    test('as the backup makes it (photosForBackup), every part of the journal '
+        'comes back through a sealed file: only the photos are its own', () async {
+      await fill(store);
+      final before = await store.snapshot();
+
+      /// The journal's parts as a file has them, the photos aside, and no
+      /// entry's photo name (photosForBackup drops one whose file is gone).
+      Map<String, Object?> parts(JournalSnapshot journal) {
+        final asFile = jsonDecode(
+          jsonEncode(BackupSnapshot(journal: journal, prefs: prefs).toJson()),
+        ) as Map<String, Object?>;
+        final kept = asFile['journal']! as Map<String, Object?>
+          ..remove('photos');
+        for (final entry in (kept['entries']! as Map<String, Object?>).values) {
+          (entry! as Map<String, Object?>).remove('photo');
+        }
+        return kept;
+      }
+
+      // Every part filled: a part a later build adds fails here until the
+      // test journal fills it, and then below until the backup carries it.
+      final expected = parts(before);
+      for (final MapEntry(:key, :value) in expected.entries) {
+        expect(value, isNotEmpty, reason: key);
+      }
+
+      final made = await store.photosForBackup(before);
+      final file = await sealBackup(
+        BackupSnapshot(
+          journal: made.journal,
+          photoFiles: made.photos,
+          prefs: prefs,
+        ).toJson(),
+        'correct horse',
+        kdf: fast,
+      );
+      final back = BackupSnapshot.fromJson(
+        await openBackup(file, 'correct horse'),
+      );
+      final got = parts(back.journal);
+      for (final key in expected.keys) {
+        expect(got[key], expected[key], reason: key);
+      }
+      expect(got.keys.toSet(), expected.keys.toSet());
+    });
+
     test('brings the journal back exactly, through a sealed file', () async {
       await fill(store);
       final before = await store.snapshot();
@@ -183,6 +277,7 @@ void main() {
       expect(before.goals, hasLength(3));
       expect(before.categories.keys, ['c:bubble']);
       expect(before.repeats, hasLength(1));
+      expect(before.wants, hasLength(4), reason: 'the wait list, every status');
       expect(
         before.entries.values.where((e) => e['home_minor'] == 48274),
         hasLength(1),
@@ -313,6 +408,22 @@ void main() {
         );
       }
 
+      JournalSnapshot withWant(void Function(Map<String, Object?>) change) {
+        final wants = {
+          for (final MapEntry(:key, :value) in good.wants.entries)
+            key: {...value},
+        };
+        change(wants.values.firstWhere((m) => m['status'] == 'waiting'));
+        return JournalSnapshot(
+          entries: good.entries,
+          goals: good.goals,
+          categories: good.categories,
+          repeats: good.repeats,
+          wants: wants,
+          settings: good.settings,
+        );
+      }
+
       JournalSnapshot withSetting(String key, Object? value) => JournalSnapshot(
         entries: good.entries,
         goals: good.goals,
@@ -407,6 +518,35 @@ void main() {
         'an entry in a currency this build doesn\'t list': withEntry(
           (m) => m['currency'] = 'XYZ',
         ),
+        // The wait list (feature 35), as the store writes it.
+        'a want with no name': withWant((m) => m['name'] = ''),
+        'a want waiting 3 days': withWant((m) => m['wait_days'] = 3),
+        'a want in a currency this build doesn\'t list': withWant(
+          (m) => m['currency'] = 'XYZ',
+        ),
+        'a want over the cap': withWant(
+          (m) => m['amount_minor'] = maxAmountMinor + 1,
+        ),
+        // The gentle challenges (feature 41), as the store writes them.
+        'a challenge this build lacks': withSetting('challenge', {
+          'id': 'run_a_marathon',
+          'started_on': '2026-11-28',
+        }),
+        'a challenge done on no day': withSetting('challenges_done', [
+          {'id': 'wait_wants'},
+        ]),
+        // Category plans (feature 37), as the store writes them.
+        'a plan for a category this build lacks': withSetting(
+          'category_plans',
+          {'pets': 1000},
+        ),
+        'a category plan of 0': withSetting('category_plans', {'food': 0}),
+        'a category plan over the cap': withSetting('category_plans', {
+          'food': maxAmountMinor + 1,
+        }),
+        'category plans that aren\'t a map': withSetting('category_plans', [
+          'food',
+        ]),
         'an entry over the cap': withEntry(
           (m) => m['amount_minor'] = maxAmountMinor + 1,
         ),
@@ -531,7 +671,8 @@ void main() {
   });
 
   group('never in a backup', () {
-    test('the lock, the device account and device-only flags', () async {
+    test('the lock, the device account, device-only flags and the '
+        'language', () async {
       const pinHash = 'v2:c2FsdHNhbHQ=:aGFzaGhhc2g=';
       SharedPreferences.setMockInitialValues({
         'app_lock.on': true,
@@ -541,7 +682,9 @@ void main() {
         'device.account': jsonEncode({'v': 1, 'id': 'device-id-7f3a'}),
         'device.account_on_device': true,
         'device.welcome_seen': true,
+        // The seed's old key and Me → Language's (feature 33).
         'device.locale': 'th',
+        'device.language': 'fr',
         'device.appearance': 'dark',
         'device.pig_name': 'Oink',
         'device.outfit': 'scarf',
@@ -568,7 +711,10 @@ void main() {
       ]) {
         expect(json.contains(never), isFalse, reason: never);
       }
-      expect(json, contains('"locale":"th"'));
+      // The language is this phone's: the file keeps the key, always null.
+      expect(json, contains('"locale":null'));
+      expect(json, isNot(contains('"th"')));
+      expect(json, isNot(contains('"fr"')));
       expect(json, contains('"appearance":"dark"'));
       expect(json, contains('"pig_name":"Oink"'));
       // The pig's outfit (feature 46), as the theme travels.
@@ -622,10 +768,11 @@ void main() {
   group('schema 3', () {
     test('the journal settings that travel, pinned', () {
       // A setting that starts to travel raises the schema (with its step),
-      // and is added here.
-      // Schema 4 (receipt photos, feature 43) added no setting; schema 5
-      // the pig's outfit (feature 46), in prefs.
-      expect(backupSchema, 5);
+      // and is added here. Schema 4 (receipt photos, feature 43) and schema 5
+      // (the wait list's store, feature 35) added no setting; schema 6 the
+      // gentle challenges (feature 41); schema 7 the category plans (feature
+      // 37); schema 8 the pig's outfit (feature 46), in prefs.
+      expect(backupSchema, 8);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -643,8 +790,13 @@ void main() {
         'round_up_on',
         'nothing_days',
         'milestones',
+        // Schema 6: feature 41.
+        'challenge',
+        'challenges_done',
+        // Schema 7: feature 37.
+        'category_plans',
       });
-      expect(JournalStore.travels, hasLength(15));
+      expect(JournalStore.travels, hasLength(18));
     });
 
     test('a schema 2 file, from before round-up saves, still restores: '
@@ -666,6 +818,72 @@ void main() {
       final target = await other();
       await target.replaceWith(back.journal);
       expect(await target.roundUpOn(), isFalse);
+      expect((await target.entries()).length, full.entries.length);
+    });
+
+    test('a schema 6 file, from before category plans, still restores: '
+        'with none (feature 37)', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      expect(full.settings['category_plans'], {
+        'food': 300000,
+        'c:bubble': 50000,
+      });
+      final six =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      six['schema'] = 6;
+      ((six['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          .remove('category_plans');
+      final back = BackupSnapshot.fromJson(six);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.categoryPlans(), isEmpty);
+      expect(await target.activeChallenge(), isNotNull);
+      expect((await target.entries()).length, full.entries.length);
+    });
+
+    test('a schema 5 file, from before the gentle challenges, still '
+        'restores: with none on and none done (feature 41)', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final five =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      five['schema'] = 5;
+      ((five['journal']! as Map<String, Object?>)['settings']!
+              as Map<String, Object?>)
+          ..remove('challenge')
+          ..remove('challenges_done');
+      final back = BackupSnapshot.fromJson(five);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.activeChallenge(), isNull);
+      expect(await target.challengesDone(), isEmpty);
+      expect((await target.wants()).length, full.wants.length);
+    });
+
+    test('a schema 4 file, from before the wait list, still restores: with '
+        'no wants (feature 35)', () async {
+      await fill(store);
+      final full = await store.snapshot();
+      final four =
+          jsonDecode(
+                jsonEncode(BackupSnapshot(journal: full, prefs: prefs).toJson()),
+              )
+              as Map<String, Object?>;
+      four['schema'] = 4;
+      (four['journal']! as Map<String, Object?>).remove('wants');
+      final back = BackupSnapshot.fromJson(four);
+      expect(back.journal.wants, isEmpty);
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(await target.wants(), isEmpty, reason: "the old journal's went");
       expect((await target.entries()).length, full.entries.length);
     });
   });
@@ -702,6 +920,8 @@ void main() {
         ),
         'no repeats': edited((m) => part(m, 'journal').remove('repeats')),
         'repeats as a list': edited((m) => part(m, 'journal')['repeats'] = []),
+        'no wants': edited((m) => part(m, 'journal').remove('wants')),
+        'wants as a list': edited((m) => part(m, 'journal')['wants'] = []),
         'no prefs': edited((m) => m.remove('prefs')),
         'a pig name as a number': edited(
           (m) => part(m, 'prefs')['pig_name'] = 3,
@@ -787,15 +1007,15 @@ void main() {
       expect((await target.entries()).length, full.entries.length);
     });
 
-    test('a schema 4 file, from before outfits, still reads: no outfit '
-        '(feature 46); a schema 5 one brings it back', () {
-      final five = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
-      (five['prefs']! as Map<String, Object?>)['outfit'] = 'beanie';
-      expect(BackupSnapshot.fromJson(five).prefs.outfit, 'beanie');
-      final four = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
-      four['schema'] = 4;
-      (four['prefs']! as Map<String, Object?>).remove('outfit');
-      final back = BackupSnapshot.fromJson(four);
+    test('a schema 7 file, from before outfits, still reads: no outfit '
+        '(feature 46); a schema 8 one brings it back', () {
+      final eight = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
+      (eight['prefs']! as Map<String, Object?>)['outfit'] = 'beanie';
+      expect(BackupSnapshot.fromJson(eight).prefs.outfit, 'beanie');
+      final seven = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
+      seven['schema'] = 7;
+      (seven['prefs']! as Map<String, Object?>).remove('outfit');
+      final back = BackupSnapshot.fromJson(seven);
       expect(back.prefs.outfit, isNull);
       expect(back.prefs.localeCode, 'th');
     });

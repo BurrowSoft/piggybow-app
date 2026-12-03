@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../challenges/challenges.dart' show ChallengeKind;
 import '../../l10n/gen/app_localizations.dart';
 import '../../pig/pig_outfit.dart';
 import '../../pig/pig_mood.dart';
+import '../challenges/challenges_screen.dart' show challengeName;
 
 /// The pig's file for [mood]: `design/pig-{mood}.svg`, byte for byte.
 String pigAsset(PigMood mood) => 'assets/pig/pig-${mood.name}.svg';
@@ -160,6 +162,13 @@ String pigLineText(
     'pigDelightedBand' => l10n.pigDelightedBand(args['band'] as int? ?? 1),
     'pigDelightedGoal' => l10n.pigDelightedGoal(
       args['goalName'] as String? ?? '',
+    ),
+    // A gentle challenge done (feature 41), by its name.
+    'chDone' => l10n.chDone(
+      challengeName(
+        l10n,
+        ChallengeKind.fromId(args['challenge']) ?? ChallengeKind.noSpendWeekend,
+      ),
     ),
     'pigSleepy1' => l10n.pigSleepy1,
     'pigSleepy2' => l10n.pigSleepy2,
