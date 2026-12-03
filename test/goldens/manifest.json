@@ -1,7 +1,7 @@
 {
-  "source_sha": "0a22c5de7cdb50ca8530df0566a58ef8c2a12ada",
-  "ref": "0a22c5de7cdb50ca8530df0566a58ef8c2a12ada",
-  "run_id": "47000495448",
+  "source_sha": "a37665675f8c2675fad16681ecdf1a8880d7f57d",
+  "ref": "a37665675f8c2675fad16681ecdf1a8880d7f57d",
+  "run_id": "47034416719",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -621,8 +621,8 @@
       "file": "calendar_day-sheet_dark_320x2.png",
       "state": "MC2",
       "test": "MC2 a day's sheet (320 dp, text ×2, dark)",
-      "sha256": "1a361bf74d8866d8b5fcb40406715ab5c840b704b3733ee9efaa00497b4999d5",
-      "bytes": 167358,
+      "sha256": "f7384f93e4ffe6be36e9b46b387ebf17c9bcba2c0b8f7534d8cb5d6dc6260b46",
+      "bytes": 172945,
       "width": 960,
       "height": 2340
     },
@@ -630,8 +630,8 @@
       "file": "calendar_day-sheet_dark_360x1.png",
       "state": "MC2",
       "test": "MC2 a day's sheet (360 dp, text ×1, dark)",
-      "sha256": "d7e543abaeb5c67ceded5c4622c9410f4bd014e81591702855037c8f1c49059c",
-      "bytes": 167896,
+      "sha256": "dad4dcc119a255d97ad28ea066795bdf35e7beceb44aff9e6c1e05f6f28a943b",
+      "bytes": 151375,
       "width": 1080,
       "height": 2340
     },
@@ -639,8 +639,8 @@
       "file": "calendar_day-sheet_light_320x2.png",
       "state": "MC2",
       "test": "MC2 a day's sheet (320 dp, text ×2, light)",
-      "sha256": "71ea194b5a6431cd7edef70c6e02b9256544a201f9afc691d63682b65ba6bcd5",
-      "bytes": 169564,
+      "sha256": "94c09ccec8fa7855639125419cb3c645f6fe64b542f855f2cf2b3b64159b103b",
+      "bytes": 174356,
       "width": 960,
       "height": 2340
     },
@@ -648,8 +648,8 @@
       "file": "calendar_day-sheet_light_360x1.png",
       "state": "MC2",
       "test": "MC2 a day's sheet (360 dp, text ×1, light)",
-      "sha256": "7c0b9e8891a87436efbfebf8cf8eeac46a44b3a143635ffdfedeec5a8d10876f",
-      "bytes": 170356,
+      "sha256": "09ef3c009ecf181f61a8bac4abad757091068414444bf76bac470f9a0bb42952",
+      "bytes": 154473,
       "width": 1080,
       "height": 2340
     },
