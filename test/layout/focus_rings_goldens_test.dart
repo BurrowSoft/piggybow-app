@@ -330,12 +330,15 @@ void main() {
       await tester.tapId('tl-add');
       // The segment's id is on its label, inside the button that has the
       // focus: Tab until the focus is around it.
-      final label = tester.element(
-        find.byWidgetPredicate((w) => w is TestId && w.id == 'add-seg-spent'),
-      );
+      // Looked up afresh each time: the button rebuilds its label as the
+      // focus moves.
       bool around(BuildContext focus) {
+        final labels = find
+            .byWidgetPredicate((w) => w is TestId && w.id == 'add-seg-spent')
+            .evaluate();
+        if (labels.isEmpty) return false;
         var found = false;
-        label.visitAncestorElements((e) {
+        labels.first.visitAncestorElements((e) {
           found = identical(e, focus);
           return !found;
         });
