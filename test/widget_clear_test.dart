@@ -70,6 +70,20 @@ void main() {
     expect(widget.clears, 1);
   });
 
+  testWidgets("by default, the app's own widget store is the one cleared", (
+    tester,
+  ) async {
+    final (app, temp) = await journalWithASave(tester);
+    expect(app.config.plusEnabled, isFalse);
+    expect(app.widgetBridge.clears, 0);
+    final done = (await tester.runAsync(
+      () => deleteEverything(app.services, app.session, cache: () async => temp),
+    ))!;
+    await tester.pumpAndSettle();
+    expect(done, isTrue);
+    expect(app.widgetBridge.clears, 1);
+  });
+
   testWidgets('a widget that fails to clear is a step that failed: the rest '
       'is still erased, and Me says not everything was', (tester) async {
     final (app, temp) = await journalWithASave(tester);

@@ -17,6 +17,7 @@ import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/rating/rating_prompt.dart';
 import 'package:piggybow/features/reminder/reminder_plan.dart';
 import 'package:piggybow/features/reminder/reminder_scheduler.dart';
+import 'package:piggybow/features/widget/widget_sync.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/journal/receipt_photos.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
@@ -243,6 +244,9 @@ class TestApp {
   late final LocalDay localDay;
   int _ids = 0;
 
+  /// The home-screen widget's store, recorded (never the real channel).
+  final widgetBridge = FakeWidgetBridge();
+
   /// Device account ids: device-1, then device-2 after Delete everything…
   int _deviceIds = 0;
 
@@ -264,6 +268,7 @@ class TestApp {
     plus: plus,
     pigTips: pigTips,
     receiptPicker: receiptPicker,
+    widget: widgetBridge,
     stagingTestError: () => stagingErrors++,
     onboarded: onboarded,
   );
@@ -383,3 +388,15 @@ class MovableClock extends Clock {
 
 /// Tests run at Friday 2 October 2026, 08:30 in Bangkok (01:30 UTC).
 final testClock = Clock(fixed: DateTime.parse('2026-10-02T08:30:00+07:00'));
+
+/// The home-screen widget's store, recorded: each snapshot, and each clear.
+class FakeWidgetBridge implements WidgetBridge {
+  final updates = <String>[];
+  int clears = 0;
+
+  @override
+  Future<void> update(String snapshotJson) async => updates.add(snapshotJson);
+
+  @override
+  Future<void> clear() async => clears++;
+}

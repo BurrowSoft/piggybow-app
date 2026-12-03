@@ -15,7 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
-import '../widget/widget_sync.dart' show ChannelWidgetBridge, WidgetBridge;
+import '../widget/widget_sync.dart' show WidgetBridge;
 
 /// The folders in the app's own cache that hold export files: ours, the
 /// one share_plus copies a file into for the share sheet, and the one
@@ -163,7 +163,7 @@ Future<bool> deleteEverything(
   AppServices services,
   AppSession session, {
   Future<Directory> Function()? cache,
-  WidgetBridge widget = const ChannelWidgetBridge(),
+  WidgetBridge? widget,
 }) async {
   var done = true;
   Future<bool> step(Future<void> Function() run) async {
@@ -196,7 +196,7 @@ Future<bool> deleteEverything(
   await step(() => clearCache(cache: cache));
   // The widget's own store too, with or without Plus: a build without it
   // never mounts the widget's sync, but an earlier build may have left one.
-  await step(widget.clear);
+  await step((widget ?? services.widget).clear);
   await step(() async => services.plus?.forget());
   if (!journalGone) return false;
   // As a fresh install: the phone's currency first, read again from its
