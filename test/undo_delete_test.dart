@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -454,6 +456,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(await entries(tester, app), hasLength(2));
       expect(tester.focusIn(byId('tl-row-entry-1')), isTrue);
+    });
+
+    testWidgets('for a screen reader too, the focused Undo is a button '
+        'saying "Undo", focused (UT-3)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, seed: coffeeAndTaxi);
+      await tester.tapId('tl-row-entry-1');
+      await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
+      final node = tester.getSemantics(undo()).getSemanticsData();
+      expect(node.label, 'Undo');
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.flagsCollection.isFocused, Tristate.isTrue);
+      expect(node.hasAction(SemanticsAction.tap), isTrue);
+      semantics.dispose();
     });
 
     testWidgets('Escape: the focus on the row now in its place', (

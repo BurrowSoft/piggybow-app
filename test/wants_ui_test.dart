@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -257,6 +259,44 @@ void main() {
         await tester.pumpAndSettle();
         expect(await wants(tester, app), [boots]);
         expect(tester.focusIn(byId('want-row-${boots.id}')), isTrue);
+      });
+
+      testWidgets('for a screen reader too, the focused Undo is one node: '
+          'wants-undo, a button saying "Undo", focused (UT-3)', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        late Want boots;
+        await open(
+          tester,
+          location: '/me/wants',
+          seed: (app) async => boots = await want(app, 'Boots', wait: 7),
+        );
+        await settle(tester, byId('want-row-${boots.id}'));
+        await removeByKeys(tester, boots);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        // The focus, found by the widget, not by its semantics.
+        final button = find.ancestor(
+          of: find.text(en.undo),
+          matching: find.byType(TextButton),
+        );
+        expect(tester.focusIn(button), isTrue);
+        // The node the platform gets: one, not merged into another.
+        final nodes = find.semantics
+            .byPredicate(
+              (n) =>
+                  !n.isMergedIntoParent &&
+                  n.getSemanticsData().identifier == 'wants-undo',
+            )
+            .evaluate()
+            .toList();
+        expect(nodes, hasLength(1));
+        final undo = nodes.single.getSemanticsData();
+        expect(undo.label, en.undo);
+        expect(undo.flagsCollection.isButton, isTrue);
+        expect(undo.flagsCollection.isFocused, Tristate.isTrue);
+        expect(undo.hasAction(SemanticsAction.tap), isTrue);
+        semantics.dispose();
       });
 
       testWidgets('Escape: the focus on the row now in its place', (
