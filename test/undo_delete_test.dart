@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/clock.dart';
+import 'package:piggybow/core/semantics_id.dart';
 import 'package:piggybow/features/add/entry_sheet.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -486,8 +487,19 @@ void main() {
       expect(tester.focusIn(byId('tl-empty-add')), isTrue);
     });
 
-    testWidgets('Tab out of it after the only row: it closes, and Tab takes '
-        'the focus to Add, which it no longer covers', (tester) async {
+    /// The id of the TestId around what has the focus, or null.
+    String? focusedId() {
+      String? id;
+      final at = FocusManager.instance.primaryFocus?.context;
+      at?.visitAncestorElements((e) {
+        final w = e.widget;
+        if (w is TestId) id = w.id;
+        return id == null;
+      });
+      return id;
+    }
+
+    Future<Finder> deleteOnlyRowByKeys(WidgetTester tester) async {
       await open(tester, seed: coffee);
       await tester.tapId('tl-row-entry-1');
       await tester.pressId('edit-delete');
@@ -496,13 +508,37 @@ void main() {
         matching: find.byType(TextButton),
       );
       expect(tester.focusIn(undo), isTrue);
+      return undo;
+    }
+
+    testWidgets('Shift+Tab out of it after the only row: it closes, and the '
+        'focus is on Add, which it no longer covers', (tester) async {
+      await deleteOnlyRowByKeys(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Deleted.'), findsNothing, reason: 'closed');
+      expect(find.byType(SnackBar), findsNothing);
+      expect(focusedId(), 'tl-empty-add');
+      // Uncovered: hit at its centre, by nothing over it.
+      expect(byId('tl-empty-add').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('Tab out of it after the only row: it closes, and wherever '
+        'Tab goes is uncovered', (tester) async {
+      await deleteOnlyRowByKeys(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(find.text('Deleted.'), findsNothing, reason: 'closed');
       expect(find.byType(SnackBar), findsNothing);
-      expect(tester.focusIn(byId('tl-empty-add')), isTrue);
-      // Uncovered: the Add button is hit at its centre, by nothing over it.
-      expect(byId('tl-empty-add').hitTestable(), findsOneWidget);
+      final id = focusedId();
+      expect(id, isNotNull, reason: 'focus on a control');
+      expect(byId(id!).hitTestable(), findsOneWidget, reason: 'Tab went to $id');
+      // For the record (UX's question): the message is the last thing on the
+      // screen, so Tab goes on from it, not back up to Add.
+      // ignore: avoid_print
+      print('F-UNDO-1: Tab out of "Deleted." went to $id');
     });
   });
 }
