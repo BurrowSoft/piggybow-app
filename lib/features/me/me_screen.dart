@@ -26,11 +26,13 @@ import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/palettes.dart';
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
+import '../app_icon/app_icon.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
 import '../challenges/challenges_screen.dart' show openChallenges;
+import 'app_icon_picker.dart';
 import 'backup_screens.dart' show backupOffered, restoreOffered;
 import 'delete_dialogs.dart';
 import 'language_picker.dart';
@@ -246,6 +248,32 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     );
   }
 
+  /// Me → Your pig → App icon (feature 44): a Plus icon asks for Plus first
+  /// (the paywall when it isn't active). The switch itself waits for the app
+  /// to go to the background on Android, and happens at once on iOS.
+  Future<void> _pickAppIcon() async {
+    final session = context.readSession;
+    final services = context.services;
+    final plus = services.plus;
+    if (plus == null) return;
+    final picked = await pickAppIcon(
+      context,
+      shown: appliedIcon(
+        appIconByName(session.prefs.appIcon),
+        plusActive: plus.active,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (picked != AppIcon.happy && !await requirePlus(context)) return;
+    await session.prefs.setAppIcon(picked == AppIcon.happy ? null : picked.name);
+    await appIconKeeper(
+      platform: services.appIcons,
+      prefs: session.prefs,
+      plus: plus,
+    )?.sync(leaving: false);
+    if (mounted) setState(() {});
+  }
+
   /// Me → Your pig → Name: kept as typed (trimmed, at most 20 characters);
   /// emptied, the pig has no name.
   Future<void> _editPigName() async {
@@ -374,6 +402,18 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                         today: context.services.localDay.today,
                       ),
                       onTap: _pickOutfit,
+                    ),
+                  // The app icon (feature 44): only in builds with Plus.
+                  if (plus != null)
+                    _Row(
+                      id: 'me-app-icon',
+                      title: l10n.meAppIcon,
+                      subtitle: appIconRowSubtitle(
+                        l10n,
+                        chosen: appIconByName(session.prefs.appIcon),
+                        plusActive: plus.active,
+                      ),
+                      onTap: _pickAppIcon,
                     ),
                   _Row(
                     id: 'me-happy',

@@ -1,7 +1,7 @@
 {
-  "source_sha": "ad5f1454db5897524ced62f8f08213e45e21a8ed",
-  "ref": "ad5f1454db5897524ced62f8f08213e45e21a8ed",
-  "run_id": "47048761382",
+  "source_sha": "e0804f1ceade1c06f431b10182b4781cde300fc9",
+  "ref": "tmp/186-render",
+  "run_id": "47071572988",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -2913,11 +2913,83 @@
       "height": 2340
     },
     {
+      "file": "me_app-icon-ended_dark_320x2.png",
+      "state": "AI2",
+      "test": "AI2 Me's row after Plus ended, Delighted chosen (320 dp, text ×2, dark)",
+      "sha256": "518864357be583ddbbb761f7d12c97beaa4cbf3fe11da67f70bedd5db7bc2037",
+      "bytes": 191207,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-ended_light_320x2.png",
+      "state": "AI2",
+      "test": "AI2 Me's row after Plus ended, Delighted chosen (320 dp, text ×2, light)",
+      "sha256": "2bcf10e35fb64e1ee616648253f1b5e5477477f9612ee7b4b2d7eede0b52196d",
+      "bytes": 191692,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de-end_dark_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, dark)",
+      "sha256": "a11cca80978e0dbe17196e2fff749474b2e8ec35018c0f0c5cdec4feb2895f64",
+      "bytes": 228131,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de-end_light_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, light)",
+      "sha256": "53a54b6e6eb4700de73a3ab9f1561166feaa1224149ef9a01665c1f97163d794",
+      "bytes": 226156,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de_dark_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, dark)",
+      "sha256": "6b02db73bafade742d433e8a3f08cf53fbaa670fad195768333259bb4ce01035",
+      "bytes": 221425,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker-de_light_320x2.png",
+      "state": "AI3",
+      "test": "AI3 the picker without Plus, on Android (de, 320 dp, text ×2, light)",
+      "sha256": "99c2723e60ccb28626f9aa473b5aa8d6b1c971476c64c595d9838e54b1efdb0c",
+      "bytes": 219241,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker_dark_320x2.png",
+      "state": "AI1",
+      "test": "AI1 the picker without Plus, on Android (en, 320 dp, text ×2, dark)",
+      "sha256": "cbed5fd4265ab704c5d06d9d6219025d8417bed9a6a6f5b316963afde57957f7",
+      "bytes": 224614,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_app-icon-picker_light_320x2.png",
+      "state": "AI1",
+      "test": "AI1 the picker without Plus, on Android (en, 320 dp, text ×2, light)",
+      "sha256": "42fe8166a13fdfbe57f7f36ff4e5e69a3fdb6a7f56175f0797bc3a42286f405b",
+      "bytes": 221818,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "me_de_dark_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, dark)",
-      "sha256": "5c88995e71869522ad340a24fb2d60c09302691e9bfa4b47ea4d96c765e680f3",
-      "bytes": 166743,
+      "sha256": "08d6acf00628edc80448562d98c7490f5725c17750f675f8341cf047a92ba187",
+      "bytes": 166628,
       "width": 960,
       "height": 2340
     },
@@ -2925,8 +2997,8 @@
       "file": "me_de_light_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, light)",
-      "sha256": "5d6c8602c25daa1a4863b335663845fd611cb7e4f1bf614a36eb29fdc19ec93e",
-      "bytes": 166668,
+      "sha256": "c12fa6412e0e1031735a75aa0baac5a2f3e5b9649d0ee68857fc9a75c24b1173",
+      "bytes": 166546,
       "width": 960,
       "height": 2340
     },
@@ -3420,8 +3492,8 @@
       "file": "pig-outfits_sheet_dark_360x1.png",
       "state": "OF2",
       "test": "OF2 the outfit sheet (360 dp, text ×1, dark)",
-      "sha256": "285ab585aa4ee2adc8a822a3f9d315145652b6adedb2edf2c8f038b2ef227258",
-      "bytes": 125579,
+      "sha256": "e62243055608186a2f1cdc4639fad8a1360b984ad33c9f3ca3d172ca4c46bd52",
+      "bytes": 125269,
       "width": 1080,
       "height": 2340
     },
@@ -3438,8 +3510,8 @@
       "file": "pig-outfits_sheet_light_360x1.png",
       "state": "OF2",
       "test": "OF2 the outfit sheet (360 dp, text ×1, light)",
-      "sha256": "260a4fcac32a3e7053914509b46fef1e002256700d897aff60b21c847fc712c3",
-      "bytes": 123745,
+      "sha256": "428259911e2653a2783894abd692cb00ff55f92cae2d29aab9b59bf94fd0a796",
+      "bytes": 123428,
       "width": 1080,
       "height": 2340
     },
