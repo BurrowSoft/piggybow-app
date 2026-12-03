@@ -6,6 +6,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
+import 'package:piggybow/backup/backup_snapshot.dart' show BackupJpeg;
+import 'package:piggybow/journal/entry_draft.dart';
 import 'package:piggybow/journal/receipt_photos.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
 
@@ -21,11 +23,29 @@ class MemoryReceiptPhotos extends ReceiptPhotos {
   @override
   Future<Uint8List?> read(String id) async => files[id];
   @override
+  Future<BackupJpeg?> forBackup(String id) async => switch (files[id]) {
+    final jpeg? => _MemoryJpeg(jpeg),
+    null => null,
+  };
+  @override
   Future<void> delete(String id) async => files.remove(id);
   @override
   Future<void> keepOnly(Set<String> ids) async => files.removeWhere((k, _) => !ids.contains(k));
   @override
   Future<void> wipe() async => files.clear();
+}
+
+/// A photo in memory, as a backup carries it.
+class _MemoryJpeg extends BackupJpeg {
+  const _MemoryJpeg(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  int get length => bytes.length;
+
+  @override
+  Uint8List read() => bytes;
 }
 
 /// The system's picker, answering what the test says.
@@ -34,14 +54,43 @@ class FakeReceiptPicker extends ReceiptPicker {
   final answers = <ReceiptPick>[];
   final asked = <ReceiptSource>[];
 
+  /// Called as a pick starts, while the camera or the gallery would be up.
+  void Function()? onPick;
+
+  /// What the picker kept for an app closed during a pick (its lost data),
+  /// already copied; taken once.
+  ReceiptPick? lost;
+  int sweeps = 0;
+
   @override
   Future<ReceiptPick> pick(ReceiptSource source) async {
     asked.add(source);
+    onPick?.call();
     return answers.removeAt(0);
   }
 
   @override
-  Future<void> sweep() async {}
+  Future<ReceiptPick?> recoverLost() async {
+    final found = lost;
+    lost = null;
+    return found;
+  }
+
+  @override
+  Future<void> sweep() async => sweeps++;
+}
+
+/// The entry sheet's draft file, in memory.
+class MemoryDraftFile extends DraftFile {
+  MemoryDraftFile() : super(File('unused'));
+  String? text;
+
+  @override
+  Future<String?> read() async => text;
+  @override
+  Future<void> write(String value) async => text = value;
+  @override
+  Future<void> delete() async => text = null;
 }
 
 /// A JPEG without metadata (what compressReceipt makes): SOI, a JFIF APP0, EOI.

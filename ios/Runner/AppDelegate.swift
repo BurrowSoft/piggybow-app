@@ -1,4 +1,5 @@
 import Flutter
+import StoreKit
 import UIKit
 import UserNotifications
 
@@ -10,6 +11,20 @@ import UserNotifications
   static let settingsChannel = "com.burrowsoft.piggybow/settings"
   static let openNotificationSettings = "openNotificationSettings"
   static let excludeFromBackup = "excludeFromBackup"
+  static let protectFile = "protectFile"
+
+  // The Data Protection classes Dart may ask for a secret's file
+  // (lib/core/file_secret_store.dart), by FileProtection's names.
+  static let protectionTypes: [String: FileProtectionType] = [
+    "complete": .complete,
+    "completeUntilFirstUserAuthentication": .completeUntilFirstUserAuthentication,
+  ]
+
+  // Siri's "Add a spend" (AddSpendIntent.swift), handed to Flutter as
+  // MainActivity.kt hands the shortcut's (lib/core/launch_actions.dart).
+  static let takeLaunchAction = "takeLaunchAction"
+  static let takeLaunchAmount = "takeLaunchAmount"
+  static let launchAction = "launchAction"
 
   override func application(
     _ application: UIApplication,
@@ -23,6 +38,22 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // The store's rating prompt (lib/features/rating/rating_prompt.dart), at
+    // a happy moment: StoreKit's own request, no plugin.
+    let review = FlutterMethodChannel(
+      name: "com.burrowsoft.piggybow/review",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    review.setMethodCallHandler { call, result in
+      guard call.method == "requestReview" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      Task { @MainActor in
+        AppDelegate.requestReview()
+        result(nil)
+      }
+    }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PiggybowSettings")
     else { return }
     let channel = FlutterMethodChannel(
@@ -58,11 +89,55 @@ import UserNotifications
         } catch {
           result(FlutterError(code: "not-excluded", message: "\(error)", details: nil))
         }
+      case AppDelegate.protectFile:
+        // A secret's file: its Data Protection class set, then read back
+        // from the file's own attributes; Dart writes the secret and puts
+        // the file in place only when the answer is the class it asked for.
+        guard let args = call.arguments as? [String: Any],
+              let path = args["path"] as? String,
+              let name = args["protection"] as? String,
+              let wanted = AppDelegate.protectionTypes[name]
+        else {
+          result(FlutterError(code: "bad-arguments", message: nil, details: nil))
+          return
+        }
+        do {
+          try FileManager.default.setAttributes([.protectionKey: wanted], ofItemAtPath: path)
+          let now = try FileManager.default.attributesOfItem(atPath: path)[.protectionKey]
+            as? FileProtectionType
+          result(AppDelegate.protectionTypes.first { $0.value == now }?.key)
+        } catch {
+          result(FlutterError(code: "not-protected", message: "\(error)", details: nil))
+        }
+      case AppDelegate.takeLaunchAction:
+        result(LaunchAction.take())
+      case AppDelegate.takeLaunchAmount:
+        result(LaunchAction.takeAmount())
       default:
         // androidSdk, updateWidget and the rest are Android's: Dart reads
         // "not implemented" as nothing to do (readAndroidSdk gives null).
         result(FlutterMethodNotImplemented)
       }
+    }
+    // Siri's Add while the app runs: Flutter takes it now. One asked before
+    // Flutter started waits for its first take.
+    LaunchAction.onAsk = {
+      channel.invokeMethod(AppDelegate.launchAction, arguments: nil)
+    }
+  }
+
+  // StoreKit decides whether its dialog shows (it keeps its own limit), and
+  // never says whether it did. No scene in front: nothing is asked.
+  @MainActor
+  private static func requestReview() {
+    guard
+      let scene = UIApplication.shared.connectedScenes
+        .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene
+    else { return }
+    if #available(iOS 16.0, *) {
+      AppStore.requestReview(in: scene)
+    } else {
+      SKStoreReviewController.requestReview(in: scene)
     }
   }
 }

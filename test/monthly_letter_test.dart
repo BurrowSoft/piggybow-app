@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/journal/goal.dart';
@@ -256,6 +257,54 @@ void main() {
       expect(byId('home-letter'), findsNothing);
       expect(await tester.runAsync(app.journal.letterDismissed), '2026-09');
     });
+
+    // Feature 33: the words and the month follow the app's language, the
+    // money the phone. October's name differs in German; the control is the
+    // German phone with nothing chosen.
+    for (final (chosen, month) in const [(null, 'Oktober'), ('en', 'October')]) {
+      testWidgets('a German phone, ${chosen ?? 'nothing'} chosen: the month '
+          '"$month", the money as the phone writes it', (tester) async {
+        final app = TestApp(
+          // 08:30 on 2 November in Bangkok: October's letter.
+          clock: MovableClock(DateTime.utc(2026, 11, 2, 1, 30)),
+          letters: true,
+          deviceLanguage: 'de',
+          deviceCountry: 'DE',
+          deviceLocaleName: 'de_DE',
+          currency: 'EUR',
+          shippedLocales: AppConfig.shippedLanguages,
+          chosenLocale: chosen,
+        );
+        await tester.runAsync(app.openJournal);
+        await tester.runAsync(() async {
+          await app.journal.addEntry(
+            type: EntryType.spent,
+            amountMinor: 1000,
+            currency: 'EUR',
+            localDate: '2026-10-10',
+            category: SpendCategory.food,
+          );
+          await app.journal.addEntry(
+            type: EntryType.saved,
+            amountMinor: 123456,
+            currency: 'EUR',
+            localDate: '2026-10-11',
+          );
+        });
+        await app.pump(tester);
+        for (var i = 0; i < 40 && byId('home-week').evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pumpAndSettle();
+        await tester.revealId('home-letter');
+        Finder inLetter(String text) => find.descendant(
+          of: byId('home-letter'),
+          matching: find.textContaining(text),
+        );
+        expect(inLetter(month), findsWidgets);
+        expect(inLetter('1.234,56'), findsOneWidget);
+      });
+    }
 
     testWidgets("the month turns at the phone's midnight: 06:00 on 1 November in Bangkok", (tester) async {
       // Still 31 October in UTC.

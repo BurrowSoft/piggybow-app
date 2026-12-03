@@ -83,6 +83,13 @@ const addSpendAction = 'addSpend';
 const widgetAddSpendAction = 'widgetAddSpend';
 const widgetOpenAction = 'widgetOpen';
 
+/// Siri's "Add a spend in Piggybow" (iOS, ios/Runner/AddSpendIntent.swift):
+/// the shortcut's Add, with the amount the person said, if any, as said
+/// (text), read once with [takeLaunchAmountMethod]. The app lock, if on,
+/// comes back first, as from the widget.
+const voiceAddSpendAction = 'voiceAddSpend';
+const takeLaunchAmountMethod = 'takeLaunchAmount';
+
 /// The phone's Android version as its SDK level (26 = Android 8), read once at
 /// start-up; null where there is none to read (iOS, a test) or the call
 /// fails.

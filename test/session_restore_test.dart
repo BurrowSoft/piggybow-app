@@ -15,7 +15,7 @@ AppSession sessionOn(
   onSessionEnded: onSessionEnded,
   auth: backend,
   account: backend,
-  prefs: MemoryLocalPrefs(localeCode: 'en', welcomeSeen: true),
+  prefs: MemoryLocalPrefs(language: 'en', welcomeSeen: true),
   device: FakeDevice(),
   shippedLocales: const ['en'],
 );

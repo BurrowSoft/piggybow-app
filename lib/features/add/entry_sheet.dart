@@ -11,10 +11,13 @@ import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
+import '../../core/reveal_focused.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
 import '../../journal/entry.dart';
+import '../../journal/entry_draft.dart';
 import '../../journal/goal.dart';
 import '../../journal/journal_store.dart';
 import '../../journal/note_suggestions.dart';
@@ -28,6 +31,7 @@ import '../../pig/pig_mood.dart' show PigReaction;
 import '../../repeat/repeat.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
+import '../../summary/noted_days.dart';
 import '../../theme/theme.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
@@ -46,12 +50,17 @@ import 'undo_delete.dart';
 /// read out) on the caller's own Scaffold, under its + (each tab has its
 /// own messenger), after a spend with the round-up offer when there's one
 /// (sayAdded, feature 28); after Add again today, "Added again for today";
-/// and after a delete, "Deleted." with Undo.
+/// and after a delete, "Deleted." with Undo. [prefill] starts a new spend
+/// with an amount and a note (the wait list's "Yes, add it", feature 35);
+/// [onAdded] hears the entry an add saved, before "Added" shows.
 Future<bool> showEntrySheet(
   BuildContext context, {
   EntryType start = EntryType.spent,
   Entry? editing,
   String? goalId,
+  EntryDraft? draft,
+  EntryPrefill? prefill,
+  Future<void> Function(Entry added)? onAdded,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -74,7 +83,13 @@ Future<bool> showEntrySheet(
       container: true,
       // Each control keeps a node of its own: nothing merges into this one.
       explicitChildNodes: true,
-      child: EntrySheet(start: start, editing: editing, goalId: goalId),
+      child: EntrySheet(
+        start: start,
+        editing: editing,
+        goalId: goalId,
+        draft: draft,
+        prefill: prefill,
+      ),
     ),
   );
   // The edit sheet's menu: the entry as saved, added again today (any
@@ -88,6 +103,9 @@ Future<bool> showEntrySheet(
     return true;
   }
   if (result is _Added && editing == null) {
+    await onAdded?.call(result.entry);
+    // A happy moment, maybe: the 30th noted day asks for a rating.
+    unawaited(_askOnNotedDay(services));
     await sayAdded(
       services,
       result.entry,
@@ -99,6 +117,19 @@ Future<bool> showEntrySheet(
     return true;
   }
   return result == true;
+}
+
+/// A happy moment: the 30th day with something noted asks for the store's
+/// rating (rating_prompt.dart), once no entry sheet is left on screen. Only
+/// a prompt: any failure is quiet.
+Future<void> _askOnNotedDay(AppServices services) async {
+  try {
+    await entrySheetsGone();
+    final entries = await services.journal.entries();
+    await services.rating.entryAdded(notedDays: ownNotedDaysEver(entries));
+  } on Object {
+    // Nothing to say.
+  }
 }
 
 /// What the edit sheet answers when its menu's "Add again today" is chosen.
@@ -114,10 +145,35 @@ class _Added {
 }
 
 /// Entry sheets up now: a reminder tapped while one is opens no other.
-var _sheetsOpen = 0;
+final _sheetsOpen = ValueNotifier<int>(0);
 
 /// Whether an entry sheet (adding or editing) is up.
-bool get entrySheetOpen => _sheetsOpen > 0;
+bool get entrySheetOpen => _sheetsOpen.value > 0;
+
+/// Completes once no entry sheet is up, its closing slide included: a
+/// sheet's State goes only once its route has.
+Future<void> entrySheetsGone() {
+  if (!entrySheetOpen) return Future<void>.value();
+  final gone = Completer<void>();
+  void check() {
+    if (entrySheetOpen) return;
+    _sheetsOpen.removeListener(check);
+    gone.complete();
+  }
+
+  _sheetsOpen.addListener(check);
+  return gone.future;
+}
+
+/// What a new entry starts with besides its type: an amount (in
+/// [currency]) and a note.
+class EntryPrefill {
+  const EntryPrefill({this.amountMinor, required this.currency, this.note = ''});
+
+  final int? amountMinor;
+  final String currency;
+  final String note;
+}
 
 /// A full-height sheet: Spent or Saved, the amount, a spend's category and
 /// feeling (or a save's goal), a note and the day.
@@ -127,6 +183,8 @@ class EntrySheet extends StatefulWidget {
     this.start = EntryType.spent,
     this.editing,
     this.goalId,
+    this.draft,
+    this.prefill,
   });
 
   final EntryType start;
@@ -135,12 +193,19 @@ class EntrySheet extends StatefulWidget {
   /// A new save's goal to start with (a goal's own Add savings).
   final String? goalId;
 
+  /// The sheet as a photo pick left it when Android closed the app
+  /// (restoreDraft): its fields and photos again.
+  final EntryDraft? draft;
+
+  /// A new entry's amount and note to start with; never for an edit.
+  final EntryPrefill? prefill;
+
   @override
   State<EntrySheet> createState() => _EntrySheetState();
 }
 
 class _EntrySheetState extends State<EntrySheet> {
-  late EntryType _type = widget.editing?.type ?? widget.start;
+  late EntryType _type = widget.draft?.type ?? widget.editing?.type ?? widget.start;
   final _amount = TextEditingController();
   final _note = TextEditingController();
 
@@ -238,7 +303,7 @@ class _EntrySheetState extends State<EntrySheet> {
   @override
   void initState() {
     super.initState();
-    _sheetsOpen++;
+    _sheetsOpen.value++;
     final e = widget.editing;
     if (e != null) {
       _category = e.category;
@@ -246,6 +311,21 @@ class _EntrySheetState extends State<EntrySheet> {
       _feeling = e.feeling;
       _note.text = e.note;
       _photo = e.photo;
+    } else if (widget.prefill case final p?) {
+      _note.text = p.note;
+    }
+    // The sheet as a photo pick left it (restoreDraft); the rest once the
+    // journal is read (_load).
+    final d = widget.draft;
+    if (d != null) {
+      _category = d.category;
+      _custom = d.custom;
+      _feeling = d.feeling;
+      _note.text = d.note;
+      _photo = d.photo;
+      // Discarded on close unless Save keeps one, as any picked here.
+      _picked.addAll(d.picked);
+      _repeat = RepeatChoice.values.firstWhere((r) => r.id == d.repeat, orElse: () => RepeatChoice.none);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -274,8 +354,14 @@ class _EntrySheetState extends State<EntrySheet> {
     final store = services.journal;
     final e = widget.editing;
     final home = await store.currency() ?? 'USD';
-    // A new entry starts in the home currency (UX); an edit, in its own.
-    final currency = e?.currency ?? home;
+    // A new entry starts in the home currency (UX), or a prefill's when this
+    // build lists it; an edit, in its own.
+    final prefill = e == null ? widget.prefill : null;
+    final currency =
+        e?.currency ??
+        (prefill != null && supportedCurrencies.contains(prefill.currency)
+            ? prefill.currency
+            : home);
     // A save shows where it goes: its own goal when it has one, else the
     // goal it was opened for (if active), else the default goal (where a
     // new save goes).
@@ -321,6 +407,9 @@ class _EntrySheetState extends State<EntrySheet> {
       if (_photo == photoId) _photoBytes = photoBytes;
       _today = today;
       _date = e?.date ?? today;
+      if (prefill?.amountMinor case final minor? when currency == prefill?.currency) {
+        _amount.text = inputAmount(minor, currency, _locale);
+      }
       if (e != null) {
         _amount.text = inputAmount(e.amountMinor, currency, _locale);
         final rate = e.rate;
@@ -329,7 +418,19 @@ class _EntrySheetState extends State<EntrySheet> {
           _rate.text = rateInput(rate, _mark);
         }
       }
+      // A draft's fields as typed: read again by Add and Save as any typing.
+      final d = widget.draft;
+      if (d != null) {
+        _currency = d.currency ?? currency;
+        if (d.goalId case final goal? when active.any((g) => g.id == goal)) _goalId = goal;
+        _date = parseWireDate(d.date) ?? _date;
+        _amount.text = d.amount;
+        _rate.text = d.rate;
+        _direction = d.direction;
+      }
     });
+    // The sheet has it now: a later pick keeps its own.
+    if (widget.draft != null) unawaited(store.dropDraft());
   }
 
   /// A quick amount's tap: the amount field takes it (the caret at its end);
@@ -352,6 +453,29 @@ class _EntrySheetState extends State<EntrySheet> {
         text: note,
         selection: TextSelection.collapsed(offset: note.length),
       ),
+    );
+  }
+
+  /// The sheet as it stands, kept while a photo pick is out: the amount and
+  /// the rate as typed.
+  EntryDraft _draftNow() {
+    final date = _date;
+    return EntryDraft(
+      type: _type,
+      editing: widget.editing?.id,
+      amount: _amount.text,
+      currency: _currency,
+      rate: _rate.text,
+      direction: _direction,
+      category: _category,
+      custom: _custom,
+      feeling: _feeling,
+      note: _note.text,
+      date: date == null ? null : wireDate(date),
+      goalId: _goalId,
+      repeat: _repeat.id,
+      photo: _photo,
+      picked: {..._picked},
     );
   }
 
@@ -409,7 +533,22 @@ class _EntrySheetState extends State<EntrySheet> {
     );
     if (source == null || !mounted) return;
     final store = context.services.journal;
-    final pick = await picker.pick(source);
+    // Android may close the app while the camera's open: the sheet as it
+    // stands, and the photo the camera takes, then come back at the next
+    // start (restoreDraft). Gone as soon as the pick answers.
+    try {
+      await store.saveDraft(_draftNow());
+    } on Object {
+      // Picked without one.
+    }
+    final ReceiptPick pick;
+    try {
+      pick = await picker.pick(source);
+    } finally {
+      // Gone before anything else runs: a next pick's draft is never the
+      // one deleted.
+      await store.dropDraft();
+    }
     if (!mounted) return;
     switch (pick) {
       case ReceiptPicked(:final jpeg):
@@ -528,7 +667,7 @@ class _EntrySheetState extends State<EntrySheet> {
 
   @override
   void dispose() {
-    _sheetsOpen--;
+    _sheetsOpen.value--;
     _services?.plus?.removeListener(_plusChanged);
     if (!_saved) {
       for (final id in _picked) {
@@ -734,6 +873,7 @@ class _EntrySheetState extends State<EntrySheet> {
         // A new Add's reaction takes over from a milestone shown this visit
         // (feature 31); one this Add reaches shows once the sheet has closed.
         services.lastMilestone.value = null;
+        services.lastChallengeDone.value = null;
         services.lastAdd.value = reaction;
       } else {
         saved = await store.updateEntry(
@@ -1022,7 +1162,7 @@ class _EntrySheetState extends State<EntrySheet> {
                         onSelected: (_) =>
                             Navigator.of(context).pop(const _AddAgain()),
                         itemBuilder: (_) => [
-                          PopupMenuItem(
+                          appMenuItem(
                             value: 'again',
                             child: TestId(
                               'edit-repeat',
@@ -1036,6 +1176,9 @@ class _EntrySheetState extends State<EntrySheet> {
               ),
             ),
             Expanded(
+              // A keyboard's focus comes fully into view, ring and all,
+              // never cut where the list meets the pinned bar below.
+              child: RevealFocused(
               child: currency == null || date == null || today == null
                   ? const SizedBox.shrink()
                   : ListView(
@@ -1441,6 +1584,7 @@ class _EntrySheetState extends State<EntrySheet> {
                           ),
                       ],
                     ),
+              ),
             ),
             if (_failed)
               Padding(

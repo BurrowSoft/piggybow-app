@@ -302,6 +302,15 @@ void main() {
     );
   });
 
+  test('sealing still writes the bytes version 1 always has: the fixture, '
+      'byte for byte', () async {
+    // The fixture's journal, password, cost, salt and nonce. How the payload
+    // is built in memory may change; the file it makes may not, so a file
+    // made now opens in every build that came before.
+    final fixture = File('test/fixtures/backup/v1.piggybow');
+    expect(await seal(), fixture.readAsStringSync().trim());
+  });
+
   test("version 1's cost, timed (informational)", () async {
     final watch = Stopwatch()..start();
     final file = await sealBackup(journal, 'correct horse');

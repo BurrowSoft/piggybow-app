@@ -14,8 +14,10 @@ import 'package:piggybow/core/services.dart';
 import 'package:piggybow/data/device_backend.dart';
 import 'package:piggybow/data/models.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
+import 'package:piggybow/features/rating/rating_prompt.dart';
 import 'package:piggybow/features/reminder/reminder_plan.dart';
 import 'package:piggybow/features/reminder/reminder_scheduler.dart';
+import 'package:piggybow/journal/entry_draft.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/journal/receipt_photos.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
@@ -50,10 +52,8 @@ class FakeLaunchActions implements LaunchActions {
   @override
   final ValueNotifier<bool> addSpendPending = ValueNotifier<bool>(false);
 
-  /// "Add a spend" used (or the app started from it).
-  void use() {
-    addSpendPending.value = true;
-  }
+  /// "Add a spend" used (or the app started from it): no amount said.
+  void use() => _ask(null);
 
   @override
   bool takeAddSpend() {
@@ -61,6 +61,29 @@ class FakeLaunchActions implements LaunchActions {
     addSpendPending.value = false;
     return true;
   }
+
+  /// Siri's "Add a spend", with the amount the person said ([said]; null:
+  /// none). Taken once with the Add.
+  void useVoice(String? said) => _ask(said);
+
+  /// The amount first: the shell answers the Add as soon as it's asked.
+  void _ask(String? said) {
+    _said = said;
+    addSpendPending.value = true;
+  }
+
+  String? _said;
+
+  @override
+  String? takeAddSpendAmount() {
+    final said = _said;
+    _said = null;
+    return said;
+  }
+
+  /// The reminder's "Add a spend": the same as the shortcut's.
+  @override
+  void askAddSpend() => use();
 
   @override
   Future<void> listen() async {}
@@ -160,11 +183,12 @@ class TestApp {
     this.pigTips,
     this.photos,
     this.receiptPicker,
+    this.drafts,
     this.letters = false,
     Clock? clock,
   }) : clock = clock ?? testClock,
        prefs = MemoryLocalPrefs(
-         localeCode: chosenLocale,
+         language: chosenLocale,
          deviceAccount: deviceAccount,
        ),
        device = FakeDevice(
@@ -213,6 +237,9 @@ class TestApp {
   /// The photo picker; null = the sheet offers no photo.
   final ReceiptPicker? receiptPicker;
 
+  /// The entry sheet's draft file (an in-memory one); null = none kept.
+  final DraftFile? drafts;
+
   late final DeviceBackend backend;
   late final AppSession session;
 
@@ -231,6 +258,13 @@ class TestApp {
     reminders: reminders,
     notifications: notifications,
     launchActions: launchActions,
+    // On the real channel: a test that wants its calls mocks it.
+    rating: RatingPrompt(
+      prefs: prefs,
+      clock: clock,
+      localDay: localDay,
+      lock: appLock,
+    ),
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
@@ -254,6 +288,7 @@ class TestApp {
       clock: clock,
       newId: () => 'entry-${++_ids}',
       photos: photos,
+      drafts: drafts,
     );
     await journal.setCurrency(currency);
     if (onboarded) await journal.setOnboarded();
@@ -321,6 +356,10 @@ extension Driver on WidgetTester {
       );
     }
     await ensureVisible(byId(id));
+    // A frame after the jump: byId reads the last frame's semantics, so the
+    // next revealId would check a stale screen and drag past its row
+    // (F-FLAKE-1).
+    await pump();
   }
 
   Future<void> tapId(String id) async {
