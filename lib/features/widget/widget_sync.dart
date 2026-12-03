@@ -33,13 +33,20 @@ abstract interface class WidgetBridge {
   Future<void> clear();
 }
 
-/// Android's widget, through the app's settings channel. Off Android, or on
-/// a build whose Android side has no widget, it does nothing.
+/// The widget, through the app's settings channel: Android's, and the
+/// iPhone's (WidgetKit). On other platforms it does nothing, and a build
+/// whose side has no widget (or an iPhone build whose side doesn't answer
+/// yet) is read as having none.
 class ChannelWidgetBridge implements WidgetBridge {
   const ChannelWidgetBridge();
 
   /// The settings channel's method that stores and draws a snapshot.
   static const method = 'updateWidget';
+
+  /// The phones with a widget: Android's, and the iPhone's (WidgetKit).
+  static bool get hasWidget =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   /// The settings channel's method that takes away what the widget keeps
   /// (PiggybowActivity.kt; on an iPhone, the App Group's widget/ from 39-3).
@@ -62,13 +69,14 @@ class ChannelWidgetBridge implements WidgetBridge {
 
   @override
   Future<void> update(String snapshotJson) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (!hasWidget) return;
     try {
       await const MethodChannel(
         settingsChannel,
       ).invokeMethod<void>(method, snapshotJson);
     } on MissingPluginException {
-      // No widget on this build's Android side.
+      // No widget on this build's side: an Android build without one, or an
+      // iPhone build whose side doesn't answer yet.
     }
   }
 }

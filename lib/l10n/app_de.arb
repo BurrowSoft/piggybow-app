@@ -561,6 +561,7 @@
   "widgetPlus": "Teil von Plus",
   "widgetDescription": "Heutige Ausgaben und dein Ziel",
   "mePrivacyWidget": "Das Widget zeigt die heutigen Ausgaben und ein Ziel auf deinem Startbildschirm. Ist die App-Sperre an, zeigt es nur das Schweinchen und „Zum Öffnen tippen“.",
+  "mePrivacyWidgetIos": "Das Widget zeigt die heutigen Ausgaben und ein Ziel auf deinem Home-Bildschirm. Ist die App-Sperre an, zeigt es nur das Schweinchen und „Zum Öffnen tippen“. Auf einem gesperrten iPhone sind Beträge und Ziel nur zu sehen, wenn dein iPhone Widgets im gesperrten Zustand erlaubt (in den Einstellungen unter „Face ID & Code“ oder „Touch ID & Code“).",
   "addRepeat": "Wiederholen",
   "repeatNone": "Keine Wiederholung",
   "repeatHomeCurrencyOnly": "Wiederholungen funktionieren vorerst in deiner Hauptwährung.",

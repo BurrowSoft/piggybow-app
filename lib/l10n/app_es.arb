@@ -543,6 +543,7 @@
   "widgetPlus": "Incluido en Plus",
   "widgetDescription": "Tus gastos de hoy y tu meta",
   "mePrivacyWidget": "El widget muestra tus gastos de hoy y una meta en tu pantalla de inicio. Con el bloqueo de la app activado, solo muestra el cerdito y “Toca para abrir”.",
+  "mePrivacyWidgetIos": "El widget muestra tus gastos de hoy y una meta en tu pantalla de inicio. Con el bloqueo de la app activado, solo muestra el cerdito y “Toca para abrir”. En un iPhone bloqueado, las cantidades y la meta solo se ven si tu iPhone permite widgets con la pantalla bloqueada (en la configuración del iPhone, en Face ID y código o Touch ID y código).",
   "addRepeat": "Repetir",
   "repeatNone": "No se repite",
   "repeatHomeCurrencyOnly": "Por ahora, las repeticiones funcionan en tu moneda principal.",

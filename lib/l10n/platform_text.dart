@@ -68,3 +68,20 @@ String deleteAllPlusLine(AppLocalizations l10n, PlusSource source) =>
     source == PlusSource.apple
     ? l10n.deleteAllPlusApple
     : l10n.deleteAllPlusPlay;
+
+/// Whether this build has the iPhone's widget (WidgetKit) in it, and what a
+/// locked iPhone shows of it has been checked on an iPhone, as
+/// mePrivacyWidgetIos says. What the line says must be true before it's
+/// shown: until then an iPhone shows no widget line.
+const iphoneWidgetChecked = false;
+
+/// Me → Your privacy's widget line, in builds with Plus. An iPhone's also
+/// says what a locked iPhone shows, once [iphoneWidget] (its widget in and
+/// checked); before that, an iPhone has none (null).
+String? privacyWidgetLine(
+  AppLocalizations l10n,
+  TargetPlatform platform, {
+  bool iphoneWidget = iphoneWidgetChecked,
+}) => _iPhone(platform)
+    ? (iphoneWidget ? l10n.mePrivacyWidgetIos : null)
+    : l10n.mePrivacyWidget;
