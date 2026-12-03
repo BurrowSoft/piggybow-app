@@ -122,10 +122,14 @@ else
     [ "$FM" = "want-remove-$I3" ] || { key 15; dump ut3-menu2; FM=$(focused_id ut3-menu2); }
     if [ "$FM" != "want-remove-$I3" ]; then K="after Enter on ⋮ the focus on '$FM', not want-remove-$I3"
     else
-      T0=$(now); key 28; sleep 1; dump ut3-snack; FU=$(focused_id ut3-snack); snap ut3-snack >/dev/null
-      # the message's life read from pixels up to 16 s; one dump after, for the accessibility tree (info)
+      # no dump while the message is new: a dump then can hold a half-built tree
+      # (run 47115238561: at 1 s the dump had no Undo node while the shot showed
+      # it with its focus ring). The message's life read from pixels to 16 s,
+      # then the focus from a dump of the settled screen (with a shot beside it)
+      T0=$(now); key 28; sleep 1; snap ut3-snack >/dev/null
       watch_px "$T0" 16; R=$?; S15=$(since "$T0"); snap ut3-16 >/dev/null; dump ut3-16; U16=$(grep -c 'resource-id="wants-undo"' "$OUT/ut3-16.xml" 2>/dev/null)
-      echo "$(stamp) UT-3 after Enter on Remove: the focus on '$FU'; on screen (pixels) to ${WL:-never} s, gone ${WG:-not by 16 s}; at $S15 s the dump has Undo: ${U16:-0}"
+      FU=$(grep -oE '<node [^>]*resource-id="wants-undo"[^>]*>' "$OUT/ut3-16.xml" 2>/dev/null | grep -q 'focused="true"' && echo wants-undo || focused_id ut3-16)
+      echo "$(stamp) UT-3 after Enter on Remove: on screen (pixels) to ${WL:-never} s, gone ${WG:-not by 16 s}; at $S15 s the dump has Undo: ${U16:-0}, the focus on '$FU'"
       if [ "$FU" != wants-undo ] || [ $R = 0 ] || ! ge "$WL" 15; then K="the focus after Remove on '$FU' (want wants-undo); the message on screen to ${WL:-never} s, gone at ${WG:-not by 16 s} (want still there at 15 s)"
       else
         key 28; sleep 2; dump ut3-back; B3=$(label ut3-back "$I3")
