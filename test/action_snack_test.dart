@@ -208,6 +208,7 @@ void main() {
     testWidgets('Enter uses it, once; the focus goes where it says after its '
         'button', (tester) async {
       final calls = await show(tester, keys: true);
+      expect(find.text('Removed.'), findsOneWidget, reason: 'shown');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(calls, [1]);

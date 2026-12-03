@@ -522,6 +522,7 @@ void main() {
     testWidgets('Shift+Tab out of it after the only row: it closes, and the '
         'focus is on Add, which it no longer covers', (tester) async {
       await deleteOnlyRowByKeys(tester);
+      expect(find.text('Deleted.'), findsOneWidget, reason: 'shown');
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
@@ -536,6 +537,7 @@ void main() {
     testWidgets('Tab out of it after the only row: it closes, and wherever '
         'Tab goes is uncovered', (tester) async {
       await deleteOnlyRowByKeys(tester);
+      expect(find.text('Deleted.'), findsOneWidget, reason: 'shown');
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(find.text('Deleted.'), findsNothing, reason: 'closed');
