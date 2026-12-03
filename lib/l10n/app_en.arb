@@ -658,6 +658,8 @@
   "@plusPriceYearly": {"description": "price is the store's own formatted price.", "placeholders": {"price": {"type": "String"}}},
   "plusTrialYearly": "Free for 7 days, then {price} a year",
   "@plusTrialYearly": {"description": "Only when the store offers a 1-week free offer on this plan; another length needs new strings first.", "placeholders": {"price": {"type": "String"}}},
+  "plusRenewsYearly": "Renews every year until you cancel.",
+  "@plusRenewsYearly": {"description":"Under a plan's price on the paywall, wherever the price shows (Apple 3.1.2): the subscription renews each year. \"Cancel\" as the paywall's own cancel line says it (plusCancelPlay); matches the Terms' renewal clause."},
   "plusStartYearly": "Start yearly",
   "@plusStartYearly": {"description": "Opens the store's purchase sheet."},
   "plusStartTrial": "Start your free week",

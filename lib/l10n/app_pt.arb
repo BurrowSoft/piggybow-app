@@ -435,6 +435,7 @@
   "plusPlanYearly": "Anual",
   "plusPriceYearly": "{price} por ano",
   "plusTrialYearly": "Grátis por 7 dias, depois {price} por ano",
+  "plusRenewsYearly": "Renova todo ano até você cancelar.",
   "plusStartYearly": "Começar o plano anual",
   "plusStartTrial": "Começar sua semana grátis",
   "plusRestore": "Restaurar compras",
