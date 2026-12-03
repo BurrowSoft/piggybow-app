@@ -1,7 +1,7 @@
 {
-  "source_sha": "a752643a6495c21e243a89e14d0397a4c6c2c98f",
-  "ref": "a752643a6495c21e243a89e14d0397a4c6c2c98f",
-  "run_id": "47080346205",
+  "source_sha": "e85cd4b4fb613ef8e97ef3eab61dda42f1969c80",
+  "ref": "tmp/perks-render",
+  "run_id": "47081471725",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3132,8 +3132,8 @@
       "file": "me_de_dark_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, dark)",
-      "sha256": "08d6acf00628edc80448562d98c7490f5725c17750f675f8341cf047a92ba187",
-      "bytes": 166628,
+      "sha256": "e5f434fd85eab1dfd87a48a8619ea35a5456374c72edf510a45519c4b83703cc",
+      "bytes": 175777,
       "width": 960,
       "height": 2340
     },
@@ -3141,8 +3141,8 @@
       "file": "me_de_light_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, light)",
-      "sha256": "c12fa6412e0e1031735a75aa0baac5a2f3e5b9649d0ee68857fc9a75c24b1173",
-      "bytes": 166546,
+      "sha256": "23d32ded25f3fec7a3a3053d3b40ec303e55089e43b69c249a1c3805b54bcce5",
+      "bytes": 175730,
       "width": 960,
       "height": 2340
     },
@@ -3741,12 +3741,30 @@
       "height": 2340
     },
     {
+      "file": "plus_offer-end_dark_360x1.png",
+      "state": "PL1",
+      "test": "PL1 the paywall, the offer (360 dp, text ×1, dark)",
+      "sha256": "bcacaf30f8578e28ba2d583477d4004c5dd80f1b02596ab590e4a86c3eee3cb0",
+      "bytes": 234388,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "plus_offer-end_light_320x2.png",
       "state": "PL1",
       "test": "PL1 the paywall, the offer (320 dp, text ×2, light)",
       "sha256": "b4e9413fdd86810b3ca0fed39bec344a76eed7a4e92c3d58d1d886eedfaa48b9",
       "bytes": 197653,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "plus_offer-end_light_360x1.png",
+      "state": "PL1",
+      "test": "PL1 the paywall, the offer (360 dp, text ×1, light)",
+      "sha256": "61f083aab8dff46e77c1278304171ff60f9835d17fd8c4c95f125411322c98ae",
+      "bytes": 237380,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -3759,6 +3777,15 @@
       "height": 2340
     },
     {
+      "file": "plus_offer_dark_360x1.png",
+      "state": "PL1",
+      "test": "PL1 the paywall, the offer (360 dp, text ×1, dark)",
+      "sha256": "ba22f844f36e30863d9adfef327f2345332d45faf3569669958333d309bb8c00",
+      "bytes": 234855,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "plus_offer_light_320x2.png",
       "state": "PL1",
       "test": "PL1 the paywall, the offer (320 dp, text ×2, light)",
@@ -3768,39 +3795,48 @@
       "height": 2340
     },
     {
-      "file": "plus_on-end_dark_320x2.png",
-      "state": "PL3",
-      "test": "PL3 the paywall with Plus on (320 dp, text ×2, dark)",
-      "sha256": "216a96edb1b8efcf07fb4d7a003239aa9e921cc603b46374c2146ec2c87802d1",
-      "bytes": 187563,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "plus_on-end_light_320x2.png",
-      "state": "PL3",
-      "test": "PL3 the paywall with Plus on (320 dp, text ×2, light)",
-      "sha256": "227f1a775fabd264c6645530e1cd8a659bcd3661ab67500d058eca869f8eee19",
-      "bytes": 186354,
-      "width": 960,
+      "file": "plus_offer_light_360x1.png",
+      "state": "PL1",
+      "test": "PL1 the paywall, the offer (360 dp, text ×1, light)",
+      "sha256": "559fbe5504cc530485dcb57f7ca28c56ae1095f16a4ecb285009abf20d1822e9",
+      "bytes": 235451,
+      "width": 1080,
       "height": 2340
     },
     {
       "file": "plus_on_dark_320x2.png",
       "state": "PL3",
       "test": "PL3 the paywall with Plus on (320 dp, text ×2, dark)",
-      "sha256": "314094b35a056bb6c64f6a15a9aaaf7f8e853d3ffe94eee7f27be6dfed16d42c",
-      "bytes": 187720,
+      "sha256": "6215ee4a914b5f1ad66b5b4a2f61c7e9cc4af4120a66882b13ebfc377cf5337c",
+      "bytes": 162674,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "plus_on_dark_360x1.png",
+      "state": "PL3",
+      "test": "PL3 the paywall with Plus on (360 dp, text ×1, dark)",
+      "sha256": "238ba576f1abb076dfe9126b3e023ce4176a9bda1d9f278ec0b94d1292b75470",
+      "bytes": 99512,
+      "width": 1080,
       "height": 2340
     },
     {
       "file": "plus_on_light_320x2.png",
       "state": "PL3",
       "test": "PL3 the paywall with Plus on (320 dp, text ×2, light)",
-      "sha256": "d815cd939d57398df26c663179afbec1491217d25ecdb8d37ed728fcae475d5b",
-      "bytes": 186441,
+      "sha256": "ca686b87fb0efb068cc30fb02a05b7e6abacf6d9cb890690a92aa86bc3ae1643",
+      "bytes": 161319,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "plus_on_light_360x1.png",
+      "state": "PL3",
+      "test": "PL3 the paywall with Plus on (360 dp, text ×1, light)",
+      "sha256": "9c69e2020a851dbca795d34f5e363eba20dc05a1f207d97fb80b5252a957a38f",
+      "bytes": 98340,
+      "width": 1080,
       "height": 2340
     },
     {
