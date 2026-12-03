@@ -1,2 +1,5 @@
 "NSFaceIDUsageDescription" = "Entsperre Piggybow mit Face ID.";
 "NSCameraUsageDescription" = "Piggybow verwendet die Kamera nur, wenn du ein Foto von einem Beleg für einen Eintrag machst. Das Foto bleibt auf deinem Telefon.";
+/* The Home Screen quick action (a long press on the icon): its title, the
+   same words as Siri's "Add a spend" (Localizable.strings). */
+"Add a spend" = "Ausgabe hinzufügen";

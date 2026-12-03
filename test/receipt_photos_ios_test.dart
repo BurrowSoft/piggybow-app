@@ -43,9 +43,10 @@ void main() {
       for (final w in expected) {
         expect(line![1], contains(w), reason: '$lang: $w');
       }
-      // Face ID's line and the camera's, in every language: nothing else.
-      final keys = RegExp(r'^"(\w+)" =', multiLine: true).allMatches(strings).map((m) => m[1]).toSet();
-      expect(keys, {'NSFaceIDUsageDescription', 'NSCameraUsageDescription'}, reason: lang);
+      // Face ID's line, the camera's and the quick action's title
+      // (ios_quick_action_test.dart), in every language: nothing else.
+      final keys = RegExp(r'^"([^"]+)" =', multiLine: true).allMatches(strings).map((m) => m[1]).toSet();
+      expect(keys, {'NSFaceIDUsageDescription', 'NSCameraUsageDescription', 'Add a spend'}, reason: lang);
     }
   });
 
