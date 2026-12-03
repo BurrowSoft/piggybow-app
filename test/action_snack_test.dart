@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -124,6 +125,31 @@ void main() {
       testWidgets('no answer: 8 s', (tester) async {
         answer(tester, (call) async => throw MissingPluginException());
         await show(tester);
+        await tester.pump(const Duration(seconds: 7));
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+        await tester.pump(const Duration(milliseconds: 1500));
+        await tester.pumpAndSettle();
+        expect(find.text('Removed.'), findsNothing);
+      });
+
+      testWidgets('a failed call: 8 s', (tester) async {
+        answer(tester, (call) async => throw PlatformException(code: 'nope'));
+        await show(tester);
+        await tester.pump(const Duration(seconds: 7));
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+        await tester.pump(const Duration(milliseconds: 1500));
+        await tester.pumpAndSettle();
+        expect(find.text('Removed.'), findsNothing);
+      });
+
+      testWidgets('an answer that never comes: shown at once all the same, '
+          'and gone after 8 s', (tester) async {
+        final never = Completer<Object?>();
+        answer(tester, (call) => never.future);
+        await show(tester);
+        expect(find.text('Removed.'), findsOneWidget, reason: 'not waiting');
         await tester.pump(const Duration(seconds: 7));
         await tester.pumpAndSettle();
         expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');

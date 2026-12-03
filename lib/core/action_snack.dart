@@ -77,7 +77,8 @@ const _screenAdds = [
 /// [lines] with [action] under them on [messenger], in place of what it
 /// showed: Undo, or the round-up offer's Save (decision 142, F-UNDO-1).
 ///
-/// By touch, it goes by itself after [actionSnackTime]. After a key it
+/// By touch, it goes by itself after [actionSnackFor], or the longer time
+/// [actionSnackTime] answers, without waiting for it. After a key it
 /// stays, with the focus on its button: Enter uses it, Escape closes it, and
 /// Tab out of it closes it too, so it never covers what the focus moves to;
 /// the focus then goes where [focusAfter] says (not after Tab: it's already
@@ -97,23 +98,25 @@ showActionSnack(
   final readAloud = MediaQuery.accessibleNavigationOf(messenger.context);
   final keys = !readAloud && usedByKeys();
   final stays = readAloud || keys;
-  final time = stays ? actionSnackFor : await actionSnackTime();
-  if (!messenger.mounted) return null;
   messenger.hideCurrentSnackBar();
+  // Shown at once, never waiting on the phone: by touch it closes after
+  // [actionSnackFor], or later once the phone's own time comes back longer
+  // (SnackMessage.closeAtLeast).
   return messenger.showSnackBar(
     SnackBar(
-      duration: time,
-      persist: stays,
-      // The message at full width, its button on its own row under it, and
-      // its own clock: it closes even where the snack bar's timer wouldn't
-      // start (SnackMessage).
+      duration: actionSnackFor,
+      // Its own clock closes it (SnackMessage), never the snack bar's: that
+      // one can't grow, and it wouldn't start on every phone.
+      persist: true,
+      // The message at full width, its button on its own row under it.
       content: SnackMessage(
         key: key,
         lines: lines,
         action: action,
         actionId: actionId,
         onAction: () => unawaited(Future.sync(onAction)),
-        closeAfter: stays ? null : time,
+        closeAfter: stays ? null : actionSnackFor,
+        closeAtLeast: stays ? null : actionSnackTime(),
         takeFocus: keys,
         onFocusLeft: (screen, {required used}) =>
             unawaited(_focusAfter(screen, focusAfter, used: used)),

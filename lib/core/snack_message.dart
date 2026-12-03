@@ -34,6 +34,7 @@ class SnackMessage extends StatefulWidget {
     required this.onAction,
     this.actionId,
     this.closeAfter,
+    this.closeAtLeast,
     this.takeFocus = false,
     this.onFocusLeft,
   });
@@ -53,6 +54,11 @@ class SnackMessage extends StatefulWidget {
   /// How long the message shows before it closes itself, or null to leave
   /// that to the snack bar.
   final Duration? closeAfter;
+
+  /// A longer time it closes after instead, once known (Android's "Time to
+  /// take action", F-UNDO-1): it only ever adds to [closeAfter], and an
+  /// answer that never comes, or comes too late, leaves [closeAfter].
+  final Future<Duration>? closeAtLeast;
 
   /// The button takes the focus once the message shows.
   final bool takeFocus;
@@ -83,11 +89,24 @@ class _SnackMessageState extends State<SnackMessage> {
   /// The screen it shows on, once it took the focus.
   BuildContext? _screen;
 
+  /// Time added to [SnackMessage.closeAfter] by [SnackMessage.closeAtLeast].
+  Duration _more = Duration.zero;
+
   @override
   void initState() {
     super.initState();
     final after = widget.closeAfter;
-    if (after != null) _close = Timer(after, _timeUp);
+    if (after != null) {
+      _close = Timer(after, _timeUp);
+      final atLeast = widget.closeAtLeast;
+      if (atLeast != null) {
+        unawaited(
+          atLeast.then((at) {
+            if (at > after) _more = at - after;
+          }),
+        );
+      }
+    }
     if (widget.takeFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _takeFocus());
     }
@@ -136,6 +155,13 @@ class _SnackMessageState extends State<SnackMessage> {
 
   void _timeUp() {
     if (!mounted || _used) return;
+    // The phone asked for longer: the rest of that time first.
+    if (_more > Duration.zero) {
+      final more = _more;
+      _more = Duration.zero;
+      _close = Timer(more, _timeUp);
+      return;
+    }
     if (MediaQuery.accessibleNavigationOf(context)) return;
     ScaffoldMessenger.maybeOf(
       context,
