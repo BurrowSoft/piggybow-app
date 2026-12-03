@@ -21,6 +21,9 @@
 #         render is steady, so bytes compare)
 #   GS-6c Beanie chosen, then Plus off (the plus-rows build in place, the pref
 #         kept) → byte for byte the plain one
+#   GS-3d a card shared, Back, then Delete everything: cache/ and files/
+#         listed whole (recursively): no piggybow-goal.png, nothing under
+#         share_plus ("unread" when they can't be listed: never a pass)
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 WORK=${T:-/tmp}/group-168; mkdir -p "$WORK"
@@ -186,4 +189,24 @@ elif [ -n "$PA" ] && pick gs6c beanie Beanie && [ "$(outfit_pref)" = beanie ] &&
   else row GS-6c FAIL "Plus off: the pref '$O', the card $PD, the plain $PA"; fi
 else
   row GS-6c FAIL "not run: Beanie not chosen again, or the plus-rows build not installed in place (the pref '$(outfit_pref)')"
+fi
+
+# ---- GS-3d a shared card, then Delete everything: no copy of it left
+tree_files(){ # tree_files: every file under cache/ and files/ as dir/name, or "unread: …" when they weren't both listed
+  local l; l=$(A shell run-as "$P" ls -laR cache files 2>&1 | tr -d '\r'); printf '%s\n' "$l" > "$OUT/gs3d-ls.txt"
+  if printf '%s' "$l" | grep -q '^run-as:' || ! { printf '%s' "$l" | grep -qE '^cache:$|cache: No such file'; } || ! { printf '%s' "$l" | grep -qE '^files:$|files: No such file'; }; then
+    echo "unread: $(printf '%s' "$l" | head -3 | tr '\n' ' ' | cut -c1-160)"; return 1
+  fi
+  printf '%s\n' "$l" | awk '/:$/ { d = substr($0, 1, length($0) - 1); next } /^[-l]/ { n = $NF; if (n != "." && n != "..") print d "/" n }'
+}
+card_png gs3d; echo "$(stamp) GS-3d the share before: $SR_INFO; after Back, share_plus's folder: '${SR_SP:-empty}'"
+if [ -n "$CP" ] && MF_NAME=168d mf flows/pb1/168d_delete.yaml; then
+  if TF=$(tree_files); then
+    left=$(printf '%s\n' "$TF" | grep -E 'piggybow-goal|share_plus/' | tr '\n' ' ')
+    echo "$(stamp) GS-3d after Delete everything: $(printf '%s\n' "$TF" | grep -c .) files under cache/ and files/ (gs3d-ls.txt); left of the card: '${left}'"
+    if [ -z "$left" ]; then row GS-3d PASS "a card shared and Back, then Delete everything: cache/ and files/ listed whole ($(printf '%s\n' "$TF" | grep -c .) files; gs3d-ls.txt), no piggybow-goal.png and nothing under share_plus"
+    else row GS-3d FAIL "after Delete everything, the card is still on the phone: $left (gs3d-ls.txt)"; fi
+  else row GS-3d FAIL "$TF (gs3d-ls.txt): no pass without the listing"; fi
+else
+  row GS-3d FAIL "not run: the share before it ('$SR_INFO') or flow 168d (Delete everything)"
 fi

@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+name: "PR 168 - from the card's preview: Me → Delete all my data, then onboarding again to Home"
+tags: [pr168]
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "goal-share-screen"
+    commands:
+      - tapOn:
+          id: goal-share-close
+- runFlow:
+    when:
+      visible:
+        id: "goal-screen|reached-goals-screen"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: "goal-screen|reached-goals-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- tapOn:
+    id: me-delete
+- tapOn:
+    id: me-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 20000
+- runFlow: ../../subflows/to_home.yaml
