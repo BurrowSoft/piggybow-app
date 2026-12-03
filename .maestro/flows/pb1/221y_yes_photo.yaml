@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+name: "PR 221 - Home's Still want it?, Yes, add it: the Add sheet with AMOUNT and the note NAME; Shopping; Add a receipt photo, Choose: the picker left up"
+tags: [pr221]
+# env: NAME, AMOUNT
+---
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-want-yes }
+- tapOn:
+    id: home-want-yes
+- extendedWaitUntil:
+    visible:
+      id: add-amount
+      text: "(?s).*${AMOUNT}.*"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- assertVisible:
+    id: add-note
+    text: "(?s).*${NAME}.*"
+- hideKeyboard
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-shopping }
+- tapOn:
+    id: add-cat-shopping
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-photo }
+- tapOn:
+    id: add-photo
+- extendedWaitUntil:
+    visible:
+      id: photo-choose
+    timeout: 10000
+- tapOn:
+    id: photo-choose
+- waitForAnimationToEnd:
+    timeout: 5000

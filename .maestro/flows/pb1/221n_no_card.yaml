@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "PR 221 - Home: no Still want it? card (Home anchored, scrolled down and back; shot 221-home-TAG)"
+tags: [pr221]
+# env: TAG
+---
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-want, ANCHOR: home-screen }
+- takeScreenshot: 221-home-${TAG}
