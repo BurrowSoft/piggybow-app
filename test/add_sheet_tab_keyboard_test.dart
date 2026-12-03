@@ -35,17 +35,20 @@ void main() {
     return id;
   }
 
-  /// The Add sheet on a 360 dp wide phone [height] dp high, the phone's
-  /// keyboard [keyboard] dp high, the focus on the note; then Tab, up to
-  /// Add: where it stopped.
+  /// The Add sheet on a 360 dp wide phone [height] dp high, its text at
+  /// [textScale], the phone's keyboard [keyboard] dp high, the focus on the
+  /// note; then Tab, up to Add: where it stopped.
   Future<List<String>> tabFromNote(
     WidgetTester tester, {
     required double height,
     required double keyboard,
+    double textScale = 1,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = Size(360 * 3, height * 3);
     addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final app = TestApp(
       photos: MemoryReceiptPhotos(),
       receiptPicker: FakeReceiptPicker(),
@@ -83,5 +86,13 @@ void main() {
   testWidgets('a 640 dp phone, the keyboard up (300 dp): the same stops, '
       'none skipped', (tester) async {
     expect(await tabFromNote(tester, height: 640, keyboard: 300), belowNote);
+  });
+
+  testWidgets('the hardest case: a 640 dp phone, text x2, the keyboard up '
+      '(300 dp): the same stops, the form at its longest', (tester) async {
+    expect(
+      await tabFromNote(tester, height: 640, keyboard: 300, textScale: 2),
+      belowNote,
+    );
   });
 }
