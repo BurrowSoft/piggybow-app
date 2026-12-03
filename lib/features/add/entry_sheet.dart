@@ -802,6 +802,7 @@ class _EntrySheetState extends State<EntrySheet> {
         // A new Add's reaction takes over from a milestone shown this visit
         // (feature 31); one this Add reaches shows once the sheet has closed.
         services.lastMilestone.value = null;
+        services.lastChallengeDone.value = null;
         services.lastAdd.value = reaction;
       } else {
         saved = await store.updateEntry(

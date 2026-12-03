@@ -11,6 +11,7 @@
 // Feature 27, Nothing today: on a day noted that way, the pig says it's a
 // no-spend day.
 
+import '../challenges/challenges.dart' show ChallengeKind;
 import 'milestones.dart';
 import 'pig_mood.dart';
 
@@ -84,12 +85,17 @@ PigShown homePig(
   required PigReaction? lastAdd,
   bool nothingToday = false,
   Milestone? milestone,
+  ChallengeKind? challengeDone,
   PigMood? hold,
   bool moment = false,
 }) {
   // A gentle milestone reached in this visit (feature 31): delighted, its
   // line, by day or night.
   if (milestone != null) return PigShown(PigMood.delighted, milestone.lineKey);
+  // A gentle challenge done in this visit (feature 41): the same moment.
+  if (challengeDone != null) {
+    return PigShown(PigMood.delighted, 'chDone', {'challenge': challengeDone.id});
+  }
   final state = pigAtNight(
     pigOnNothingDay(day, marked: nothingToday),
     night: night,
