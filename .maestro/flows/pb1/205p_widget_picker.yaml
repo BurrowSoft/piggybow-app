@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "PR 205 - from the launcher's home screen, its widget picker with Piggybow's entry open (92a's steps, without its fresh start or spend); the row script drags the preview"
+tags: [pr205]
+# Run by group-205.sh with the journal kept (the reminder is set up before).
+---
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 3000
+- longPressOn:
+    point: "50%,45%"
+- tapOn:
+    text: "Widgets"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "(?i)Search.*"
+    optional: true
+- inputText: "Piggybow"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "Piggybow Staging"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: "com.google.android.apps.nexuslauncher:id/widget_preview_container"
+- takeScreenshot: 205-picker
