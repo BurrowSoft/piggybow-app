@@ -347,7 +347,7 @@ void main() {
   group('the three sides', () {
     test('Android: the same names, Play In-App Review, pinned exactly', () {
       final kotlin = File(
-        'android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt',
+        'android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt',
       ).readAsStringSync();
       expect(kotlin, contains('REVIEW_CHANNEL = "$reviewChannel"'));
       expect(kotlin, contains('REQUEST_REVIEW = "$requestReviewMethod"'));

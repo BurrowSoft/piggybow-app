@@ -150,6 +150,7 @@ void main() {
       await tester.tapId('tab-timeline');
       await tester.tapId('tl-row-entry-2');
       await tester.scrollUntilVisible(byId('add-date'), 100, scrollable: sheetList());
+      expect(byId('add-date'), findsOneWidget);
       expect(byId('add-repeat'), findsNothing);
     });
   });
@@ -186,6 +187,7 @@ void main() {
       // Put right: 2 October 2026, before those entries were "added".
       clock.now = DateTime.utc(2026, 10, 2, 1, 30);
       await tester.tapId('home-repeats-ok');
+      tester.expectScreen('home-screen');
       expect(byId('home-repeats'), findsNothing);
       expect(await tester.runAsync(app.journal.repeatsSeenAt), clock.now);
       expect(await tester.runAsync(app.journal.repeatsSeenIds), {
@@ -263,6 +265,7 @@ void main() {
         app: TestApp(clock: clock),
         seed: (app) => rent(app, day: '2026-10-02', schedule: const RepeatSchedule.monthly(2)),
       );
+      tester.expectScreen('home-screen');
       expect(byId('home-repeats'), findsNothing);
 
       // A month later, 09:00 in Bangkok.

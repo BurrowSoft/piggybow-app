@@ -14,7 +14,7 @@ import 'helpers.dart';
 /// The home-screen shortcut, "Add a spend" (Android): the app opens on Home
 /// with the Add sheet on Spent, once per use; with the lock on, the lock
 /// screen comes first. And the Android side: each flavour's shortcut opens its
-/// own app, with the action and the names MainActivity and Flutter share.
+/// own app, with the action and the names PiggybowActivity and Flutter share.
 void main() {
   EntryType sheetStart(WidgetTester tester) => tester.widget<EntrySheet>(find.byType(EntrySheet)).start;
 
@@ -87,9 +87,9 @@ void main() {
   });
 
   group('Android: the static shortcut', () {
-    final kotlin = File('android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt').readAsStringSync();
+    final kotlin = File('android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt').readAsStringSync();
 
-    test('MainActivity and Flutter use the same names', () {
+    test('PiggybowActivity and Flutter use the same names', () {
       expect(kotlin, contains('TAKE_LAUNCH_ACTION = "$takeLaunchActionMethod"'));
       expect(kotlin, contains('LAUNCH_ACTION = "$launchActionMethod"'));
       expect(kotlin, contains('ADD_SPEND = "$addSpendAction"'));
@@ -97,7 +97,7 @@ void main() {
       expect(kotlin, contains('WIDGET_OPEN = "$widgetOpenAction"'));
     });
 
-    test("each flavour's shortcut opens its own app's first stop, with MainActivity's action", () {
+    test("each flavour's shortcut opens its own app's first stop, with PiggybowActivity's action", () {
       final action = RegExp(r'ACTION_ADD_SPEND = "([^"]+)"').firstMatch(kotlin)![1]!;
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "com.burrowsoft.piggybow"'));
@@ -112,6 +112,8 @@ void main() {
         final xml = File('android/app/src/$set/res/xml/shortcuts.xml').readAsStringSync();
         expect(xml, contains('android:targetPackage="$package"'), reason: set);
         expect(xml, contains('android:targetClass="com.burrowsoft.piggybow.AddSpendShortcutActivity"'), reason: set);
+        // Never the activity itself, nor the happy pig's launcher alias (.MainActivity): only the first stop.
+        expect(xml, isNot(contains('com.burrowsoft.piggybow.PiggybowActivity')), reason: set);
         expect(xml, isNot(contains('com.burrowsoft.piggybow.MainActivity')), reason: set);
         expect(xml, contains('android:action="$action"'), reason: set);
         expect(xml, contains('android:icon="@drawable/ic_shortcut_add"'), reason: set);
@@ -122,7 +124,7 @@ void main() {
     });
 
     // Android starts a static shortcut with NEW_TASK and CLEAR_TASK. Aimed at
-    // MainActivity, that finished a running app and its open sheet; the
+    // PiggybowActivity, that finished a running app and its open sheet; the
     // first stop clears only its own task.
     test('the first stop: no window, a task of its own, never in Recents, '
         'not exported, no intent filter', () {
@@ -157,8 +159,8 @@ void main() {
         code,
         contains(
           'startActivity(\n'
-          '            Intent(this, MainActivity::class.java)\n'
-          '                .setAction(MainActivity.ACTION_ADD_SPEND)\n'
+          '            Intent(this, PiggybowActivity::class.java)\n'
+          '                .setAction(PiggybowActivity.ACTION_ADD_SPEND)\n'
           '                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),\n'
           '        )\n',
         ),

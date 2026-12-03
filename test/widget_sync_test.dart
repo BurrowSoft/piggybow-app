@@ -21,6 +21,12 @@ class FakeBridge implements WidgetBridge {
   @override
   Future<void> update(String snapshotJson) async =>
       writes.add(jsonDecode(snapshotJson) as Map<String, dynamic>);
+
+  /// Times what the widget keeps was taken away.
+  int clears = 0;
+
+  @override
+  Future<void> clear() async => clears++;
 }
 
 /// The home-screen widget kept in step (feature 16): a first snapshot after a

@@ -1,3 +1,4 @@
+import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File;
 
 import 'package:flutter/foundation.dart' show Uint8List, defaultTargetPlatform, visibleForTesting;
@@ -23,6 +24,7 @@ import '../repeat/schedule.dart';
 import '../wants/want.dart';
 import 'category.dart';
 import 'entry.dart';
+import 'entry_draft.dart';
 import 'goal.dart';
 import 'receipt_compress.dart';
 import 'receipt_photos.dart';
@@ -34,7 +36,7 @@ const maxNoteLength = 80;
 /// settings, in one sembast file. Nothing here ever leaves the phone.
 /// Listeners hear about every write.
 class JournalStore extends ChangeNotifier {
-  JournalStore._(this._db, {required this._clock, String Function()? newId, this._photos})
+  JournalStore._(this._db, {required this._clock, String Function()? newId, this._photos, this._drafts})
     : _newId = newId ?? (() => const Uuid().v4());
 
   /// The journal's file, in the app's private support folder (on Android,
@@ -63,9 +65,10 @@ class JournalStore extends ChangeNotifier {
   /// The journal file in [dir] ([open]'s folder, or a test's). On an iPhone,
   /// [dir] is first kept out of every backup, at every start and before the
   /// file opens: the journal is never in a cloud backup someone else could
-  /// read. [dir] holds only the journal and its receipt photos' folder
-  /// (ReceiptPhotos.inside), which marks itself too. On Android the
-  /// backup rules decide (res/xml-v28).
+  /// read. [dir] holds only the journal, its receipt photos' folder
+  /// (ReceiptPhotos.inside), which marks itself too, and the entry sheet's
+  /// draft (DraftFile.inside). On Android the backup rules decide
+  /// (res/xml-v28): they name only the journal.
   @visibleForTesting
   static Future<JournalStore> openIn(Directory dir, {required Clock clock}) async {
     if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -73,22 +76,29 @@ class JournalStore extends ChangeNotifier {
     }
     final db = await databaseFactoryIo.openDatabase('${dir.path}/$fileName');
     await _checkFormat(db);
-    final store = JournalStore._(db, clock: clock, photos: ReceiptPhotos.inside(dir));
+    final store = JournalStore._(
+      db,
+      clock: clock,
+      photos: ReceiptPhotos.inside(dir),
+      drafts: DraftFile.inside(dir),
+    );
     await store._startPhotos();
     return store;
   }
 
   /// An empty journal in memory (tests); [factory] opens the same one again.
-  /// Its receipt photos are kept in [photos], when given.
+  /// Its receipt photos are kept in [photos], and the sheet's draft in
+  /// [drafts], when given.
   static Future<JournalStore> inMemory({
     required Clock clock,
     String Function()? newId,
     DatabaseFactory? factory,
     ReceiptPhotos? photos,
+    DraftFile? drafts,
   }) async {
     final db = await (factory ?? newDatabaseFactoryMemory()).openDatabase('journal.db');
     await _checkFormat(db);
-    final store = JournalStore._(db, clock: clock, newId: newId, photos: photos);
+    final store = JournalStore._(db, clock: clock, newId: newId, photos: photos, drafts: drafts);
     await store._startPhotos();
     return store;
   }
@@ -123,17 +133,63 @@ class JournalStore extends ChangeNotifier {
 
   /// At every start: the folder marked out of the phone's own backup again,
   /// and every photo nothing names swept (one whose entry was deleted just
-  /// before the app closed, or saved for an entry that was never written).
-  /// A failure here never stops the journal opening: the next start tries
-  /// again, and a photo is never written without the mark.
+  /// before the app closed, or saved for an entry that was never written),
+  /// but a fresh draft's: they wait for the sheet it comes back to
+  /// (restoreDraft). A failure here never stops the journal opening: the
+  /// next start tries again, and a photo is never written without the mark.
   Future<void> _startPhotos() async {
     final photos = _photos;
     if (photos == null) return;
     try {
       await photos.prepare();
-      await photos.keepOnly(await _namedPhotos());
+      final draft = await pendingDraft();
+      await photos.keepOnly({...await _namedPhotos(), ...?draft?.photos});
     } on Object {
       // Tried again at the next start.
+    }
+  }
+
+  // ------------------------------------------------------------ the draft
+
+  /// The entry sheet's draft (EntryDraft): kept while a photo pick is out,
+  /// beside the journal, never in it.
+  final DraftFile? _drafts;
+
+  /// How long a draft is kept for the person to come back to.
+  static const draftMaxAge = Duration(days: 1);
+
+  /// Keeps [draft], with when it was kept.
+  Future<void> saveDraft(EntryDraft draft) async {
+    await _drafts?.write(jsonEncode({'saved_at': _clock.nowUtc().toIso8601String(), ...draft.toJson()}));
+  }
+
+  /// The draft kept, when there's one at most a day old ([draftMaxAge]).
+  /// An older or unreadable one is deleted.
+  Future<EntryDraft?> pendingDraft() async {
+    final drafts = _drafts;
+    if (drafts == null) return null;
+    try {
+      final text = await drafts.read();
+      if (text == null) return null;
+      final json = jsonDecode(text);
+      final saved = json is Map ? DateTime.tryParse('${json['saved_at']}') : null;
+      final draft = EntryDraft.fromJson(json);
+      if (draft != null && saved != null && _clock.nowUtc().difference(saved).abs() <= draftMaxAge) {
+        return draft;
+      }
+    } on Object {
+      // Unreadable: deleted below.
+    }
+    await dropDraft();
+    return null;
+  }
+
+  /// Deletes the draft; none is fine.
+  Future<void> dropDraft() async {
+    try {
+      await _drafts?.delete();
+    } on Object {
+      // The next start's read drops it.
     }
   }
 
@@ -233,6 +289,60 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The monthly plan per spending category (feature 37), by category id,
+  /// in minor units of the home currency; empty when none is set.
+  Future<Map<String, int>> categoryPlans() async {
+    final v = await _settings.record('category_plans').get(_db);
+    if (v is! Map) return const {};
+    return {
+      for (final MapEntry(:key, :value) in v.entries)
+        if (key is String && value is int && value > 0) key: value,
+    };
+  }
+
+  /// Sets [categoryId]'s monthly plan to [minor] (feature 37): a built-in's
+  /// id or one of your own, above 0 and at most the cap.
+  Future<void> setCategoryPlan(String categoryId, int minor) async {
+    if (!_planCategory(categoryId)) {
+      throw ArgumentError.value(categoryId, 'categoryId', 'not a category');
+    }
+    if (minor <= 0 || minor > maxAmountMinor) {
+      throw ArgumentError.value(minor, 'minor', 'not a plan amount');
+    }
+    await _db.transaction((txn) async {
+      final record = _settings.record('category_plans');
+      final now = await record.get(txn);
+      await record.put(txn, {
+        if (now is Map) ...now.cast<String, Object?>(),
+        categoryId: minor,
+      });
+    });
+    notifyListeners();
+  }
+
+  /// Takes [categoryId]'s plan away (feature 37), silently; nothing happens
+  /// when it has none.
+  Future<void> removeCategoryPlan(String categoryId) async {
+    await _db.transaction((txn) async {
+      final record = _settings.record('category_plans');
+      final now = await record.get(txn);
+      if (now is! Map || !now.containsKey(categoryId)) return;
+      final rest = {...now.cast<String, Object?>()}..remove(categoryId);
+      if (rest.isEmpty) {
+        await record.delete(txn);
+      } else {
+        await record.put(txn, rest);
+      }
+    });
+    notifyListeners();
+  }
+
+  /// A category a plan can be for: a built-in's id, or one of your own.
+  static bool _planCategory(Object? id) =>
+      SpendCategory.fromId(id) != null ||
+      (CustomCategory.isCustomId(id) &&
+          (id as String).length > CustomCategory.idPrefix.length);
+
   /// Whether nothing was noted or set yet: no entry, no goal, no repeat, no
   /// picks and no plan (the currency may be set). Launch fixtures write only
   /// into such a journal.
@@ -242,7 +352,8 @@ class JournalStore extends ChangeNotifier {
       await _repeats.count(_db) == 0 &&
       await _wants.count(_db) == 0 &&
       !await _settings.record('picks').exists(_db) &&
-      !await _settings.record('plan_minor').exists(_db);
+      !await _settings.record('plan_minor').exists(_db) &&
+      !await _settings.record('category_plans').exists(_db);
 
   /// Whether onboarding (plan §3.1) was finished; Delete everything erases
   /// it with the rest.
@@ -1698,7 +1809,8 @@ class JournalStore extends ChangeNotifier {
   // ---------------------------------------------------------------- all
 
   /// Erases every entry, goal, category of your own, repeat, want and
-  /// journal setting on the phone, then every receipt photo.
+  /// journal setting on the phone, then every receipt photo and the entry
+  /// sheet's draft.
   Future<void> wipe() async {
     await _db.transaction((txn) async {
       await _entries.delete(txn);
@@ -1712,6 +1824,7 @@ class JournalStore extends ChangeNotifier {
     });
     _deleted.clear();
     await _photos?.wipe();
+    await dropDraft();
     notifyListeners();
   }
 
@@ -1751,6 +1864,8 @@ class JournalStore extends ChangeNotifier {
     // keeps both; progress is worked out from the journal.
     'challenge',
     'challenges_done',
+    // Category plans (feature 37).
+    'category_plans',
   };
 
   static const _travelsPrefix = 'celebrated.';
@@ -2087,6 +2202,8 @@ class JournalStore extends ChangeNotifier {
     }
     // Undo of a delete from before belongs to the journal that was replaced.
     _deleted.clear();
+    // So does a draft (an edit's entry may be gone), and the photos it kept.
+    await dropDraft();
     // The photo folder is replaced too: the old journal's photos go, and
     // only the snapshot's stay.
     try {
@@ -2176,6 +2293,17 @@ class JournalStore extends ChangeNotifier {
     'challenge' => ActiveChallenge.fromMap(value) != null,
     'challenges_done' =>
       value is List && value.every((d) => DoneChallenge.fromMap(d) != null),
+    // Category plans (feature 37): a known category each, a plan above 0
+    // and at most the cap.
+    'category_plans' =>
+      value is Map &&
+          value.entries.every(
+            (p) =>
+                _planCategory(p.key) &&
+                p.value is int &&
+                (p.value as int) > 0 &&
+                (p.value as int) <= maxAmountMinor,
+          ),
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&

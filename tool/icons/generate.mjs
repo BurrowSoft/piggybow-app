@@ -13,12 +13,16 @@
 // - ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png             every size its Contents.json lists (RGB, no alpha)
 // - ios/Runner/Assets.xcassets/LaunchImage.imageset/*.png           the calm pig, 160 pt at 1x/2x/3x (RGBA)
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
-const ROOT = path.resolve(process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+const ARGS = process.argv.slice(2);
+// --text-only: every text output (the vectors, the adaptive icons, the previews, the icon sets'
+// Contents.json) and no PNG, in a second: what test/icon_generator_test.dart re-runs.
+const TEXT_ONLY = ARGS.includes('--text-only');
+const ROOT = path.resolve(ARGS.find((a) => !a.startsWith('--')) ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
 const SRC = path.join(ROOT, 'tool', 'icons', 'src');
 const RES = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
 const XC = path.join(ROOT, 'ios', 'Runner', 'Assets.xcassets');
@@ -279,57 +283,184 @@ ${body}
 `;
 }
 
-// The icon's art without its cream tile (the tile is the adaptive background colour).
-const icon = shapesOf(ICON);
-const iconArt = icon.shapes.filter((s) => !(s.tag === 'rect' && s.a.width === '512' && s.a.height === '512'));
-if (iconArt.length !== icon.shapes.length - 1) throw new Error("icon.svg: the 512 x 512 tile wasn't found exactly once");
+// The app icon choice: four pigs, one per mood. Happy is the icon's own pig (the default, today's
+// files); each other mood is the same tile and rainbow with that mood's face in the pig's place.
+// The faces share one skeleton (head, ears, shadow, cheeks, slot, snout), so nothing is redrawn.
+const MOODS = ['happy', 'calm', 'delighted', 'sleepy'];
+const FACES = Object.fromEntries(MOODS.map((m) => [m, readFileSync(path.join(SRC, `pig-${m}.svg`), 'utf8')]));
+const PIG_GROUP = '<g transform="translate(66,92) scale(1.9)">';
+
+/** icon.svg with [face]'s shapes (its title left out) in place of the pig's. */
+function iconWithFace(face) {
+  const start = ICON.indexOf(PIG_GROUP);
+  if (start < 0 || ICON.indexOf(PIG_GROUP, start + 1) >= 0) throw new Error("icon.svg: the pig's group wasn't found exactly once");
+  // Its own </g>: past the mirrored ear's group nested in it.
+  let depth = 0;
+  let end = -1;
+  const tags = /<g\b[^>]*>|<\/g>/g;
+  tags.lastIndex = start;
+  for (let m; (m = tags.exec(ICON)); ) {
+    if (m[0] !== '</g>') depth++;
+    else if (--depth === 0) {
+      end = m.index;
+      break;
+    }
+  }
+  if (end < 0) throw new Error("icon.svg: the pig's group is never closed");
+  let shapes = face
+    .replace(/^[\s\S]*?<svg\b[^>]*>/, '')
+    .replace(/<\/svg>\s*$/, '')
+    .replace(/<title>[\s\S]*?<\/title>/, '');
+  // A face's own mark (a sparkle, a z) that lands on the rainbow stays only if it reads against at
+  // least one band under it: 3:1 contrast, or a clear difference in colour (CIELAB ΔE76 ≥ 50), since
+  // a purple z on yellow reads by its hue. Otherwise it's left out of the icon (the app's pig keeps it).
+  // Only a face's own marks are weighed: the skeleton and the features every face shares (the
+  // head, the ears, the cheeks, the slot, the snout) are the default icon's own, element for element.
+  const element = /<(path|ellipse|circle|rect)\b[^>]*\/>/g;
+  const norm = (e) => e.replace(/\s+/g, ' ');
+  const defaultFace = ICON.slice(start + PIG_GROUP.length, end);
+  const shared = new Set((defaultFace.match(element) ?? []).map(norm));
+  // Each mark is weighed on its own, outside any group: so a face may add no group of its own.
+  if ((shapes.match(/<g\b/g) ?? []).length !== (defaultFace.match(/<g\b/g) ?? []).length) {
+    throw new Error("a face's own marks must sit outside any group (the mirrored ear's is the only one)");
+  }
+  const dropped = [];
+  shapes = shapes.replace(element, (own) => {
+    if (shared.has(norm(own))) return own;
+    const [shape] = shapesOf(`<svg viewBox="0 0 512 512">${PIG_GROUP}${own}</g></svg>`).shapes;
+    const colour = shape.a.fill !== 'none' ? shape.a.fill : shape.a.stroke;
+    const under = bandsUnder(shape);
+    const reads = (band) => contrast(colour, band.colour) >= 3 || deltaE(colour, band.colour) >= 50;
+    if (!under.length || under.some(reads)) return own;
+    dropped.push(`${colour} on ${under.map((b) => b.colour).join(', ')}`);
+    return '';
+  });
+  return { svg: ICON.slice(0, start + PIG_GROUP.length) + shapes + ICON.slice(end), dropped };
+}
+
+// The rainbow's bands, from icon.svg: each arc over the top, its centre, radius, width and colour.
+const BANDS = shapesOf(ICON)
+  .shapes.filter((s) => s.tag === 'path' && /A/.test(s.a.d) && s.a.fill === 'none')
+  .map((s) => {
+    const m = /^M\s*([\d.]+)[ ,]([\d.]+)\s*A\s*([\d.]+)[ ,]([\d.]+)\s+0\s+0[ ,]1\s+([\d.]+)[ ,]([\d.]+)\s*$/.exec(s.a.d);
+    if (!m || m[2] !== m[6] || m[3] !== m[4]) throw new Error(`icon.svg: a rainbow band isn't a half circle over the top: ${s.a.d}`);
+    return { cx: (+m[1] + +m[5]) / 2, cy: +m[2], r: +m[3], half: +s.a['stroke-width'] / 2, colour: s.a.stroke };
+  });
+if (BANDS.length !== 3) throw new Error(`icon.svg: three rainbow bands expected, ${BANDS.length} found`);
+
+/** The bands a shape touches: any point of its edge (stroke included) within a band's width. */
+function bandsUnder(shape) {
+  const { pts, half } = edgeOf(shape);
+  return BANDS.filter((b) =>
+    pts.some(([x, y]) => y <= b.cy + b.half + half && Math.abs(Math.hypot(x - b.cx, y - b.cy) - b.r) <= b.half + half),
+  );
+}
+
+// Colour measures: WCAG's contrast ratio (relative luminance), and CIELAB ΔE76 (D65).
+const channels = (hexColour) => [1, 3, 5].map((i) => parseInt(hexColour.slice(i, i + 2), 16) / 255);
+const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+function luminance(hexColour) {
+  const [r, g, b] = channels(hexColour).map(linear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function cielab(hexColour) {
+  const [r, g, b] = channels(hexColour).map(linear);
+  const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+  const fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+  const fy = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+function deltaE(a, b) {
+  const [p, q] = [cielab(a), cielab(b)];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+
+// The icon's own pig is pig-happy.svg's face, shape for shape: checked, so the default icon and the
+// happy one in the picker can never drift apart.
+if (JSON.stringify(shapesOf(iconWithFace(FACES.happy).svg).shapes) !== JSON.stringify(shapesOf(ICON).shapes)) {
+  throw new Error("icon.svg's pig isn't pig-happy.svg's face");
+}
+const COMPOSED = Object.fromEntries(MOODS.map((m) => [m, m === 'happy' ? { svg: ICON, dropped: [] } : iconWithFace(FACES[m])]));
+const ICONS = Object.fromEntries(MOODS.map((m) => [m, COMPOSED[m].svg]));
 
 // Adaptive icon: a 108 dp canvas whose visible centre is 72 dp (the 512 tile maps onto it), with a
 // 66 dp safe circle. The art's farthest point (the outer arc's top, stroke included) is about 229
 // units from the centre; 0.94 of the tile keeps it near 30 dp from the centre, inside the 33 dp safe radius.
-// The ears reach less far. Checked here, so no art leaves the circle unnoticed.
+// The ears reach less far. Checked for each icon, so no art leaves the circle unnoticed.
 const ADAPTIVE = (72 / 512) * 0.94;
 const adaptiveShift = (108 - 512 * ADAPTIVE) / 2;
-const adaptiveReach = reach(iconArt, 256, 256) * ADAPTIVE;
-if (adaptiveReach > 33) throw new Error(`the icon's art reaches ${adaptiveReach.toFixed(1)} dp from the centre, past the 33 dp safe radius`);
 
-const foreground = vector({
-  comment: 'Adaptive icon foreground: the rainbow and the pig from icon.svg, inside the 66 dp safe zone.',
-  size: 108,
-  viewport: 108,
-  scale: ADAPTIVE,
-  translateX: adaptiveShift,
-  translateY: adaptiveShift,
-  body: grouped(iconArt, (s) => vectorPath(s)),
-});
+// The pig's skeleton, from the default icon: its body and ears are found by their paths in every
+// mood's icon, since a face's own shapes (a filled mouth, a sparkle) would pass for either.
+const skeleton = (() => {
+  const shapes = shapesOf(ICON).shapes;
+  return pigParts(shapes.filter((s) => !(s.tag === 'rect' && s.a.width === '512' && s.a.height === '512')));
+})();
+const sameShape = (a, b) => a.tag === b.tag && JSON.stringify(a.a) === JSON.stringify(b.a) && JSON.stringify(a.t) === JSON.stringify(b.t);
 
-// Monochrome (themed icons, Android 13+): only the alpha counts, so the face is drawn as lines:
-// the arcs, the body's outline, each ear's outer edge (open where it meets the head), the slot, the
-// eyes, the snout's outline, the nostrils and the mouth. The shadow, the cheeks and the inner ears
-// are left out.
-const iconPig = pigParts(iconArt);
-function monochromeShape(s) {
-  const { tag, a } = s;
-  if (tag === 'ellipse' && a.cy === '184') return null; // shadow
-  if (tag === 'ellipse' && (a.cx === '46' || a.cx === '154')) return null; // cheeks
-  if (iconPig.inner.includes(s)) return null; // inner ears
-  if (iconPig.outer.includes(s)) return vectorPath(s, { outline: 7, open: true }); // ears
-  if (s === iconPig.body) return vectorPath(s, { outline: 7 }); // body
-  if (tag === 'ellipse' && a.rx === '20') return vectorPath(s, { outline: 4 }); // snout
-  return vectorPath(s, { white: true });
+/** One icon's adaptive layers: its foreground in colour, and its monochrome line art. */
+function launcherLayers(svg, name) {
+  const all = shapesOf(svg).shapes;
+  // The art without its cream tile (the tile is the adaptive background colour).
+  const art = all.filter((s) => !(s.tag === 'rect' && s.a.width === '512' && s.a.height === '512'));
+  if (art.length !== all.length - 1) throw new Error(`${name}: the 512 x 512 tile wasn't found exactly once`);
+  const reached = reach(art, 256, 256) * ADAPTIVE;
+  if (reached > 33) throw new Error(`${name}: the art reaches ${reached.toFixed(1)} dp from the centre, past the 33 dp safe radius`);
+  const find = (part) => {
+    const found = art.find((s) => sameShape(s, part));
+    if (!found) throw new Error(`${name}: the pig's skeleton isn't the default icon's`);
+    return found;
+  };
+  const body = find(skeleton.body);
+  const outer = skeleton.outer.map(find);
+  const inner = skeleton.inner.map(find);
+  // Monochrome (themed icons, Android 13+): only the alpha counts, so the face is drawn as lines:
+  // the arcs, the body's outline, each ear's outer edge (open where it meets the head), the slot,
+  // the eyes, the snout's outline, the nostrils and the mouth, and a face's own marks (a sparkle, a
+  // z) in white. The shadow, the cheeks and the inner ears are left out.
+  function monochromeShape(s) {
+    const { tag, a } = s;
+    if (tag === 'ellipse' && a.cy === '184') return null; // shadow
+    if (tag === 'ellipse' && (a.cx === '46' || a.cx === '154')) return null; // cheeks
+    if (inner.includes(s)) return null; // inner ears
+    if (outer.includes(s)) return vectorPath(s, { outline: 7, open: true }); // ears
+    if (s === body) return vectorPath(s, { outline: 7 }); // body
+    if (tag === 'ellipse' && a.rx === '20') return vectorPath(s, { outline: 4 }); // snout
+    return vectorPath(s, { white: true });
+  }
+  const which = name === 'happy' ? 'the rainbow and the pig from icon.svg' : `the rainbow and the ${name} pig`;
+  return {
+    reached,
+    foreground: vector({
+      comment: `Adaptive icon foreground: ${which}, inside the 66 dp safe zone.`,
+      size: 108,
+      viewport: 108,
+      scale: ADAPTIVE,
+      translateX: adaptiveShift,
+      translateY: adaptiveShift,
+      body: grouped(art, (s) => vectorPath(s)),
+    }),
+    monochrome: vector({
+      comment: 'Themed icon (Android 13+): line art in white; the system uses only its alpha and tints it.',
+      size: 108,
+      viewport: 108,
+      scale: ADAPTIVE,
+      translateX: adaptiveShift,
+      translateY: adaptiveShift,
+      body: grouped(
+        art.filter((s) => monochromeShape(s) !== null),
+        (s) => monochromeShape(s),
+      ),
+    }),
+  };
 }
-const monochrome = vector({
-  comment: 'Themed icon (Android 13+): line art in white; the system uses only its alpha and tints it.',
-  size: 108,
-  viewport: 108,
-  scale: ADAPTIVE,
-  translateX: adaptiveShift,
-  translateY: adaptiveShift,
-  body: grouped(
-    iconArt.filter((s) => monochromeShape(s) !== null),
-    (s) => monochromeShape(s),
-  ),
-});
+const LAYERS = Object.fromEntries(MOODS.map((m) => [m, launcherLayers(ICONS[m], m)]));
+const adaptiveReach = LAYERS.happy.reached;
 
 // The notification's small icon: white on clear. The dome is one even-odd path, so the snout, the
 // eyes and the coin slot are holes in it; the ears are their outer shapes in white, the flopped one
@@ -445,6 +576,15 @@ function flatten(d) {
       const y = num();
       sp.pts.push([x, y]);
       cur = [x, y];
+    } else if (cmd === 'H') {
+      // Across to x (the sleepy pig's "z").
+      const x = num();
+      sp.pts.push([x, cur[1]]);
+      cur = [x, cur[1]];
+    } else if (cmd === 'V') {
+      const y = num();
+      sp.pts.push([cur[0], y]);
+      cur = [cur[0], y];
     } else if (cmd === 'Q') {
       const x1 = num();
       const y1 = num();
@@ -650,34 +790,64 @@ function png(rgba, W, H, { alpha }) {
 // ---------------------------------------------------------------- write ----
 const written = [];
 const write = (file, data) => {
+  mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, data);
   written.push(path.relative(ROOT, file).split(path.sep).join('/'));
 };
 
-write(path.join(RES, 'drawable', 'ic_launcher_foreground.xml'), foreground);
-write(path.join(RES, 'drawable', 'ic_launcher_monochrome.xml'), monochrome);
+write(path.join(RES, 'drawable', 'ic_launcher_foreground.xml'), LAYERS.happy.foreground);
+write(path.join(RES, 'drawable', 'ic_launcher_monochrome.xml'), LAYERS.happy.monochrome);
 write(path.join(RES, 'drawable', 'ic_notification.xml'), notification);
 write(path.join(RES, 'drawable', 'splash_pig.xml'), splashPig);
 write(path.join(RES, 'drawable', 'splash_icon.xml'), splashIcon);
 
-// Legacy launcher icons (Android before 8): the tile with rounded corners, the corners clear.
-const roundedIcon = ICON.replace(
-  /<rect x="0" y="0" width="512" height="512" fill="#FBF6F1"\/>/,
-  '<rect x="0" y="0" width="512" height="512" rx="104" fill="#FBF6F1"/>',
-);
-if (roundedIcon === ICON) throw new Error("icon.svg: the tile to round wasn't found");
-for (const [density, px] of [
-  ['mdpi', 48],
-  ['hdpi', 72],
-  ['xhdpi', 96],
-  ['xxhdpi', 144],
-  ['xxxhdpi', 192],
-]) {
-  write(path.join(RES, `mipmap-${density}`, 'ic_launcher.png'), png(render(roundedIcon, px, px), px, px, { alpha: true }));
+// Legacy launcher icons (Android before 8): the tile with rounded corners, the corners clear. The
+// picker's previews (assets/app_icon) are the same rounded tile, as SVG.
+function rounded(svg) {
+  const out = svg.replace(
+    /<rect x="0" y="0" width="512" height="512" fill="#FBF6F1"\/>/,
+    '<rect x="0" y="0" width="512" height="512" rx="104" fill="#FBF6F1"/>',
+  );
+  if (out === svg) throw new Error("icon.svg: the tile to round wasn't found");
+  return out;
+}
+for (const mood of MOODS) {
+  const suffix = mood === 'happy' ? '' : `_${mood}`;
+  const roundedIcon = rounded(ICONS[mood]);
+  for (const [density, px] of [
+    ['mdpi', 48],
+    ['hdpi', 72],
+    ['xhdpi', 96],
+    ['xxhdpi', 144],
+    ['xxxhdpi', 192],
+  ]) {
+    if (!TEXT_ONLY) write(path.join(RES, `mipmap-${density}`, `ic_launcher${suffix}.png`), png(render(roundedIcon, px, px), px, px, { alpha: true }));
+  }
+  write(path.join(ROOT, 'assets', 'app_icon', `${mood}.svg`), roundedIcon);
+}
+
+// The three other moods' adaptive icons, each with its own foreground and monochrome layer (the
+// happy one, ic_launcher.xml, is today's and stays as written).
+for (const mood of MOODS.filter((m) => m !== 'happy')) {
+  write(path.join(RES, 'drawable', `ic_launcher_${mood}_foreground.xml`), LAYERS[mood].foreground);
+  write(path.join(RES, 'drawable', `ic_launcher_${mood}_monochrome.xml`), LAYERS[mood].monochrome);
+  write(
+    path.join(RES, 'mipmap-anydpi-v26', `ic_launcher_${mood}.xml`),
+    `<?xml version="1.0" encoding="utf-8"?>
+<!-- The ${mood} pig's launcher icon (the app icon choice): the cream background, its own foreground
+     and its monochrome layer for themed icons (Android 13+).
+     Generated by tool/icons/generate.mjs from tool/icons/src; edit those, not this file. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_${mood}_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_${mood}_monochrome" />
+</adaptive-icon>
+`,
+  );
 }
 
 // iOS: every image the AppIcon set lists, square and full bleed (iOS rounds the corners).
-const set = JSON.parse(readFileSync(path.join(XC, 'AppIcon.appiconset', 'Contents.json'), 'utf8'));
+const set = TEXT_ONLY ? { images: [] } : JSON.parse(readFileSync(path.join(XC, 'AppIcon.appiconset', 'Contents.json'), 'utf8'));
 const rendered = new Map();
 for (const image of set.images) {
   const points = +image.size.split('x')[0];
@@ -686,16 +856,38 @@ for (const image of set.images) {
   write(path.join(XC, 'AppIcon.appiconset', image.filename), rendered.get(px));
 }
 
+// iOS alternate icons (the app icon choice): one 1024 pt image each, full bleed, as Xcode 14+ takes
+// an app icon set; named in the project's ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES.
+for (const mood of MOODS.filter((m) => m !== 'happy')) {
+  const name = `AppIcon-${mood[0].toUpperCase()}${mood.slice(1)}`;
+  if (!TEXT_ONLY) write(path.join(XC, `${name}.appiconset`, `${name}.png`), png(render(ICONS[mood], 1024, 1024), 1024, 1024, { alpha: false }));
+  write(
+    path.join(XC, `${name}.appiconset`, 'Contents.json'),
+    JSON.stringify(
+      {
+        images: [{ filename: `${name}.png`, idiom: 'universal', platform: 'ios', size: '1024x1024' }],
+        info: { author: 'xcode', version: 1 },
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+}
+
 // iOS launch image: the calm pig at 160 pt, clear around it (the storyboard draws the background).
 for (const [suffix, px] of [
   ['', 160],
   ['@2x', 320],
   ['@3x', 480],
 ]) {
-  write(path.join(XC, 'LaunchImage.imageset', `LaunchImage${suffix}.png`), png(render(PIG, px, px), px, px, { alpha: true }));
+  if (!TEXT_ONLY) write(path.join(XC, 'LaunchImage.imageset', `LaunchImage${suffix}.png`), png(render(PIG, px, px), px, px, { alpha: true }));
 }
 
 console.log(written.join('\n'));
 console.log(`${written.length} files`);
 console.log(`adaptive icon: the art reaches ${adaptiveReach.toFixed(1)} dp from the centre (safe radius 33 dp)`);
+for (const mood of MOODS) {
+  const { dropped } = COMPOSED[mood];
+  console.log(`${mood}: ${dropped.length ? `left out of the icon, unreadable on the rainbow: ${dropped.join('; ')}` : 'every face mark kept'}`);
+}
 console.log(`Android 12 splash: the pig reaches ${splashReach.toFixed(1)} dp from the centre (circle radius 96 dp)`);

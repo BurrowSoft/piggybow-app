@@ -9,10 +9,10 @@ import android.os.Bundle
  * (res/xml/shortcuts.xml).
  *
  * Android starts a static shortcut with NEW_TASK and CLEAR_TASK, and a
- * shortcut can't change that. Aimed at MainActivity, CLEAR_TASK finished a
+ * shortcut can't change that. Aimed at PiggybowActivity, CLEAR_TASK finished a
  * running app, and a half-typed spend in its open sheet was lost. This
  * activity has no window and a task of its own (taskAffinity ""), so
- * CLEAR_TASK clears only that. It passes "Add a spend" to MainActivity with
+ * CLEAR_TASK clears only that. It passes "Add a spend" to PiggybowActivity with
  * NEW_TASK alone, as the widget's "+" does: a running app hears it in
  * onNewIntent and keeps its open sheet, and a closed one starts as before.
  * Then it's gone (noHistory, and never in Recents).
@@ -25,8 +25,8 @@ class AddSpendShortcutActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startActivity(
-            Intent(this, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_ADD_SPEND)
+            Intent(this, PiggybowActivity::class.java)
+                .setAction(PiggybowActivity.ACTION_ADD_SPEND)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
         // Before onResume: a NoDisplay activity must finish first.

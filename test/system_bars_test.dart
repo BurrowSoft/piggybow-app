@@ -173,9 +173,9 @@ void main() {
       expect(await readAndroidSdk(), isNull, reason: 'no handler (iOS)');
     });
 
-    test('MainActivity answers it, under the same name', () {
+    test('PiggybowActivity answers it, under the same name', () {
       final kotlin = File(
-        'android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt',
+        'android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt',
       ).readAsStringSync();
       expect(kotlin, contains('ANDROID_SDK = "$androidSdkMethod"'));
       expect(kotlin, contains('result.success(Build.VERSION.SDK_INT)'));

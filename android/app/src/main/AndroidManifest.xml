@@ -22,8 +22,14 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:localeConfig="@xml/locales_config">
+        <!-- The app's one activity. Never a launcher entry itself: the aliases below are,
+             one per app icon (feature 44), so the icon can change without moving it. Our own
+             intents (the widget, and the shortcut through its first stop below) name it,
+             never an alias, and so does the
+             system's launch intent (its INFO filter below), which the reminder's notification
+             uses. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".PiggybowActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
@@ -39,20 +45,78 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- No deep links: a link never opens a screen inside the app. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
+            <!-- The app's front door for the system, never shown in the app list: Android's
+                 launch intent (getLaunchIntentForPackage) looks for MAIN + INFO before
+                 MAIN + LAUNCHER. The reminder's notification takes its tap and its "Add a
+                 spend" from that intent when it is posted, so it names this activity, not the
+                 alias that was on then and may be off by the time it is tapped. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.INFO"/>
+            </intent-filter>
+        </activity>
+        <!-- The launcher entries, one per app icon (feature 44); exactly one is enabled
+             (PiggybowActivity.kt switches them). The happy pig's is still named .MainActivity,
+             the launcher entry before there was a choice, so an update moves no one's home-screen
+             icon. Each carries the home-screen shortcut ("Add a spend"), since Android reads
+             shortcuts only from the enabled launcher entry (res/xml/shortcuts.xml). -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".PiggybowActivity"
+            android:exported="true"
+            android:enabled="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- No deep links: a link never opens a screen inside the app. -->
-            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
-            <!-- The home-screen shortcut, "Add a spend": an explicit intent,
-                 never a link (res/xml/shortcuts.xml), to the activity below,
-                 which hands it to this one. -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconCalm"
+            android:targetActivity=".PiggybowActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_calm"
+            android:roundIcon="@mipmap/ic_launcher_calm">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconDelighted"
+            android:targetActivity=".PiggybowActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_delighted"
+            android:roundIcon="@mipmap/ic_launcher_delighted">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconSleepy"
+            android:targetActivity=".PiggybowActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_sleepy"
+            android:roundIcon="@mipmap/ic_launcher_sleepy">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
         <!-- The shortcut's first stop (AddSpendShortcutActivity.kt): no window,
              a task of its own, so the CLEAR_TASK Android gives every static
-             shortcut never finishes MainActivity and its open sheet. Not
+             shortcut never finishes PiggybowActivity and its open sheet. Not
              exported, and no intent filter: only the shortcut starts it. -->
         <activity
             android:name=".AddSpendShortcutActivity"

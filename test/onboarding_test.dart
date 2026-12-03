@@ -79,6 +79,7 @@ void main() {
       'the plan', (tester) async {
     final app = await openFresh(tester);
     await toHappy(tester);
+    tester.expectScreen('onb-happy');
     expect(byId('onb-plan'), findsNothing, reason: 'none picked first');
     await tester.tapId('onb-continue');
     await tester.pumpAndSettle();

@@ -176,6 +176,7 @@ void main() {
     expect(account.reminderOn, isTrue);
     expect((account.reminderTime.hour, account.reminderTime.minute), (20, 0));
     expect(app.notifications.requests, 1);
+    tester.expectScreen('home-screen');
     expect(byId('home-reminder-yes'), findsNothing);
   });
 
@@ -348,6 +349,7 @@ void main() {
           );
         },
       );
+      tester.expectScreen('home-screen');
       expect(byId('goal-done-screen'), findsNothing);
       expect(find.text('You reached Bike!'), findsOneWidget);
       expect(find.textContaining('colored in'), findsNothing);

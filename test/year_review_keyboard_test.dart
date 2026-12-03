@@ -105,6 +105,7 @@ void main() {
     await open(tester);
     await tabTo(tester, 'yir-close');
     await press(tester, LogicalKeyboardKey.enter);
+    tester.expectScreen('home-screen');
     expect(byId('yir-screen'), findsNothing);
     tester.expectScreen('home-screen');
   });
