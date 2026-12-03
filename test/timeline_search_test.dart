@@ -283,4 +283,33 @@ void main() {
     await tester.tapId('tl-filter-spent');
     expect(rows(), ['entry-5']);
   });
+
+  testWidgets('the field and ✕ are two nodes: "Close search" is a button '
+      'TalkBack and Maestro reach on its own', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    await tester.tapId('tl-search');
+    final close = tester.getSemantics(byId('tl-search-close'));
+    final text = tester.getSemantics(
+      find.descendant(of: byId('tl-search-field'), matching: find.byType(EditableText)),
+    );
+    expect(close.id, isNot(text.id), reason: 'the close button is not folded into the field');
+    expect(close.isMergedIntoParent, isFalse);
+    expect(close, isSemantics(isButton: true, hasTapAction: true));
+    final data = close.getSemanticsData();
+    expect(data.identifier, 'tl-search-close');
+    expect(data.tooltip, 'Close search');
+    // The field keeps its own text-field node.
+    expect(text.getSemanticsData().flagsCollection.isTextField, isTrue);
+    expect(text.getSemanticsData().tooltip, isNot('Close search'));
+    // Its own tap (what TalkBack's double tap does) closes the search, as the ✕ does.
+    tester.semantics.tap(
+      find.semantics.byPredicate(
+        (n) => !n.isMergedIntoParent && n.getSemanticsData().identifier == 'tl-search-close',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(byId('tl-search-field'), findsNothing);
+    semantics.dispose();
+  });
 }

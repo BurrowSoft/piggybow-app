@@ -154,6 +154,9 @@ class _PinPadState extends State<PinPad> {
                           liveRegion: true,
                           child: Text(
                             _tooShort ? l10n.pinTooShort : widget.error!,
+                            // Centred, like the rest of the screen, on one
+                            // line or two.
+                            textAlign: TextAlign.center,
                             style: text.bodyMedium?.copyWith(
                               color: Theme.of(context).colorScheme.error,
                             ),
