@@ -139,6 +139,7 @@ void main() {
 
     testWidgets('a build without Plus: no App icon row', (tester) async {
       await open(tester, plusBuild: false);
+      tester.expectScreen('me-screen');
       expect(byId('me-app-icon'), findsNothing);
     });
 
