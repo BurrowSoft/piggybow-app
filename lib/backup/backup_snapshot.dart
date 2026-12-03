@@ -1,9 +1,9 @@
 // Feature 21, what a backup file carries: the plaintext that backup_file.dart
-// seals, schema 6. The person's journal (every entry, goal and repeat, their
+// seals, schema 8. The person's journal (every entry, goal and repeat, their
 // own categories, the journal settings that travel, the wait list, and the
 // receipt photos that fit) and the few settings that matter outside it:
-// language, appearance, the chosen theme, the pig's name and the reminder's
-// time.
+// language, appearance, the chosen theme, the pig's name and outfit, and the
+// reminder's time.
 //
 // Never in it: the app lock (its PIN, settings and fail count in secure
 // storage, and its plain app_lock.* markers), the device account and its id,
@@ -30,7 +30,9 @@ import 'backup_file.dart' show BackupBytes, BackupTooNew, NotABackup;
 /// photos (feature 43), each as its id and its JPEG in base64, newest first.
 /// 5: the wait list (feature 35), a part of its own. 6: the gentle
 /// challenge on and the ones done (feature 41), two settings that travel.
-const backupSchema = 6;
+/// 7: the category plans (feature 37), a setting that travels. 8: the
+/// pig's outfit (feature 46), a pref that travels.
+const backupSchema = 8;
 
 /// The receipt photos' share of a backup file (feature 43): at most this
 /// much JPEG, newest first. The file's own limit is 50 MB, and base64 adds
@@ -49,7 +51,23 @@ const Map<int, BackupMigration> backupMigrations = {
   3: _schema3To4,
   4: _schema4To5,
   5: _schema5To6,
+  6: _schema6To7,
+  7: _schema7To8,
 };
+
+/// Schema 7 → 8: a schema 7 file has no outfit (feature 46); everything
+/// else reads as it is.
+Map<String, Object?> _schema7To8(Map<String, Object?> m) {
+  if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
+  return {...m, 'schema': 8};
+}
+
+/// Schema 6 → 7: a schema 6 file has no category plans (feature 37);
+/// everything else reads as it is.
+Map<String, Object?> _schema6To7(Map<String, Object?> m) {
+  if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
+  return {...m, 'schema': 7};
+}
 
 /// Schema 5 → 6: a schema 5 file has no challenge on and none done (feature
 /// 41); everything else reads as it is.
@@ -170,6 +188,7 @@ class PrefsSnapshot {
     required this.localeCode,
     required this.appearance,
     required this.palette,
+    this.outfit,
     required this.reminderTime,
     required this.reminderWasOn,
     this.pigName,
@@ -185,6 +204,7 @@ class PrefsSnapshot {
     localeCode: null,
     appearance: prefs.appearance,
     palette: prefs.palette,
+    outfit: prefs.outfit,
     reminderTime: reminderTime,
     reminderWasOn: reminderOn,
     pigName: normalizePigName(prefs.pigName),
@@ -200,6 +220,9 @@ class PrefsSnapshot {
 
   /// The chosen theme as stored; it shows only while Plus is live.
   final String? palette;
+
+  /// The pig's outfit's id (feature 46), as this phone keeps it.
+  final String? outfit;
 
   final ReminderTime reminderTime;
 
@@ -276,6 +299,7 @@ class BackupSnapshot {
       'locale': prefs.localeCode,
       'appearance': prefs.appearance,
       'palette': prefs.palette,
+      'outfit': prefs.outfit,
       'reminder_time': prefs.reminderTime.wire,
       'reminder_on': prefs.reminderWasOn,
       'pig_name': prefs.pigName,
@@ -326,6 +350,7 @@ class BackupSnapshot {
         localeCode: _optionalString(prefs['locale']),
         appearance: _optionalString(prefs['appearance']),
         palette: _optionalString(prefs['palette']),
+        outfit: _optionalString(prefs['outfit']),
         reminderTime: _time(prefs['reminder_time']),
         reminderWasOn: _bool(prefs['reminder_on']),
         pigName: _optionalString(prefs['pig_name']),
@@ -346,8 +371,9 @@ Map<String, Map<String, Object?>> _records(Object? value) {
   return records;
 }
 
-/// The receipt photos part, in the file's order: each its id and its JPEG
-/// in base64, an id once. What the photos hold is checked by JournalStore.
+/// The receipt photos part, in the file's order: each its id and its JPEG,
+/// in base64 as the file has it or already its bytes ([decodeBackupPhotos]),
+/// an id once. What the photos hold is checked by JournalStore.
 Map<String, Uint8List> _photos(Object? value) {
   if (value is! List<Object?>) throw const NotABackup();
   final photos = <String, Uint8List>{};
@@ -355,9 +381,12 @@ Map<String, Uint8List> _photos(Object? value) {
     if (item is! Map<String, Object?>) throw const NotABackup();
     final id = item['id'];
     final jpeg = item['jpeg'];
-    if (id is! String || jpeg is! String || photos.containsKey(id)) {
-      throw const NotABackup();
+    if (id is! String || photos.containsKey(id)) throw const NotABackup();
+    if (jpeg is Uint8List) {
+      photos[id] = jpeg;
+      continue;
     }
+    if (jpeg is! String) throw const NotABackup();
     try {
       photos[id] = base64.decode(jpeg);
     } on FormatException {
@@ -365,6 +394,30 @@ Map<String, Uint8List> _photos(Object? value) {
     }
   }
   return photos;
+}
+
+/// [json] (what openBackup returned) with each receipt photo's base64 turned
+/// into its bytes, in place, one photo at a time. The opening isolate does
+/// this, so a restore never holds every photo's base64 and every photo's
+/// bytes at once; the bytes cross back without a copy. Anything this build
+/// can't read is left as it is, for [BackupSnapshot.fromJson] to refuse.
+Object? decodeBackupPhotos(Object? json) {
+  if (json is! Map<String, Object?>) return json;
+  final journal = json['journal'];
+  if (journal is! Map<String, Object?>) return json;
+  final photos = journal['photos'];
+  if (photos is! List<Object?>) return json;
+  for (final item in photos) {
+    if (item is! Map<String, Object?>) continue;
+    final jpeg = item['jpeg'];
+    if (jpeg is! String) continue;
+    try {
+      item['jpeg'] = base64.decode(jpeg);
+    } on FormatException {
+      // Left as it is: fromJson refuses it.
+    }
+  }
+  return json;
 }
 
 String? _optionalString(Object? value) => switch (value) {

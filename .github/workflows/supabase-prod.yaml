@@ -56,6 +56,11 @@ on:
         description: "For logs only: the window's end, an ISO time with its zone (default: now)"
         type: string
         default: ""
+      lang:
+        description: "For logs only: one tip language's lines (all: every line; a call turned away, a failure, a report or a forget names no language)"
+        type: choice
+        options: [all, en, de, es, fr, pt]
+        default: all
 
 permissions:
   contents: read
@@ -189,7 +194,8 @@ jobs:
           SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
           SINCE: ${{ inputs.since }}
           UNTIL: ${{ inputs.until }}
+          TIP_LANG: ${{ inputs.lang }}
         run: >-
           deno run --no-lock --allow-net=api.supabase.com
-          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,SINCE,UNTIL
+          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,SINCE,UNTIL,TIP_LANG
           supabase/scripts/logs-check.ts
