@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/features/plus/fake_plus_store.dart';
@@ -125,14 +126,15 @@ void main() {
     expect(kept, isFalse, reason: 'the copy is not kept to put back');
   });
 
-  testWidgets('"Added again for today" goes by itself after its 4 seconds, '
+  testWidgets('"Added again for today" goes by itself after its 8 seconds, '
       'with no screen reader, and the copy stays', (tester) async {
     final app = await open(tester, seed: lunch);
     await longPress(tester, 'tl-row-entry-1');
     await tester.tapId('tl-repeat');
     expect(find.text('Added again for today'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 3 s');
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 7 s');
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('Added again for today'), findsNothing);
@@ -407,5 +409,32 @@ void main() {
     await longPress(tester, 'tl-row-entry-2');
     expect(byId('tl-repeat'), findsNothing);
     expect(await entries(tester, app), hasLength(2));
+  });
+
+  testWidgets('with a keyboard (F-UNDO-1): from the edit sheet\'s menu, the '
+      'message stays with the focus on Undo; Escape puts the focus back on '
+      'the row it copied', (tester) async {
+    final app = await open(tester, seed: lunch);
+    await tester.tapId('tl-row-entry-1');
+    await tester.pressId('edit-more');
+    // The menu's item, by key.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Added again for today'), findsOneWidget);
+    final undo = find.ancestor(
+      of: find.text('Undo'),
+      matching: find.byType(TextButton),
+    );
+    expect(tester.focusIn(undo), isTrue);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'no time limit');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Added again for today'), findsNothing);
+    expect((await entries(tester, app)).length, 2, reason: 'the copy stays');
+    expect(tester.focusIn(byId('tl-row-entry-1')), isTrue);
   });
 }

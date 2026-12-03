@@ -1,7 +1,7 @@
 // Goldens: the keyboard focus ring the theme draws (FR1–FR3), at 320 dp ×2,
 // light and dark, as a keyboard leaves the app: the back button on
-// Categories (an icon button), the add sheet's "Worth it" chip, and
-// Timeline's + button.
+// Categories (an icon button), the add sheet's "Worth it" chip,
+// Timeline's + button, and Undo after a Delete by key (FR4, F-UNDO-1).
 @Tags(['golden'])
 library;
 
@@ -99,6 +99,28 @@ void main() {
         screen: 'timeline',
         state: 'add-keyboard',
         stateId: 'FR3',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets('FR4 "Deleted." after a Delete by key: Undo has the focus '
+        '(F-UNDO-1) ($c)', (tester) async {
+      await open(tester, c, '/timeline');
+      await tester.tapId('tl-row-entry-1');
+      await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(
+        tester.focusIn(
+          find.ancestor(of: find.text('Undo'), matching: find.byType(TextButton)),
+        ),
+        isTrue,
+      );
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'timeline',
+        state: 'deleted-undo-keyboard',
+        stateId: 'FR4',
         keyboardFocus: true,
       );
     });
