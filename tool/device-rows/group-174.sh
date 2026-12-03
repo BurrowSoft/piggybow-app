@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # #174 (gentle challenges: the page, Home's line and the pig's moment),
-# kind=debug, zone UTC, English (a fresh install), the clock set by root
-# (Thu 3 Dec 2026 on; "Nothing today" shows from 18:00). Free, as built (no
-# Plus split). Rows from UX's list (2 Dec):
+# kind=plus-owned, zone UTC, English (a fresh install), the clock set by root
+# (Thu 3 Dec 2026 on; "Nothing today" shows from 18:00). The challenges have
+# no Plus split (free, as built); Plus on only so that fj_full makes an own
+# category and CH-7's round trip covers every record kind. Rows from UX's
+# list (2 Dec):
 #   CH-1  Me → Gentle challenges → Start on "Note 7 days": "0 of 7 days", Stop
 #         offered, the others "One at a time" (flow 174s)
 #   CH-2  a spend noted: Home's line "Your challenge: 1 of 7 days", the page
