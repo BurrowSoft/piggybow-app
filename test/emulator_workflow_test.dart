@@ -31,17 +31,27 @@ void main() {
   });
 
   // Job-level, not workflow-level: every push to any PR starts this
-  // workflow, and a run whose job is skipped must not join the group (it
+  // workflow, and a run whose job is skipped must not join a group (it
   // would displace a pending dispatch).
-  test('one emulator at a time; a running one is never cancelled', () {
+  test('emulators side by side, never the same test twice at once; the '
+      "store's build one at a time; a running one is never cancelled", () {
     expect(
       wf,
       contains(
-        '\n    concurrency:\n      group: emulator\n'
+        '\n    concurrency:\n'
+        "      group: emulator-\${{ inputs.kind == 'prod-release' && 'prod-release' || "
+        "format('{0}-{1}-{2}', inputs.head_sha || github.event.pull_request.head.sha, "
+        "inputs.kind || 'debug', inputs.rows || inputs.tags || 'smoke') }}\n"
         '      cancel-in-progress: false\n',
       ),
     );
+    expect('concurrency:'.allMatches(wf), hasLength(1));
     expect(wf, isNot(contains('\nconcurrency:')));
+    // The group's parts are the inputs that make one test: the app commit,
+    // the APK's kind and what runs on it; a PR's label run has none of them.
+    for (final input in ['head_sha', 'kind', 'rows', 'tags']) {
+      expect(wf, contains('\n      $input:\n'), reason: input);
+    }
   });
 
   test('inputs reach the shell only as env, and are validated', () {
