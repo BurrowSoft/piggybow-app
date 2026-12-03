@@ -485,5 +485,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.focusIn(byId('tl-empty-add')), isTrue);
     });
+
+    testWidgets('Tab out of it after the only row: it closes, and Tab takes '
+        'the focus to Add, which it no longer covers', (tester) async {
+      await open(tester, seed: coffee);
+      await tester.tapId('tl-row-entry-1');
+      await tester.pressId('edit-delete');
+      final undo = find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(TextButton),
+      );
+      expect(tester.focusIn(undo), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(find.text('Deleted.'), findsNothing, reason: 'closed');
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tester.focusIn(byId('tl-empty-add')), isTrue);
+      // Uncovered: the Add button is hit at its centre, by nothing over it.
+      expect(byId('tl-empty-add').hitTestable(), findsOneWidget);
+    });
   });
 }
