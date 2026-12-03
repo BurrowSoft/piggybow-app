@@ -9,9 +9,15 @@
 #   LA-1  the launcher's shortcut (long-press the icon, "Add a spend"), cold
 #   LA-2  the shortcut, warm, with the app left on Me: the sheet over Home
 #         (Home's tab selected after Back)
-#   LA-6  the sheet already open with 12 typed, the shortcut again: still one
-#         sheet, the 12 kept (not a new empty one over it)
+#   LA-6  the sheet already open with 12 typed, the shortcut again: ONE sheet;
+#         the 12 kept, or (INFO) gone with the activity when Android started
+#         a new one (a static shortcut's NEW_TASK | CLEAR_TASK); the activity
+#         record and the start's flags are logged
+#   LA-6w the same with the widget's "+" (the running activity): one sheet,
+#         the 12 kept
 #   LA-5w a plain launch from the icon, warm, after a shortcut use: no sheet
+# LA_PART=control (group-205s, upgrade_from = master): LA-6 and LA-6w on
+# master's build, then on the head's in place, and LA-5w
 #   LA-4w / LA-4c the daily reminder's "Add a spend", warm and cold
 #   LA-7w / LA-7c the home-screen widget's "+", warm and cold
 #   LA-3c the app lock on (PIN 1357), the shortcut cold: the lock first with
@@ -227,12 +233,65 @@ widget_plus(){ # widget_plus <tag>: the home screen, the widget's "+" tapped (ec
   else plus_intent; echo "the +'s own intent (no + on the face)"; fi
 }
 
+# --- over an open sheet (LA-6, LA-6w) --------------------------------------
+# The activity Android shows (its record) and how it was started, before and
+# after: a launcher's static shortcut is started with NEW_TASK | CLEAR_TASK
+# by default (a new activity, so a new Flutter engine: what was typed is
+# gone, with one sheet); the widget's "+" and the reminder reach the running
+# activity (onNewIntent), where the Dart side must keep the open sheet.
+act(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "ActivityRecord\{[0-9a-f]+ u0 $P/[^ ]+ t[0-9]+\}"; }
+launch_of(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "intent=\{[^}]*cmp=$P/[^}]*\}"; }
+over_open(){ # over_open <row> <tag> <shortcut|widget>: the sheet open with 12 typed, then that Add again
+  local xy T0 A0 A1 P0 P1 F S s c t C N2 HOW
+  front; dump "$2-pre"; xy=$(rid "$2-pre" home-add)
+  [ -n "$xy" ] || { row "$1" FAIL "Home's Add (home-add) not found"; return; }
+  A shell input tap $xy; sleep 2; dump "$2-open"; xy=$(rid "$2-open" add-amount)
+  [ -n "$xy" ] && { A shell input tap $xy; sleep 1; A shell input text 12; sleep 1; }
+  dump "$2-typed"; snap "$2-typed" >/dev/null; T0=$(att "$(node "$2-typed" add-amount)" text)
+  A0=$(act); P0=$(A shell pidof "$P" | tr -d '\r')
+  if ! printf '%s' "$T0" | grep -q 12; then row "$1" FAIL "the sheet with 12 typed ('$T0')"; close_sheet "$2-closed" >/dev/null; return; fi
+  if [ "$3" = shortcut ]; then
+    shortcut "$2" || { row "$1" FAIL "the long-press menu's 'Add a spend'"; front; close_sheet "$2-closed" >/dev/null; return; }
+  else
+    HOW=$(widget_plus "$2"); [ "$HOW" = "the widget's +" ] || { row "$1" FAIL "no + on the widget's face"; front; close_sheet "$2-closed" >/dev/null; return; }
+  fi
+  S=$(sheet "$2-again"); snap "$2-again" >/dev/null; read -r s c t <<<"$S"
+  A1=$(act); P1=$(A shell pidof "$P" | tr -d '\r'); F=$(launch_of)
+  echo "$(stamp) $1: the activity $A0 → $A1; pid $P0 → $P1; its start $F"
+  C=$(close_sheet "$2-closed"); N2=$(entries "$2")
+  if [ "$c" != 1 ]; then row "$1" FAIL "the $3 over an open sheet (12 typed): '$S', not ONE sheet (shots $2-typed, $2-again)"
+  elif printf '%s' "$t" | grep -q 12; then
+    if [ "$C" = closed ] && [ "$N2" = "$E0" ]; then row "$1" PASS "the sheet open with 12 typed, the $3: still one sheet, the 12 kept ('$t'), no sheet over it (the same activity: $([ "$A1" = "$A0" ] && echo yes || echo no)); Back: closed, nothing saved (entries $E0 → $N2) (shots $2-typed, $2-again)"
+    else row "$1" FAIL "one sheet with the 12 kept, but after Back: $C, entries $E0 → $N2"; fi
+  elif [ "$A1" != "$A0" ]; then row "$1" INFO "the $3 over an open sheet (12 typed): one sheet, on Spent, empty; the 12 gone with the old activity: Android started a new one ($A0 → $A1, pid $P0 → $P1; $F). Back: $C, entries $E0 → $N2 (shots $2-typed, $2-again)"
+  else row "$1" FAIL "the $3 over an open sheet: one sheet but the 12 gone in the same activity ($A1): the open sheet replaced (shots $2-typed, $2-again)"; fi
+}
+
+PART=${LA_PART:-all}   # six: only the set-up, LA-6, LA-5w, the widget and LA-6w (a re-run, a control)
+
 # --- set-up: the start, a first spend, Yes to the reminder (flow 114r) ----
 A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1
 A shell cmd locale set-app-locales "$P" --locales en-US
 MF_NAME=114r-205 mf flows/pb1/114r_reminder_on.yaml || { row LA-0 FAIL "flow 114r (the start, a first spend, the reminder on)"; exit 1; }
 E0=$(entries la0); echo "$(stamp) set-up: entries $E0"
 
+# LA_PART=control (group-205s, with upgrade_from = master): over an open sheet
+# on master's build first (the control), then the head's build in place
+if [ "$PART" = control ]; then
+  [ -n "${UPGRADE_APK:-}" ] || { row LA-6-master FAIL "no upgrade_from: no master build in this job"; exit 1; }
+  place_widget && WIDGET=1 || echo "$(stamp) the widget wasn't placed: the widget rows can't run"
+  over_open LA-6-master la6m shortcut
+  if [ -n "$WIDGET" ]; then over_open LA-6w-master la6wm widget; else row LA-6w-master FAIL "the widget couldn't be placed"; fi
+  upgrade_to_head || { row LA-6 FAIL "the head's APK, in place over master's"; exit 1; }
+  front; sleep 3; home
+  over_open LA-6 la6 shortcut
+  if icon la5w; then no_sheet_row LA-5w la5w-app "a plain launch from the icon, warm, after the shortcut's use"
+  else row LA-5w FAIL "Piggybow's icon not found in the drawer"; fi
+  if [ -n "$WIDGET" ]; then over_open LA-6w la6w widget; else row LA-6w FAIL "the widget couldn't be placed"; fi
+  exit 0
+fi
+
+if [ "$PART" = all ]; then
 # LA-5c a plain launch, cold
 A shell am force-stop "$P"; sleep 1
 if icon la5c; then no_sheet_row LA-5c la5c-app "a plain launch from the icon, cold"
@@ -255,27 +314,16 @@ if shortcut la2; then
     else row LA-2 FAIL "after Back: $C, Home's tab selected $(tab_sel la2-closed tab-home && echo yes || echo no), entries $E0 → $N2"; fi
   else row LA-2 FAIL "warm from Me: '$S' (shot la2-add)"; fi
 else row LA-2 FAIL "the long-press menu's 'Add a spend' (see the log)"; fi
+fi
 
 # LA-6 the sheet already open with 12 typed, the shortcut again
-front; dump la6-pre; xy=$(rid la6-pre home-add)
-if [ -n "$xy" ]; then
-  A shell input tap $xy; sleep 2; dump la6-open; xy=$(rid la6-open add-amount)
-  [ -n "$xy" ] && { A shell input tap $xy; sleep 1; A shell input text 12; sleep 1; }
-  dump la6-typed; T0=$(att "$(node la6-typed add-amount)" text); echo "$(stamp) LA-6 typed: '$T0'"
-  if printf '%s' "$T0" | grep -q 12 && shortcut la6; then
-    S=$(sheet la6-again); snap la6-again; read -r s c t <<<"$S"
-    if [ "$c" = 1 ] && printf '%s' "$t" | grep -q 12; then
-      C=$(close_sheet la6-closed); N2=$(entries la6)
-      if [ "$C" = closed ] && [ "$N2" = "$E0" ]; then row LA-6 PASS "the sheet open with 12 typed, the shortcut again: still one sheet, the 12 kept ('$t'), no empty sheet over it; Back: closed, nothing saved (entries $E0 → $N2) (shot la6-again)"
-      else row LA-6 FAIL "one sheet with the 12 kept, but after Back: $C, entries $E0 → $N2"; fi
-    else row LA-6 FAIL "after the shortcut over the open sheet: '$S' (want one sheet, the 12 kept) (shot la6-again)"; fi
-  else row LA-6 FAIL "the sheet with 12 typed ('$T0'), or the long-press menu"; fi
-else row LA-6 FAIL "Home's Add (home-add) not found"; fi
+over_open LA-6 la6 shortcut
 
 # LA-5w a plain launch, warm, after a shortcut use
 if icon la5w; then no_sheet_row LA-5w la5w-app "a plain launch from the icon, warm, after the shortcut's use"
 else row LA-5w FAIL "Piggybow's icon not found in the drawer"; fi
 
+if [ "$PART" = all ]; then
 # LA-4w / LA-4c the reminder's "Add a spend"
 home
 if fire_next la4w && shade_tap la4w-shade "Add a spend"; then sleep 2; add_row LA-4w la4w "the reminder's 'Add a spend', warm" "$E0"
@@ -288,9 +336,15 @@ if fire_next la4c; then
   else row LA-4c INFO "am kill left the process, so not cold"; fi
 else row LA-4c FAIL "the reminder didn't post"; fi
 A shell cmd statusbar collapse >/dev/null 2>&1
+fi
 
 # The widget on the home screen
 if place_widget; then WIDGET=1; else echo "$(stamp) the widget wasn't placed: LA-7 can't run"; fi
+
+# LA-6w the sheet already open with 12 typed, the widget's "+" (the running activity)
+if [ -n "$WIDGET" ]; then over_open LA-6w la6w widget
+else row LA-6w FAIL "the widget couldn't be placed (flow 205p and the drag; see the log)"; fi
+[ "$PART" = all ] || exit 0
 
 # LA-7w / LA-7c the widget's "+"
 if [ -n "$WIDGET" ]; then
