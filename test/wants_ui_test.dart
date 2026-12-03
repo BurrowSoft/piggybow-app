@@ -263,6 +263,8 @@ void main() {
       ) async {
         final (top, below) = await two(tester);
         await removeByKeys(tester, top);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        expect(tester.focusIn(byId('wants-undo')), isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(find.text(en.waitRemoved), findsNothing);
@@ -274,6 +276,8 @@ void main() {
       ) async {
         final (top, below) = await two(tester);
         await removeByKeys(tester, below);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        expect(tester.focusIn(byId('wants-undo')), isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(tester.focusIn(byId('want-row-${top.id}')), isTrue);
@@ -290,6 +294,8 @@ void main() {
         );
         await settle(tester, byId('want-row-${boots.id}'));
         await removeByKeys(tester, boots);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        expect(tester.focusIn(byId('wants-undo')), isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(tester.focusIn(byId('wants-add')), isTrue);

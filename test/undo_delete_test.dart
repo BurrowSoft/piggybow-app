@@ -461,6 +461,8 @@ void main() {
       // Taxi (today) is above Coffee.
       await tester.tapId('tl-row-entry-2');
       await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.text('Deleted.'), findsNothing);
@@ -473,6 +475,8 @@ void main() {
       await open(tester, seed: coffeeAndTaxi);
       await tester.tapId('tl-row-entry-1');
       await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(tester.focusIn(byId('tl-row-entry-2')), isTrue);
@@ -482,6 +486,8 @@ void main() {
       await open(tester, seed: coffee);
       await tester.tapId('tl-row-entry-1');
       await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(tester.focusIn(byId('tl-empty-add')), isTrue);
@@ -535,10 +541,9 @@ void main() {
       final id = focusedId();
       expect(id, isNotNull, reason: 'focus on a control');
       expect(byId(id!).hitTestable(), findsOneWidget, reason: 'Tab went to $id');
-      // For the record (UX's question): the message is the last thing on the
-      // screen, so Tab goes on from it, not back up to Add.
-      // ignore: avoid_print
-      print('F-UNDO-1: Tab out of "Deleted." went to $id');
+      // The message is the last thing on the screen, so Tab goes on from it
+      // (to the tab bar), not back up to Add.
+      expect(id, 'tab-home', reason: 'Tab went to $id');
     });
   });
 }

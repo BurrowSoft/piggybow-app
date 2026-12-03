@@ -171,7 +171,10 @@ void main() {
             return 60000;
           });
           await show(tester);
-          await tester.pump(const Duration(milliseconds: 8100));
+          await tester.pump(const Duration(seconds: 7));
+          await tester.pumpAndSettle();
+          expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+          await tester.pump(const Duration(milliseconds: 1500));
           await tester.pumpAndSettle();
           expect(find.text('Removed.'), findsNothing);
           expect(asked, isEmpty);
@@ -215,6 +218,8 @@ void main() {
     testWidgets('Escape closes it, nothing done; the focus goes to the first '
         'of the others still on screen', (tester) async {
       final calls = await show(tester, keys: true);
+      expect(find.text('Removed.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(calls, isEmpty);
@@ -225,6 +230,8 @@ void main() {
     testWidgets('Tab out of it closes it, and the focus stays where Tab took '
         'it', (tester) async {
       final calls = await show(tester, keys: true);
+      expect(find.text('Removed.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       final tabbed = FocusManager.instance.primaryFocus;

@@ -272,6 +272,8 @@ void main() {
       ) async {
         final app = await open(tester, goals: [goal('g1', 'Bike')]);
         await addByKeys(tester);
+        expect(byId('added-round-up-save'), findsOneWidget);
+        expect(tester.focusIn(byId('added-round-up-save')), isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(byId('added-round-up-save'), findsNothing);

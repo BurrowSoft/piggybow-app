@@ -170,7 +170,11 @@ bool _on(BuildContext screen, FocusNode node) {
 FocusNode? _firstOn(BuildContext screen, List<String> ids) {
   for (final id in ids) {
     final node = _focusOf(screen, id);
-    if (node != null && node.canRequestFocus) return node;
+    final at = node?.context;
+    if (node == null || at == null || !node.canRequestFocus) continue;
+    // Never a control on a screen under another.
+    if (ModalRoute.of(at)?.isCurrent == false) continue;
+    return node;
   }
   return null;
 }

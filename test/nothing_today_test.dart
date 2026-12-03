@@ -377,6 +377,8 @@ void main() {
         final app = await openHome(tester, clock: Clock(fixed: at('19:00')));
         await tester.pressId('home-week-nothing');
         await settle(tester);
+        expect(find.text('Noted: a no-spend day.'), findsOneWidget);
+        expect(tester.focusIn(undo()), isTrue);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(find.text('Noted: a no-spend day.'), findsNothing);
