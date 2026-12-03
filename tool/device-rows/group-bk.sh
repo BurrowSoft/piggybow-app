@@ -49,6 +49,7 @@ if MF_NAME=150s-bk mf flows/pb1/150s_home.yaml && MF_NAME=fj-bk mf flows/pb1/fj_
       D=$(journal_diff bk-before bk-after)
       W=""
       [ -z "$D" ] || W="$W the journal differs record by record: $(printf '%s' "$D" | tr '\n' ';' | cut -c1-600) (journal-bk-before.json, journal-bk-after.json);"
+      printf '%s' "$PF0" | grep -q 'pig_name=Mochi' || W="$W the prefs not read before (no pig_name=Mochi: '${PF0//$'\n'/, }');"
       [ "$PF1" = "$PF0" ] || W="$W the prefs before '${PF0//$'\n'/, }', after '${PF1//$'\n'/, }';"
       { [ "${BEFORE%% *}" != none ] && [ "$AFTER" = "$BEFORE" ]; } || W="$W the photo before '$BEFORE', after '$AFTER';"
       if [ -z "$W" ]; then row BK-1 PASS "a full journal ($SZ bytes): Delete everything, Restore: the whole journal the same record by record ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs the same (${PF1//$'\n'/, }), the photo the same name and sha256"

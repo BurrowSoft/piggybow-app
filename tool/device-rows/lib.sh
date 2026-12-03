@@ -156,6 +156,7 @@ upgrade_to_head(){ replace_with "$APK" "the head's APK"; }
 # wins), less the settings that stay on the phone; written to
 # $OUT/journal-<tag>.json and summed per store ("store count hash") on stdout.
 journal_all(){
+  rm -f "$OUT/journal-$1.json"   # never a stale file under this name (journal_diff then says "not read")
   A exec-out run-as "$P" cat files/journal.db > "$T/journal-$1.db" 2>/dev/null
   [ -s "$T/journal-$1.db" ] || { echo "no journal file"; return 1; }
   python3 - "$T/journal-$1.db" "$OUT/journal-$1.json" <<'PY'
@@ -190,10 +191,18 @@ PY
 # journal_diff <tagA> <tagB>: what differs between two journal_all dumps,
 # record by record ("store/key: missing after | new after | changed");
 # nothing printed when they're the same
-journal_diff(){
+journal_diff(){ # prints each difference; never empty unless both journals were read and match (no pass by not looking)
   python3 - "$OUT/journal-$1.json" "$OUT/journal-$2.json" <<'PY'
-import json, sys
-a = json.load(open(sys.argv[1], encoding="utf-8")); b = json.load(open(sys.argv[2], encoding="utf-8"))
+import json, sys, os
+for p in sys.argv[1:3]:
+    if not os.path.isfile(p):
+        print("the journal not read: %s" % os.path.basename(p)); sys.exit(0)
+try:
+    a = json.load(open(sys.argv[1], encoding="utf-8")); b = json.load(open(sys.argv[2], encoding="utf-8"))
+except Exception as e:
+    print("the journal not read: %s" % e); sys.exit(0)
+if not isinstance(a, dict) or not isinstance(b, dict) or not a or not b:
+    print("an empty journal read (before %d stores, after %d)" % (len(a or {}), len(b or {}))); sys.exit(0)
 for s in sorted(set(a) | set(b)):
     ra, rb = a.get(s, {}), b.get(s, {})
     for k in sorted(set(ra) | set(rb)):

@@ -56,6 +56,17 @@ KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev =
 key(){ A shell "sendevent $KBD 1 $1 1; sendevent $KBD 0 0 0; sendevent $KBD 1 $1 0; sendevent $KBD 0 0 0"; sleep 1; }
 tab_to(){ # tab_to <id> <tag>: Tab until that id has the focus (25 at most)
   local t F; for t in $(seq 1 25); do key 15; dump "$2-tab$t"; F=$(focused_id "$2-tab$t"); [ "$F" = "$1" ] && return 0; done; return 1; }
+line_absent(){ # line_absent <tag>: Home's challenge line, read where it would be: "absent" | "present" | "not in view: …"
+  # (flow 174w centres the week card; the line sits right below it, 126 px tall,
+  # so "absent" needs the week card in the dump with room under it above the tabs)
+  local wk b
+  MF_NAME="174w-$1" mf flows/pb1/174w_week.yaml -e "TAG=$1" || { echo "not in view: flow 174w"; return; }
+  dump "$1-week"; wk=$(node "$1-week" home-week)
+  [ -n "$wk" ] || { echo "not in view: no week card in the dump"; return; }
+  [ -n "$(node "$1-week" home-challenge)" ] && { echo present; return; }
+  b=$(att "$wk" bounds | sed -E 's/^.*\]\[[0-9]+,([0-9]+)\]$/\1/')
+  if [ "${b:-9999}" -le 1990 ]; then echo absent; else echo "not in view: the week card's bottom at ${b:-?}"; fi
+}
 backup_copy(){
   local name; name=$(A shell run-as "$P" ls cache/export 2>/dev/null | tr -d '\r' | grep -E '^piggybow-backup-[0-9-]+\.piggybow$' | head -1)
   [ -n "$name" ] || { echo 0; return 1; }
@@ -85,8 +96,8 @@ if MF_NAME=174l-ch5 mf flows/pb1/174l_line.yaml -e 'TEXT=Your challenge: 1 of 7 
    && MF_NAME=174o-ch5 mf flows/pb1/174o_open.yaml -e TAG=friday && dump ch5-page; then
   P5=$(att "$(node ch5-page challenge-progress)" content-desc); [ -n "$P5" ] || P5=$(att "$(node ch5-page challenge-progress)" text)
   G=$( { texts ch5-home; texts ch5-page; } | grep -iE "$GUILT" | tr '\n' '|')
-  if printf '%s' "$P5" | grep -q '1 of 7 days' && [ -z "$G" ]; then row CH-5 PASS "a day with nothing noted: the page still '$P5', Home's line 'Your challenge: 1 of 7 days'; no guilt word on either (shots 174-line-friday, 174-page-friday)"
-  else row CH-5 FAIL "the page's progress '$P5'; guilt words: '$G'"; fi
+  if printf '%s' "$P5" | grep -q '1 of 7 days' && [ -n "$(node ch5-home home-challenge)" ] && [ -n "$(node ch5-page challenges-screen)" ] && [ -z "$G" ]; then row CH-5 PASS "a day with nothing noted: the page still '$P5', Home's line 'Your challenge: 1 of 7 days'; no guilt word on either (shots 174-line-friday, 174-page-friday)"
+  else row CH-5 FAIL "the page's progress '$P5'; Home's line in its dump $([ -n "$(node ch5-home home-challenge)" ] && echo yes || echo no), the page in its dump $([ -n "$(node ch5-page challenges-screen)" ] && echo yes || echo no); guilt words: '$G'"; fi
 else row CH-5 FAIL "Friday: Home's line or the page (flows 174l / 174o)"; fi
 
 # CH-9: Back from the page returns to the screen it came from, its tab still
@@ -110,10 +121,13 @@ MF_NAME=174o-ch9 mf flows/pb1/174o_open.yaml -e TAG=ch9 || echo "$(stamp) the pa
 if MF_NAME=174x mf flows/pb1/174x_stop.yaml; then
   dump ch3-after; snap ch3-after
   ASK=$(texts ch3-after | grep -iE '\?|undo|stopped|are you sure|keep going' | tr '\n' '|')
-  if [ -z "$ASK" ]; then row CH-3 PASS "one tap on Stop this challenge: Start back with no other tap; no question, Undo or message on the screen after (shot ch3-after)"
-  else row CH-3 FAIL "after Stop the screen holds: $ASK (shot ch3-after)"; fi
+  if [ -n "$(node ch3-after challenges-screen)" ] && [ -n "$(node ch3-after challenge-start-note_seven_days)" ] && [ -z "$ASK" ]; then row CH-3 PASS "one tap on Stop this challenge: Start back with no other tap (the page and its Start in the dump); no question, Undo or message on the screen after (shot ch3-after)"
+  else row CH-3 FAIL "after Stop: the page in the dump $([ -n "$(node ch3-after challenges-screen)" ] && echo yes || echo no), Start $([ -n "$(node ch3-after challenge-start-note_seven_days)" ] && echo yes || echo no); the screen holds: '$ASK' (shot ch3-after)"; fi
 else row CH-3 FAIL "flow 174x: Start didn't come back within 5 s of one tap on Stop (a confirmation in between?)"; fi
-if MF_NAME=174h mf flows/pb1/174h_home.yaml; then row CH-4 PASS "Home after Stop: no challenge line"
+if MF_NAME=174h mf flows/pb1/174h_home.yaml; then
+  L4=$(line_absent ch4)
+  if [ "$L4" = absent ]; then row CH-4 PASS "Home after Stop: no challenge line where it sits (the week card in view with room below it: shot 174-week-ch4)"
+  else row CH-4 FAIL "Home after Stop: the line $L4 (shot 174-week-ch4)"; fi
 else row CH-4 FAIL "flow 174h (Home's challenge line still there, or the way back)"; fi
 
 # CH-6: No-spend weekend, done
@@ -126,7 +140,8 @@ if MF_NAME=174o-ch6 mf flows/pb1/174o_open.yaml -e TAG=friday-2 && MF_NAME=174st
     # 137a ends on Home (174h starts with Back, which would leave the app here)
     MF_NAME=137a-after-done mf flows/pb1/137a_relaunch.yaml; sleep 3; dump ch6-relaunch; snap ch6-relaunch
     AGAIN=$(texts ch6-relaunch | grep -c 'You did it')
-    [ -z "$(node ch6-relaunch home-challenge)" ] || AGAIN="$AGAIN (and Home's line still there)"
+    [ -n "$(node ch6-relaunch home-pig)" ] || AGAIN="$AGAIN (but Home's pig not in the dump: not looked)"
+    L6=$(line_absent ch6); [ "$L6" = absent ] || AGAIN="$AGAIN (and Home's line: $L6)"
     MF_NAME=174o-done mf flows/pb1/174o_open.yaml -e TAG=done && dump ch6-page
     D0=$(grep -oE '<node [^>]*>' "$OUT/ch6-page.xml" | grep -E 'resource-id="challenge-done-0"' | head -1)
     DT=$(texts ch6-page | grep -E 'No-spend weekend|December 2026' | tr '\n' '|')
@@ -150,7 +165,7 @@ if MF_NAME=174o-ch7 mf flows/pb1/174o_open.yaml -e TAG=ch7 && MF_NAME=174st-ch7 
      && MF_NAME=174o-ch7b mf flows/pb1/174o_open.yaml -e TAG=restored && dump ch7-page; then
     S1=$(journal_all ch7-after); PF1=$(prefs_travel); D=$(journal_diff ch7-before ch7-after)
     PR=$(att "$(node ch7-page challenge-progress)" content-desc); DT=$(texts ch7-page | grep -E 'No-spend weekend' | head -1)
-    if [ -n "$(node ch7-page challenge-stop)" ] && [ -n "$(node ch7-page challenge-busy-no_spend_weekend)" ] && [ -n "$(node ch7-page challenge-done-0)" ] && [ -z "$D" ] && [ "$PF1" = "$PF0" ]; then
+    if [ -n "$(node ch7-page challenge-stop)" ] && [ -n "$(node ch7-page challenge-busy-no_spend_weekend)" ] && [ -n "$(node ch7-page challenge-done-0)" ] && [ -z "$D" ] && printf '%s' "$PF0" | grep -q 'pig_name=Mochi' && [ "$PF1" = "$PF0" ]; then
       row CH-7 PASS "a full journal ($SZ bytes) with Note 7 days on and No-spend weekend done: Delete everything, Restore: the whole journal the same record by record ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs the same; Note 7 days on ('$PR', Stop), Done lists No-spend weekend, Home's line back (shots 174-line-restored, 174-page-restored)"
     else row CH-7 FAIL "after the restore: progress '$PR', Stop $( [ -n "$(node ch7-page challenge-stop)" ] && echo yes || echo no), Done '$DT'; the journal's differences: '$(printf '%s' "$D" | tr '\n' ';' | cut -c1-500)'; prefs '${PF0//$'\n'/, }' → '${PF1//$'\n'/, }'"; fi
   else row CH-7 FAIL "the restore, Home's line or the page after it (flows 142c / 174l / 174o)"; fi

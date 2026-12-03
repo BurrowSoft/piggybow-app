@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+name: "PR 174 - Home with its week card centred: Home's challenge line, when there is one, sits right below it (shot 174-week-TAG)"
+tags: [pr174]
+# env: TAG. For the rows that check Home has NO challenge line: the row
+# script then reads a dump and only says "none" when the week card is there
+# with room below it (no pass by not looking).
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|challenges-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+- scrollUntilVisible:
+    element:
+      id: home-week
+    direction: UP
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: home-week
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 174-week-${TAG}

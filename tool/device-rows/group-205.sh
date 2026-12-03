@@ -111,10 +111,18 @@ add_ok(){ # add_ok <sheet result>: on Spent, one sheet, the amount empty
 }
 close_sheet(){ # close_sheet <tag>: Back until the sheet is gone (2 at most: the keyboard first); "closed" or what's left
   local k
-  for k in 1 2; do back; dump "$1"; grep -q 'resource-id="add-amount"' "$OUT/$1.xml" || { echo closed; return 0; }; done
+  for k in 1 2; do back; dump "$1"
+    if ! grep -q 'resource-id="add-amount"' "$OUT/$1.xml"; then   # gone, and Piggybow still there under it (not left)
+      in_front && grep -qE 'resource-id="(tab-home|tab-timeline|tab-summary|tab-me)"' "$OUT/$1.xml" && { echo closed; return 0; }
+      echo "gone, but Piggybow not on its tabs"; return 1
+    fi
+  done
   echo "still open"; return 1
 }
-entries(){ local n; n=$(journal_all "$1" | awk '$1=="entries"{print $2}'); echo "${n:-0}"; }
+entries(){ # the journal's live entries, or "unread" (never a 0 from a file not read)
+  local out n; out=$(journal_all "$1") || { echo unread; return; }
+  n=$(printf '%s\n' "$out" | awk '$1=="entries"{print $2}'); echo "${n:-0}"
+}
 tab_sel(){ [ "$(att "$(node "$1" "$2")" selected)" = true ]; }
 cold(){ # cold <tag>: Piggybow to the background, then its process killed; true when gone
   home; A shell am kill "$P"; sleep 2
@@ -259,6 +267,9 @@ over_open(){ # over_open <row> <tag> <shortcut|widget>: the sheet open and fille
   fi
   for k in 1 2; do dump "$2-filled"; grep -q 'resource-id="add-amount"' "$OUT/$2-filled.xml" && break; sleep 1; done
   ST0=$(state "$2-filled"); PI0=$(pics | tr '\n' ' ')
+  if ! printf '%s' "$ST0" | grep -qE "^[^|]*12[^|]*\|[^|]*$NOTE[^|]*\|[^|]*\|photo$"; then
+    row "$1" FAIL "the filled sheet not read before the $3 ('$ST0'; want 12, the note $NOTE, a photo): nothing to compare"; front; close_sheet "$2-closed" >/dev/null; return
+  fi
   A0=$(act); P0=$(A shell pidof "$P" | tr -d '\r')
   echo "$(stamp) $1: the sheet before: $ST0; the app's pictures: ${PI0:-none}"
   if [ "$3" = shortcut ]; then
@@ -289,6 +300,7 @@ A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1
 A shell cmd locale set-app-locales "$P" --locales en-US
 MF_NAME=114r-205 mf flows/pb1/114r_reminder_on.yaml || { row LA-0 FAIL "flow 114r (the start, a first spend, the reminder on)"; exit 1; }
 E0=$(entries la0); echo "$(stamp) set-up: entries $E0"
+case "$E0" in ''|unread|0) row LA-0 FAIL "the set-up's journal read as entries '$E0' (want 1 or more): 'nothing saved' couldn't be checked"; exit 1 ;; esac
 
 # LA_PART=control (group-205s, with upgrade_from = master): over an open sheet
 # on master's build first (the control), then the head's build in place

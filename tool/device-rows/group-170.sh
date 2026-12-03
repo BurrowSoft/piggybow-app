@@ -122,6 +122,7 @@ if [ -n "${UPGRADE_APK:-}" ]; then
         D=$(journal_diff cb1-master cb1-170)
         W=""
         [ -z "$D" ] || W="$W the journal differs record by record: $(printf '%s' "$D" | tr '\n' ';' | cut -c1-600) (journal-cb1-master.json, journal-cb1-170.json);"
+        printf '%s' "$PF0" | grep -q 'pig_name=Mochi' || W="$W the prefs not read before (no pig_name=Mochi: '${PF0//$'\n'/, }');"
         [ "$PF1" = "$PF0" ] || W="$W the prefs before '${PF0//$'\n'/, }', after '${PF1//$'\n'/, }';"
         [ "$(setting "$J1" challenge)" = none ] || W="$W a challenge on: $(setting "$J1" challenge);"
         [ "$(setting "$J1" challenges_done)" = none ] || W="$W challenges done: $(setting "$J1" challenges_done);"
@@ -151,6 +152,7 @@ if MF_NAME=137a-cb2 mf flows/pb1/137a_relaunch.yaml; then
       D=$(journal_diff cb2-before cb2-after)
       W=""
       [ -z "$D" ] || W="$W the journal differs record by record: $(printf '%s' "$D" | tr '\n' ';' | cut -c1-600) (journal-cb2-before.json, journal-cb2-after.json);"
+      printf '%s' "$PF0" | grep -q 'pig_name=Mochi' || W="$W the prefs not read before (no pig_name=Mochi: '${PF0//$'\n'/, }');"
       [ "$PF1" = "$PF0" ] || W="$W the prefs before '${PF0//$'\n'/, }', after '${PF1//$'\n'/, }';"
       [ "$(setting "$J0" challenge)" = "{\"id\":\"wait_wants\",\"started_on\":\"$TODAY\"}" ] || W="$W the challenge before the backup: $(setting "$J0" challenge);"
       [ "$(setting "$J1" challenge)" = "$(setting "$J0" challenge)" ] || W="$W the challenge after: $(setting "$J1" challenge);"
@@ -177,6 +179,7 @@ if [ -n "${UPGRADE_APK:-}" ] && [ "${SZ2:-0}" -gt 0 ]; then
       echo "$(stamp) CB-3 pid $PID0 → $PID1; before:"; printf '%s\n' "$J0" | sed 's/^/  /'; echo "  after:"; printf '%s\n' "$J1" | sed 's/^/  /'
       W=""
       [ -n "$PID0" ] && [ "$PID1" = "$PID0" ] || W="$W the process $PID0 → $PID1;"
+      printf '%s\n' "$J0" | grep -q '^entries 1 ' || W="$W the journal not read before ('$(printf '%s' "$J0" | tr '\n' ';')');"
       [ "$J1" = "$J0" ] || W="$W the journal changed (journal-cb3-before.json, journal-cb3-after.json);"
       [ -z "$ASKED" ] || W="$W Replace was asked before the file was refused (shot 170-replace-asked);"
       if [ -z "$W" ]; then row CB-3 PASS "#170's schema-6 file on master's build, Me → Restore: 'This backup was made by a newer Piggybow. Update the app, then try again.' (shot 170-too-new), no Replace asked, the same process ($PID1), the journal as it was ($(records "$J1" | awk '{ printf "%s %s, ", $1, $2 }')'Keep3' on Timeline)"
