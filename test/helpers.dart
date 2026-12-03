@@ -333,6 +333,10 @@ extension Driver on WidgetTester {
       );
     }
     await ensureVisible(byId(id));
+    // A frame after the jump: byId reads the last frame's semantics, so the
+    // next revealId would check a stale screen and drag past its row
+    // (F-FLAKE-1).
+    await pump();
   }
 
   Future<void> tapId(String id) async {
