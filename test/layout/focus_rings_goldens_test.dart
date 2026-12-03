@@ -328,7 +328,21 @@ void main() {
         'a keyboard ($c)', (tester) async {
       await open(tester, c, '/timeline');
       await tester.tapId('tl-add');
-      await tabUntil(tester, (f) => inTestId(f, 'add-seg-spent'));
+      // The segment's id is on its label, inside the button that has the
+      // focus: Tab until the focus is around it.
+      final label = tester.element(
+        find.byWidgetPredicate((w) => w is TestId && w.id == 'add-seg-spent'),
+      );
+      bool around(BuildContext focus) {
+        var found = false;
+        label.visitAncestorElements((e) {
+          found = identical(e, focus);
+          return !found;
+        });
+        return found;
+      }
+
+      await tabUntil(tester, around);
       await expectLayoutGolden(
         tester,
         c,
