@@ -87,19 +87,21 @@ back(){ A shell input keyevent KEYCODE_BACK; sleep 1.5; }
 in_front(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 topResumedActivity | grep -q "$P/"; }
 front(){ A shell monkey -p "$P" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 5; }
 
-sheet(){ # sheet <tag> [secs]: "lock 0 -" | "<spent|other> <add-amount nodes> <amount text>" | "none 0 -"
+sheet(){ # sheet <tag> [secs]: "lock <sheet nodes in view> -" | "<spent|other> <add-submit nodes> <amount text|<not in view>>" | "none 0 -"
   local k n=${2:-15} c t s
   for k in $(seq 1 "$n"); do
     dump "$1"
     if grep -q 'resource-id="lock-screen"' "$OUT/$1.xml"; then
-      c=$(grep -oE 'resource-id="add-amount"' "$OUT/$1.xml" | wc -l | tr -d ' ')
+      c=$(grep -oE 'resource-id="add-(submit|amount|note)"' "$OUT/$1.xml" | wc -l | tr -d ' ')
       echo "lock $c -"; return 0
     fi
-    c=$(grep -oE 'resource-id="add-amount"' "$OUT/$1.xml" | wc -l | tr -d ' ')
+    # the sheet by its pinned Add button (always in view; the amount can be
+    # scrolled out of the dump: run 47012912950's LA-6w)
+    c=$(grep -oE 'resource-id="add-submit"' "$OUT/$1.xml" | wc -l | tr -d ' ')
     if [ "$c" -gt 0 ]; then
       s=other; [ "$(att "$(node "$1" add-seg-spent)" selected)" = true ] && s=spent
-      t=$(att "$(node "$1" add-amount)" text)
-      echo "$s $c ${t:-<empty>}"; return 0
+      if [ -n "$(node "$1" add-amount)" ]; then t=$(att "$(node "$1" add-amount)" text); t=${t:-<empty>}; else t="<not in view>"; fi
+      echo "$s $c $t"; return 0
     fi
     sleep 1
   done
@@ -107,12 +109,12 @@ sheet(){ # sheet <tag> [secs]: "lock 0 -" | "<spent|other> <add-amount nodes> <a
 }
 add_ok(){ # add_ok <sheet result>: on Spent, one sheet, the amount empty
   local s c t; read -r s c t <<<"$1"
-  [ "$s" = spent ] && [ "$c" = 1 ] && ! printf '%s' "$t" | grep -q '[0-9]'
+  [ "$s" = spent ] && [ "$c" = 1 ] && [ "$t" != "<not in view>" ] && ! printf '%s' "$t" | grep -q '[0-9]'
 }
 close_sheet(){ # close_sheet <tag>: Back until the sheet is gone (2 at most: the keyboard first); "closed" or what's left
   local k
   for k in 1 2; do back; dump "$1"
-    if ! grep -q 'resource-id="add-amount"' "$OUT/$1.xml"; then   # gone, and Piggybow still there under it (not left)
+    if ! grep -q 'resource-id="add-submit"' "$OUT/$1.xml"; then   # gone, and Piggybow still there under it (not left)
       in_front && grep -qE 'resource-id="(tab-home|tab-timeline|tab-summary|tab-me)"' "$OUT/$1.xml" && { echo closed; return 0; }
       echo "gone, but Piggybow not on its tabs"; return 1
     fi
@@ -248,11 +250,17 @@ widget_plus(){ # widget_plus <tag>: the home screen, the widget's "+" tapped (ec
 # gone, with one sheet); the widget's "+" and the reminder reach the running
 # activity (onNewIntent), where the Dart side must keep the open sheet.
 act(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "ActivityRecord\{[0-9a-f]+ u0 $P/[^ ]+ t[0-9]+\}"; }
-launch_of(){ A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "intent=\{[^}]*cmp=$P/[^}]*\}"; }
+launch_of(){ # the start's intent as dumpsys prints it (Android 14 writes "Intent { … }" or "intent={…}"), flags included
+  A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -oE "([Ii]ntent=?\{|Intent \{)[^}]*$P/[^}]*\}"
+}
 pics(){ A shell run-as "$P" find files cache -name '*.jpg' 2>/dev/null | tr -d '\r' | sort; }
-state(){ # state <dump tag>: "amount|note|category|photo" as the sheet shows them
+state(){ # state <dump tag>: "amount|note|category|photo" as the sheet shows them; the amount read
+  # after flow 205a scrolls the sheet to it (it can be above the dump: run 47012912950)
   local a n c p
-  a=$(att "$(node "$1" add-amount)" text); n=$(att "$(node "$1" add-note)" text)
+  n=$(att "$(node "$1" add-note)" text)
+  if [ -n "$(node "$1" add-amount)" ]; then a=$(att "$(node "$1" add-amount)" text)
+  elif MF_NAME="205a-$1" mf flows/pb1/205a_amount.yaml >/dev/null 2>&1 && dump "$1-amt"; then a=$(att "$(node "$1-amt" add-amount)" text)
+  else a="<not read>"; fi
   c=$([ "$(att "$(node "$1" add-cat-food)" selected)" = true ] || [ "$(att "$(node "$1" add-cat-food)" checked)" = true ] && echo food || echo none)
   p=$([ -n "$(node "$1" photo-thumb)" ] && echo photo || echo none)
   echo "${a:-<empty>}|${n:-<empty>}|$c|$p"

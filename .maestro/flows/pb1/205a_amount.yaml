@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: "PR 205 - the open Add sheet scrolled to its amount field (the row script then reads it from a dump)"
+tags: [pr205]
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-amount }
+- assertVisible:
+    id: add-amount
