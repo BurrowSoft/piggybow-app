@@ -1,9 +1,13 @@
 appId: ${APP_ID}
-name: "PR 179 - Summary: the Monthly plans card in view (shot 179-summary-plans)"
+name: "PR 179 - Summary on Month (the plans are monthly: the card shows in the current month only), the Monthly plans card in view (shot 179-summary-plans)"
 tags: [pr179]
 ---
 - tapOn:
     id: tab-summary
+- tapOn:
+    id: sum-month
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     file: ../../subflows/reveal.yaml
     env: { ID: sum-plans }

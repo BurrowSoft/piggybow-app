@@ -110,14 +110,18 @@ echo "$(stamp) PL-2 before the backup: plans $PL3"; printf '%s\n' "$S3" | sed 's
 SZ7=0
 if [ "$N" = 3 ] && MF_NAME=142b-pl2 mf flows/pb1/142b_backup_here.yaml -e TAG=pl2; then
   SZ7=$(backup_copy pl2); A shell input keyevent KEYCODE_BACK; sleep 2
-  if [ "${SZ7:-0}" -gt 0 ] && MF_NAME=142c-pl2 mf flows/pb1/142c_restore.yaml -e NOTE=Older6 -e TAG=pl2 && MF_NAME=179s-pl2 mf flows/pb1/179s_summary.yaml; then
+  if [ "${SZ7:-0}" -gt 0 ] && MF_NAME=142c-pl2 mf flows/pb1/142c_restore.yaml -e NOTE=Older6 -e TAG=pl2; then
+    # the journal read whatever the card does (run 47035376786 stopped at the card and never read it)
     S4=$(journal_all pl-plans-after); PF4=$(prefs_travel); W=$(same pl-plans pl-plans-after "$PF3" "$PF4"); PL4=$(plans_of pl-plans-after)
+    echo "$(stamp) PL-2 after the restore: plans $PL4"; printf '%s\n' "$S4" | sed 's/^/  /'
     # the three plans, in minor units (cents for the journal's USD): read, not assumed
     printf '%s' "$PL3" | jq -e '(.food == 5000) and (.transport == 1000) and (.groceries == 2000)' >/dev/null 2>&1 || W="$W the plans before the backup read as '$PL3' (want food 5000, transport 1000, groceries 2000);"
     [ "$PL4" = "$PL3" ] || W="$W the plans after: '$PL4';"
-    if [ -z "$W" ]; then row PL-2 PASS "the train's round trip ($SZ7 bytes, schema 7) with three plans: Delete everything, Restore: the whole journal the same record by record ($(stores "$S4")), category_plans back as set ($PL4), the prefs the same, Summary's Monthly plans card back (flow 179s)"
+    # Summary's card: the plans are monthly, so on Summary's Month (flow 179s taps it)
+    MF_NAME=179s-pl2 mf flows/pb1/179s_summary.yaml || W="$W Summary's Monthly plans card not in view on Month (flow 179s);"
+    if [ -z "$W" ]; then row PL-2 PASS "the train's round trip ($SZ7 bytes, schema 7) with three plans: Delete everything, Restore: the whole journal the same record by record ($(stores "$S4")), category_plans back as set ($PL4), the prefs the same, Summary's Monthly plans card back on Month (shot 179-summary-plans)"
     else row PL-2 FAIL "$W"; fi
-  else row PL-2 FAIL "the restore, or Summary's card after it (flows 142c / 179s), or the file not made"; fi
+  else row PL-2 FAIL "the restore (flow 142c), or the file not made"; fi
 else row PL-2 FAIL "$N of 3 plans set (flow 179p), or Back up (flow 142b)"; fi
 
 # PL-3: the schema-7 file on master's build
