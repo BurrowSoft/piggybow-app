@@ -1,7 +1,7 @@
 {
-  "source_sha": "0a22c5de7cdb50ca8530df0566a58ef8c2a12ada",
-  "ref": "0a22c5de7cdb50ca8530df0566a58ef8c2a12ada",
-  "run_id": "47000495448",
+  "source_sha": "a37665675f8c2675fad16681ecdf1a8880d7f57d",
+  "ref": "a37665675f8c2675fad16681ecdf1a8880d7f57d",
+  "run_id": "47034416719",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -618,6 +618,132 @@
       "height": 2340
     },
     {
+      "file": "calendar_day-sheet_dark_320x2.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (320 dp, text ×2, dark)",
+      "sha256": "f7384f93e4ffe6be36e9b46b387ebf17c9bcba2c0b8f7534d8cb5d6dc6260b46",
+      "bytes": 172945,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_day-sheet_dark_360x1.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (360 dp, text ×1, dark)",
+      "sha256": "dad4dcc119a255d97ad28ea066795bdf35e7beceb44aff9e6c1e05f6f28a943b",
+      "bytes": 151375,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "calendar_day-sheet_light_320x2.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (320 dp, text ×2, light)",
+      "sha256": "94c09ccec8fa7855639125419cb3c645f6fe64b542f855f2cf2b3b64159b103b",
+      "bytes": 174356,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_day-sheet_light_360x1.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (360 dp, text ×1, light)",
+      "sha256": "09ef3c009ecf181f61a8bac4abad757091068414444bf76bac470f9a0bb42952",
+      "bytes": 154473,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de-end_dark_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, dark)",
+      "sha256": "2c54d0abe4aae3c315a9dddaf4c2b4c60bbc9063b1656be02265f9241bd8c5d9",
+      "bytes": 153857,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de-end_light_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, light)",
+      "sha256": "0234753b54539395fb781ec6a205825cd1b915e06833de178a7e04947197e066",
+      "bytes": 154742,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de_dark_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, dark)",
+      "sha256": "c536629f54ab0a48b7eb772d8556ffff210f4111d6a099b4eb4e5bd958501280",
+      "bytes": 174610,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de_light_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, light)",
+      "sha256": "966944342ed7f53259264efc4302d42a2e4d2f1fcc51e3cef1da0a6d8f8f0bf2",
+      "bytes": 175269,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-end_dark_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, dark)",
+      "sha256": "eaf76850976781364b9bd9cab71cda870988a36b70f5c98af74e8b81b468046d",
+      "bytes": 150263,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-end_light_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, light)",
+      "sha256": "ab6278b82751fe944a342e1e6d8ece32f06216ba4350bf5f06b93a2ad800606a",
+      "bytes": 151213,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_dark_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, dark)",
+      "sha256": "551d30feda0d8818ec7ec2a6f652f5214f47997bbb35f969ea4f2270526c9123",
+      "bytes": 164229,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_dark_360x1.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (360 dp, text ×1, dark)",
+      "sha256": "11a272b45e8c6a206278593ba8c9c75fa5070ba5cc7a238d851d0b23b58f8d18",
+      "bytes": 107295,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_light_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, light)",
+      "sha256": "a1da93a1848aac20d90943bac6a9c540acd73a4e767132719c48ed415dfd58bd",
+      "bytes": 164940,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_light_360x1.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (360 dp, text ×1, light)",
+      "sha256": "af0d5f291f5baea7268ec382eb9c0f4ccde1d65fee7f4ce0ee3141405e05ba83",
+      "bytes": 107846,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "categories_back-keyboard_dark_320x2.png",
       "state": "FR1",
       "test": "FR1 Categories, its back button focused with a keyboard (320 dp, text ×2, dark)",
@@ -723,6 +849,150 @@
       "sha256": "676364771d63f49a6c73a45c447c50603a0e91ce6c2175bfbf19095d96f8bd8f",
       "bytes": 120012,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_dark_320x2.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (320 dp, text ×2, dark)",
+      "sha256": "6b6930c169249cd4e2610be4e101faf8c7604cdbc3411e3ffe588223e065fe5b",
+      "bytes": 154563,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_dark_360x1.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (360 dp, text ×1, dark)",
+      "sha256": "9340b8ab68a573e672c043593420c2a3d83343ee5f90d4438d4ae173e26c697f",
+      "bytes": 141567,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_light_320x2.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (320 dp, text ×2, light)",
+      "sha256": "d01809af4e98953bdee9ed96ceec9dedb026e64734076d179b13f60f7126862e",
+      "bytes": 155881,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_light_360x1.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (360 dp, text ×1, light)",
+      "sha256": "aae1d571c677a80e44f096ef24ad3ba1419846f0094b2f1757373624c936c80c",
+      "bytes": 143856,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de-end_dark_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "a64a92c4f6bae0cab72b0627bb00fcebbcb241d3d03b13955bde0fbbf08f62b4",
+      "bytes": 183191,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de-end_light_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, light)",
+      "sha256": "968d28e555748f62dfe4e982820519c04a8c7ad41dd6a00c8b26c3a1b351360f",
+      "bytes": 183555,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de_dark_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "76f42c6246de139822a355d0a6191ca398ba2b4b830a4b33bd8e554dbe71101f",
+      "bytes": 213055,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de_light_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, light)",
+      "sha256": "341f4dea6e055e50ece6343ebd06b250c2abf39d506a6928ec897661cbb33c27",
+      "bytes": 213019,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_dark_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, dark)",
+      "sha256": "ee20b4a1ff1e57af860e2aaf0105cb9787c567aea65e9be1c450fb4dd26a1683",
+      "bytes": 166918,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_dark_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, dark)",
+      "sha256": "4786095aa28fe2747bdbd577f40c36fdf768db1f22d61c48dfdd383d38f88b5c",
+      "bytes": 148138,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_light_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, light)",
+      "sha256": "c0932d5dfa4ea1e9b392de1159e04e7faf278471def9d485690fb6a6306a2dc7",
+      "bytes": 167685,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_light_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, light)",
+      "sha256": "269b5c1672e6f668fea6a3d865784f02f3ea125a8d5358cbedd642fd480a9a32",
+      "bytes": 148163,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_dark_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, dark)",
+      "sha256": "3a87ff8713986cf39e55107c22941b99bf1650be26d31437b1caf9b422d7bbf3",
+      "bytes": 210730,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_dark_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, dark)",
+      "sha256": "2f01816e65d1aa622e175951b6f216c8b179ddbfce35fb057298aa5bc9e3aa2a",
+      "bytes": 176805,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_light_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, light)",
+      "sha256": "43f28e7554d01f90b80c4762e70bcac74c95a11c56a9ad4bbee882e65d297027",
+      "bytes": 210337,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_light_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, light)",
+      "sha256": "aaf14d7b78f0ef12e53c6475a57b4e49bca17522c451c3e8aaa3ce786312442b",
+      "bytes": 177400,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -2952,8 +3222,8 @@
       "file": "me_round-up-on_dark_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, dark)",
-      "sha256": "6158c59e070a634b65bf7e9468663ab7fdbe353f26bc189b7414f1ba8e46cbaa",
-      "bytes": 173667,
+      "sha256": "20228295e4aa49d7da41c1c9a237040f8ff6b52cb0ed69dc9baeed33a5916b36",
+      "bytes": 185168,
       "width": 960,
       "height": 2340
     },
@@ -2961,8 +3231,8 @@
       "file": "me_round-up-on_light_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
-      "sha256": "461b04f2b39d82b755296435175c0b55611ca74087865dc21b0528d708f7fcf0",
-      "bytes": 173429,
+      "sha256": "5d771903788d828672f102639740c1ab11d2220b184179ef175e42cb02ed051d",
+      "bytes": 184810,
       "width": 960,
       "height": 2340
     },
@@ -3648,6 +3918,42 @@
       "sha256": "b87d07cba4124f9ab76723e0f2ce0438b9df33a350131bd7bb4dccc719fd6334",
       "bytes": 189116,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_dark_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (320 dp, text ×2, dark)",
+      "sha256": "95511600de6e75565ef29e4f0a5f05959e7853a6155716f118665640dd972ea9",
+      "bytes": 194524,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_dark_360x1.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (360 dp, text ×1, dark)",
+      "sha256": "8213ac900a5773fd57ee8aae1ba40a8d239aa72789c6880a0e679b2626f62c0a",
+      "bytes": 173595,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_light_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (320 dp, text ×2, light)",
+      "sha256": "741ae947ba1275c202de2e68e7b6955d196271d2c0d53d5bc9e82c2db3b8198f",
+      "bytes": 195765,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_light_360x1.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (360 dp, text ×1, light)",
+      "sha256": "1e9db094b84c91cae114f1e4231d31146ed97c02061d524e679b5126662e6408",
+      "bytes": 174975,
+      "width": 1080,
       "height": 2340
     },
     {
