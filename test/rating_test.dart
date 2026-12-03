@@ -12,6 +12,7 @@ import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/journal/goal.dart';
 import 'package:piggybow/summary/noted_days.dart';
+import 'package:piggybow/wants/want.dart';
 
 import 'app_lock_test.dart' show FakeBiometrics;
 import 'helpers.dart';
@@ -202,8 +203,12 @@ void main() {
     }
 
     /// The app on Home, with [days] days noted before today (2 October),
-    /// the last on 1 October.
-    Future<TestApp> openWithDays(WidgetTester tester, int days) async {
+    /// the last on 1 October; then [seed], if any.
+    Future<TestApp> openWithDays(
+      WidgetTester tester,
+      int days, {
+      Future<void> Function(TestApp app)? seed,
+    }) async {
       tallPhone(tester);
       final app = TestApp()..prefs.ratingFirstSeen = '2026-09-01';
       await tester.runAsync(app.openJournal);
@@ -217,6 +222,7 @@ void main() {
             category: SpendCategory.food,
           );
         }
+        await seed?.call(app);
       });
       await app.pump(tester);
       return app;
@@ -297,6 +303,34 @@ void main() {
       await addSpend(tester);
       await settle(tester, () => false);
       expect(calls, hasLength(1));
+    });
+
+    testWidgets('the 30th noted day from the wait list\'s "Yes, add it": the '
+        'want answered, and asked once the Add sheet is gone', (tester) async {
+      final app = await openWithDays(
+        tester,
+        29,
+        seed: (app) => app.journal.addWant(
+          name: 'Boots',
+          amountMinor: 120000,
+          currency: 'THB',
+          waitDays: 1,
+          today: '2026-10-01',
+        ),
+      );
+      var sheetGone = false;
+      onCall = () => sheetGone = find.byType(EntrySheet).evaluate().isEmpty;
+      await settle(tester, () => byId('home-want').evaluate().isNotEmpty);
+      await tester.tapId('home-want-yes');
+      await settle(tester, () => byId('add-amount').evaluate().isNotEmpty);
+      await tester.tapId('add-cat-shopping');
+      await tester.tapId('add-submit');
+      await settle(tester, () => calls.isNotEmpty);
+      expect(calls, [requestReviewMethod]);
+      expect(sheetGone, isTrue);
+      expect(app.prefs.ratingLastAsked, '2026-10-02');
+      final want = (await tester.runAsync(app.journal.wants))!.single;
+      expect(want.status, WantStatus.added, reason: 'the want answered too');
     });
 
     for (final (day, name) in [(29, '29th'), (31, '31st')]) {

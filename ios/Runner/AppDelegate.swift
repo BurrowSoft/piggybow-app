@@ -18,6 +18,20 @@ import UserNotifications
   static let alternateIcons = [
     "calm": "AppIcon-Calm", "delighted": "AppIcon-Delighted", "sleepy": "AppIcon-Sleepy",
   ]
+  static let protectFile = "protectFile"
+
+  // The Data Protection classes Dart may ask for a secret's file
+  // (lib/core/file_secret_store.dart), by FileProtection's names.
+  static let protectionTypes: [String: FileProtectionType] = [
+    "complete": .complete,
+    "completeUntilFirstUserAuthentication": .completeUntilFirstUserAuthentication,
+  ]
+
+  // Siri's "Add a spend" (AddSpendIntent.swift), handed to Flutter as
+  // MainActivity.kt hands the shortcut's (lib/core/launch_actions.dart).
+  static let takeLaunchAction = "takeLaunchAction"
+  static let takeLaunchAmount = "takeLaunchAmount"
+  static let launchAction = "launchAction"
 
   override func application(
     _ application: UIApplication,
@@ -102,11 +116,40 @@ import UserNotifications
         UIApplication.shared.setAlternateIconName(
           name == "happy" ? nil : AppDelegate.alternateIcons[name]
         ) { _ in result(nil) }
+      case AppDelegate.protectFile:
+        // A secret's file: its Data Protection class set, then read back
+        // from the file's own attributes; Dart writes the secret and puts
+        // the file in place only when the answer is the class it asked for.
+        guard let args = call.arguments as? [String: Any],
+              let path = args["path"] as? String,
+              let name = args["protection"] as? String,
+              let wanted = AppDelegate.protectionTypes[name]
+        else {
+          result(FlutterError(code: "bad-arguments", message: nil, details: nil))
+          return
+        }
+        do {
+          try FileManager.default.setAttributes([.protectionKey: wanted], ofItemAtPath: path)
+          let now = try FileManager.default.attributesOfItem(atPath: path)[.protectionKey]
+            as? FileProtectionType
+          result(AppDelegate.protectionTypes.first { $0.value == now }?.key)
+        } catch {
+          result(FlutterError(code: "not-protected", message: "\(error)", details: nil))
+        }
+      case AppDelegate.takeLaunchAction:
+        result(LaunchAction.take())
+      case AppDelegate.takeLaunchAmount:
+        result(LaunchAction.takeAmount())
       default:
         // androidSdk, updateWidget and the rest are Android's: Dart reads
         // "not implemented" as nothing to do (readAndroidSdk gives null).
         result(FlutterMethodNotImplemented)
       }
+    }
+    // Siri's Add while the app runs: Flutter takes it now. One asked before
+    // Flutter started waits for its first take.
+    LaunchAction.onAsk = {
+      channel.invokeMethod(AppDelegate.launchAction, arguments: nil)
     }
   }
 

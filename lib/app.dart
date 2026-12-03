@@ -10,6 +10,8 @@ import 'features/reminder/reminder_sync.dart';
 import 'features/repeat/repeat_catch_up.dart';
 import 'features/widget/widget_sync.dart';
 import 'l10n/gen/app_localizations.dart';
+import 'pig/outfit_season_keeper.dart';
+import 'pig/pig_outfit.dart';
 import 'session/app_session.dart';
 import 'session/session_scope.dart';
 import 'theme/palettes.dart';
@@ -51,9 +53,11 @@ class PiggybowApp extends StatelessWidget {
                 ),
                 plus: services.plus,
                 child: ListenableBuilder(
-                // Plus too: a theme shows only while Plus is active.
+                // Plus too: a theme shows only while Plus is active; and the
+                // day: an outfit in its season (feature 46).
                 listenable: Listenable.merge([
                   session,
+                  services.localDay,
                   if (services.plus != null) services.plus!,
                 ]),
                 builder: (context, _) => MaterialApp.router(
@@ -91,7 +95,21 @@ class PiggybowApp extends StatelessWidget {
                       child: LockGate(
                         lock: services.appLock,
                         session: session,
-                        child: child!,
+                        // The pig's outfit (feature 46), for every pig in
+                        // the app, its routes and sheets; and the Santa hat
+                        // quietly off when its season ends.
+                        child: OutfitSeasonKeeper(
+                          session: session,
+                          services: services,
+                          child: PigOutfitScope(
+                            outfit: wornOutfit(
+                              session.chosenOutfit,
+                              plusActive: services.plus?.active ?? false,
+                              today: services.localDay.today,
+                            ),
+                            child: child!,
+                          ),
+                        ),
                       ),
                     ),
                   ),

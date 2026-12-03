@@ -97,8 +97,8 @@ void main() {
   Map<String, Object?> entryOf(JournalSnapshot s, String entryId) => s.entries[entryId]!;
 
   group('backing up', () {
-    test('schema 4, with its step from 3; the photos\' share is 25 MiB of the 50 MB file', () {
-      expect(backupSchema, 4);
+    test('photos came with schema 4, with its step from 3; the photos\' share is 25 MiB of the 50 MB file', () {
+      expect(backupSchema, greaterThanOrEqualTo(4));
       expect(backupMigrations.keys, containsAll([1, 2, 3]));
       expect(backupPhotosMaxBytes, 25 * 1024 * 1024);
       expect(backupMaxBytes, 50 * 1024 * 1024);
@@ -168,7 +168,7 @@ void main() {
       final json =
           jsonDecode(jsonEncode(BackupSnapshot(journal: made.journal, photoFiles: made.photos, prefs: prefs).toJson()))
               as Map<String, Object?>;
-      expect(json['schema'], 4);
+      expect(json['schema'], backupSchema);
       expect((json['journal']! as Map<String, Object?>)['photos'], [
         {'id': b, 'jpeg': base64.encode(jpegOf(8, 2))},
         {'id': a, 'jpeg': base64.encode(jpegOf(6, 1))},
@@ -223,6 +223,43 @@ void main() {
         {'id': a, 'jpeg': base64.encode(jpegOf(8))},
       ]);
     });
+
+    testWidgets('backUpToFile keeps the wait list: a want is back after a restore', (tester) async {
+      final app = TestApp(photos: MemoryReceiptPhotos());
+      await tester.runAsync(app.openJournal);
+      final boots = (await tester.runAsync(
+        () => app.journal.addWant(
+          name: 'Boots',
+          amountMinor: 120000,
+          currency: 'THB',
+          waitDays: 1,
+          today: '2026-10-02',
+        ),
+      ))!;
+      await app.pump(tester);
+      final cache = Directory.systemTemp.createTempSync('pb_backup');
+      addTearDown(() => cache.deleteSync(recursive: true));
+      Object? sealed;
+      await tester.runAsync(
+        () => backUpToFile(
+          app.services,
+          app.session,
+          'correct horse',
+          hooks: BackupHooks(
+            seal: (data, password, path) async {
+              sealed = jsonDecode(jsonEncode(data));
+            },
+            cache: () async => cache,
+            share: (XFile file) async => true,
+          ),
+        ),
+      );
+      final back = BackupSnapshot.fromJson(sealed! as Map<String, Object?>);
+      final target = (await tester.runAsync(() => JournalStore.inMemory(clock: clock)))!;
+      addTearDown(target.close);
+      await tester.runAsync(() => target.replaceWith(back.journal));
+      expect(await tester.runAsync(target.wants), [boots]);
+    });
   });
 
   group('reading a file', () {
@@ -239,7 +276,9 @@ void main() {
       await spend('2026-11-20');
       final three = fileJson(await store.snapshot());
       three['schema'] = 3;
-      (three['journal']! as Map<String, Object?>).remove('photos');
+      (three['journal']! as Map<String, Object?>)
+        ..remove('photos')
+        ..remove('wants');
       final back = BackupSnapshot.fromJson(three).journal;
       expect(back.photos, isEmpty);
       final target = await JournalStore.inMemory(clock: clock);
@@ -273,8 +312,34 @@ void main() {
       };
       for (final MapEntry(:key, :value) in bad.entries) {
         expect(() => BackupSnapshot.fromJson(value), throwsA(isA<NotABackup>()), reason: key);
+        // The same once the opening isolate has turned what it could into
+        // bytes: what it can't read it leaves for fromJson to refuse.
+        expect(
+          () => BackupSnapshot.fromJson(decodeBackupPhotos(jsonDecode(jsonEncode(value)))),
+          throwsA(isA<NotABackup>()),
+          reason: '$key, decoded first',
+        );
       }
       expect(BackupSnapshot.fromJson(good).journal.photos.keys, [a]);
+    });
+
+    test("decoded in the opening isolate: each photo's base64 becomes its bytes, "
+        'in place, and the file reads the same either way', () async {
+      await spend('2026-11-01', photo: a, size: 6, fill: 1);
+      await spend('2026-11-20', photo: b, size: 8, fill: 2);
+      final made = await store.photosForBackup(await store.snapshot());
+      final text = fileJson(made.journal, made.photos);
+      final decoded = decodeBackupPhotos(jsonDecode(jsonEncode(text)))! as Map<String, Object?>;
+      final photos = (decoded['journal']! as Map<String, Object?>)['photos']! as List<Object?>;
+      expect([for (final p in photos) (p! as Map<String, Object?>)['jpeg']], [jpegOf(8, 2), jpegOf(6, 1)]);
+      expect([for (final p in photos) (p! as Map<String, Object?>)['jpeg']], everyElement(isA<Uint8List>()));
+      final viaBytes = BackupSnapshot.fromJson(decoded).journal.photos;
+      final viaText = BackupSnapshot.fromJson(text).journal.photos;
+      expect(viaBytes.keys, [b, a]);
+      expect(viaBytes, viaText);
+      // Anything that isn't a backup's JSON passes through untouched.
+      expect(decodeBackupPhotos('not a map'), 'not a map');
+      expect(decodeBackupPhotos({'journal': 7}), {'journal': 7});
     });
 
     test('checked before anything is touched: a photo with metadata, not a JPEG, '

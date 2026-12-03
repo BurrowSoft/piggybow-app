@@ -8,11 +8,13 @@ import 'features/goal/goal_screens.dart';
 import 'features/home/home_screen.dart';
 import 'core/app_config.dart' show kBackupFileBuilt;
 import 'features/me/backup_screens.dart';
+import 'features/me/category_plans_screen.dart';
 import 'features/me/me_screen.dart';
 import 'features/me/reached_goals_screen.dart';
 import 'features/onboarding/onboarding_screens.dart';
 import 'features/plus/plus_screen.dart';
 import 'features/repeat/repeats_screen.dart';
+import 'features/wants/wants_screen.dart';
 import 'features/review/year_review_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'features/start/start_screen.dart';
@@ -86,6 +88,12 @@ abstract final class MeRoutes {
   /// Money → Repeating entries, and one repeat's page.
   static const repeats = '/me/repeats';
   static String repeat(String id) => '/me/repeats/$id';
+
+  /// Money → Wait list (feature 35).
+  static const wants = '/me/wants';
+
+  /// Money → Category plans (feature 37).
+  static const plans = '/me/plans';
 
   /// Your data: the backup file, made and restored (feature 21).
   static const backup = '/me/backup';
@@ -287,6 +295,15 @@ GoRouter buildRouter({
                             ),
                           ),
                         ],
+                      ),
+                      GoRoute(
+                        path: 'wants',
+                        builder: (context, state) => const WantsScreen(),
+                      ),
+                      GoRoute(
+                        path: 'plans',
+                        builder: (context, state) =>
+                            const CategoryPlansScreen(),
                       ),
                       GoRoute(
                         path: 'repeats',

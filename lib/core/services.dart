@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 
+import '../challenges/challenges.dart' show ChallengeKind;
+
 import '../features/app_icon/app_icon.dart' show AppIconPlatform;
 import '../features/plus/plus_entitlement.dart';
 import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
+import '../journal/entry_draft.dart';
 import '../journal/journal_store.dart';
 import '../journal/receipt_picker.dart';
 import '../pig/milestones.dart' show Milestone;
@@ -66,6 +69,10 @@ class AppServices {
   /// photo.
   final ReceiptPicker? receiptPicker;
 
+  /// The entry sheet a photo pick left when Android closed the app, found
+  /// at the start (restoreDraft, main.dart): HomeShell opens it again, once.
+  final pendingDraft = ValueNotifier<EntryDraft?>(null);
+
   /// What was just added, for the pig's reaction (plan §4.4): set after an
   /// Add, cleared when the app goes to the background.
   final lastAdd = ValueNotifier<PigReaction?>(null);
@@ -81,6 +88,11 @@ class AppServices {
   /// delighted and says so until the next Add, or until the app goes to the
   /// background (main.dart clears it with [lastAdd]).
   final lastMilestone = ValueNotifier<Milestone?>(null);
+
+  /// A gentle challenge done in this visit (feature 41): Home's pig is
+  /// delighted and says so, like a milestone, until the next Add or until
+  /// the app goes to the background.
+  final lastChallengeDone = ValueNotifier<ChallengeKind?>(null);
 
   /// Whether onboarding is done (the journal's flag, read at start): the
   /// router shows onboarding until it is, and never after.
