@@ -21,6 +21,17 @@ void main() {
   const owned = PlusProof(token: 't1', productId: plusPlayProductId);
   const withPlus = AppConfig(flavor: Flavor.staging, plusEnabled: true);
 
+  /// What Plus gives, as the paywall lists it: every Plus feature built.
+  const benefits = [
+    'plus-benefit-goals',
+    'plus-benefit-categories',
+    'plus-benefit-themes',
+    'plus-benefit-calendar',
+    'plus-benefit-outfits',
+    'plus-benefit-icons',
+  ];
+  const plusOff = 'More goals, your own categories, themes, outfits and more';
+
   setUp(() {
     PackageInfo.setMockInitialValues(
       appName: 'Piggybow',
@@ -123,13 +134,16 @@ void main() {
   testWidgets("Me → Piggybow Plus: the paywall at the store's price, the yearly plan alone "
       'with its free week, and Google Play\'s cancel line', (tester) async {
     await open(tester);
-    expect(find.text('More goals, your own categories and themes'), findsOneWidget);
+    expect(find.text(plusOff), findsOneWidget);
     await tester.tapId('me-plus');
     await settle(tester, byId('plus-plan-yearly'));
     tester.expectScreen('plus-screen');
-    for (final id in ['plus-benefit-goals', 'plus-benefit-categories', 'plus-benefit-themes']) {
+    for (final id in benefits) {
       expect(byId(id), findsOneWidget, reason: id);
     }
+    // In that order.
+    final tops = [for (final id in benefits) tester.getTopLeft(byId(id)).dy];
+    expect(tops, [...tops]..sort());
     // Yearly only (decision 85): one plan.
     expect(byId('plus-plan-yearly'), findsOneWidget);
     expect(byId('plus-plan-monthly'), findsNothing);
@@ -197,17 +211,19 @@ void main() {
     tester,
   ) async {
     final o = await open(tester);
+    expect(find.text(plusOff), findsOneWidget, reason: "Me's row before the purchase");
     await tester.tapId('me-plus');
     await settle(tester, byId('plus-plan-yearly-start'));
     await tester.tapId('plus-plan-yearly-start');
     expect(o.store.bought, [PlusPeriod.year]);
     expect(o.store.finished, ['fake-token-1']);
     tester.expectScreen('plus-on');
+    expect(find.text('Thank you! Everything in Plus is ready for you.'), findsOneWidget);
     await tester.tapId('plus-manage');
     expect(o.store.manageCalls, 1);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('More goals, your own categories and themes'), findsNothing);
+    expect(find.text(plusOff), findsNothing);
     await tester.tapId('me-plus-manage');
     expect(o.store.manageCalls, 2);
   });

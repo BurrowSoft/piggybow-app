@@ -137,6 +137,9 @@ class _PlusScreenState extends State<PlusScreen> {
         ('plus-benefit-goals', l10n.plusBenefitGoals),
         ('plus-benefit-categories', l10n.plusBenefitCategories),
         ('plus-benefit-themes', l10n.plusBenefitThemes),
+        ('plus-benefit-calendar', l10n.plusBenefitCalendar),
+        ('plus-benefit-outfits', l10n.plusBenefitOutfits),
+        ('plus-benefit-icons', l10n.plusBenefitIcons),
       ])
         TestId.container(
           id,
