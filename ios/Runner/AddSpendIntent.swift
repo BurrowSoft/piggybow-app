@@ -59,7 +59,7 @@ enum LaunchAction {
 
   /// The quick action's type, as Info.plist's UIApplicationShortcutItems
   /// names it.
-  static let addSpendShortcutType = "com.burrowsoft.piggybow.addSpend"
+  static let addSpendShortcutType = "addSpend"
 
   static var pending: String?
   static var amount: String?

@@ -15,7 +15,7 @@ void main() {
   final plist = read('ios/Runner/Info.plist');
   final scene = read('ios/Runner/SceneDelegate.swift');
   final intent = read('ios/Runner/AddSpendIntent.swift');
-  const type = 'com.burrowsoft.piggybow.addSpend';
+  const type = 'addSpend';
   const languages = ['en', 'de', 'es', 'fr', 'pt'];
 
   /// One overriding method of SceneDelegate.swift, the one with [marker].
