@@ -26,6 +26,20 @@ import 'semantics_id.dart';
 /// and the focus leaving it (Tab) closes it too. After the button or Escape,
 /// [onFocusLeft] says where the focus goes; after Tab, it's already gone
 /// where Tab took it.
+/// The keyboard focus ring inside a snack bar: its own text colour, 2 dp. The
+/// app's ring (the palette's text colour) is dark on the dark snack bar of a
+/// light theme, and light on the light one of a dark theme: it would not show
+/// (F-UNDO-1).
+BorderSide snackFocusSide(BuildContext context) {
+  final theme = Theme.of(context);
+  return BorderSide(
+    color:
+        theme.snackBarTheme.contentTextStyle?.color ??
+        theme.colorScheme.onInverseSurface,
+    width: 2,
+  );
+}
+
 class SnackMessage extends StatefulWidget {
   const SnackMessage({
     super.key,
@@ -189,12 +203,24 @@ class _SnackMessageState extends State<SnackMessage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ring = snackFocusSide(context);
     Widget button = TextButton(
-      style: TextButton.styleFrom(
-        foregroundColor:
-            theme.snackBarTheme.actionTextColor ??
-            theme.colorScheme.inversePrimary,
-      ),
+      style:
+          TextButton.styleFrom(
+            foregroundColor:
+                theme.snackBarTheme.actionTextColor ??
+                theme.colorScheme.inversePrimary,
+          ).copyWith(
+            // Shown only while the phone is used by keys, as the app's own.
+            side: WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.focused) &&
+                      FocusManager.instance.highlightMode ==
+                          FocusHighlightMode.traditional
+                  ? ring
+                  : null,
+            ),
+          ),
       focusNode: _button,
       onPressed: _used ? null : _act,
       child: Text(widget.action),

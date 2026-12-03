@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/action_snack.dart';
 import 'package:piggybow/core/device.dart';
 import 'package:piggybow/core/semantics_id.dart';
+import 'package:piggybow/core/snack_message.dart';
+import 'package:piggybow/theme/palettes.dart';
+import 'package:piggybow/theme/theme.dart';
 
 import 'helpers.dart';
 
@@ -232,6 +236,51 @@ void main() {
     });
   });
 
+  group('the ring on its button, after a key', () {
+    testWidgets('is the snack bar\'s own text colour, 2 dp', (tester) async {
+      await show(tester, keys: true);
+      final context = tester.element(undo());
+      final side = tester
+          .widget<TextButton>(undo())
+          .style!
+          .side!
+          .resolve({WidgetState.focused});
+      expect(side, snackFocusSide(context));
+      expect(side!.width, 2);
+    });
+
+    const themes = <PlusPalette?>[null, ...PlusPalette.values];
+    for (final p in themes) {
+      for (final b in Brightness.values) {
+        testWidgets('${p?.name ?? 'strawberry'} ${b.name}: at least 3:1 '
+            'against the snack bar', (tester) async {
+          late BorderSide side;
+          late Color bar;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: buildTheme(b, plusPalette: p),
+              home: Builder(
+                builder: (context) {
+                  side = snackFocusSide(context);
+                  final theme = Theme.of(context);
+                  bar =
+                      theme.snackBarTheme.backgroundColor ??
+                      theme.colorScheme.inverseSurface;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          );
+          expect(
+            contrast(side.color, bar),
+            greaterThanOrEqualTo(3.0),
+            reason: '${side.color} on $bar',
+          );
+        });
+      }
+    }
+  });
+
   group('with a screen reader', () {
     for (final keys in [false, true]) {
       testWidgets(
@@ -252,4 +301,11 @@ void main() {
       );
     }
   });
+}
+
+/// WCAG's contrast ratio between two colours.
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
