@@ -4,11 +4,13 @@
 # .MainActivity (Happy's launcher entry) is disabled, so anything still
 # aimed at it would open nothing. The widget and reminders are set up while
 # Happy is on, then Sleepy is picked and the app left (the switch).
-#   IC-7b a reminder POSTED while Happy was on, its body tapped after the
-#         switch: Piggybow opens (in front, on its tabs)
-#   IC-7r a fresh reminder posted while Happy was on (Happy picked again
-#         first), its "Add a spend" tapped after the switch: the Add sheet on
-#         Spent; Back: nothing saved
+#   IC-7b a reminder POSTED while Happy was still on and the switch waited
+#         (Piggybow in front with Sleepy picked: every resume cancels the
+#         shown reminders, so this is the one way a reminder in the shade can
+#         name the old entry), then the leave (the switch), then its body
+#         tapped: Piggybow opens (in front, on its tabs)
+#   IC-7r the same with a fresh reminder (Happy picked again first), its "Add
+#         a spend" tapped: the Add sheet on Spent; Back: nothing saved
 #   IC-7i the posted reminders' and the widget's pending intents (dumpsys
 #         activity intents): they name the activity, never a launcher alias
 #   IC-7w the widget placed while Happy was on, its "+" tapped after the
@@ -24,6 +26,7 @@
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 cleanup(){
+  A shell svc power stayon false >/dev/null 2>&1
   A shell cmd statusbar collapse >/dev/null 2>&1
   A shell settings put global auto_time 1 >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
@@ -222,7 +225,43 @@ opened_row(){ # opened_row <row> <tag> <what>: Piggybow in front, on its tabs
   else row "$1" FAIL "$3: Piggybow not opened on its tabs; in front: '$TA'; Android's lines: $(A logcat -d 2>/dev/null | tr -d '\r' | grep -E "$P|PendingIntent|ActivityNotFound" | grep -iE 'start|fail|denied|not found|unable|cancel|disabled' | tail -3 | tr '\n' ' ' | cut -c1-300) (shot $2)"; fi
 }
 
-# --- set-up, Happy on: the start, a first spend, the reminder on; the widget; a reminder posted
+# --- a reminder posted while the switch waits (the only way one in the shade
+# can name the old entry: every resume cancels the shown reminders, so it must
+# post while Piggybow is in front with the new icon picked, before the leave)
+clock_before_next(){ # clock_before_next <tag>: Piggybow stopped, the clock 150 s before the next reminder
+  local first secs at
+  first=$(sched_first); [ -n "$first" ] || { echo "$(stamp) $1: nothing scheduled"; return 1; }
+  secs=$(date -u -d "$(echo "$first" | cut -c1-19 | tr T ' ') UTC" +%s) || return 1
+  at=$((secs - 150)); A shell am force-stop "$P"; sleep 1
+  A shell date -u "$(date -u -d "@$at" +%m%d%H%M%Y.%S)" >/dev/null
+  echo "$(stamp) $1: the clock to $(A shell "date -u '+%F %T'" | tr -d '\r'); first reminder $first"
+}
+wait_posted(){ # wait_posted <tag> <the notification stamps before>: a new notification of the package (8 minutes at most)
+  local i; for i in $(seq 1 160); do
+    A shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' > "$T/notif-$1.txt"
+    grep -q "pkg=$P" "$T/notif-$1.txt" && [ "$(stamp_of "$T/notif-$1.txt")" != "$2" ] && return 0
+    sleep 3
+  done; return 1
+}
+PENDING_NOTE=""; PI_AT_POST=""
+pending_post(){ # pending_post <tag>: Happy on → Piggybow opened, Sleepy picked (the switch waits, the app in front) → the reminder posts → Home: the switch
+  local before e_pick e_post
+  PENDING_NOTE=""; PI_AT_POST=""
+  [ "$(launch_on)" = MainActivity ] || { PENDING_NOTE="Happy not on at the start: '$(launch_on)'"; return 1; }
+  before=$(stamp_of)
+  clock_before_next "$1" || { PENDING_NOTE="no reminder scheduled"; return 1; }
+  pick sleepy Sleepy "$1" || { PENDING_NOTE="flows 186o/186p (Sleepy)"; return 1; }
+  e_pick=$(launch_on); in_front || { PENDING_NOTE="Piggybow not in front after the pick"; return 1; }
+  wait_posted "$1" "$before" || { PENDING_NOTE="no reminder posted while Piggybow was in front"; return 1; }
+  e_post=$(launch_on); PI_AT_POST=$(pi_targets); in_front || PENDING_NOTE="(Piggybow had left before the post) "
+  echo "$(stamp) $1: posted with Piggybow in front; launcher entries at the pick '$e_pick', at the post '$e_post'; pending intents then: $PI_AT_POST"
+  [ "$e_post" = MainActivity ] || { PENDING_NOTE="${PENDING_NOTE}the switch came before the post ('$e_post'): not the stale case"; return 1; }
+  home; wait_on IconSleepy 10 >/dev/null || { PENDING_NOTE="Sleepy not on after the leave: '$(launch_on)'"; return 1; }
+  PENDING_NOTE="${PENDING_NOTE}posted while the switch waited (entries at the post: $e_post), then the leave: $(launch_on)"
+}
+
+# --- set-up, Happy on: the start, a first spend, the reminder on; the widget; the screen kept on
+A shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1; A shell svc power stayon true >/dev/null 2>&1
 A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1
 A shell cmd locale set-app-locales "$P" --locales en-US
 MF_NAME=114r-186n mf flows/pb1/114r_reminder_on.yaml || { row IC-7-0 FAIL "flow 114r (the start, a first spend, the reminder on)"; exit 1; }
@@ -230,21 +269,16 @@ E0=$(entries ic7-0); echo "$(stamp) set-up: entries $E0; launcher entries '$(lau
 case "$E0" in ''|unread|0) row IC-7-0 FAIL "the set-up's journal read as entries '$E0' (want 1 or more)"; exit 1 ;; esac
 [ "$(launch_on)" = MainActivity ] || { row IC-7-0 FAIL "Happy isn't the entry on at the start: '$(launch_on)'"; exit 1; }
 place_widget && WIDGET=1 || echo "$(stamp) the widget wasn't placed"
-P1=""; fire_next ic7b && P1=1
-PI1=$(pi_targets); echo "$(stamp) pending intents with Happy on and a reminder posted: $PI1"
 
-# --- the switch: Sleepy picked, the app left
-switch_to sleepy Sleepy IconSleepy ic7s1 || { row IC-7-0 FAIL "Sleepy not on after the leave: entries '$(launch_on)' (flows 186o/186p)"; exit 1; }
-echo "$(stamp) the switch: launcher entries '$(launch_on)'; widgets bound $(bound)"
-
-# IC-7b (a): the body of the reminder posted with Happy on
-if [ -z "$P1" ]; then row IC-7b FAIL "no reminder posted while Happy was on"
-else
-  A logcat -c
-  if shade_tap ic7b-shade "$BODYRE"; then opened_row IC-7b ic7b "the reminder posted with Happy on, its body tapped with Sleepy on"
-  else row IC-7b FAIL "the reminder posted with Happy on isn't in the shade after the switch (ic7b-shade.xml)"; fi
-fi
+# IC-7b (a): a reminder posted while the switch waited, its body tapped after the leave
+PI1=""
+if pending_post ic7b; then
+  PI1=$PI_AT_POST; A logcat -c
+  if shade_tap ic7b-shade "$BODYRE"; then opened_row IC-7b ic7b "a reminder $PENDING_NOTE; its body tapped"
+  else row IC-7b FAIL "the reminder ($PENDING_NOTE) isn't in the shade after the leave (ic7b-shade.xml)"; fi
+else row IC-7b FAIL "the set-up for a stale reminder: $PENDING_NOTE"; [ "$(launch_on)" = IconSleepy ] || switch_to sleepy Sleepy IconSleepy ic7s1 >/dev/null; fi
 A shell cmd statusbar collapse >/dev/null 2>&1; home
+echo "$(stamp) after IC-7b: launcher entries '$(launch_on)'; widgets bound $(bound)"
 
 # IC-7w
 if [ -z "$WIDGET" ]; then row IC-7w FAIL "the widget couldn't be placed while Happy was on (flow 205p and the drag)"
@@ -269,21 +303,19 @@ if [ -n "$XY" ]; then A shell input tap $XY; opened_row IC-7s ic7s "Settings →
 else row IC-7s FAIL "no Open on Piggybow's App info page with Sleepy on (ic7s-info.xml; shot ic7s-info)"; fi
 home
 
-# IC-7r (a): a fresh reminder posted with Happy on, its "Add a spend" after the switch
-if switch_to happy Happy MainActivity ic7h && fire_next ic7r; then
-  PI2=$(pi_targets); echo "$(stamp) pending intents with Happy on and a fresh reminder posted: $PI2"
-  if switch_to sleepy Sleepy IconSleepy ic7s2; then
-    A logcat -c
-    if shade_tap ic7r-shade "Add a spend"; then sleep 2; door_row IC-7r ic7r "a reminder posted with Happy on, its 'Add a spend' tapped with Sleepy on"
-    else row IC-7r FAIL "the reminder posted with Happy on isn't in the shade after the switch, or has no 'Add a spend' (ic7r-shade.xml)"; fi
-  else row IC-7r FAIL "Sleepy not on again after the leave: '$(launch_on)'"; fi
-else row IC-7r FAIL "Happy not on again ('$(launch_on)'), or no reminder posted with it"; PI2=""; fi
+# IC-7r (a): Happy again, a reminder posted while the switch waited, its "Add a spend" after the leave
+PI2=""
+if switch_to happy Happy MainActivity ic7h && pending_post ic7r; then
+  PI2=$PI_AT_POST; A logcat -c
+  if shade_tap ic7r-shade "Add a spend"; then sleep 2; door_row IC-7r ic7r "a reminder $PENDING_NOTE; its 'Add a spend' tapped"
+  else row IC-7r FAIL "the reminder ($PENDING_NOTE) isn't in the shade after the leave, or has no 'Add a spend' (ic7r-shade.xml)"; fi
+else row IC-7r FAIL "Happy not on again ('$(launch_on)'), or the set-up for a stale reminder: $PENDING_NOTE"; fi
 A shell cmd statusbar collapse >/dev/null 2>&1
 
-# IC-7i: what the pending intents name
-if [ "$PI1" = unread ] || [ -z "$PI1$PI2" ]; then row IC-7i INFO "the pending intents weren't read ('$PI1' / '$PI2')"
-elif printf '%s %s' "$PI1" "$PI2" | grep -qE "(^| )($ALIASES)×"; then row IC-7i FAIL "a pending intent names a launcher alias: with the first reminder '$PI1', with the second '$PI2'"
-else row IC-7i PASS "the pending intents name the activity, never an alias: with the first reminder '$PI1', with the second '$PI2'"; fi
+# IC-7i: what the pending intents named when each reminder posted (the switch waiting)
+if [ -z "$PI1$PI2" ] || [ "$PI1" = unread ] || [ "$PI2" = unread ]; then row IC-7i INFO "the pending intents weren't read at the posts ('$PI1' / '$PI2')"
+elif printf '%s %s' "$PI1" "$PI2" | grep -qE "(^| )($ALIASES)×"; then row IC-7i FAIL "a pending intent names a launcher alias: at the first post '$PI1', at the second '$PI2'"
+else row IC-7i PASS "the pending intents name the activity, never an alias: at the first post '$PI1', at the second '$PI2'"; fi
 
 # IC-7n
 if fire_next ic7n; then
