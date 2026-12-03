@@ -11,6 +11,11 @@ import UserNotifications
   static let settingsChannel = "com.burrowsoft.piggybow/settings"
   static let openNotificationSettings = "openNotificationSettings"
   static let excludeFromBackup = "excludeFromBackup"
+  // Siri's "Add a spend" (AddSpendIntent.swift), handed to Flutter as
+  // MainActivity.kt hands the shortcut's (lib/core/launch_actions.dart).
+  static let takeLaunchAction = "takeLaunchAction"
+  static let takeLaunchAmount = "takeLaunchAmount"
+  static let launchAction = "launchAction"
 
   override func application(
     _ application: UIApplication,
@@ -75,11 +80,20 @@ import UserNotifications
         } catch {
           result(FlutterError(code: "not-excluded", message: "\(error)", details: nil))
         }
+      case AppDelegate.takeLaunchAction:
+        result(LaunchAction.take())
+      case AppDelegate.takeLaunchAmount:
+        result(LaunchAction.takeAmount())
       default:
         // androidSdk, updateWidget and the rest are Android's: Dart reads
         // "not implemented" as nothing to do (readAndroidSdk gives null).
         result(FlutterMethodNotImplemented)
       }
+    }
+    // Siri's Add while the app runs: Flutter takes it now. One asked before
+    // Flutter started waits for its first take.
+    LaunchAction.onAsk = {
+      channel.invokeMethod(AppDelegate.launchAction, arguments: nil)
     }
   }
 
