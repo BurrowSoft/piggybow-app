@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "Pig tips back in English (the control for the language rows): tips on, a new day, Home's idea is the written tip again, with 'Written by AI' (shot 94h-back-en)"
+tags: [tips, lang]
+# Run by group-94l.sh with the app set back to en-US (not cleared) and the
+# clock on a new day.
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-idea-ai }
+- extendedWaitUntil:
+    visible:
+      id: home-idea-ai
+    timeout: 20000
+- assertVisible: ".*Written by AI.*"
+- takeScreenshot: 94h-back-en
