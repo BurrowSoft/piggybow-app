@@ -45,10 +45,22 @@
             </intent-filter>
             <!-- No deep links: a link never opens a screen inside the app. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
-            <!-- The home-screen shortcut, "Add a spend": an explicit intent to
-                 this activity, never a link (res/xml/shortcuts.xml). -->
+            <!-- The home-screen shortcut, "Add a spend": an explicit intent,
+                 never a link (res/xml/shortcuts.xml), to the activity below,
+                 which hands it to this one. -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity>
+        <!-- The shortcut's first stop (AddSpendShortcutActivity.kt): no window,
+             a task of its own, so the CLEAR_TASK Android gives every static
+             shortcut never finishes MainActivity and its open sheet. Not
+             exported, and no intent filter: only the shortcut starts it. -->
+        <activity
+            android:name=".AddSpendShortcutActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- Sentry's start-up provider records app start timings for its
              performance tracing, which is off (tracesSampleRate 0, and no build
              has a DSN): removed, so no unused code runs at every start. Turning
