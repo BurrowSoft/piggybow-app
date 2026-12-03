@@ -108,6 +108,29 @@ void main() {
     });
   }
 
+  // With the app's own fonts, as the goldens: on a common phone (360 dp,
+  // text ×1, the matrix's 780 dp tall) every benefit and the price show at
+  // once, nothing scrolled. Another benefit or a longer intro would break it.
+  testWidgets('PL1 at 360 dp, text ×1: every benefit and the price above the fold', (tester) async {
+    await open(tester, layoutCases.firstWhere((c) => c.width == 360 && c.textScale == 1));
+    final list = listIn('plus-screen');
+    expect(tester.state<ScrollableState>(list).position.pixels, 0);
+    final view = tester.getRect(list);
+    for (final id in [
+      'plus-benefit-goals',
+      'plus-benefit-categories',
+      'plus-benefit-themes',
+      'plus-benefit-calendar',
+      'plus-benefit-outfits',
+      'plus-benefit-icons',
+      'plus-plan-yearly-trial',
+    ]) {
+      final shown = tester.getRect(byId(id));
+      expect(shown.top, greaterThanOrEqualTo(view.top), reason: id);
+      expect(shown.bottom, lessThanOrEqualTo(view.bottom), reason: '$id: above the fold');
+    }
+  });
+
   for (final c in layoutCases.where((c) => c.takesGolden)) {
     testWidgets("PL2 a pending payment's note ($c)", (tester) async {
       await open(tester, c, next: const PlusPending());

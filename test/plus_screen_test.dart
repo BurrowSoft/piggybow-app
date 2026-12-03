@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -13,7 +12,6 @@ import 'package:piggybow/features/plus/plus_store.dart';
 
 import 'app_lock_test.dart' show FakeBiometrics;
 import 'helpers.dart';
-import 'layout/layout_matrix.dart';
 
 /// Piggybow Plus in the app (decision 79): Me's rows, the paywall at the
 /// store's own prices, a purchase finished at once, Restore, the store's
@@ -161,21 +159,6 @@ void main() {
     // No link before its page is live.
     expect(byId('plus-terms'), findsNothing);
     expect(byId('plus-privacy'), findsNothing);
-  });
-
-  testWidgets('on a common phone (360 dp, text ×1, 780 dp tall) every benefit and the price show at once, '
-      'nothing scrolled', (tester) async {
-    await open(tester, location: '/plus');
-    setLayout(tester, layoutCases.firstWhere((c) => c.width == 360 && c.textScale == 1));
-    await tester.pumpAndSettle();
-    final list = find.descendant(of: byId('plus-screen'), matching: find.byType(Scrollable)).first;
-    expect(tester.state<ScrollableState>(list).position.pixels, 0);
-    final view = tester.getRect(list);
-    for (final id in [...benefits, 'plus-plan-yearly-trial']) {
-      final shown = tester.getRect(byId(id));
-      expect(shown.top, greaterThanOrEqualTo(view.top), reason: id);
-      expect(shown.bottom, lessThanOrEqualTo(view.bottom), reason: '$id: above the fold');
-    }
   });
 
   testWidgets('no free week offered: the yearly price line, and its own Start', (
