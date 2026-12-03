@@ -413,6 +413,10 @@ void main() {
             bike(target: 10000, targetDate: '2026-12-31'),
           );
           await save(app, 10000, '2026-10-01');
+          // Celebrated already: the detail, not "You did it!", shows
+          // (decision 144: this test checked its absent line on the
+          // celebration and passed without seeing the detail).
+          await app.journal.markCelebrated('g1');
         },
       );
       tester.expectScreen('goal-screen');
