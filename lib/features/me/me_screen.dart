@@ -17,6 +17,7 @@ import '../../l10n/platform_text.dart';
 import '../../lock_rules/lock_rules.dart';
 import '../../money/money.dart';
 import '../../pig/pig_mood.dart' show HappyPick;
+import '../../pig/pig_outfit.dart' show offeredOutfits, wornOutfit;
 import '../../reminder_rules/reminder_rules.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
@@ -36,6 +37,7 @@ import 'language_picker.dart';
 import 'me_actions.dart';
 import 'me_app_lock_section.dart';
 import 'pig_name_dialog.dart';
+import 'outfit_picker.dart';
 import 'theme_picker.dart';
 
 /// A pick's title, as O2 and Me's subtitle name it.
@@ -206,6 +208,31 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     if (mounted) setState(() {});
   }
 
+  /// Me → Your pig → Outfit (feature 46): an outfit needs Plus (the paywall
+  /// when it isn't active), kept only if Plus is active after it; None is
+  /// free.
+  Future<void> _pickOutfit() async {
+    final session = context.readSession;
+    final services = context.services;
+    final plus = services.plus;
+    if (plus == null) return;
+    final today = services.localDay.today;
+    final picked = await pickOutfit(
+      context,
+      worn: wornOutfit(
+        session.chosenOutfit,
+        plusActive: plus.active,
+        today: today,
+      ),
+      offered: offeredOutfits(today),
+    );
+    if (picked == null || !mounted) return;
+    final outfit = picked.outfit;
+    if (outfit != null && !await requirePlus(context)) return;
+    await session.setOutfit(outfit);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _pickTime(ReminderTime current) async {
     final session = context.readSession;
     final picked = await showTimePicker(
@@ -335,6 +362,19 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     subtitle: session.pigName ?? l10n.mePigNameNone,
                     onTap: _editPigName,
                   ),
+                  // The pig's outfit (feature 46): in builds with Plus.
+                  if (plus != null)
+                    _Row(
+                      id: 'me-outfit',
+                      title: l10n.meOutfit,
+                      subtitle: outfitRowSubtitle(
+                        l10n,
+                        chosen: session.chosenOutfit,
+                        plusActive: plus.active,
+                        today: context.services.localDay.today,
+                      ),
+                      onTap: _pickOutfit,
+                    ),
                   _Row(
                     id: 'me-happy',
                     title: l10n.meHappy,

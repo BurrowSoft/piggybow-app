@@ -348,6 +348,19 @@
     "x-same-as-en": true
   },
   "mePigNameNone": "Gib deinem Schweinchen einen Namen",
+  "meOutfit": "Outfit",
+  "@meOutfit": {
+    "x-same-as-en": true
+  },
+  "outfitNone": "Keins",
+  "outfitSheetTitle": "Das Outfit deines Schweinchens",
+  "outfitScarf": "Schal",
+  "outfitBeanie": "Mütze",
+  "outfitBow": "Schleife",
+  "outfitSunglasses": "Sonnenbrille",
+  "outfitPartyHat": "Partyhut",
+  "outfitSantaHat": "Weihnachtsmütze",
+  "outfitComesBack": "Vorerst keins · {outfitId, select, sunglasses{{outfit} kommt mit Plus zurück} other{{outfit} kommt mit Plus zurück}}",
   "pigNameTitle": "Der Name deines Schweinchens",
   "pigNameHint": "Zum Beispiel Mochi",
   "themeSystem": "Wie Gerät",

@@ -687,6 +687,7 @@ void main() {
         'device.language': 'fr',
         'device.appearance': 'dark',
         'device.pig_name': 'Oink',
+        'device.outfit': 'scarf',
       });
       final local = await SharedLocalPrefs.load();
       await fill(store);
@@ -716,6 +717,8 @@ void main() {
       expect(json, isNot(contains('"fr"')));
       expect(json, contains('"appearance":"dark"'));
       expect(json, contains('"pig_name":"Oink"'));
+      // The pig's outfit (feature 46), as the theme travels.
+      expect(json, contains('"outfit":"scarf"'));
     });
 
     test("the year review's put-away year: a season on this phone", () async {
@@ -768,8 +771,8 @@ void main() {
       // and is added here. Schema 4 (receipt photos, feature 43) and schema 5
       // (the wait list's store, feature 35) added no setting; schema 6 the
       // gentle challenges (feature 41); schema 7 the category plans (feature
-      // 37).
-      expect(backupSchema, 7);
+      // 37); schema 8 the pig's outfit (feature 46), in prefs.
+      expect(backupSchema, 8);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -1002,6 +1005,19 @@ void main() {
         reason: 'the first check is quiet',
       );
       expect((await target.entries()).length, full.entries.length);
+    });
+
+    test('a schema 7 file, from before outfits, still reads: no outfit '
+        '(feature 46); a schema 8 one brings it back', () {
+      final eight = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
+      (eight['prefs']! as Map<String, Object?>)['outfit'] = 'beanie';
+      expect(BackupSnapshot.fromJson(eight).prefs.outfit, 'beanie');
+      final seven = jsonDecode(jsonEncode(json())) as Map<String, Object?>;
+      seven['schema'] = 7;
+      (seven['prefs']! as Map<String, Object?>).remove('outfit');
+      final back = BackupSnapshot.fromJson(seven);
+      expect(back.prefs.outfit, isNull);
+      expect(back.prefs.localeCode, 'th');
     });
 
     test('a schema 1 file, from before repeats, still reads: no repeats and '
