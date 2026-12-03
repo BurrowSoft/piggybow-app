@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # #213 (F-WG-1: Delete everything clears the home-screen widget's store,
-# whatever Plus says), kind=plus-owned with switch_kind=plus-rows (Plus off,
-# the same data), zone UTC. The widget's store is
+# whatever Plus says), kind=plus-owned with switch_kind=debug (Plus not in
+# the build at all, so the widget's sync isn't mounted; the same data), zone
+# UTC. (plus-rows isn't it: Plus is in that build, its sync rewrites the
+# snapshot to the "plus" state; run 47099265288.) The widget's store is
 # shared_prefs/piggybow_widget.xml (its last snapshot: today's spend, a goal's
 # name). A listing that can't be read is "unread", a FAIL, never a pass.
 #   WG-1 Plus on: a first spend (5), the widget placed, Piggybow opened and
 #        left: piggybow_widget.xml exists and holds the spend ("$5.00")
-#   WG-0 (precondition) the build without Plus installed in place (the same
-#        uid): the snapshot is still there (only Plus builds sync the widget)
+#   WG-0 (precondition) the build without Plus (debug) in place (the same
+#        uid): the snapshot is still there with the spend (no sync rewrites it)
 #   WG-2 Plus off: Delete everything → shared_prefs listed: no
 #        piggybow_widget.xml; the widget's face read before and after (info)
 # Run on master's build too, as the control: there WG-2 is expected to FAIL
@@ -191,7 +193,7 @@ else row WG-1 FAIL "Plus on: the widget placed '${WIDGET:-no}', shared_prefs '$L
 
 # --- WG-0 the build without Plus in place: the snapshot still there
 if [ -z "${SWITCH_APK:-}" ]; then row WG-0 FAIL "no switch_kind build (SWITCH_APK): Plus can't be turned off"; exit 1; fi
-replace_with "$SWITCH_APK" "the plus-rows build (Plus off)" || { row WG-0 FAIL "the plus-rows build not installed in place (the same uid)"; exit 1; }
+replace_with "$SWITCH_APK" "the build without Plus (switch_kind)" || { row WG-0 FAIL "the build without Plus not installed in place (the same uid)"; exit 1; }
 front; home
 L0=$(prefs_ls); S0=$(snap_text)
 if printf '%s' "$L0" | grep -q 'piggybow_widget\.xml' && printf '%s' "$S0" | grep -q '\$5\.00'; then
