@@ -46,6 +46,9 @@ const List<Banned> bannedPhrases = [
 /// nagging, streaks, guilt and shame. Dart's \b sees only ASCII letters, so
 /// a pattern uses it only next to one, and plain stems elsewhere ("disculpa"
 /// never matches \bculpa\b). Every ARB the app bundles needs a list here.
+/// The pig-tip function filters tips in each language with the same lists:
+/// supabase/contracts/no-guilt.json carries them (by_language), kept equal
+/// to these by test/no_guilt_contract_test.dart.
 const Map<String, List<Banned>> bannedByLanguage = {
   'en': bannedPhrases,
   'de': [

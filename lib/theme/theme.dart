@@ -17,6 +17,14 @@ abstract final class PiggybowColors {
   static const roseDark = Color(0xFFD88AA6);
   static const mutedLight = Color(0xFF6B6278);
   static const mutedDark = Color(0xFFC9C1D4);
+
+  /// Errors (a field's, "Something went wrong", a wrong PIN): a soft
+  /// terracotta from the rainbow's family, never Material's alarm red, and
+  /// never a theme's accent, so an error reads apart from a focused field.
+  /// The default in every theme; one whose accent is itself near it gives
+  /// its own pair (PiggybowPalette.error).
+  static const errorLight = Color(0xFFA14A32);
+  static const errorDark = Color(0xFFE8957A);
 }
 
 /// Colors that differ between light and dark mode, exposed as a theme
@@ -32,6 +40,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
     required this.pillBackground,
     required this.rainbowTrack,
     required this.logoAsset,
+    this.error,
+    this.onError,
   });
 
   final Color background;
@@ -47,6 +57,26 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
   /// The rainbow's empty track: in dark, a dim tint of the theme's colour.
   final Color rainbowTrack;
   final String logoAsset;
+
+  /// This variant's own error colour and the colour on it, or null for the
+  /// default terracotta ([errorFor]): only a theme whose accent is close to
+  /// terracotta gives its own.
+  final Color? error;
+  final Color? onError;
+
+  /// The colour errors take in this variant, at [brightness].
+  Color errorFor(Brightness brightness) =>
+      error ??
+      (brightness == Brightness.dark
+          ? PiggybowColors.errorDark
+          : PiggybowColors.errorLight);
+
+  /// The colour on [errorFor].
+  Color onErrorFor(Brightness brightness) =>
+      onError ??
+      (brightness == Brightness.dark
+          ? PiggybowColors.ink
+          : const Color(0xFFFFFFFF));
 
   static const light = PiggybowPalette(
     background: PiggybowColors.cream,
@@ -80,6 +110,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
     Color? pillBackground,
     Color? rainbowTrack,
     String? logoAsset,
+    Color? error,
+    Color? onError,
   }) {
     return PiggybowPalette(
       background: background ?? this.background,
@@ -90,6 +122,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
       pillBackground: pillBackground ?? this.pillBackground,
       rainbowTrack: rainbowTrack ?? this.rainbowTrack,
       logoAsset: logoAsset ?? this.logoAsset,
+      error: error ?? this.error,
+      onError: onError ?? this.onError,
     );
   }
 
@@ -105,6 +139,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
       pillBackground: Color.lerp(pillBackground, other.pillBackground, t)!,
       rainbowTrack: Color.lerp(rainbowTrack, other.rainbowTrack, t)!,
       logoAsset: t < 0.5 ? logoAsset : other.logoAsset,
+      error: Color.lerp(error, other.error, t),
+      onError: Color.lerp(onError, other.onError, t),
     );
   }
 }
@@ -168,6 +204,14 @@ ThemeData buildTheme(
         onPrimary: palette.onAccent,
         surface: palette.background,
         onSurface: palette.text,
+        // Errors: terracotta (or the theme's own pair), not Material's red.
+        error: palette.errorFor(brightness),
+        onError: palette.onErrorFor(brightness),
+        errorContainer: Color.alphaBlend(
+          palette.errorFor(brightness).withValues(alpha: 0.16),
+          palette.background,
+        ),
+        onErrorContainer: palette.text,
       );
   final scheme = brightness == Brightness.dark
       ? raisedSurfacesLighter(seeded, palette)

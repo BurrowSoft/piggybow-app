@@ -55,6 +55,10 @@ const _tokens = <PlusPalette, ({PiggybowPalette light, PiggybowPalette dark})>{
       pillBackground: Color(0xFFFBE9D6),
       rainbowTrack: _trackLight,
       logoAsset: 'assets/brand/piggybow-logo-stacked-light.svg',
+      // Its accent is itself orange, close to terracotta: errors take a
+      // berry red instead, so they still read apart from a focused field.
+      error: Color(0xFFA6364F),
+      onError: Color(0xFFFFFFFF),
     ),
     dark: PiggybowPalette(
       background: Color(0xFF2A2019),
@@ -65,6 +69,8 @@ const _tokens = <PlusPalette, ({PiggybowPalette light, PiggybowPalette dark})>{
       pillBackground: Color(0xFF44331F),
       rainbowTrack: Color(0xFF4A3429),
       logoAsset: 'assets/brand/piggybow-logo-stacked-dark.svg',
+      error: Color(0xFFF08A9E),
+      onError: Color(0xFF2A2019),
     ),
   ),
   PlusPalette.blueberry: (

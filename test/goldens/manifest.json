@@ -1,7 +1,7 @@
 {
-  "source_sha": "43829f08450f4d9861c838f0ec1ad6b0fcfeaa7f",
-  "ref": "tmp/158-goldens-3",
-  "run_id": "46781858576",
+  "source_sha": "ad5f1454db5897524ced62f8f08213e45e21a8ed",
+  "ref": "ad5f1454db5897524ced62f8f08213e45e21a8ed",
+  "run_id": "47048761382",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -9,8 +9,8 @@
       "file": "add-sheet_chip-keyboard_dark_320x2.png",
       "state": "FR2",
       "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, dark)",
-      "sha256": "f24fe85984b66ac9bd0dfa30ed6cbb4e3a4ba5ce6439dd83e735500fd9de8cf6",
-      "bytes": 138353,
+      "sha256": "66cd40f488f521c407982ff3ce3821ce3349f73e97d94555dcd1bb3ce7561517",
+      "bytes": 138544,
       "width": 960,
       "height": 2340
     },
@@ -18,8 +18,8 @@
       "file": "add-sheet_chip-keyboard_light_320x2.png",
       "state": "FR2",
       "test": "FR2 the add sheet, \"Worth it\" focused with a keyboard (320 dp, text ×2, light)",
-      "sha256": "21db8733f8d7433a92fd27b9046e5cfeb9c9a3a49c15a472cabe6e869c8f85c0",
-      "bytes": 138446,
+      "sha256": "5d5935bfd1a64e003aa24f62c39d4fe5954d13430a4f6c8cc9ae71179edfd64f",
+      "bytes": 138679,
       "width": 960,
       "height": 2340
     },
@@ -27,8 +27,8 @@
       "file": "add-sheet_edit-locked_dark_320x2.png",
       "state": "TG5",
       "test": "TG5 a save the goal needs: Delete tapped, the sheet says why (320 dp, text ×2, dark)",
-      "sha256": "eec8f553c8689d7f69f8aa842f5f52c1bb7e7c448e92db64ce2edf5016fd5938",
-      "bytes": 179324,
+      "sha256": "e0b569b2b92ea8216e1f8baeba4e1dee8184afd1ca3ddd1e9d78934fc3cb6702",
+      "bytes": 177356,
       "width": 960,
       "height": 2340
     },
@@ -36,8 +36,8 @@
       "file": "add-sheet_edit-locked_light_320x2.png",
       "state": "TG5",
       "test": "TG5 a save the goal needs: Delete tapped, the sheet says why (320 dp, text ×2, light)",
-      "sha256": "e0a0525a958cbe25bbc13f8d812b7b72ad34f61bb36d2affa4180ed4a87c3e85",
-      "bytes": 178564,
+      "sha256": "3d2aa6e5a42461ef973de6096d6ea9a72c1450072eae657b9777dfb0e341354b",
+      "bytes": 179220,
       "width": 960,
       "height": 2340
     },
@@ -45,8 +45,8 @@
       "file": "add-sheet_edit-lowered_dark_320x2.png",
       "state": "TG6",
       "test": "TG6 a save the goal needs: lowered below it, the amount says why (320 dp, text ×2, dark)",
-      "sha256": "aee6e3e917e626e5ffb9e9c28126fbccbfc13f3cfffd2ac03d08a2bc6781f106",
-      "bytes": 167669,
+      "sha256": "d4bcfc0404d915cc554dc1ece94d126f3f12d3feb4e97b13c4f6447877a02190",
+      "bytes": 166422,
       "width": 960,
       "height": 2340
     },
@@ -54,8 +54,8 @@
       "file": "add-sheet_edit-lowered_light_320x2.png",
       "state": "TG6",
       "test": "TG6 a save the goal needs: lowered below it, the amount says why (320 dp, text ×2, light)",
-      "sha256": "c8133c0482ddfb14cd2a1c4552e760f3ba0e146565248ad067b7af1a792cc12a",
-      "bytes": 167496,
+      "sha256": "0ecb951457730f5d43879c27378c6a67045bc7570dc9510fa7d59c6512feba83",
+      "bytes": 168081,
       "width": 960,
       "height": 2340
     },
@@ -333,8 +333,8 @@
       "file": "add-sheet_travel-rate-error_dark_320x2.png",
       "state": "MC2",
       "test": "MC2 a rate with a grouping mark: its line at once (320 dp, text ×2, dark)",
-      "sha256": "413c0c1de0de01c98253c4135b65625c23cb364291141de7ca12fa4340903ad0",
-      "bytes": 143217,
+      "sha256": "22d12ee25670899b3b556072cb6a6092dd2609e59eedf482b863201acf456ab5",
+      "bytes": 142283,
       "width": 960,
       "height": 2340
     },
@@ -342,8 +342,8 @@
       "file": "add-sheet_travel-rate-error_light_320x2.png",
       "state": "MC2",
       "test": "MC2 a rate with a grouping mark: its line at once (320 dp, text ×2, light)",
-      "sha256": "44ccfc3a2c5a2f2d1a530520edb62b9d2dd98aa146909d0906069cca5308a123",
-      "bytes": 143394,
+      "sha256": "5308f2ecc8c783d0c71f3402e280b6d123252c1afa2788360f3ee0a367c79c5a",
+      "bytes": 143498,
       "width": 960,
       "height": 2340
     },
@@ -459,8 +459,8 @@
       "file": "backup_empty-end_dark_320x2.png",
       "state": "BK1",
       "test": "BK1 Back up to a file (320 dp, text ×2, dark)",
-      "sha256": "b5054ab4a8354314881b784d3ea1fc25603642ab3deab5cb72cdb6a9c4e65213",
-      "bytes": 189370,
+      "sha256": "4a18820165dc42e9819644eaa293b878d5d880e580fe38af3b4d7bda6ceaea17",
+      "bytes": 196021,
       "width": 960,
       "height": 2340
     },
@@ -468,8 +468,8 @@
       "file": "backup_empty-end_light_320x2.png",
       "state": "BK1",
       "test": "BK1 Back up to a file (320 dp, text ×2, light)",
-      "sha256": "a8ecbe158b2d001fb9f4a240ea48e28e48a3ae253bb35d6789e52786d1b9486d",
-      "bytes": 189316,
+      "sha256": "47d5e6a00824bc57236e27d88b431c7f7b43af5dcd1f56cc0671b38653324c5b",
+      "bytes": 195804,
       "width": 960,
       "height": 2340
     },
@@ -567,8 +567,8 @@
       "file": "backup_too-short-end_dark_320x2.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (320 dp, text ×2, dark)",
-      "sha256": "738bbab4e2b8f5f1794440ebbf38f0bba2faa9c23873a87bec1c6fd698ec99be",
-      "bytes": 193821,
+      "sha256": "e63b23c849b8b7bb5d69c3f0fceffdc6c093c8226025b50f3cb9318c4483b28b",
+      "bytes": 193935,
       "width": 960,
       "height": 2340
     },
@@ -576,8 +576,8 @@
       "file": "backup_too-short-end_light_320x2.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (320 dp, text ×2, light)",
-      "sha256": "1dec677b5f76c09aa32600468d026417e6f646bf6d96a18e6cb7521a0f472e1b",
-      "bytes": 193564,
+      "sha256": "449c786c502648755b577f3b4bcfe627c53335646b25f074dea330e7a45d60b3",
+      "bytes": 194597,
       "width": 960,
       "height": 2340
     },
@@ -594,8 +594,8 @@
       "file": "backup_too-short_dark_360x1.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (360 dp, text ×1, dark)",
-      "sha256": "aaa594bc86a7c31231101577c6980cf546050fe4df354f0ea9880350e8f627c7",
-      "bytes": 196665,
+      "sha256": "37ccf9ef0f98c58d4049a88df383c2a1069cb5e4c7a046409d6e78dcf8b10914",
+      "bytes": 196394,
       "width": 1080,
       "height": 2340
     },
@@ -612,8 +612,134 @@
       "file": "backup_too-short_light_360x1.png",
       "state": "BK2",
       "test": "BK2 Back up: too short (360 dp, text ×1, light)",
-      "sha256": "1d7acc60a98a931d3dbe46335d536a70e3b7f362bcb3f435967aa70510d6f7a6",
-      "bytes": 197005,
+      "sha256": "5e5f11d51138ab75e1499f1e2661dae8278fdb95c92b40dcb1483e62dbdd525a",
+      "bytes": 197177,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "calendar_day-sheet_dark_320x2.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (320 dp, text ×2, dark)",
+      "sha256": "f7384f93e4ffe6be36e9b46b387ebf17c9bcba2c0b8f7534d8cb5d6dc6260b46",
+      "bytes": 172945,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_day-sheet_dark_360x1.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (360 dp, text ×1, dark)",
+      "sha256": "dad4dcc119a255d97ad28ea066795bdf35e7beceb44aff9e6c1e05f6f28a943b",
+      "bytes": 151375,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "calendar_day-sheet_light_320x2.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (320 dp, text ×2, light)",
+      "sha256": "94c09ccec8fa7855639125419cb3c645f6fe64b542f855f2cf2b3b64159b103b",
+      "bytes": 174356,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_day-sheet_light_360x1.png",
+      "state": "MC2",
+      "test": "MC2 a day's sheet (360 dp, text ×1, light)",
+      "sha256": "09ef3c009ecf181f61a8bac4abad757091068414444bf76bac470f9a0bb42952",
+      "bytes": 154473,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de-end_dark_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, dark)",
+      "sha256": "2c54d0abe4aae3c315a9dddaf4c2b4c60bbc9063b1656be02265f9241bd8c5d9",
+      "bytes": 153857,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de-end_light_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, light)",
+      "sha256": "0234753b54539395fb781ec6a205825cd1b915e06833de178a7e04947197e066",
+      "bytes": 154742,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de_dark_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, dark)",
+      "sha256": "c536629f54ab0a48b7eb772d8556ffff210f4111d6a099b4eb4e5bd958501280",
+      "bytes": 174610,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-de_light_320x2.png",
+      "state": "MC1b",
+      "test": "MC1b the month in German (320 dp, text ×2, light)",
+      "sha256": "966944342ed7f53259264efc4302d42a2e4d2f1fcc51e3cef1da0a6d8f8f0bf2",
+      "bytes": 175269,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-end_dark_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, dark)",
+      "sha256": "eaf76850976781364b9bd9cab71cda870988a36b70f5c98af74e8b81b468046d",
+      "bytes": 150263,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september-end_light_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, light)",
+      "sha256": "ab6278b82751fe944a342e1e6d8ece32f06216ba4350bf5f06b93a2ad800606a",
+      "bytes": 151213,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_dark_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, dark)",
+      "sha256": "551d30feda0d8818ec7ec2a6f652f5214f47997bbb35f969ea4f2270526c9123",
+      "bytes": 164229,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_dark_360x1.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (360 dp, text ×1, dark)",
+      "sha256": "11a272b45e8c6a206278593ba8c9c75fa5070ba5cc7a238d851d0b23b58f8d18",
+      "bytes": 107295,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_light_320x2.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (320 dp, text ×2, light)",
+      "sha256": "a1da93a1848aac20d90943bac6a9c540acd73a4e767132719c48ed415dfd58bd",
+      "bytes": 164940,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "calendar_september_light_360x1.png",
+      "state": "MC1",
+      "test": "MC1 a month with every kind of day (360 dp, text ×1, light)",
+      "sha256": "af0d5f291f5baea7268ec382eb9c0f4ccde1d65fee7f4ce0ee3141405e05ba83",
+      "bytes": 107846,
       "width": 1080,
       "height": 2340
     },
@@ -726,6 +852,330 @@
       "height": 2340
     },
     {
+      "file": "category-plans_dialog_dark_320x2.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (320 dp, text ×2, dark)",
+      "sha256": "6b6930c169249cd4e2610be4e101faf8c7604cdbc3411e3ffe588223e065fe5b",
+      "bytes": 154563,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_dark_360x1.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (360 dp, text ×1, dark)",
+      "sha256": "9340b8ab68a573e672c043593420c2a3d83343ee5f90d4438d4ae173e26c697f",
+      "bytes": 141567,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_light_320x2.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (320 dp, text ×2, light)",
+      "sha256": "d01809af4e98953bdee9ed96ceec9dedb026e64734076d179b13f60f7126862e",
+      "bytes": 155881,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_light_360x1.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (360 dp, text ×1, light)",
+      "sha256": "aae1d571c677a80e44f096ef24ad3ba1419846f0094b2f1757373624c936c80c",
+      "bytes": 143856,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de-end_dark_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "a64a92c4f6bae0cab72b0627bb00fcebbcb241d3d03b13955bde0fbbf08f62b4",
+      "bytes": 183191,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de-end_light_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, light)",
+      "sha256": "968d28e555748f62dfe4e982820519c04a8c7ad41dd6a00c8b26c3a1b351360f",
+      "bytes": 183555,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de_dark_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "76f42c6246de139822a355d0a6191ca398ba2b4b830a4b33bd8e554dbe71101f",
+      "bytes": 213055,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de_light_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, light)",
+      "sha256": "341f4dea6e055e50ece6343ebd06b250c2abf39d506a6928ec897661cbb33c27",
+      "bytes": 213019,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_dark_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, dark)",
+      "sha256": "ee20b4a1ff1e57af860e2aaf0105cb9787c567aea65e9be1c450fb4dd26a1683",
+      "bytes": 166918,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_dark_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, dark)",
+      "sha256": "4786095aa28fe2747bdbd577f40c36fdf768db1f22d61c48dfdd383d38f88b5c",
+      "bytes": 148138,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_light_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, light)",
+      "sha256": "c0932d5dfa4ea1e9b392de1159e04e7faf278471def9d485690fb6a6306a2dc7",
+      "bytes": 167685,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_light_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, light)",
+      "sha256": "269b5c1672e6f668fea6a3d865784f02f3ea125a8d5358cbedd642fd480a9a32",
+      "bytes": 148163,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_dark_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, dark)",
+      "sha256": "3a87ff8713986cf39e55107c22941b99bf1650be26d31437b1caf9b422d7bbf3",
+      "bytes": 210730,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_dark_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, dark)",
+      "sha256": "2f01816e65d1aa622e175951b6f216c8b179ddbfce35fb057298aa5bc9e3aa2a",
+      "bytes": 176805,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_light_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, light)",
+      "sha256": "43f28e7554d01f90b80c4762e70bcac74c95a11c56a9ad4bbee882e65d297027",
+      "bytes": 210337,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_light_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, light)",
+      "sha256": "aaf14d7b78f0ef12e53c6475a57b4e49bca17522c451c3e8aaa3ce786312442b",
+      "bytes": 177400,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-de-end_dark_320x2.png",
+      "state": "CH1b",
+      "test": "CH1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "44f29a89e280636efaf9f0871e989dfd94a3016f76dfa191d5a02ec17790580f",
+      "bytes": 173555,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-de-end_light_320x2.png",
+      "state": "CH1b",
+      "test": "CH1b the page in German (320 dp, text ×2, light)",
+      "sha256": "f25d9c0239190edb555d14c8c634ca6c93bfaa01a796d31957ade652a1fd37fb",
+      "bytes": 175442,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-de_dark_320x2.png",
+      "state": "CH1b",
+      "test": "CH1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "2abb4c97d9d38e11335551dd7a18be4c447efdb1e95260828b7eeade70a975a5",
+      "bytes": 221902,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-de_light_320x2.png",
+      "state": "CH1b",
+      "test": "CH1b the page in German (320 dp, text ×2, light)",
+      "sha256": "b23c2f513dfe208bf85a6b3b610f9fae6f8afdab4a3c2abeecfe422b84259d83",
+      "bytes": 223618,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-end_dark_320x2.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (320 dp, text ×2, dark)",
+      "sha256": "a64cf83d052f17dd8617e21887763ec84f05f3721715c2c1f6cf59cdf217b38c",
+      "bytes": 184887,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-end_dark_360x1.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (360 dp, text ×1, dark)",
+      "sha256": "0945ef6fb1af0539bc880d5c361f3b63c1741e6e8f775f99422ca8fc9d58b693",
+      "bytes": 204676,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-end_light_320x2.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (320 dp, text ×2, light)",
+      "sha256": "8324c04f30ef68b0ebda7fc60fa44d7d4393ccfbd6a018aa8f58b584c7e445ca",
+      "bytes": 186877,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on-end_light_360x1.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (360 dp, text ×1, light)",
+      "sha256": "1d8d6cf8a945c05d2e9ea47220f28aab034671fa02a131dd6d3067aec475881e",
+      "bytes": 208651,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on_dark_320x2.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (320 dp, text ×2, dark)",
+      "sha256": "6e8a8bbe037e742da7f8bb03bc792f4712cc21f2fc8b4e38d9172f49a4c6bec4",
+      "bytes": 205304,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on_dark_360x1.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (360 dp, text ×1, dark)",
+      "sha256": "5010302ed00bf8729920cd699b7583ad3d39b534fb3af85611d719e35e7e145a",
+      "bytes": 204965,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on_light_320x2.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (320 dp, text ×2, light)",
+      "sha256": "166bfd0d6d7c36e23da9a735d6185a689f5b85733f36366671ae950458ec1174",
+      "bytes": 207584,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_none-on_light_360x1.png",
+      "state": "CH1",
+      "test": "CH1 the page, none on (360 dp, text ×1, light)",
+      "sha256": "66ade78c2bf83439906d765e7f9a5452034dd296be9afbc172d753822388ea58",
+      "bytes": 208729,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on-end_dark_320x2.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (320 dp, text ×2, dark)",
+      "sha256": "719d1c03dd31505a09a734042d76b19c2478b3ffd1ff712dc13c110b0194983c",
+      "bytes": 190483,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on-end_dark_360x1.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (360 dp, text ×1, dark)",
+      "sha256": "66e97b1660560f89a046a0d9a98984e0e9352be47d7150e14690d69836e791ee",
+      "bytes": 220134,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on-end_light_320x2.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (320 dp, text ×2, light)",
+      "sha256": "bf7ac1d35a446bcf0157d5a930ddd128d6f37729926574266dd72f375f4a7a37",
+      "bytes": 192891,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on-end_light_360x1.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (360 dp, text ×1, light)",
+      "sha256": "085d65d7cd8c8b79f7c2f0028184666b6123af365acc7440ced75d56ebb84a07",
+      "bytes": 223938,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on_dark_320x2.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (320 dp, text ×2, dark)",
+      "sha256": "3ed2fb9dcce3b935efdd57461498e823fe0a49b79c7d78679349a3f746136e05",
+      "bytes": 210798,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on_dark_360x1.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (360 dp, text ×1, dark)",
+      "sha256": "921a79f5d78771f2bcdf781357db18ec8a94d243149cfb1a660948b4ab37029a",
+      "bytes": 224531,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on_light_320x2.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (320 dp, text ×2, light)",
+      "sha256": "2069aad6f65d0d981ebb597b84b4194c48b76ed3a5905d07be61d3ceeb8085ce",
+      "bytes": 213148,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "challenges_one-on_light_360x1.png",
+      "state": "CH2",
+      "test": "CH2 the page, one on and one done (360 dp, text ×1, light)",
+      "sha256": "d2eadbfaf58c313e997ad9e7cc0e31114a7147bde71b409c96b898a004341627",
+      "bytes": 228919,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "edit-sheet_menu-keyboard_dark_320x2.png",
       "state": "RG4",
       "test": "RG4 the edit sheet's menu, its item focused with a keyboard (320 dp, text ×2, dark)",
@@ -816,11 +1266,29 @@
       "height": 2340
     },
     {
+      "file": "goal-create_errors-apricot_dark_360x1.png",
+      "state": "G2a",
+      "test": "the goal form's errors in Apricot, dark",
+      "sha256": "85b05b02f35e9102e404014a92fab89044e71de79d6e5302ff1617995ffca8de",
+      "bytes": 99740,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "goal-create_errors-apricot_light_360x1.png",
+      "state": "G2a",
+      "test": "the goal form's errors in Apricot, light",
+      "sha256": "e9235b6e0a347674d21d84f41c1953c20ab66b1bbaa040cc40f1c4cc4489fc72",
+      "bytes": 100840,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "goal-create_errors-end_dark_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, dark)",
-      "sha256": "b4cef15b3bdf8ce6d16a85127224712a96ba69876a93f57da72becd39ca77cd0",
-      "bytes": 152634,
+      "sha256": "9775073300488fa6d6a0e918ceec1584d10f33ea5a330ac086097e29284a1de8",
+      "bytes": 150748,
       "width": 960,
       "height": 2340
     },
@@ -828,8 +1296,8 @@
       "file": "goal-create_errors-end_light_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, light)",
-      "sha256": "5db65fb5451e0d311c6d61cf61fc3ab13dd9cc5a9a558499a7f8a4804c50f013",
-      "bytes": 153222,
+      "sha256": "35c59fc634963fa8be6b30bed602ace623cd8ae3db2cdcd06aa9b7d976edac63",
+      "bytes": 153485,
       "width": 960,
       "height": 2340
     },
@@ -837,18 +1305,36 @@
       "file": "goal-create_errors_dark_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, dark)",
-      "sha256": "ff2842fd5b907357c433963ee040702acdaba6c3bd07e1fd318d29d3f5927d99",
-      "bytes": 142175,
+      "sha256": "d43fbd1f03fed90326ad08d65fc19ab062a7deab4fb90d5fd9bb9b32db54c0ff",
+      "bytes": 140374,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-create_errors_dark_360x1.png",
+      "state": "G2",
+      "test": "G1 the goal form with its errors (360 dp, text ×1, dark)",
+      "sha256": "3fe569565970d20c2109ac78fd307a8dd8e7061a37d6ff8813005c2abaf874e8",
+      "bytes": 99469,
+      "width": 1080,
       "height": 2340
     },
     {
       "file": "goal-create_errors_light_320x2.png",
       "state": "G2",
       "test": "G1 the goal form with its errors (320 dp, text ×2, light)",
-      "sha256": "36c378ba8275e482a18f87fcbe0d49a5c91af892c9c53526bef77ffc0245565f",
-      "bytes": 142518,
+      "sha256": "f96182d876d866f7b8c322eceed6d1f4a2d727ab30dfb64c8362d82108ef42a8",
+      "bytes": 142892,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-create_errors_light_360x1.png",
+      "state": "G2",
+      "test": "G1 the goal form with its errors (360 dp, text ×1, light)",
+      "sha256": "a0599504750d875b90cc3a9be05218ecc7c324a381a7699d2ae100aa1422f4e4",
+      "bytes": 100813,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -888,11 +1374,29 @@
       "height": 2340
     },
     {
+      "file": "goal-detail_0-end_dark_320x2.png",
+      "state": "D1",
+      "test": "D1 the goal detail at 0 %: no saves yet (320 dp, text ×2, dark)",
+      "sha256": "acef0e133314d08a8793fff1107db8a13974933b17d59dec1fa5ffff326f0aa0",
+      "bytes": 167801,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_0-end_light_320x2.png",
+      "state": "D1",
+      "test": "D1 the goal detail at 0 %: no saves yet (320 dp, text ×2, light)",
+      "sha256": "2eb147d1363515fc0985b43b5b1af87ee05be56c3eccf442efd73c320fbdb5f1",
+      "bytes": 162549,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "goal-detail_0_dark_320x2.png",
       "state": "D1",
       "test": "D1 the goal detail at 0 %: no saves yet (320 dp, text ×2, dark)",
-      "sha256": "7977474738be43ef3f6e5ee8df0aefd41cd21020212cfbfaa0a454ab5d0fd921",
-      "bytes": 175485,
+      "sha256": "7f2f5fc8d772b626a9443bfb9bd78fdb4b447a56de3852f3e8d2cd894629c0fb",
+      "bytes": 178372,
       "width": 960,
       "height": 2340
     },
@@ -900,8 +1404,8 @@
       "file": "goal-detail_0_light_320x2.png",
       "state": "D1",
       "test": "D1 the goal detail at 0 %: no saves yet (320 dp, text ×2, light)",
-      "sha256": "4951ee6281c9a94fdcf8da338b0aa4725d5cb74490f17caad627bee4819aa9d5",
-      "bytes": 171461,
+      "sha256": "1cdb6b4eeb0ce48979175a64fca3a34c4033caa7011a52f4cfff5df6426554d4",
+      "bytes": 172996,
       "width": 960,
       "height": 2340
     },
@@ -927,8 +1431,8 @@
       "file": "goal-detail_32_dark_320x2.png",
       "state": "D2",
       "test": "G2 the goal detail with its saves (320 dp, text ×2, dark)",
-      "sha256": "93bc9f48906da35da1aeaf1c5d33ab4b9ad8880f0961adb443e4178be0af2bd2",
-      "bytes": 223966,
+      "sha256": "5cb23c46f5e256a09b8646f38dd151774c23db40d3dfa1553049dbd7f6a66170",
+      "bytes": 211262,
       "width": 960,
       "height": 2340
     },
@@ -936,8 +1440,8 @@
       "file": "goal-detail_32_light_320x2.png",
       "state": "D2",
       "test": "G2 the goal detail with its saves (320 dp, text ×2, light)",
-      "sha256": "60631527324f86aac87fe22f6f8033e883c6e2b3439ea6719e1c547f5050c497",
-      "bytes": 219183,
+      "sha256": "961dd7079e1638af8937f0da77335d7b1bac2204c644e89134063b73b9bf635c",
+      "bytes": 205482,
       "width": 960,
       "height": 2340
     },
@@ -954,8 +1458,8 @@
       "file": "goal-detail_pace_dark_360x1.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (360 dp, text ×1, dark)",
-      "sha256": "451b3142293dfaff6b9e489c339dcafc4d0be5b150cf46a8d6b4a7cbf1d5b598",
-      "bytes": 165283,
+      "sha256": "9e0bf7875b73345a77817feada1548035f1b131e07e01a5578c6f4bdc748ce0e",
+      "bytes": 165473,
       "width": 1080,
       "height": 2340
     },
@@ -972,8 +1476,8 @@
       "file": "goal-detail_pace_light_360x1.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (360 dp, text ×1, light)",
-      "sha256": "c5b89cfc1ddc271285402634abe740f2c4ea4d4c1cb3630278cd5d0f09579585",
-      "bytes": 158697,
+      "sha256": "f68296215a6a52c3cdb8033f2e1d6fd82b61de347abbabd19abaee88eda40058",
+      "bytes": 158937,
       "width": 1080,
       "height": 2340
     },
@@ -981,8 +1485,8 @@
       "file": "goal-detail_reached-end_dark_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, dark)",
-      "sha256": "2da3cebfcc0f3bd1bb3b1d15ba05e6a790889e3ec9710da11ccbdb2977983b63",
-      "bytes": 199553,
+      "sha256": "047e0ca8f82b1f72123acff40b31b1ee275fcaf5834ea87931baa3b0249e7c8f",
+      "bytes": 192025,
       "width": 960,
       "height": 2340
     },
@@ -990,8 +1494,8 @@
       "file": "goal-detail_reached-end_light_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, light)",
-      "sha256": "dd34b317b1eed2f6399fbfbdc4aab28ad187d20b18046467a4785e3a42b72267",
-      "bytes": 193967,
+      "sha256": "104147940ae0e3755f77629c6028c690710312c48b8887adab527ab53462f54f",
+      "bytes": 185772,
       "width": 960,
       "height": 2340
     },
@@ -999,8 +1503,8 @@
       "file": "goal-detail_reached_dark_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, dark)",
-      "sha256": "67ac87d6094e115144762a0cf2db0c3da157908f814dd457f33e04a34522ceed",
-      "bytes": 207218,
+      "sha256": "cf20e97551328e9255951dffc10b1670400c15bf6e5276e0391eba1368d5783f",
+      "bytes": 199382,
       "width": 960,
       "height": 2340
     },
@@ -1008,8 +1512,8 @@
       "file": "goal-detail_reached_light_320x2.png",
       "state": "D3",
       "test": "G4 a reached goal's detail is read-only (320 dp, text ×2, light)",
-      "sha256": "46763b8c8e334cf919e892a0f73a4e35ea1f48512be593c334c52d5585908f10",
-      "bytes": 200749,
+      "sha256": "ed93fe8c212c040b1446a6db1c77087eed3c9bc31dc123a08aeeb04d461921f7",
+      "bytes": 192360,
       "width": 960,
       "height": 2340
     },
@@ -1035,8 +1539,8 @@
       "file": "goal-detail_taken-out_dark_320x2.png",
       "state": "TG2",
       "test": "TG2 the goal: Take out, and a taken-out row (320 dp, text ×2, dark)",
-      "sha256": "16b74d2dbf29a99b9e8a92a75157198f9851ac01f5767eb81c2a560c5c5c7d6d",
-      "bytes": 192326,
+      "sha256": "4ae54516c5a5c32e3b35522899a04dfe85bd5b9222e65e058572e2985e16d0a5",
+      "bytes": 192746,
       "width": 960,
       "height": 2340
     },
@@ -1044,8 +1548,8 @@
       "file": "goal-detail_taken-out_light_320x2.png",
       "state": "TG2",
       "test": "TG2 the goal: Take out, and a taken-out row (320 dp, text ×2, light)",
-      "sha256": "59de18ad3de3ee1b549b512fb7bc3ba58924d740b0e1030b9a75250436e3d5e2",
-      "bytes": 186742,
+      "sha256": "ed7d9fd054ef1969cc421a7e66fed062c6025f242e85bc3199e6efde69d44653",
+      "bytes": 187078,
       "width": 960,
       "height": 2340
     },
@@ -1053,8 +1557,8 @@
       "file": "goal-detail_target_dark_320x2.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (320 dp, text ×2, dark)",
-      "sha256": "1b6db2f331cc7028ad36d39b0e1e94831b9e509b6b2550c377258ef05fcf39c3",
-      "bytes": 199147,
+      "sha256": "6dbfb0465a25342a7d2b6f41b6e5b152aa475023c4c7b39ba50cd2dff637e177",
+      "bytes": 198685,
       "width": 960,
       "height": 2340
     },
@@ -1062,8 +1566,8 @@
       "file": "goal-detail_target_dark_360x1.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (360 dp, text ×1, dark)",
-      "sha256": "ddb563a9ec8e239e98324f4ac8fefe44d46625d3ebde3acbb7a866b98c005530",
-      "bytes": 156417,
+      "sha256": "1a6ce62a17ef1cb500ebc91015b3c51188f7fdf4d41d540aaaad2ecdac823bc2",
+      "bytes": 156654,
       "width": 1080,
       "height": 2340
     },
@@ -1071,8 +1575,8 @@
       "file": "goal-detail_target_light_320x2.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (320 dp, text ×2, light)",
-      "sha256": "08d59ba77a7912de0418052158f5b870f0b3de0a9d05fd006ba2eb57c7f0ec07",
-      "bytes": 193226,
+      "sha256": "c045f88c86f8ee9e476394dc2c520ba3d66e5403a2b548faec01b902c9ba4304",
+      "bytes": 192702,
       "width": 960,
       "height": 2340
     },
@@ -1080,8 +1584,8 @@
       "file": "goal-detail_target_light_360x1.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (360 dp, text ×1, light)",
-      "sha256": "f9c0117ad9accb2151bba02764f0beeadf2688fb90dbee35aa38af0614f4604f",
-      "bytes": 150342,
+      "sha256": "070eba8a440facce2d47195388f7099117838681d03756d0283fbe458b855e4a",
+      "bytes": 150508,
       "width": 1080,
       "height": 2340
     },
@@ -1125,8 +1629,8 @@
       "file": "goal-edit_start-locked_dark_320x2.png",
       "state": "TG7",
       "test": "TG7 the goal's editor: Already saved below what was taken out beyond its saves (320 dp, text ×2, dark)",
-      "sha256": "f74439e4d043e0e6dce43d60c0e888500e39531fc5e49a961f4fce6979531d95",
-      "bytes": 172902,
+      "sha256": "b22c572bf7a443ec99812261813fb7e4252a1c6e4f1baac11c0c66ed8e37c763",
+      "bytes": 170979,
       "width": 960,
       "height": 2340
     },
@@ -1134,8 +1638,8 @@
       "file": "goal-edit_start-locked_light_320x2.png",
       "state": "TG7",
       "test": "TG7 the goal's editor: Already saved below what was taken out beyond its saves (320 dp, text ×2, light)",
-      "sha256": "a6e65fe779f1a5d7bc020edf1ff86c21323a46f9a39d767ab0b3d7d0f860c6c0",
-      "bytes": 172933,
+      "sha256": "66084d1be1928f41ed573e7611c2670ec430a1987c11c20df041abb2c740f813",
+      "bytes": 173652,
       "width": 960,
       "height": 2340
     },
@@ -1179,8 +1683,8 @@
       "file": "goal-end_dialog_dark_320x2.png",
       "state": "E1",
       "test": "G5 the End goal dialog (320 dp, text ×2, dark)",
-      "sha256": "1a0c4e3009beed850fb9104a49fe44d8c2aeb43cedb09e74f88f789c421b5e26",
-      "bytes": 172618,
+      "sha256": "fee07dcc467c4a90c10bf0333f44ca9c9852f510c2ddfc6fa71c386d506eb1ce",
+      "bytes": 181144,
       "width": 960,
       "height": 2340
     },
@@ -1188,8 +1692,98 @@
       "file": "goal-end_dialog_light_320x2.png",
       "state": "E1",
       "test": "G5 the End goal dialog (320 dp, text ×2, light)",
-      "sha256": "e9d474869d1c4120662533e5b68b40bc872ac109f34d115138c5838992277870",
-      "bytes": 175352,
+      "sha256": "2ebc053fe94af7e6885825bc5439a959eee777dfea4dfbbbd24dffdd733a879c",
+      "bytes": 183786,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_challenge-done_dark_320x2.png",
+      "state": "CH4",
+      "test": "CH4 the pig's moment: a challenge done (320 dp, text ×2, dark)",
+      "sha256": "51ce73465a843f51a1a8fb7a2c097158a4e7703f21f2bfbdda62bfa979e3133f",
+      "bytes": 173098,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_challenge-done_light_320x2.png",
+      "state": "CH4",
+      "test": "CH4 the pig's moment: a challenge done (320 dp, text ×2, light)",
+      "sha256": "f1ed001262c58fec3cb1bddb60e2f0a940099c3e7497e8ee5d1fd4cb36ebc7fb",
+      "bytes": 172606,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_challenge-line_dark_320x2.png",
+      "state": "CH3",
+      "test": "CH3 Home's quiet line (320 dp, text ×2, dark)",
+      "sha256": "9d8dee2799540a3952843dcc60c742c1482c93a44850c1e8dcb985a4bbf43be8",
+      "bytes": 175362,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_challenge-line_dark_360x1.png",
+      "state": "CH3",
+      "test": "CH3 Home's quiet line (360 dp, text ×1, dark)",
+      "sha256": "38fcea5502289aae597b4501da8c2aa851988093ae6c12da123b2a312755cc4b",
+      "bytes": 153880,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_challenge-line_light_320x2.png",
+      "state": "CH3",
+      "test": "CH3 Home's quiet line (320 dp, text ×2, light)",
+      "sha256": "92af81462aee4f26962047a610fb8969090c17b0915f4ca54bc299cde0021d8f",
+      "bytes": 176957,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_challenge-line_light_360x1.png",
+      "state": "CH3",
+      "test": "CH3 Home's quiet line (360 dp, text ×1, light)",
+      "sha256": "c6ada3d7bef4e197e4973ee92a096b49ea4e6d102de8f1697729d66a51c85848",
+      "bytes": 156600,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_chosen-de-end_dark_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, dark)",
+      "sha256": "1c56be16f7e9be513bd6503036e1828ae091e31bf8426fbadf9c971ab2ed0f86",
+      "bytes": 182332,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_chosen-de-end_light_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, light)",
+      "sha256": "14e4710e90debbbd0360e9c46ce5aabf12f9b03d4f08d876daa647f0699fdfa2",
+      "bytes": 183301,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_chosen-de_dark_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, dark)",
+      "sha256": "2502e80622f9092d5e8abdbd2310c84265f3f98f6920c34d744668956633bdf9",
+      "bytes": 165712,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_chosen-de_light_320x2.png",
+      "state": "ML4",
+      "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, light)",
+      "sha256": "922d18f9a4e5ee1a5734262211db188bb95f50732ebfad2c7dc9f2a222da18a3",
+      "bytes": 165181,
       "width": 960,
       "height": 2340
     },
@@ -1323,8 +1917,8 @@
       "file": "home_full-offer_dark_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, dark)",
-      "sha256": "d0456dc6e6abe40c3bc59eaa34701322bc401a57ac0ad7f3d4c3dfcf90f51002",
-      "bytes": 166176,
+      "sha256": "ee4018445f25787193c441e733445366ebb03e0e92d146e15bebda2cf9b5583f",
+      "bytes": 167827,
       "width": 960,
       "height": 2340
     },
@@ -1332,8 +1926,8 @@
       "file": "home_full-offer_light_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, light)",
-      "sha256": "eb36550c372db3167fb41b8331989ced3dff4153dd23d90ef2029d121c8fe75c",
-      "bytes": 170295,
+      "sha256": "bd4d7424e63a1515e6d3c688b51b86300e96876faae0867e4197d13c736b8a97",
+      "bytes": 172405,
       "width": 960,
       "height": 2340
     },
@@ -1428,6 +2022,24 @@
       "height": 2340
     },
     {
+      "file": "home_letter-let-go_dark_320x2.png",
+      "state": "WL6",
+      "test": "WL6 the monthly letter: what was let go (320 dp, text ×2, dark)",
+      "sha256": "6a05892addd5585b432cc6d45aa09531d558a91bbb18b5c5b1bfc04fd2141bac",
+      "bytes": 172958,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_letter-let-go_light_320x2.png",
+      "state": "WL6",
+      "test": "WL6 the monthly letter: what was let go (320 dp, text ×2, light)",
+      "sha256": "84b909a0e9a8d220d23b457c09644b6aaba3d118b4d98b3ee503fb241433a7c9",
+      "bytes": 174064,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_letter_dark_320x2.png",
       "state": "L1",
       "test": "L1 Home with the pig's letter about September (320 dp, text ×2, dark)",
@@ -1515,6 +2127,42 @@
       "sha256": "0a3b1acd9a565c8a9a9bd1b4de7fb848bd4ea10ccaa739993cc1bfa0d2872fed",
       "bytes": 171295,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_outfit_dark_320x2.png",
+      "state": "OF3",
+      "test": "OF3 Home's pig in its scarf (320 dp, text ×2, dark)",
+      "sha256": "2f2ad5db0211b75f4ddc190e945a6b2482d60db0553c0ea33843434b9dfdf451",
+      "bytes": 181305,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_outfit_dark_360x1.png",
+      "state": "OF3",
+      "test": "OF3 Home's pig in its scarf (360 dp, text ×1, dark)",
+      "sha256": "6d5fff4558bd4c13bfb35f8630933d1b642cf9c3133375b346d9ae6b70ee2649",
+      "bytes": 172122,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_outfit_light_320x2.png",
+      "state": "OF3",
+      "test": "OF3 Home's pig in its scarf (320 dp, text ×2, light)",
+      "sha256": "ae4f1aab56dfa24a798407d81637319697b50e82cff9763bc52f1833c3e2fd9e",
+      "bytes": 181079,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_outfit_light_360x1.png",
+      "state": "OF3",
+      "test": "OF3 Home's pig in its scarf (360 dp, text ×1, light)",
+      "sha256": "1d18f5511a9a6a137b1001b59e161718849a999d56ea138c35b35532c857f0b4",
+      "bytes": 172769,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -1752,6 +2400,60 @@
       "height": 2340
     },
     {
+      "file": "home_want-de_dark_320x2.png",
+      "state": "WL4b",
+      "test": "WL4b Home's card in German, the longest words (320 dp, text ×2, dark)",
+      "sha256": "f72edccdc5f03f50656c7abd1e21ca30276fdc7706dfd9b32e957e9e845e26cf",
+      "bytes": 188073,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want-de_light_320x2.png",
+      "state": "WL4b",
+      "test": "WL4b Home's card in German, the longest words (320 dp, text ×2, light)",
+      "sha256": "af187af000c3dec000fa2488b85bc413f8c1ab7a3664c1167caa0df48b733700",
+      "bytes": 189087,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want_dark_320x2.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (320 dp, text ×2, dark)",
+      "sha256": "21518de3837122123102526698358de701159496ca82fd95b908fd262e89094a",
+      "bytes": 189692,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want_dark_360x1.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (360 dp, text ×1, dark)",
+      "sha256": "a8ca9f6f3bbb0341d68d9e0438393775ece6311dfcdaf0465d2b8a6b238982e6",
+      "bytes": 173168,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "home_want_light_320x2.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (320 dp, text ×2, light)",
+      "sha256": "737d8449a893d33fe34f62fd6e61f2adf48e1cd259620c3e4b39e27779fe4fba",
+      "bytes": 191159,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_want_light_360x1.png",
+      "state": "WL4",
+      "test": "WL4 Home's card: a due want, one more waiting (360 dp, text ×1, light)",
+      "sha256": "e2ce616b9152baa70b7852108b1b871b996e7ce9f3d038110273e2ef5ba56eab",
+      "bytes": 176242,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "home_week-noted_dark_320x2.png",
       "state": "W1",
       "test": "W1 the week card with the days noted (320 dp, text ×2, dark)",
@@ -1959,6 +2661,24 @@
       "height": 2340
     },
     {
+      "file": "lock_pin-wrong_dark_320x2.png",
+      "state": "L1b",
+      "test": "L1b a wrong PIN, said gently (320 dp, text ×2, dark)",
+      "sha256": "99824118edddc5d2e613efc15c42aea4465090beb8da65b220bc627cd075c8c5",
+      "bytes": 125304,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock_pin-wrong_light_320x2.png",
+      "state": "L1b",
+      "test": "L1b a wrong PIN, said gently (320 dp, text ×2, light)",
+      "sha256": "9b23e1fc2cd607d45dc1bf3a57cd17fef3a2a480644add2c784fd72280d94566",
+      "bytes": 122994,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "lock_pin_dark_320x2.png",
       "state": "L1",
       "test": "L1 the lock screen (320 dp, text ×2, dark)",
@@ -1974,6 +2694,78 @@
       "sha256": "eaaa386cd7ec769af9b3f6cdb3d3b44e1889e53a7f2fb15bfab00b8aea42e9f3",
       "bytes": 105581,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_dark_320x2.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (320 dp, text ×2, dark)",
+      "sha256": "0ab440e586dead54c3d9026bcdbbb346f82cb11cc056bace6bf9f967b5931b6c",
+      "bytes": 149850,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_dark_360x1.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (360 dp, text ×1, dark)",
+      "sha256": "e229fecc4bd766bbe6c6c279ed9ed648b292020e6a377d54c3667089d092c5fb",
+      "bytes": 143281,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_light_320x2.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (320 dp, text ×2, light)",
+      "sha256": "5f9ae384ae2f2cb78972a386869523d358250c892e6af6481495bc37f84dbf10",
+      "bytes": 151768,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker-de_light_360x1.png",
+      "state": "ML3",
+      "test": "ML3 the picker with Deutsch chosen, in German (360 dp, text ×1, light)",
+      "sha256": "2348ee10bdeefcb15d782b0fec82f25932bad2bb033ceba297143e736164de48",
+      "bytes": 145990,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_dark_320x2.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (320 dp, text ×2, dark)",
+      "sha256": "2694c7333eb1e53f90897983499bc8e6dc28cd4f78ac095cd5d9c1aaa59f3317",
+      "bytes": 148701,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_dark_360x1.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (360 dp, text ×1, dark)",
+      "sha256": "520cfe151a630ea557d5c7db53d1e5e8f10a60d16529862d8dd43d06f4c25878",
+      "bytes": 140297,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_light_320x2.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (320 dp, text ×2, light)",
+      "sha256": "4c82340a23361f7a0505a2f4bb37f45042759ba9ed7733068e5eb5c95885e7cb",
+      "bytes": 150475,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me-language_picker_light_360x1.png",
+      "state": "ML2",
+      "test": "ML2 the picker: the phone's language chosen (360 dp, text ×1, light)",
+      "sha256": "01f3d16fa54a81724118cad07bf597cb9baf08fdb54031a8c7c5378062a97aa8",
+      "bytes": 142715,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -2124,8 +2916,8 @@
       "file": "me_de_dark_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, dark)",
-      "sha256": "288f8993b3dcd192fa0eb49b12c2c910241ee3092861d4e558999fe54d6f100c",
-      "bytes": 185595,
+      "sha256": "5c88995e71869522ad340a24fb2d60c09302691e9bfa4b47ea4d96c765e680f3",
+      "bytes": 166743,
       "width": 960,
       "height": 2340
     },
@@ -2133,8 +2925,8 @@
       "file": "me_de_light_320x2.png",
       "state": "LG3",
       "test": "LG3 Me in German: its top (320 dp, text ×2, light)",
-      "sha256": "d5b44d0950bbdb03a0d8d2ab0baeb11171af635d71cb97b508749e04ff619e61",
-      "bytes": 185697,
+      "sha256": "5d6c8602c25daa1a4863b335663845fd611cb7e4f1bf614a36eb29fdc19ec93e",
+      "bytes": 166668,
       "width": 960,
       "height": 2340
     },
@@ -2142,8 +2934,8 @@
       "file": "me_delete-all_dark_320x2.png",
       "state": "M7",
       "test": "M7 \"Delete everything?\" (320 dp, text ×2, dark)",
-      "sha256": "e650123ed2df45638c9c681a6e89912e760ec44d8f2b36ce44dac0dfbd1fa154",
-      "bytes": 193892,
+      "sha256": "265bdda4d5630617244d99207369063e531c93cdf466fc1dad8aa5fe99fc7f3f",
+      "bytes": 193022,
       "width": 960,
       "height": 2340
     },
@@ -2151,8 +2943,8 @@
       "file": "me_delete-all_light_320x2.png",
       "state": "M7",
       "test": "M7 \"Delete everything?\" (320 dp, text ×2, light)",
-      "sha256": "76f85430067fa97c9a38fe4e37075f66fae3ccc2453d159d7fa57755b16d744c",
-      "bytes": 195963,
+      "sha256": "2d209e3c91740a0ebe5a19aca29fdcb3969bd379a85b52b3392cf44f9e8a842b",
+      "bytes": 194980,
       "width": 960,
       "height": 2340
     },
@@ -2160,8 +2952,8 @@
       "file": "me_delete-failed-end_dark_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, dark)",
-      "sha256": "cd0ff2844ca9834af679b1c8b5813300f2e24d06be3a05c1aa59eb4415abac87",
-      "bytes": 201150,
+      "sha256": "c301d0f9bddc0cd5523a46adc6113c9f5490baf56810fa97f2b6ac3c2ae456e6",
+      "bytes": 200026,
       "width": 960,
       "height": 2340
     },
@@ -2169,8 +2961,8 @@
       "file": "me_delete-failed-end_light_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, light)",
-      "sha256": "a1647334016c1318a8afdda2a7b03082719e5ef2ce4cf4fcb2befb2be4ae8d25",
-      "bytes": 203201,
+      "sha256": "6bad46f04e3d99fd05c35eb1b30e5226f76d178690959b536b7930c0a238b3e6",
+      "bytes": 201986,
       "width": 960,
       "height": 2340
     },
@@ -2178,8 +2970,8 @@
       "file": "me_delete-failed_dark_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, dark)",
-      "sha256": "2d7f9c2a20611f8f997daf982e09152df83099e4d968bbb2261da7f35a380119",
-      "bytes": 195165,
+      "sha256": "363368dacb13e81516d8c96d8a1f7fd31b14b65fa4a5b16a54fa46cfacb41d4e",
+      "bytes": 194319,
       "width": 960,
       "height": 2340
     },
@@ -2187,8 +2979,8 @@
       "file": "me_delete-failed_light_320x2.png",
       "state": "M9",
       "test": "M9 \"Not everything was erased\" (320 dp, text ×2, light)",
-      "sha256": "81633e5392b8dd6bfb5b046e7c97b5d4a9952185d4598b58aa394c020b7cf01a",
-      "bytes": 197160,
+      "sha256": "a370bcb65e1097d5e51483ffa239b6ec209dc24357ec051d70c6c75789c09689",
+      "bytes": 196224,
       "width": 960,
       "height": 2340
     },
@@ -2196,8 +2988,8 @@
       "file": "me_delete-plus-end_dark_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, dark)",
-      "sha256": "249aac201d473397c051c87ea5dc92fb9662082630bf1a5b91a421593bea0227",
-      "bytes": 211419,
+      "sha256": "05277b738eddb44636c7cc2556c8c3498cf7cb3bd74a02ec1cc61a67e5c57b62",
+      "bytes": 210947,
       "width": 960,
       "height": 2340
     },
@@ -2205,8 +2997,8 @@
       "file": "me_delete-plus-end_light_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, light)",
-      "sha256": "49245f9b88b4b4200103531ba31afef0525e8618a494b74378ccf7fc812c16e5",
-      "bytes": 213854,
+      "sha256": "e11b5af66142daf53a89ce5af9699cc80741b08cd628e2a50f4d45feb904ae62",
+      "bytes": 213666,
       "width": 960,
       "height": 2340
     },
@@ -2214,8 +3006,8 @@
       "file": "me_delete-plus_dark_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, dark)",
-      "sha256": "9511cca4b5443c151449cc35663f6b3e1ef0366055e966b913f67b7466e6e4db",
-      "bytes": 208407,
+      "sha256": "1b98b060bf7dcc35f6883d0aad8a5571f094b32d6ed7b255318b29ecd71aac35",
+      "bytes": 207967,
       "width": 960,
       "height": 2340
     },
@@ -2223,9 +3015,45 @@
       "file": "me_delete-plus_light_320x2.png",
       "state": "PL5",
       "test": "PL5 \"Delete everything?\" with its Plus line (320 dp, text ×2, light)",
-      "sha256": "a90c4e108cfa08568a3cd462cafa191c69e66d641b3a334690d877dd9897b19b",
-      "bytes": 210562,
+      "sha256": "a94a31a83750be2b5793f3c8b79ecebb4fbeaba7bddae38d88c32fe4cbd3c4ab",
+      "bytes": 210379,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_dark_320x2.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (320 dp, text ×2, dark)",
+      "sha256": "2a12e67b3b6654327e53959d4098df7f9f44b1a6d6345764075b514640935a65",
+      "bytes": 149764,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_dark_360x1.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (360 dp, text ×1, dark)",
+      "sha256": "7d144e8a08cc72de64458dfff93e1957b59291a300eb132f5723bcb9295ea1eb",
+      "bytes": 143558,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_light_320x2.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (320 dp, text ×2, light)",
+      "sha256": "5184f5f8955bb4f71809f44097c7116b2da6b208526a592ba3ae79a770adc0df",
+      "bytes": 149203,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_language-row_light_360x1.png",
+      "state": "ML1",
+      "test": "ML1 Me, the Language row under Appearance (360 dp, text ×1, light)",
+      "sha256": "65a8574f6d6fd0f69c8fdde0ecbade52b48c6b244de4bdbf1d457c54027613d2",
+      "bytes": 143875,
+      "width": 1080,
       "height": 2340
     },
     {
@@ -2250,8 +3078,8 @@
       "file": "me_no-plan-end_dark_320x2.png",
       "state": "M1",
       "test": "M1 Me, no plan (320 dp, text ×2, dark)",
-      "sha256": "51baa627f04434b11703d6892b9e675f0f803a7a90a5624e715c6ecc08236f72",
-      "bytes": 141688,
+      "sha256": "2a12e67b3b6654327e53959d4098df7f9f44b1a6d6345764075b514640935a65",
+      "bytes": 149764,
       "width": 960,
       "height": 2340
     },
@@ -2259,8 +3087,8 @@
       "file": "me_no-plan-end_light_320x2.png",
       "state": "M1",
       "test": "M1 Me, no plan (320 dp, text ×2, light)",
-      "sha256": "66ab583e2631ef63c6969c7c1d3674c53836658f0c697aae93bae2a1835e04e7",
-      "bytes": 141455,
+      "sha256": "5184f5f8955bb4f71809f44097c7116b2da6b208526a592ba3ae79a770adc0df",
+      "bytes": 149203,
       "width": 960,
       "height": 2340
     },
@@ -2304,8 +3132,8 @@
       "file": "me_pig-name_dark_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, dark",
-      "sha256": "883c1898e5bb823365d0a10af35e4b803c11a6748782989e861ce37ed173eed5",
-      "bytes": 172553,
+      "sha256": "86b1ee7e17b3fdc6ee68af5d90234271f9afbd225ff422e966ab80ac2334f748",
+      "bytes": 165293,
       "width": 1080,
       "height": 2340
     },
@@ -2313,8 +3141,8 @@
       "file": "me_pig-name_light_360x1.png",
       "state": "PN2",
       "test": "Me → Your pig → Name, the dialog, light",
-      "sha256": "d777bef2094b44f481df9bc2559f29db95ae47042454cb7e75c92d362c9dbb29",
-      "bytes": 177353,
+      "sha256": "7bf1a6790178f7e88cd8ced706b2e71e7b73cc1519bcd0bb9582e5b7a30a67d2",
+      "bytes": 169588,
       "width": 1080,
       "height": 2340
     },
@@ -2340,8 +3168,8 @@
       "file": "me_plan-dialog-empty_dark_320x2.png",
       "state": "M4",
       "test": "M4 the plan dialog, empty (320 dp, text ×2, dark)",
-      "sha256": "270c2e2e5c65fea6f46b750a993d32ac0bddb20391010df22b7a8edc0b831432",
-      "bytes": 167299,
+      "sha256": "67e1cf2652feb0e0a1671e706119244d3e76e57231d864c503ccff3db3cb5ef1",
+      "bytes": 164120,
       "width": 960,
       "height": 2340
     },
@@ -2349,8 +3177,8 @@
       "file": "me_plan-dialog-empty_light_320x2.png",
       "state": "M4",
       "test": "M4 the plan dialog, empty (320 dp, text ×2, light)",
-      "sha256": "83eac84eaadf695e40f07b178adc87901110de52e9ee14ccc26b3fdd16e92c0a",
-      "bytes": 169343,
+      "sha256": "529a8a8d56dfbc2a42b7c5eaed85e84564269eda3403a0396231d709f7a113a8",
+      "bytes": 166002,
       "width": 960,
       "height": 2340
     },
@@ -2358,8 +3186,8 @@
       "file": "me_plan-dialog-set_dark_320x2.png",
       "state": "M5",
       "test": "M5 the plan dialog with a plan: Remove plan (320 dp, text ×2, dark)",
-      "sha256": "92fb6b110120fe7c4f69a033e3ea4eb83a4b0db903165636acabee33107b304a",
-      "bytes": 177493,
+      "sha256": "5628c9b19f4a92ddc5e718c92363979ef97fc462ef067a4a1d0d222026ad7308",
+      "bytes": 178510,
       "width": 960,
       "height": 2340
     },
@@ -2367,8 +3195,8 @@
       "file": "me_plan-dialog-set_light_320x2.png",
       "state": "M5",
       "test": "M5 the plan dialog with a plan: Remove plan (320 dp, text ×2, light)",
-      "sha256": "bf30a4774965f55cfcbe7856e5c3ccc823e4bc9c71cf4b89783513eb0e1724ad",
-      "bytes": 179620,
+      "sha256": "041a73f8618946296ea743f43caa92ad8620c2376285b0284de50baafe91b637",
+      "bytes": 180388,
       "width": 960,
       "height": 2340
     },
@@ -2394,8 +3222,8 @@
       "file": "me_plus-on_dark_320x2.png",
       "state": "PL4",
       "test": "PL4 Me's Plus rows, with Plus on (320 dp, text ×2, dark)",
-      "sha256": "079f4cadccbc853a67ea76c6a48b939fa23ff6bebdb4b0152b5307a8e26909b4",
-      "bytes": 171818,
+      "sha256": "097b6122cd2316bb0c3c9754e225f305de4eeaa4b976edf322ebe80299013b73",
+      "bytes": 155314,
       "width": 960,
       "height": 2340
     },
@@ -2403,8 +3231,8 @@
       "file": "me_plus-on_light_320x2.png",
       "state": "PL4",
       "test": "PL4 Me's Plus rows, with Plus on (320 dp, text ×2, light)",
-      "sha256": "1b6261b5a6e34ea489c20ea3a86aae31589ecd825e2f3a7b8b89047159db7468",
-      "bytes": 172095,
+      "sha256": "ca16a27524a13208012820a3e4254f0dc200f1570bd9a84313070da26daf883d",
+      "bytes": 155318,
       "width": 960,
       "height": 2340
     },
@@ -2412,8 +3240,8 @@
       "file": "me_reached-row_dark_320x2.png",
       "state": "PG3",
       "test": "PG3 Me's Reached goals row (320 dp, text ×2, dark)",
-      "sha256": "1b4a648c0a47890c5d0fa7a87e6d1c9de23af3aaba2642f8f0c471d9f0b47373",
-      "bytes": 183058,
+      "sha256": "0db74368789ee5f062842060bcc5a65d00c0ab0ec5ba196834cd3cbac8170818",
+      "bytes": 189720,
       "width": 960,
       "height": 2340
     },
@@ -2421,8 +3249,8 @@
       "file": "me_reached-row_light_320x2.png",
       "state": "PG3",
       "test": "PG3 Me's Reached goals row (320 dp, text ×2, light)",
-      "sha256": "b2558e1d5d0efafee79b2f3ef1560e1df220e3fe916482495b9875805c0c96bb",
-      "bytes": 183272,
+      "sha256": "c83f71b701358c32ee5f19fd2150b718e3ca1cddbacb74acfef1e1d0fcfcf776",
+      "bytes": 189992,
       "width": 960,
       "height": 2340
     },
@@ -2430,8 +3258,8 @@
       "file": "me_round-up-on_dark_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, dark)",
-      "sha256": "d1d9568f689d5905711fbc099de3499efd92ffbf461b2e35b33369e71e96e561",
-      "bytes": 171377,
+      "sha256": "20228295e4aa49d7da41c1c9a237040f8ff6b52cb0ed69dc9baeed33a5916b36",
+      "bytes": 185168,
       "width": 960,
       "height": 2340
     },
@@ -2439,8 +3267,8 @@
       "file": "me_round-up-on_light_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
-      "sha256": "4825acde9f7e5b9af418d1eb002ffc7f7f54e9d75a86769d6393f3c8a2f1ed4e",
-      "bytes": 171442,
+      "sha256": "5d771903788d828672f102639740c1ab11d2220b184179ef175e42cb02ed051d",
+      "bytes": 184810,
       "width": 960,
       "height": 2340
     },
@@ -2466,8 +3294,8 @@
       "file": "me_year-review-row_light_320x2.png",
       "state": "YR12",
       "test": "YR12 the row in Me → Your pig (320 dp, text ×2, light)",
-      "sha256": "e8e8ecdcd8eaefec0d5b18beb7b43d0d24ccc50e04ba598409b752d0b06f87b7",
-      "bytes": 168255,
+      "sha256": "1835289bef54eea368b29ccbd81b4acaacb35f0b193018c44196c01a538510f2",
+      "bytes": 175723,
       "width": 960,
       "height": 2340
     },
@@ -2540,6 +3368,78 @@
       "test": "PS1 Patterns: three patterns (360 dp, text ×1, light)",
       "sha256": "4d7146fc4f2289ddc29d7544f01e268da90bcc7ed5f2f79f3e9ee31e903cf496",
       "bytes": 148245,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "pig-outfits_grid_dark_464x1.png",
+      "state": "OF1",
+      "test": "OF1 each outfit on each face (dark)",
+      "sha256": "ca9de4aa44c7f8a8b5ee51a865018057cbf9022f0a873e60279de25668730895",
+      "bytes": 114333,
+      "width": 1392,
+      "height": 816
+    },
+    {
+      "file": "pig-outfits_grid_light_464x1.png",
+      "state": "OF1",
+      "test": "OF1 each outfit on each face (light)",
+      "sha256": "a3c061b368364d142b46151d4d0dfe461e434cea6bcf46384a86e3be073ef336",
+      "bytes": 109144,
+      "width": 1392,
+      "height": 816
+    },
+    {
+      "file": "pig-outfits_sheet-end_dark_320x2.png",
+      "state": "OF2",
+      "test": "OF2 the outfit sheet (320 dp, text ×2, dark)",
+      "sha256": "2fdd40ffe0c7da654b631ec6648d92ab7c679bfe464a9236359b78ae5bb59216",
+      "bytes": 136497,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pig-outfits_sheet-end_light_320x2.png",
+      "state": "OF2",
+      "test": "OF2 the outfit sheet (320 dp, text ×2, light)",
+      "sha256": "462d19663ab9bc47c861b278cb0ba1d25fd2845d34dfbac07e4dc1f7cb5cbb4a",
+      "bytes": 134914,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pig-outfits_sheet_dark_320x2.png",
+      "state": "OF2",
+      "test": "OF2 the outfit sheet (320 dp, text ×2, dark)",
+      "sha256": "f7587a3c6d2dcb94ba40fae9ca4d271b9168ca4e5653a764c39f615ec374257f",
+      "bytes": 146874,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pig-outfits_sheet_dark_360x1.png",
+      "state": "OF2",
+      "test": "OF2 the outfit sheet (360 dp, text ×1, dark)",
+      "sha256": "285ab585aa4ee2adc8a822a3f9d315145652b6adedb2edf2c8f038b2ef227258",
+      "bytes": 125579,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "pig-outfits_sheet_light_320x2.png",
+      "state": "OF2",
+      "test": "OF2 the outfit sheet (320 dp, text ×2, light)",
+      "sha256": "5f14fec36891810ed6a4c056885052e944cfbf7e8bacacbc5db8c9315e8429cf",
+      "bytes": 144873,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pig-outfits_sheet_light_360x1.png",
+      "state": "OF2",
+      "test": "OF2 the outfit sheet (360 dp, text ×1, light)",
+      "sha256": "260a4fcac32a3e7053914509b46fef1e002256700d897aff60b21c847fc712c3",
+      "bytes": 123745,
       "width": 1080,
       "height": 2340
     },
@@ -2619,8 +3519,8 @@
       "file": "plus_offer-end_dark_320x2.png",
       "state": "PL1",
       "test": "PL1 the paywall, the offer (320 dp, text ×2, dark)",
-      "sha256": "64a2a2665785beb7515ecfc9a3ff707d48d77ee551418526e0a1f842eed003c6",
-      "bytes": 178940,
+      "sha256": "0c097edc67bf12631937b908656b23620f3248174a17bcdc3ac33975482a9f5e",
+      "bytes": 196544,
       "width": 960,
       "height": 2340
     },
@@ -2628,8 +3528,8 @@
       "file": "plus_offer-end_light_320x2.png",
       "state": "PL1",
       "test": "PL1 the paywall, the offer (320 dp, text ×2, light)",
-      "sha256": "91fdcaf29d4dfa8d696cd074e1072932910b5c426047df82a282aba8ab8a0af4",
-      "bytes": 179902,
+      "sha256": "b4e9413fdd86810b3ca0fed39bec344a76eed7a4e92c3d58d1d886eedfaa48b9",
+      "bytes": 197653,
       "width": 960,
       "height": 2340
     },
@@ -2691,8 +3591,8 @@
       "file": "plus_pending_dark_320x2.png",
       "state": "PL2",
       "test": "PL2 a pending payment's note (320 dp, text ×2, dark)",
-      "sha256": "4f05794ec4302dc4abd4d5c9a0f1575178057dbf73fbe52b963b8004c2bbbc4c",
-      "bytes": 210995,
+      "sha256": "7a1fdbbbf73135784af0becaa0685bcb961952575afab50bdef323ee5f882ded",
+      "bytes": 206586,
       "width": 960,
       "height": 2340
     },
@@ -2700,8 +3600,8 @@
       "file": "plus_pending_light_320x2.png",
       "state": "PL2",
       "test": "PL2 a pending payment's note (320 dp, text ×2, light)",
-      "sha256": "ea3317e56c17185faf59b8e342ca4150e9eb6d79df1cbadeeb9214eee8b19145",
-      "bytes": 212426,
+      "sha256": "f479bdf2a1e7da05989d9c2436fadbed6b90b8bf32e5dfb16dc830ffd67796c4",
+      "bytes": 208272,
       "width": 960,
       "height": 2340
     },
@@ -2997,8 +3897,8 @@
       "file": "restore_wrong-password-end_dark_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, dark)",
-      "sha256": "5e1aa6b5c2a1078717cdb63947c1a3d6207c545ec50c5066cf94a59e4fd6e98f",
-      "bytes": 200594,
+      "sha256": "04521c7b87f01f02e834728dd6d4990dfdf2abff4c80835b5f7676096dcf0c1b",
+      "bytes": 199303,
       "width": 960,
       "height": 2340
     },
@@ -3006,8 +3906,8 @@
       "file": "restore_wrong-password-end_light_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, light)",
-      "sha256": "058bdb3ef50224d2412de0ef106c01c3b396baf18430a3c84c572b6a8a1de6ba",
-      "bytes": 200072,
+      "sha256": "aede4875a41756df69b870fe79af8bf92a481ae0fc6e99daef1a9eb609c17818",
+      "bytes": 200568,
       "width": 960,
       "height": 2340
     },
@@ -3015,8 +3915,8 @@
       "file": "restore_wrong-password_dark_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, dark)",
-      "sha256": "6f9d2fa3af820bade4e7175d02feac4ddabcf92ede665951e50b6f3dde1dbd00",
-      "bytes": 203175,
+      "sha256": "b8f70b92923520156ae46916c2611265822b3b700d3ec65a634998cbb2393fb7",
+      "bytes": 201808,
       "width": 960,
       "height": 2340
     },
@@ -3024,8 +3924,8 @@
       "file": "restore_wrong-password_dark_360x1.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (360 dp, text ×1, dark)",
-      "sha256": "ece4dc7091acf4e22fc5f9f53323fcd17fd725531050e5924f4a8cb92153687c",
-      "bytes": 132394,
+      "sha256": "72015d9fd1047a407440718f27c042e899420d3ade093e2a9ba27d34cf3e0885",
+      "bytes": 131742,
       "width": 1080,
       "height": 2340
     },
@@ -3033,8 +3933,8 @@
       "file": "restore_wrong-password_light_320x2.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (320 dp, text ×2, light)",
-      "sha256": "63bda52bc3ce0d8452a847fce49a3b28bb46552b94054152ce6e1e8014d9b37d",
-      "bytes": 202103,
+      "sha256": "6187377f476a48021403d072afdbf0c0622bd9f4b7b0c099caca421f7f06fa68",
+      "bytes": 202547,
       "width": 960,
       "height": 2340
     },
@@ -3042,8 +3942,8 @@
       "file": "restore_wrong-password_light_360x1.png",
       "state": "RS2",
       "test": "RS2 Restore: a wrong password (360 dp, text ×1, light)",
-      "sha256": "b464fb374a6fd934eda288661aadc6fa3d712a1af476b724270c7384303ffe33",
-      "bytes": 132369,
+      "sha256": "f2a5b7646aa8a7c3a5e5aa48604082ce0eb60445a71214e6c8589a6e8b36473d",
+      "bytes": 132445,
       "width": 1080,
       "height": 2340
     },
@@ -3107,6 +4007,60 @@
       "test": "an empty week (360 dp, text ×1, light)",
       "sha256": "e7d74083ca1ab6e02a59b629dbb3048c33fcd271053a14e14bb5ee453416548c",
       "bytes": 74094,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "summary_let-go_dark_320x2.png",
+      "state": "WL5",
+      "test": "WL5 Summary: what was let go, a line of its own (320 dp, text ×2, dark)",
+      "sha256": "c3047cabce28d2b03b9eaa4fd7296bd28dbea9c16b26293cd2d72688ecdb31b4",
+      "bytes": 189146,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_let-go_light_320x2.png",
+      "state": "WL5",
+      "test": "WL5 Summary: what was let go, a line of its own (320 dp, text ×2, light)",
+      "sha256": "b87d07cba4124f9ab76723e0f2ce0438b9df33a350131bd7bb4dccc719fd6334",
+      "bytes": 189116,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_dark_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (320 dp, text ×2, dark)",
+      "sha256": "95511600de6e75565ef29e4f0a5f05959e7853a6155716f118665640dd972ea9",
+      "bytes": 194524,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_dark_360x1.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (360 dp, text ×1, dark)",
+      "sha256": "8213ac900a5773fd57ee8aae1ba40a8d239aa72789c6880a0e679b2626f62c0a",
+      "bytes": 173595,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_light_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (320 dp, text ×2, light)",
+      "sha256": "741ae947ba1275c202de2e68e7b6955d196271d2c0d53d5bc9e82c2db3b8198f",
+      "bytes": 195765,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_light_360x1.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (360 dp, text ×1, light)",
+      "sha256": "1e9db094b84c91cae114f1e4231d31146ed97c02061d524e679b5126662e6408",
+      "bytes": 174975,
       "width": 1080,
       "height": 2340
     },
@@ -3330,8 +4284,8 @@
       "file": "take-out_too-much_dark_320x2.png",
       "state": "TG1",
       "test": "TG1 the take-out sheet: more than you've saved (320 dp, text ×2, dark)",
-      "sha256": "8d0bac501934053282aae3f9b1c0994a8e2023257351a38a201b0598b24dc79f",
-      "bytes": 125541,
+      "sha256": "090bef4ad780d05bd5b5392142ab5ac2bb038237a7b58239751f7c6704547cfc",
+      "bytes": 124311,
       "width": 960,
       "height": 2340
     },
@@ -3339,8 +4293,8 @@
       "file": "take-out_too-much_light_320x2.png",
       "state": "TG1",
       "test": "TG1 the take-out sheet: more than you've saved (320 dp, text ×2, light)",
-      "sha256": "51ca067dc3c9f2ac72a4524c7334101f63f6720724a4db5201eccd827ba3d386",
-      "bytes": 125556,
+      "sha256": "95669021c7b4c95185ca9eceb990184df87a86a12860190a5bc7bf4c60f33da8",
+      "bytes": 125694,
       "width": 960,
       "height": 2340
     },
@@ -3420,8 +4374,8 @@
       "file": "theme-picker_plum_dark_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, dark",
-      "sha256": "e245cc9d8a09b8941780b710323e1ff7b93655fb81bfec5e9f6678ccacb6e912",
-      "bytes": 153389,
+      "sha256": "0f0e6ab9074f7aee589ae80a2be38e768f424bf38aa1b309b3ca90df2e7cba1e",
+      "bytes": 123362,
       "width": 1080,
       "height": 2340
     },
@@ -3429,8 +4383,8 @@
       "file": "theme-picker_plum_light_360x1.png",
       "state": "TP1",
       "test": "Me → Theme, the picker, light",
-      "sha256": "202fa2cdd16acb25632b5cfdf7598059e197297ff95e3a22a2115cacc72acce3",
-      "bytes": 152291,
+      "sha256": "94bdb92563bc0198d9dcc534bcebf7b225081bdcb64b7081ed31660af4be1cfa",
+      "bytes": 122512,
       "width": 1080,
       "height": 2340
     },
@@ -3837,6 +4791,150 @@
       "sha256": "4cdd48ec31ff3f3b95940b0f3d006438456e0dec0495deaa01043c792b6972ec",
       "bytes": 175077,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named-end_dark_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, dark)",
+      "sha256": "d5d34b52521df06d09017df780b27f0b424ed59379550c07b6054affcc95b8cf",
+      "bytes": 137267,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named-end_light_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, light)",
+      "sha256": "0f74e7ae45c6fb28a5d2f1e51221ec5f7b62ea86c19f6dbf273de7b5659fc7b1",
+      "bytes": 138456,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_dark_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, dark)",
+      "sha256": "2e98a40bca645381159b6c107687a1ead5bcf362573dc8ab7c995347480b22db",
+      "bytes": 143903,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_dark_360x1.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (360 dp, text ×1, dark)",
+      "sha256": "02a2b2529d16964baa1d3708ec281787962abef75faadcb115ed132fecbbed58",
+      "bytes": 145188,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_light_320x2.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (320 dp, text ×2, light)",
+      "sha256": "6065c2817a506540676f483001a81781b7ff92202ede2e64c742fbbc5808ee89",
+      "bytes": 145000,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "want-sheet_named_light_360x1.png",
+      "state": "WL3",
+      "test": "WL3 \"Add something\", a name typed (360 dp, text ×1, light)",
+      "sha256": "b3beca550236960ff7f19d667ae963f0a145526d724e9b19ed7939d0fcc957e7",
+      "bytes": 148419,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_dark_320x2.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (320 dp, text ×2, dark)",
+      "sha256": "00f908212d3bcb450b2d76ad31de304e491d3967062c902aa11042f8da05774b",
+      "bytes": 157784,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_dark_360x1.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (360 dp, text ×1, dark)",
+      "sha256": "67397aa5d0b6ed24704ecc1cef6e3b1b2aafac31f2ca952da44537eb5aa12606",
+      "bytes": 95914,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_light_320x2.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (320 dp, text ×2, light)",
+      "sha256": "c0b061d6522b584e284d417361adae198cc0a81f781548d77b5d65c09b72fcda",
+      "bytes": 157723,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_empty_light_360x1.png",
+      "state": "WL1",
+      "test": "WL1 the wait list, empty (360 dp, text ×1, light)",
+      "sha256": "dbcfd0eb03576f1f578c0fe417813fc914d0728720ce46a399bd7b5ca8596df8",
+      "bytes": 96081,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_three-end_dark_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, dark)",
+      "sha256": "c55b6b052c73b7c4777424033562570243a82a78fc0518077f86cf5d9863ccbd",
+      "bytes": 182277,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three-end_light_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, light)",
+      "sha256": "3adee47b5b7bfd0b209706bcf80ee79de48921d9d32273da64d3fe2deb6c8ad7",
+      "bytes": 182930,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_dark_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, dark)",
+      "sha256": "d10fd2eddf2f9ddb1d683faa9a58ae5390759efa56e6a2a113fa1a34b91829ba",
+      "bytes": 188479,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_dark_360x1.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (360 dp, text ×1, dark)",
+      "sha256": "e3805f0b013ec9875e4ac4c01280cb7ca0e2a6294feff05c3f62a9fa1b48f7d6",
+      "bytes": 150765,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_light_320x2.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (320 dp, text ×2, light)",
+      "sha256": "247d33c74c022778eee98ee12e662a2c52d2488b7b0ae27c9450462222d92734",
+      "bytes": 188795,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "wants_three_light_360x1.png",
+      "state": "WL2",
+      "test": "WL2 the wait list: due today, tomorrow, in a week (360 dp, text ×1, light)",
+      "sha256": "02fa399353123789225a39438ef65cb0006b1c0cdac734126c55a4206059ab79",
+      "bytes": 150929,
+      "width": 1080,
       "height": 2340
     },
     {

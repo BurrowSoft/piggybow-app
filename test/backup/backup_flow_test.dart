@@ -126,7 +126,8 @@ void main() {
     ))!;
     expect(back.journal.entries.values.single['note'], 'ข้าวมันไก่');
     expect(back.journal.settings['currency'], 'THB');
-    expect(back.prefs.localeCode, 'en');
+    // Me → Language (English here) is this phone's: never in the file.
+    expect(back.prefs.localeCode, isNull);
   });
 
   testWidgets('a restore replaces the journal and applies the settings that '
@@ -142,9 +143,9 @@ void main() {
     final entries = (await tester.runAsync(app.journal.entries))!;
     expect([for (final e in entries) e.note], ['Bus']);
     expect(await tester.runAsync(app.journal.currency), 'EUR');
-    // The file's Thai is never applied: the app follows this phone (English).
+    // The file's Thai is never applied: this phone's choice (English) stays.
     expect(app.session.locale.languageCode, 'en');
-    expect(app.prefs.localeCode, isNot('th'));
+    expect(app.prefs.language, 'en');
     expect(app.session.themeMode, ThemeMode.dark);
     expect(app.session.chosenPalette, PlusPalette.plum);
     expect(app.session.pigName, 'Oink');
