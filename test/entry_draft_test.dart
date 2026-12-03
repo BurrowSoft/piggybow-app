@@ -128,6 +128,35 @@ void main() {
     await journal.close();
   });
 
+  test('the want a "Yes, add it" sheet answers is kept with it, through a recovered photo and a start; '
+      'a draft kept before there was one reads without', () async {
+    const boots = EntryDraft(type: EntryType.spent, amount: '1200.00', note: 'Boots', wantId: 'want-boots');
+    final first = await start();
+    final photo = await first.savePhoto(jpeg(1));
+    await first.saveDraft(boots.tried().withPhoto(photo));
+    expect(drafts.text, isNotNull, reason: 'kept');
+    expect((jsonDecode(drafts.text!) as Map<String, Object?>)['want'], 'want-boots');
+    await first.close();
+    final second = await start();
+    final back = await second.pendingDraft();
+    expect(back?.wantId, 'want-boots');
+    expect(back?.photo, photo);
+    expect(back?.note, 'Boots');
+
+    // An older draft has no "want": it reads, answering no want.
+    final saved = clock.now.toIso8601String();
+    final older = {'saved_at': saved, ...draft.toJson()}..remove('want');
+    drafts.text = jsonEncode(older);
+    final read = await second.pendingDraft();
+    expect(read?.note, draft.note);
+    expect(read?.wantId, isNull);
+    // One that isn't text is off, like any field of the wrong type.
+    drafts.text = jsonEncode({...older, 'want': 7});
+    expect(await second.pendingDraft(), isNull);
+    expect(drafts.text, isNull, reason: 'deleted');
+    await second.close();
+  });
+
   test('Delete all my data deletes the draft', () async {
     final journal = await start();
     await journal.saveDraft(draft);

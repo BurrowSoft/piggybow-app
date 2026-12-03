@@ -11,6 +11,7 @@ import '../../core/button_label.dart';
 import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
 import '../../core/reveal_focused.dart';
@@ -52,8 +53,10 @@ import 'undo_delete.dart';
 /// own messenger), after a spend with the round-up offer when there's one
 /// (sayAdded, feature 28); after Add again today, "Added again for today";
 /// and after a delete, "Deleted." with Undo. [prefill] starts a new spend
-/// with an amount and a note (the wait list's "Yes, add it", feature 35);
-/// [onAdded] hears the entry an add saved, before "Added" shows.
+/// with an amount and a note (the wait list's "Yes, add it", feature 35),
+/// and [wantId] names that want: an add answers it, before "Added" shows.
+/// The want is kept with a draft like the fields are, so a sheet a photo
+/// pick left still answers it when it comes back (restoreDraft).
 Future<bool> showEntrySheet(
   BuildContext context, {
   EntryType start = EntryType.spent,
@@ -61,11 +64,12 @@ Future<bool> showEntrySheet(
   String? goalId,
   EntryDraft? draft,
   EntryPrefill? prefill,
-  Future<void> Function(Entry added)? onAdded,
+  String? wantId,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final services = context.services;
+  final today = services.localDay.todayWire;
   final locale = context.readSession.device.localeName;
   // After a key, where the focus goes once a message with Undo or Save
   // closes (F-UNDO-1): the row this entry has on screen and the ones next to
@@ -93,6 +97,7 @@ Future<bool> showEntrySheet(
         goalId: goalId,
         draft: draft,
         prefill: prefill,
+        wantId: editing == null ? wantId : null,
       ),
     ),
   );
@@ -127,7 +132,10 @@ Future<bool> showEntrySheet(
     return true;
   }
   if (result is _Added && editing == null) {
-    await onAdded?.call(result.entry);
+    // Nothing when the want went or was answered meanwhile (wantAdded).
+    if (wantId != null) {
+      await services.journal.wantAdded(wantId, entryId: result.entry.id, today: today);
+    }
     // A happy moment, maybe: the 30th noted day asks for a rating.
     unawaited(_askOnNotedDay(services));
     await sayAdded(
@@ -209,6 +217,7 @@ class EntrySheet extends StatefulWidget {
     this.goalId,
     this.draft,
     this.prefill,
+    this.wantId,
   });
 
   final EntryType start;
@@ -223,6 +232,9 @@ class EntrySheet extends StatefulWidget {
 
   /// A new entry's amount and note to start with; never for an edit.
   final EntryPrefill? prefill;
+
+  /// The want a new spend answers ("Yes, add it"), kept with a draft.
+  final String? wantId;
 
   @override
   State<EntrySheet> createState() => _EntrySheetState();
@@ -500,6 +512,7 @@ class _EntrySheetState extends State<EntrySheet> {
       repeat: _repeat.id,
       photo: _photo,
       picked: {..._picked},
+      wantId: widget.wantId,
     );
   }
 
@@ -526,29 +539,32 @@ class _EntrySheetState extends State<EntrySheet> {
             TestId(
               'photo-take',
               button: true,
-              child: ListTile(
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
                 leading: const Icon(Icons.photo_camera_outlined),
                 title: Text(l10n.entryPhotoTake),
                 onTap: () => Navigator.of(context).pop(ReceiptSource.camera),
-              ),
+              )),
             ),
             TestId(
               'photo-choose',
               button: true,
-              child: ListTile(
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
                 leading: const Icon(Icons.photo_library_outlined),
                 title: Text(l10n.entryPhotoChoose),
                 onTap: () => Navigator.of(context).pop(ReceiptSource.gallery),
-              ),
+              )),
             ),
             TestId(
               'photo-cancel',
               button: true,
-              child: ListTile(
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
                 leading: const Icon(Icons.close),
                 title: Text(l10n.cancel),
                 onTap: () => Navigator.of(context).pop(),
-              ),
+              )),
             ),
           ],
         ),
@@ -1967,7 +1983,8 @@ class _RepeatRow extends StatelessWidget {
     return TestId(
       'add-repeat',
       button: off == null,
-      child: ListTile(
+      child: FocusRing(builder: (_, focus) => ListTile(
+        focusNode: focus,
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.repeat),
         title: Text(l10n.addRepeat),
@@ -1986,7 +2003,7 @@ class _RepeatRow extends StatelessWidget {
         ),
         trailing: off == null ? const Icon(Icons.chevron_right) : null,
         onTap: off == null ? onTap : null,
-      ),
+      )),
     );
   }
 }
