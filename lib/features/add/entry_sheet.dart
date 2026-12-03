@@ -11,6 +11,7 @@ import '../../core/button_label.dart';
 import '../../core/chip_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
 import '../../core/reveal_focused.dart';
@@ -538,29 +539,32 @@ class _EntrySheetState extends State<EntrySheet> {
             TestId(
               'photo-take',
               button: true,
-              child: ListTile(
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
                 leading: const Icon(Icons.photo_camera_outlined),
                 title: Text(l10n.entryPhotoTake),
                 onTap: () => Navigator.of(context).pop(ReceiptSource.camera),
-              ),
+              )),
             ),
             TestId(
               'photo-choose',
               button: true,
-              child: ListTile(
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
                 leading: const Icon(Icons.photo_library_outlined),
                 title: Text(l10n.entryPhotoChoose),
                 onTap: () => Navigator.of(context).pop(ReceiptSource.gallery),
-              ),
+              )),
             ),
             TestId(
               'photo-cancel',
               button: true,
-              child: ListTile(
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
                 leading: const Icon(Icons.close),
                 title: Text(l10n.cancel),
                 onTap: () => Navigator.of(context).pop(),
-              ),
+              )),
             ),
           ],
         ),
@@ -1979,7 +1983,8 @@ class _RepeatRow extends StatelessWidget {
     return TestId(
       'add-repeat',
       button: off == null,
-      child: ListTile(
+      child: FocusRing(builder: (_, focus) => ListTile(
+        focusNode: focus,
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.repeat),
         title: Text(l10n.addRepeat),
@@ -1998,7 +2003,7 @@ class _RepeatRow extends StatelessWidget {
         ),
         trailing: off == null ? const Icon(Icons.chevron_right) : null,
         onTap: off == null ? onTap : null,
-      ),
+      )),
     );
   }
 }

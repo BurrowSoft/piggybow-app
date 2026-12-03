@@ -5,6 +5,7 @@ import '../../core/app_dates.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/share_card.dart';
@@ -247,11 +248,12 @@ class _GoalShareScreenState extends State<GoalShareScreen> {
                         const SizedBox(height: 8),
                         TestId(
                           'goal-share-amounts',
-                          child: SwitchListTile(
+                          child: FocusRing(builder: (_, focus) => SwitchListTile(
+                            focusNode: focus,
                             title: Text(l10n.yirShowAmounts),
                             value: _amounts,
                             onChanged: (on) => setState(() => _amounts = on),
-                          ),
+                          )),
                         ),
                         const SizedBox(height: 16),
                         Padding(
