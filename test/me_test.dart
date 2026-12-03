@@ -148,6 +148,7 @@ void main() {
     tester,
   ) async {
     final app = await openMe(tester);
+    tester.expectScreen('me-screen');
     expect(byId('me-reminder-time'), findsNothing);
     await tester.tapId('me-reminder');
     await settle(tester, byId('me-reminder-time'));
@@ -476,6 +477,7 @@ void main() {
     await openMe(tester);
     await tester.tapId('me-privacy');
     await settle(tester, byId('me-privacy-screen'));
+    tester.expectScreen('me-privacy-screen');
     expect(byId('privacy-policy'), findsNothing);
   });
 
@@ -511,6 +513,7 @@ void main() {
     tester,
   ) async {
     await openMe(tester);
+    tester.expectScreen('me-screen');
     expect(byId('me-help'), findsNothing);
     await tester.scrollUntilVisible(
       byId('me-version'),

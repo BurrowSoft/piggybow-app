@@ -118,6 +118,7 @@ void main() {
       ) async {
         await open(tester, now: now, seed: (app) => spends(app, entries));
         await tester.revealId('home-idea');
+        expect(byId('home-idea'), findsOneWidget);
         expect(byId('home-year-review'), findsNothing);
         await tester.tapId('tab-me');
         await tester.revealId('me-letters');
@@ -133,6 +134,7 @@ void main() {
         seed: (app) => spends(app, 10),
       );
       await tester.tapId('home-year-review-not-now');
+      tester.expectScreen('home-screen');
       expect(byId('home-year-review'), findsNothing);
       expect(await tester.runAsync(app.journal.yearReviewHidden), 2026);
 
@@ -352,6 +354,7 @@ void main() {
       await tester.tapId('yir-next');
       await tester.tapId('yir-share');
       await settle(tester, byId('yir-share-screen'));
+      tester.expectScreen('yir-share-screen');
       expect(byId('yir-share-amounts'), findsNothing);
       expect(onCard('You noted 10 things this year.'), findsOneWidget);
     });

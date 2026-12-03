@@ -385,6 +385,7 @@ void main() {
         until: byId('goal-add-savings'),
         seed: (app) => app.journal.putGoal(bike()),
       );
+      expect(byId('goal-add-savings'), findsOneWidget);
       expect(line(), findsNothing);
     });
 
@@ -398,6 +399,7 @@ void main() {
           await save(app, 100, '2026-10-01');
         },
       );
+      expect(byId('goal-add-savings'), findsOneWidget);
       expect(line(), findsNothing);
     });
 
@@ -413,6 +415,7 @@ void main() {
           await save(app, 10000, '2026-10-01');
         },
       );
+      tester.expectScreen('goal-screen');
       expect(line(), findsNothing);
     });
   });

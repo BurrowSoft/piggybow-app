@@ -133,6 +133,7 @@ void main() {
       await tester.enterId('add-amount', '1');
       expectUncut(tester, saveLocked, 1, reason: 'T5 the amount');
       await tester.tapId('edit-delete');
+      expect(byId('edit-delete'), findsOneWidget);
       expect(byId('delete-confirm'), findsNothing);
       // The amount's line, and the sheet's line above the buttons.
       expectUncut(tester, saveLocked, 2, reason: 'T5 the sheet');

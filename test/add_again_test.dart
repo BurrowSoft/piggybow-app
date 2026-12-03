@@ -249,6 +249,7 @@ void main() {
         await app.journal.putGoal(bike(status: GoalStatus.ended));
       },
     );
+    expect(byId('tl-row-entry-1').hitTestable(), findsOneWidget);
     await longPress(tester, 'tl-row-entry-1');
     expect(byId('tl-repeat'), findsNothing);
     await tester.tapId('tl-row-entry-1');
@@ -265,6 +266,7 @@ void main() {
     await tester.enterId('add-amount', '99');
     await tester.tapId('edit-more');
     await tester.tapId('edit-repeat');
+    tester.expectScreen('timeline-screen');
     expect(byId('edit-save'), findsNothing);
     expect(find.text('Added again for today'), findsOneWidget);
     final all = await entries(tester, app);
@@ -327,6 +329,7 @@ void main() {
 
   testWidgets('without Plus, a spend in your own category offers no Add again', (tester) async {
     final app = await open(tester, plusOn: false, seed: bubble);
+    expect(byId('tl-row-entry-1').hitTestable(), findsOneWidget);
     await longPress(tester, 'tl-row-entry-1');
     expect(byId('tl-repeat'), findsNothing);
     expect(await entries(tester, app), hasLength(1));
@@ -388,6 +391,7 @@ void main() {
       },
     );
     expect((await entries(tester, app)).map((e) => e.type), contains(EntryType.withdraw));
+    expect(byId('tl-row-entry-2').hitTestable(), findsOneWidget);
     await longPress(tester, 'tl-row-entry-2');
     expect(byId('tl-repeat'), findsNothing);
     expect(await entries(tester, app), hasLength(2));

@@ -187,6 +187,7 @@ void main() {
             .push(GoalRoutes.detail('g1')),
       );
       await settle(tester, byId('goal-screen'));
+      tester.expectScreen('goal-screen');
       expect(byId('goal-menu'), findsNothing, reason: 'no Edit or End');
       expect(byId('goal-add-savings'), findsNothing);
       expect(find.textContaining('to go'), findsNothing);
@@ -337,6 +338,7 @@ void main() {
     );
     await tester.tapId('goal-card');
     await settle(tester, byId('goal-screen'));
+    tester.expectScreen('goal-screen');
     expect(find.text('Saves'), findsNothing);
   });
 
@@ -436,6 +438,7 @@ void main() {
     );
     GoRouter.of(tester.element(byId('home-screen'))).go(GoalRoutes.detail('g1'));
     await settle(tester, byId('goal-screen'));
+    tester.expectScreen('goal-screen');
     expect(byId('goal-menu'), findsNothing, reason: 'read-only');
     expect(find.text('Saves'), findsNothing);
   });
