@@ -26,10 +26,11 @@ class LaunchNightModeTest {
 
     @Test
     fun setOnlyWhenItChanges() {
-        // Never set: following the phone already.
-        assertFalse(LaunchNightMode.needsSet(null, UiModeManager.MODE_NIGHT_AUTO))
-        assertTrue(LaunchNightMode.needsSet(null, UiModeManager.MODE_NIGHT_YES))
-        assertTrue(LaunchNightMode.needsSet(null, UiModeManager.MODE_NIGHT_NO))
+        // No record (a first start, or after Clear storage, which may leave
+        // Android's mode as it was): set once, AUTO too.
+        for (mode in listOf(UiModeManager.MODE_NIGHT_AUTO, UiModeManager.MODE_NIGHT_NO, UiModeManager.MODE_NIGHT_YES)) {
+            assertTrue(LaunchNightMode.needsSet(null, mode))
+        }
         // The same again: nothing.
         for (mode in listOf(UiModeManager.MODE_NIGHT_AUTO, UiModeManager.MODE_NIGHT_NO, UiModeManager.MODE_NIGHT_YES)) {
             assertFalse(LaunchNightMode.needsSet(mode, mode))

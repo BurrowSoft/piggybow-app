@@ -11,8 +11,8 @@ import android.app.UiModeManager
  * sets it back to following the phone, and an uninstall removes it.
  *
  * Only "light" and "dark" fix it; "system", no choice yet, and anything else
- * follow the phone. Set only when it changes ([needsSet]), so a start with
- * nothing new costs no configuration change.
+ * follow the phone. Set only when it changes, or once with no record
+ * ([needsSet]), so a start with nothing new costs no configuration change.
  */
 object LaunchNightMode {
     // Flutter's prefs (shared_preferences' legacy API, lib/core/local_prefs.dart):
@@ -33,7 +33,10 @@ object LaunchNightMode {
             else -> UiModeManager.MODE_NIGHT_AUTO
         }
 
-    /** Never set ([last] null) is following the phone already. */
-    fun needsSet(last: Int?, wanted: Int): Boolean =
-        if (last == null) wanted != UiModeManager.MODE_NIGHT_AUTO else last != wanted
+    /**
+     * Whether [wanted] must be set: when it differs from the mode last set, and
+     * once with no record ([last] null: a first start, or after Android's
+     * Clear storage, which may leave Android's mode as it was).
+     */
+    fun needsSet(last: Int?, wanted: Int): Boolean = last != wanted
 }
