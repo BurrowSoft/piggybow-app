@@ -14,6 +14,9 @@
 # INVALID line in its log fails the run.
 . "$(dirname "$0")/lib.sh"
 guard_emulator
+# Tips rows talk only to this runner's mock: never on a build with a real tips
+# server (prod-release would send to PROD). Refuse any kind but tips-mock.
+[ "${KIND:-}" = tips-mock ] || { echo "STOP: kind '${KIND:-?}': these rows need kind=tips-mock (the mock tips server), never a real one"; exit 1; }
 
 LOG="$OUT/tips-mock.jsonl"
 CTL=http://127.0.0.1:8787
