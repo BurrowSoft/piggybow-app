@@ -175,6 +175,7 @@ void main() {
       hidden: {...SpendCategory.values.where((c) => c != SpendCategory.other)},
     );
     await tester.tapId('categories-other-toggle');
+    tester.expectScreen('categories-screen');
     expect(find.text('Keep at least one category showing'), findsNothing);
     expect(textIn('categories-other', 'Hidden'), findsOneWidget);
     await tester.tapId('categories-custom-1-toggle');
@@ -379,6 +380,7 @@ void main() {
       seed: (app) => spendIn(app, custom: 'c:a'),
     );
     await tester.tapId('home-add');
+    expect(byId('add-amount'), findsOneWidget);
     expect(byId('add-cat-custom-1'), findsNothing);
     expect(byId('add-cat-food'), findsOneWidget);
     await tester.tapId('add-back');
@@ -436,6 +438,7 @@ void main() {
       seed: (app) => spendIn(app, category: SpendCategory.food),
     );
     await tester.tapId('home-add');
+    expect(byId('add-amount'), findsOneWidget);
     expect(byId('add-cat-food'), findsNothing);
     await tester.tapId('add-back');
     await tester.tapId('tab-timeline');

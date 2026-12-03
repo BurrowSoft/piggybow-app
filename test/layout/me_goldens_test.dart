@@ -191,6 +191,7 @@ void main() {
       );
       await tester.tapId('me-privacy');
       await settle(tester, byId('me-privacy-screen'));
+      tester.expectScreen('me-privacy-screen');
       expect(find.textContaining('crash report'), findsNothing);
       await expectLayoutGoldens(
         tester,

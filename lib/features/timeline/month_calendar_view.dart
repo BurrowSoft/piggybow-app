@@ -375,7 +375,7 @@ class _Legend extends StatelessWidget {
 
 /// A day's sheet: the day and its totals, then its entries as Timeline's
 /// rows (a tap edits one, and the sheet follows); "You marked this day
-/// "Nothing today"." or "Nothing noted this day." when it has none.
+/// “Nothing today”." or "Nothing noted this day." when it has none.
 class _DaySheet extends StatefulWidget {
   const _DaySheet({required this.date});
 

@@ -64,7 +64,7 @@ void main() {
       expect(byId('challenge-start-${kind.id}'), findsOneWidget);
     }
     expect(en.chNoteWeek, 'Note 7 days');
-    expect(en.chNoSpendWeekendHow, 'Mark a Saturday and Sunday "Nothing today".');
+    expect(en.chNoSpendWeekendHow, 'Mark a Saturday and Sunday “Nothing today”.');
 
     await tester.tapId('challenge-start-note_seven_days');
     await tester.pumpAndSettle();
@@ -167,6 +167,7 @@ void main() {
   testWidgets('no challenge on: no line on Home', (tester) async {
     await open(tester);
     await settle(tester, byId('home-week'));
+    tester.expectScreen('home-screen');
     expect(byId('home-challenge'), findsNothing);
   });
 
@@ -208,6 +209,7 @@ void main() {
   ) async {
     final app = await open(tester, location: '/me/wants');
     await settle(tester, byId('wants-intro'));
+    tester.expectScreen('wants-screen');
     expect(byId('wants-challenge'), findsNothing);
     await tester.runAsync(
       () => app.journal.startChallenge(

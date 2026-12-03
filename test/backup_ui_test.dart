@@ -283,6 +283,7 @@ void main() {
 
     // Nothing picked: still choosing.
     await tester.tapId('restore-choose');
+    tester.expectScreen('restore-screen');
     expect(byId('restore-file'), findsNothing);
 
     // Too large to be a backup: said before any password.

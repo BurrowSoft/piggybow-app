@@ -688,6 +688,8 @@ void main() {
         'device.appearance': 'dark',
         'device.pig_name': 'Oink',
         'device.outfit': 'scarf',
+        // The app icon (feature 44): this phone's only, never in a file.
+        'device.app_icon': 'sleepy',
       });
       final local = await SharedLocalPrefs.load();
       await fill(store);
@@ -719,6 +721,23 @@ void main() {
       expect(json, contains('"pig_name":"Oink"'));
       // The pig's outfit (feature 46), as the theme travels.
       expect(json, contains('"outfit":"scarf"'));
+      // The app icon doesn't: a launcher's setting, which a restore would
+      // have to apply with the system's own alert.
+      expect(local.appIcon, 'sleepy');
+      expect(json, isNot(contains('"app_icon"')));
+      expect(json, isNot(contains('appIcon')));
+      expect(json, isNot(contains('"sleepy"')));
+    });
+
+    test('a restore never changes the app icon: neither the snapshot nor '
+        'the restore names it', () {
+      for (final path in ['lib/backup/backup_snapshot.dart', 'lib/backup/backup_flow.dart']) {
+        final source = File(path).readAsStringSync();
+        expect(source, contains('outfit'), reason: '$path: the prefs that travel are here');
+        for (final never in ['appIcon', 'AppIcon', 'app_icon']) {
+          expect(source, isNot(contains(never)), reason: '$path: $never');
+        }
+      }
     });
 
     test("the year review's put-away year: a season on this phone", () async {

@@ -109,6 +109,7 @@ void main() {
       'note in any case and with or without its accents', (tester) async {
     await open(tester);
     expect(rows(), hasLength(5));
+    tester.expectScreen('timeline-screen');
     expect(byId('tl-search-field'), findsNothing);
     await tester.tapId('tl-search');
     expect(byId('tl-search-field'), findsOneWidget);
@@ -191,6 +192,7 @@ void main() {
     await tester.tapId('tl-search');
     await search(tester, 'coffee');
     await tester.tapId('tl-search-close');
+    tester.expectScreen('timeline-screen');
     expect(byId('tl-search-field'), findsNothing);
     expect(byId('tl-search'), findsOneWidget);
     expect(rows(), hasLength(5));
@@ -309,6 +311,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    tester.expectScreen('timeline-screen');
     expect(byId('tl-search-field'), findsNothing);
     semantics.dispose();
   });

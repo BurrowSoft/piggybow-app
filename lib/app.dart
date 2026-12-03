@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'core/app_config.dart';
 import 'core/services.dart';
 import 'core/system_bars.dart';
+import 'features/app_icon/app_icon.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/reminder/reminder_sync.dart';
 import 'features/repeat/repeat_catch_up.dart';
@@ -43,7 +44,15 @@ class PiggybowApp extends StatelessWidget {
             child: ReminderSync(
               session: session,
               services: services,
-              child: ListenableBuilder(
+              // The app icon (feature 44), kept the applied one.
+              child: AppIconSync(
+                keeper: appIconKeeper(
+                  platform: services.appIcons,
+                  prefs: session.prefs,
+                  plus: services.plus,
+                ),
+                plus: services.plus,
+                child: ListenableBuilder(
                 // Plus too: a theme shows only while Plus is active; and the
                 // day: an outfit in its season (feature 46).
                 listenable: Listenable.merge([
@@ -105,6 +114,7 @@ class PiggybowApp extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
               ),
             ),
           ),

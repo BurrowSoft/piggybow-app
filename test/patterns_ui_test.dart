@@ -218,6 +218,7 @@ void main() {
     testWidgets('the teaser once there is enough, never the patterns; See '
         'Plus opens the paywall', (tester) async {
       await open(tester, seed: rich);
+      tester.expectScreen('summary-screen');
       expect(byId('sum-patterns'), findsNothing);
       expect(
         textIn('sum-patterns-teaser', 'Patterns in how your spends felt'),
@@ -249,6 +250,7 @@ void main() {
 
     testWidgets('not enough yet: no teaser at all', (tester) async {
       await open(tester, seed: few);
+      tester.expectScreen('summary-screen');
       expect(byId('sum-patterns-teaser'), findsNothing);
       expect(byId('sum-patterns'), findsNothing);
     });
@@ -257,6 +259,7 @@ void main() {
       final o = await open(tester, seed: rich);
       await tester.tapId('sum-patterns-hide');
       await tester.pumpAndSettle();
+      tester.expectScreen('summary-screen');
       expect(byId('sum-patterns-teaser'), findsNothing);
       expect(o.app.prefs.patternsTeaserHidden, isTrue);
       await tester.tapId('tab-home');
@@ -271,6 +274,7 @@ void main() {
 
   testWidgets('a build without Plus: no card, no teaser', (tester) async {
     await open(tester, seed: rich, plusBuild: false);
+    tester.expectScreen('summary-screen');
     expect(byId('sum-patterns'), findsNothing);
     expect(byId('sum-patterns-teaser'), findsNothing);
   });

@@ -15,7 +15,7 @@ import '../helpers.dart';
 /// The backup screens' outside world for a widget test (BackupHooks): a
 /// stand-in "sealed" file (the password beside the data, checked on opening
 /// as the real tag is), a picker that copies [picked] into the cache's
-/// restore folder as MainActivity does (or throws [pickError]), a share
+/// restore folder as PiggybowActivity does (or throws [pickError]), a share
 /// sheet that records each file's name, and a real cache folder. The real
 /// crypto is backup_flow_test's.
 class FakeBackup {

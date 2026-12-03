@@ -103,6 +103,7 @@ void main() {
     (tester) async {
       final app = await openTimeline(tester);
       await tester.tapId('tl-empty-add');
+      expect(byId('add-amount'), findsOneWidget);
       expect(
         find.text('Enter an amount.'),
         findsNothing,
@@ -170,6 +171,7 @@ void main() {
       final app = await openTimeline(tester);
       await tester.tapId('tl-empty-add');
       await tester.tapId('add-seg-saved');
+      expect(byId('add-amount'), findsOneWidget);
       expect(byId('add-cat-food'), findsNothing);
       expect(byId('add-feel-worth'), findsNothing);
       expect(

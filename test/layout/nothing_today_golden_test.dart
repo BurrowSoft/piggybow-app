@@ -82,6 +82,33 @@ void main() {
       }
     });
 
+    testWidgets('NT3 "Noted" with Undo under it, as every message with a '
+        'button (F-UNDO-1) ($c)', (tester) async {
+      await open(tester, c);
+      await tester.scrollUntilVisible(
+        byId('home-week-nothing'),
+        200,
+        scrollable: homeList(),
+      );
+      await tester.pumpAndSettle();
+      await tester.tapId('home-week-nothing');
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Noted: a no-spend day.'), findsOneWidget);
+      await expectSoundLayout(tester, reason: 'NT3');
+      if (c.takesGolden) {
+        await expectLayoutGolden(
+          tester,
+          c,
+          screen: 'home',
+          state: 'nothing-today-noted',
+          stateId: 'NT3',
+        );
+      }
+    });
+
     testWidgets('NT2 the no-spend day: the pig\'s line ($c)', (tester) async {
       await open(tester, c);
       await tester.tapId('home-week-nothing');

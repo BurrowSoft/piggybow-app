@@ -53,6 +53,14 @@ struct PiggybowShortcuts: AppShortcutsProvider {
 enum LaunchAction {
   static let voiceAddSpend = "voiceAddSpend"
 
+  /// The Home Screen quick action's "Add a spend" (SceneDelegate.swift), as
+  /// Android's launcher shortcut: the Add sheet on Spent, with no amount.
+  static let addSpend = "addSpend"
+
+  /// The quick action's type, as Info.plist's UIApplicationShortcutItems
+  /// names it.
+  static let addSpendShortcutType = "addSpend"
+
   static var pending: String?
   static var amount: String?
 

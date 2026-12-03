@@ -130,6 +130,7 @@ void main() {
   ) async {
     final app = await openMe(tester);
     await choose(tester, 'de');
+    tester.expectScreen('me-screen');
     expect(byId('language-sheet'), findsNothing);
     expect(app.prefs.language, 'de');
     expect(app.session.locale, const Locale('de'));
