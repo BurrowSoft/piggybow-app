@@ -15,7 +15,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../core/device.dart' show settingsChannel;
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../session/app_session.dart';
