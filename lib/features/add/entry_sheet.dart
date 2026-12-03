@@ -51,8 +51,10 @@ import 'undo_delete.dart';
 /// own messenger), after a spend with the round-up offer when there's one
 /// (sayAdded, feature 28); after Add again today, "Added again for today";
 /// and after a delete, "Deleted." with Undo. [prefill] starts a new spend
-/// with an amount and a note (the wait list's "Yes, add it", feature 35);
-/// [onAdded] hears the entry an add saved, before "Added" shows.
+/// with an amount and a note (the wait list's "Yes, add it", feature 35),
+/// and [wantId] names that want: an add answers it, before "Added" shows.
+/// The want is kept with a draft like the fields are, so a sheet a photo
+/// pick left still answers it when it comes back (restoreDraft).
 Future<bool> showEntrySheet(
   BuildContext context, {
   EntryType start = EntryType.spent,
@@ -60,11 +62,12 @@ Future<bool> showEntrySheet(
   String? goalId,
   EntryDraft? draft,
   EntryPrefill? prefill,
-  Future<void> Function(Entry added)? onAdded,
+  String? wantId,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final services = context.services;
+  final today = services.localDay.todayWire;
   final locale = context.readSession.device.localeName;
   // A screen reader on: the offer waits for the person (sayAdded).
   final readAloud = MediaQuery.accessibleNavigationOf(context);
@@ -89,6 +92,7 @@ Future<bool> showEntrySheet(
         goalId: goalId,
         draft: draft,
         prefill: prefill,
+        wantId: editing == null ? wantId : null,
       ),
     ),
   );
@@ -103,7 +107,10 @@ Future<bool> showEntrySheet(
     return true;
   }
   if (result is _Added && editing == null) {
-    await onAdded?.call(result.entry);
+    // Nothing when the want went or was answered meanwhile (wantAdded).
+    if (wantId != null) {
+      await services.journal.wantAdded(wantId, entryId: result.entry.id, today: today);
+    }
     // A happy moment, maybe: the 30th noted day asks for a rating.
     unawaited(_askOnNotedDay(services));
     await sayAdded(
@@ -185,6 +192,7 @@ class EntrySheet extends StatefulWidget {
     this.goalId,
     this.draft,
     this.prefill,
+    this.wantId,
   });
 
   final EntryType start;
@@ -199,6 +207,9 @@ class EntrySheet extends StatefulWidget {
 
   /// A new entry's amount and note to start with; never for an edit.
   final EntryPrefill? prefill;
+
+  /// The want a new spend answers ("Yes, add it"), kept with a draft.
+  final String? wantId;
 
   @override
   State<EntrySheet> createState() => _EntrySheetState();
@@ -476,6 +487,7 @@ class _EntrySheetState extends State<EntrySheet> {
       repeat: _repeat.id,
       photo: _photo,
       picked: {..._picked},
+      wantId: widget.wantId,
     );
   }
 

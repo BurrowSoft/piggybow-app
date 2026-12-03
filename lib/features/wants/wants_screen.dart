@@ -393,11 +393,10 @@ class WantQuestion extends StatelessWidget {
 }
 
 /// "Yes, add it": Add opens on Spent with the want's amount and its name as
-/// the note; a saved spend answers the want. Add closed unsaved leaves it
+/// the note; a saved spend answers the want, even from a sheet a photo pick
+/// left and the next start brought back. Add closed unsaved leaves it
 /// waiting.
 Future<void> addWantNow(BuildContext context, Want want) async {
-  final services = context.services;
-  final today = services.localDay.todayWire;
   await showEntrySheet(
     context,
     prefill: EntryPrefill(
@@ -405,13 +404,7 @@ Future<void> addWantNow(BuildContext context, Want want) async {
       currency: want.currency,
       note: want.name,
     ),
-    onAdded: (entry) async {
-      await services.journal.wantAdded(
-        want.id,
-        entryId: entry.id,
-        today: today,
-      );
-    },
+    wantId: want.id,
   );
 }
 
