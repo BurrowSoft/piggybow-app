@@ -121,7 +121,9 @@ void main() {
 
   testWidgets('the goal reached: "Share this goal" between "Start a new '
       'goal" and "Done", outlined', (tester) async {
-    await open(tester, location: '/home/goal/g1/done');
+    // Bike already celebrated: the screen tested is this route's own, not
+    // the one Home would push over it.
+    await open(tester, location: '/home/goal/g1/done', celebrated: true);
     await settle(tester, byId('goal-done-share'));
     final ids = ['goal-done-new', 'goal-done-share', 'goal-done-close'];
     final tops = [for (final id in ids) tester.getTopLeft(byId(id)).dy];
