@@ -167,6 +167,7 @@ void main() {
   testWidgets('no challenge on: no line on Home', (tester) async {
     await open(tester);
     await settle(tester, byId('home-week'));
+    tester.expectScreen('home-screen');
     expect(byId('home-challenge'), findsNothing);
   });
 
@@ -208,6 +209,7 @@ void main() {
   ) async {
     final app = await open(tester, location: '/me/wants');
     await settle(tester, byId('wants-intro'));
+    tester.expectScreen('wants-screen');
     expect(byId('wants-challenge'), findsNothing);
     await tester.runAsync(
       () => app.journal.startChallenge(

@@ -291,6 +291,7 @@ void main() {
     );
     await tester.tapId('tab-summary');
     await settle(tester, byId('sum-period-label'));
+    tester.expectScreen('summary-screen');
     expect(byId('sum-plans'), findsNothing, reason: 'the week view');
     await tester.tapId('sum-month');
     await tester.pumpAndSettle();
