@@ -83,9 +83,13 @@ Future<void> expectSoundLayout(WidgetTester tester, {String? reason}) async {
 /// month calendar's days are held to the full 48 × 48 there.
 const calendarFullWidthFrom = 360.0;
 
-/// Whether [node] is a day of the month calendar (feature 36).
+/// Whether [node] is a day of the month calendar (feature 36), by its own id.
 bool isCalendarDay(SemanticsNode node) =>
-    node.getSemanticsData().identifier.startsWith('cal-day-');
+    _calendarDay.hasMatch(node.getSemanticsData().identifier);
+
+/// A day's own id, cal-day-YYYY-MM-DD (not cal-day-sheet or another
+/// cal-day- id).
+final _calendarDay = RegExp(r'^cal-day-\d{4}-\d{2}-\d{2}$');
 
 /// Android's 48 × 48 dp tap targets for everything, as
 /// androidTapTargetGuideline, except, when [calendarDaysExempt], the month

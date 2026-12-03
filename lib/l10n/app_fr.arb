@@ -143,7 +143,7 @@
   "calMarkedNothing": "marqué « {nothingToday} »",
   "calNothingNoted": "rien de noté",
   "calFeltWorth": "{count, plural, other{Ça valait le coup : {count}}}",
-  "calFeltNotSure": "{count, plural, other{Pas sûr : {count}}}",
+  "calFeltNotSure": "{count, plural, other{Je ne sais pas : {count}}}",
   "calFeltNotReally": "{count, plural, other{Pas vraiment : {count}}}",
   "calDayMarked": "Tu as marqué ce jour « {nothingToday} ».",
   "calDayEmpty": "Rien de noté ce jour-là.",
