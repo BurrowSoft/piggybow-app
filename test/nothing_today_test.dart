@@ -339,6 +339,7 @@ void main() {
         'button, with nothing tapped', (tester) async {
       final clock = MovableClock(at('17:59').toUtc());
       await openHome(tester, clock: clock);
+      expect(byId('home-week'), findsOneWidget);
       expect(button(), findsNothing);
       clock.now = at('18:00').toUtc();
       // Home's turn timer was set for 18:00.
@@ -359,6 +360,7 @@ void main() {
           category: SpendCategory.food,
         ),
       );
+      expect(byId('home-week'), findsOneWidget);
       expect(button(), findsNothing);
     });
 

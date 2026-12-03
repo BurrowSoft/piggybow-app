@@ -210,6 +210,7 @@ void main() {
 
   testWidgets('Reached goals in Me: none, no row', (tester) async {
     await open(tester, plusBuild: false, location: '/me');
+    tester.expectScreen('me-screen');
     expect(byId('me-reached'), findsNothing);
   });
 

@@ -28,6 +28,9 @@ import 'widget_snapshot.dart';
 abstract interface class WidgetBridge {
   /// Hands over [snapshotJson] (widget_snapshot.dart's map, as JSON).
   Future<void> update(String snapshotJson);
+
+  /// Takes away what the widget keeps (Delete everything, F-WG-1).
+  Future<void> clear();
 }
 
 /// The widget, through the app's settings channel: Android's, and the
@@ -44,6 +47,25 @@ class ChannelWidgetBridge implements WidgetBridge {
   static bool get hasWidget =>
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// The settings channel's method that takes away what the widget keeps
+  /// (PiggybowActivity.kt; on an iPhone, the App Group's widget/ from 39-3).
+  static const clearMethod = 'clearWidget';
+
+  /// Takes away what the widget keeps (Delete everything, F-WG-1), on every
+  /// platform: Android deletes the widget's store and draws every widget
+  /// again; an iPhone answers from 39-3 (until then no handler, so nothing
+  /// to clear).
+  @override
+  Future<void> clear() async {
+    try {
+      await const MethodChannel(
+        settingsChannel,
+      ).invokeMethod<void>(clearMethod);
+    } on MissingPluginException {
+      // No handler on this build's side: nothing to clear.
+    }
+  }
 
   @override
   Future<void> update(String snapshotJson) async {

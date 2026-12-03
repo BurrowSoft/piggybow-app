@@ -34,6 +34,113 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### Train C (#181, #164, #169) on its head train/c — 99a53c6e — 🟢 ×3 — 2026-12-03 08:53 UTC
+Build: the train on master 66cbe1ef (0 behind): `7ad2ec7` #181's head (its branch already merged with master), `89af8f6` #164 at aca7397a, `99a53c6` #169 at 67ac392c. All three merges identical to Git's automatic merge (`git merge-tree --write-tree`). Debug APK built in each job: `e92515036add9e96be42c35a496b49ac7639f1440774bf7d5c66fd74c36adae3` · Device: CI emulator, Android 14, zone UTC; for #181 a low-RAM emulator (`ram` 2048, MemTotal 2534120 kB, heapgrowthlimit 192m)
+Rows: `group-lowram2x.sh` and `group-169.sh` (flows at 904a6a1d), `group-164.sh` (flows at 8f080a88)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47057525039) | 🟢 | `+4138: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; master 66cbe1ef's 4095 plus exactly the 43 test declarations the train adds (the two quick #169 files that don't print by name are in the count) |
+| The iOS compile on the train's head (run 47057531024) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
+| #181 LR-2 Delete everything → Restore, 16 photos, a 31.7 MB file (run 47057652912) | 🟢 | "Your journal is back.", 16 photos back, each opened in the viewer; alive, no ANR |
+| #181 LR-2m the restore's rise under 2× the file | 🟢 | PSS +38 MB = 1.19×, RSS +60 MB = 1.88× (on #177's master build: 2.86× / 3.14×) |
+| #181 LR-3 / LR-4 the restore's copy | 🟢 | none left in cache/restore after a restore; gone after Back with no restore |
+| #181 LR-1 Back up | 🟢 | the file made, alive, no ANR |
+| #181 LR-1m the backup's rise under 2× the file | ❌ not this PR | PSS 3.17×, RSS 3.30×: as on #177 (F-LR-1, waived there); this PR leaves the backup side as it was |
+| #164 DR-1 the draft while the picker is open (run 47066654199) | 🟢 | `entry_draft.json` written as the pick begins (12, "Lunch receipt"), gone once it answers |
+| #164 DR-2 an ordinary pick, then Add | 🟢 | Timeline's row with "Has a receipt photo"; stored photo 5f136abc510e0405, 122459 bytes, 750×1600 |
+| #164 DR-3 closed during the pick | 🟢 | the next start reopens the sheet as typed; Add saves it; the draft gone |
+| #164 DR-3d "Don't keep activities" on (emulator only) | 🟢 | the pick comes back to a new screen with the sheet as typed and the photo; Add saves it |
+| #164 DR-3c that photo stored like an ordinary pick | 🟢 | byte for byte DR-2's |
+| #164 DR-4 / DR-6 / DR-5 | 🟢 | the lock first, then the sheet; Delete all my data removes a waiting draft; a draft 25 hours old is dropped |
+| #164 DR-3k killed while paused under the picker | ⚪ | the emulator drops the screen, so the pick goes nowhere; the sheet back without the photo. The camera's full-screen path is a phone row |
+| #169 AL-1 / AL-2 / AL-3 Android's app lock (run 47061124085) | 🟢 | a PIN set and asked after a cold start; the old PIN refused after a change ("Wrong PIN. Try again."); lock off, no lock screen after a cold start. The iPhone side is a row on a real iPhone before any iPhone release |
+History: group-164's runs 47057658771 (DR-6) and 47062579821 (DR-3d) failed on the row scripts (Back pressed before the sheet appeared; the amount read while the restored sheet was scrolled to its photo). Each fixed in the rows, then run again.
+
+### Train B (#183, #184) on its head train/b — 66cbe1ef — 🟢 ×2 — 2026-12-03 07:04 UTC
+Build: the train on master 25065ea (0 behind): `08f1b03` #183 at 705b1f69, `ad5f145` #184 at a36a57c8, `66cbe1e` the train's goldens (the outfit sheet's shots). Merges checked against Git's automatic merge (`git merge-tree --write-tree`): #184's identical; #183's differs only in test/goldens/manifest.json's provenance header, read by the Reviewer. APKs built in each job: plus-rows `90590c261af884550cef321639b17250402eb99beab04dca9e1441129d25f68c` (also #184's `switch_kind`, Plus off), plus-owned `362a99b7de00d0c1d8d336c76ede1a8e493b56cd9ec5e3a367c5ff6178ada4ba`; master 25065ea plus-owned `5051e9b57f8051dfdfcf3853ca5c6a898f58913bee4857271d25b1a7b5231ef7` as `upgrade_from` · Device: CI emulator, Android 14, zone UTC; December (the Santa hat's season), then the clock moved to 7 January by root
+Rows: `group-183.sh`, `group-184.sh`, flows at 0ce97939
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47049826854) | 🟢 | `+4095: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `plus_screen_test.dart` and the three outfit tests named |
+| #183 PY-en-US / de-DE / es-ES / fr-FR / pt-BR (run 47051197426) | 🟢 | the yearly plan's renewal line in each language, the ARB's own words, under the price line inside the plan's box (the paywall's id read first) |
+| #183 PY-W German, 320 dp, text ×2 | 🟢 | the same line, whole, under the price line (shot looked at) |
+| #184 OF-0 master (schema 7) → the train in place (run 47049951270) | 🟢 | the same uid; the whole journal the same record by record, the plans and the prefs too; no outfit |
+| #184 OF-5 master's backup on the train | 🟢 | a fresh install, Restore: the whole journal the same, plans and challenge included; no outfit |
+| #184 OF-1 Plus on | 🟢 | None and the six offered; Beanie: Me's row, the pref, and Home's pig wears it (shot looked at) |
+| #184 OF-3 Plus off (the plus-rows build, in place) | 🟢 | the pref kept, Me's row "None for now · Beanie comes back with Plus", the pig without it; Bow opens the paywall; Plus again: Beanie worn |
+| #184 OF-4 the outfit through a backup round trip | 🟢 | Delete everything, Restore: the journal and the prefs the same; then Delete everything alone: the outfit gone |
+| #184 OF-2 the Santa hat out of season | 🟢 | chosen and worn in December; on 7 January the pref gone, Me's row None, not offered |
+| #184 OF-6 the schema-8 file on master's build | 🟢 | "This backup was made by a newer Piggybow."; no Replace; the journal as it was |
+
+### #215 The home-screen shortcut keeps an open, half-typed spend — 21f6dbd1 — 🟢 — 2026-12-03 06:36 UTC
+Build: plus-owned built in the job from 21f6dbd1 (master cdf51fe3, 0 behind then; a landing head needs its own run), APK sha256 `5cd8562347075577d384d233eb54b5561c738d2528671caaf7386503fd46a38a` · Device: CI emulator, Android 14, zone UTC; a real home-screen widget placed
+Rows: `group-215.sh` over `group-205.sh`'s rows, flows at 212d0c5e
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 47023422653) | 🟢 | `+3945: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `add_shortcut_test.dart` 11 → 13 tests (quick tests don't print by name) |
+| LA-6 the shortcut over an open, filled sheet (run 47047154083) | 🟢 | the same activity (the same record and pid before and after) and the same sheet, everything in it read in view, the photo too. On master: a new activity, all of it lost (F-LA-1) |
+| S215-6 the launcher starts the non-exported first stop | 🟢 | Android's START lines: `.AddSpendShortcutActivity` with `flg=0x1000c000`, which starts MainActivity with NEW_TASK alone; no permission denial |
+| S215-5 a shortcut use adds nothing to Recents | 🟢 | Piggybow's Recents entries 2 → 2 around one more warm use; the first stop never listed |
+| LA-6w the widget's "+" over a filled sheet | 🟢 | the same activity, the sheet kept |
+| LA-1 / LA-2, LA-4w / LA-4c, LA-7w / LA-7c | 🟢 | the sheet on Spent, empty, one sheet; Back: Home with its tab selected; nothing saved |
+| LA-3c / LA-3w the app lock on | 🟢 | the lock first with no sheet in view, then the sheet after the PIN |
+| LA-5c / LA-5w a plain launch, cold / warm | 🟢 | Home, no sheet |
+History: run 47029977668: LA-6, LA-6w and S215-5 failed on the row script's reading (the photo read at different scroll positions; the overview's cards counted, which carry no names), each fixed. Run 47046061538 stopped in its set-up on another app's "isn't responding" dialog.
+
+### Train A (#178, #179, #180) on its head train/a — f7f23eba — 🟢 ×3 — 2026-12-03 05:54 UTC
+Build: the train on master b14833f (0 behind): `bc17b38` #178 at b8ca38c, `4b91569` #179 at 4c70c64, `a376656` #180 at e58509b, `f7f23eb` the train's goldens. Merges checked against Git's automatic merge (`git merge-tree --write-tree`): #178's identical; #179's and #180's differ only in test/goldens/manifest.json's provenance header, read by the Reviewer. APKs built in each job: plus-owned `aaa4ae5e9f409046e0426461746eee9dbfeced147b95e8296c99203a557b211f`, debug `d0020e520ebed0cc26b9002279c4f66fa20bafb7427b91394e8d2ff0a9e7870e`, plus-rows `5c4b795de4ebf9e7a594ef518c522dbf8fb2623b433b103a8a545b406696dc6b`; master b14833f plus-owned `3de0cc8c82f04826f89684339d77f1fcd1b21e435e482462d285c4748097e655` as `upgrade_from` · Device: CI emulator, Android 14, zone UTC
+Rows: `group-178.sh`, `group-179.sh`, `group-180.sh` (180f / 180p), flows at 3a40da8c / 212d0c5e
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47035239030) | 🟢 | `+4060: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; the category plans and month calendar tests named |
+| #178 PL-0 master (schema 6) → the train in place (run 47038345338) | 🟢 | the same uid; the whole journal the same record by record; no plans |
+| #178 PL-1 master's schema-6 backup on the train | 🟢 | a fresh install, Restore: the whole journal the same |
+| #178 PL-2 the train's round trip with plans | 🟢 | three plans read back as 5000/1000/2000 minor units; Back up (schema 7), Delete everything, Restore: the journal and the plans the same; Summary's Monthly plans card on Month |
+| #178 PL-3 the schema-7 file on master's build | 🟢 | "This backup was made by a newer Piggybow."; no Replace; the journal as it was |
+| #179 CP-1..CP-5 (run 47039794662, en-TH) | 🟢 | the plans set on Me; Summary on Month: "฿20.00 of ฿50.00", "Plan reached" (never "15.00 of"), "฿0.00 of ฿20.00"; no red in the card (the card in the dump) |
+| #180 CAL-1 without Plus (run 47042483009) | 🟢 | the calendar toggle opens Plus's paywall; back, the list |
+| #180 CAL-2..CAL-4 with Plus (run 47043917596) | 🟢 | the month calendar, today ringed; the day's sheet over the tabs; Back closes it |
+History: on this head, runs 47035376786 (PL-2) and 47038311381 (CP-2..4) failed on the row scripts (the plans card looked for on Week; a row's label read only to its line break); 47035421723 was cancelled for the same flow. Each fixed in the rows, then run again.
+
+### #174 Gentle challenges: the page, Home's line and the pig's moment — b4478c8a — 🟢 — 2026-12-03 03:26 UTC
+Build: plus-owned built in the job from b4478c8a (master cdf51fe3, 0 behind), APK sha256 `b5b5d41aeaa86de7535e5ae266cff3db4f92fa90ebdd64aba62b2e0d781a56ff` · Device: CI emulator, Android 14, zone UTC; the clock set by root (Thu 3 Dec on); hardware keys as the keyboard's own events
+Rows: `group-174.sh` (flows 174s, 174n, 174l, 174o, 174b, 174x, 174h, 174w, 174st, 174k, 174d, fj_full, 142b, 142c, 162c), flows at 54038ece
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 47019036151) | 🟢 | `+3977: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `challenges_ui_test.dart` named |
+| CH-1 / CH-2 / CH-5 Start, a spend, a day with nothing (run 47022054171) | 🟢 | "0 of 7 days" → "1 of 7 days" on the page and Home's line, and the same after a day with nothing; no guilt word |
+| CH-9h / CH-9m Back from the page | 🟢 | Home again (its tab selected), Me again (its tab selected) |
+| CH-3 / CH-4 Stop | 🟢 | one tap, no question or Undo; no line on Home where it sits (the week card in view with room below) |
+| CH-6 the pig's moment | 🟢 | "You did it: No-spend weekend." once; not again after a relaunch; Done lists it with its month |
+| CH-7 a full-journal backup | 🟢 | every store the same record by record, one challenge on and one done kept |
+| CH-8n / CH-8k / CH-8w | 🟢 | each control its own node; the keyboard ring on Stop and Start; German at 320 dp, text ×2, no text cut (the page in every dump) |
+History: 7f9a89d: CI red (a test helper's timing). 48ae196: run 47010597508's CH-8w read Me, not the page (the row script never reached it), so it didn't count; run 47016184769's CH-4/CH-6 failed on the row script's capture (dumps: the line truly absent). b4478c8a: the merge of master cdf51fe3, app code unchanged.
+
+### master: pig tips in English only, as a consent gate — cdf51fe3 — 🟢 — 2026-12-03 03:00 UTC
+Build: tips-mock built in the job from cdf51fe3 (AI tips on, sent to a mock tips server on the runner that logs every request), APK sha256 `9c27c18f86461e833f23d6fe0ded52df5f8cc5880969349a927a4d26f51bfed8` · Device: CI emulator, Android 14, zone UTC; the clock moved a day at a time by root
+Rows: `group-94l.sh` (flows 94f, 94a, 94b, 94h; subflow absent), flows at 4a2203da
+| Row / check | Result | Notes |
+|---|---|---|
+| TLF-de-DE / pt-BR / es-ES / fr-FR, fresh (run 47019033564) | 🟢 | the app in that language (Me's tab from its own ARB: Ich, Eu, Yo, Moi); no AI tip anywhere on Home (the whole page scrolled); no pig tips switch down Me's whole list; the mock heard nothing |
+| TLC the English control | 🟢 | Yes: one signup, one tip call (language "en"), the written tip with "Written by AI" |
+| TLS-de-DE / pt-BR / es-ES / fr-FR, tips on from English, then each language on a new day (a call due) | 🟢 | the same checks; no request of any kind in those four sessions (the mock's whole log read) |
+| TLB back to English on a new day | 🟢 | one new tip call and the written tip again: the language held the calls back |
+History: flow 94f's Home check now scrolls the whole page before calling the AI tip absent (its earlier runs looked at Home's top only). While tips are on and the app is in another language, Me offers no switch to turn them off (F-TIPS-OFF-1, for #189).
+
+### #205 Siri's "Add a spend in Piggybow" (iOS); Android's shared Add path — cdf51fe3 — 🟢 — 2026-12-03 02:19 UTC
+Build: plus-owned built in the job from cdf51fe3 (master a4cf11d6, 0 behind), APK sha256 `571f573dbc18a915bc8dd0ae9f4df18870990648bf4243fce532e59f5359df77`; master a4cf11d6 as the control (`upgrade_from`), APK sha256 `b055d525cc46e45ce3429e2d42a8987d7e7bb3a8d11b63369082b6ba9f9fdaa0` · Device: CI emulator, Android 14, zone UTC; a real home-screen widget placed; the reminder made to post by moving the clock
+Rows: `group-205.sh` (flows at 73e61a95) and `group-205s.sh` (flows at a901fd30)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on this head, read per test (run 47005707184) | 🟢 | `+3943: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `add_shortcut_test.dart` and `voice_add_test.dart` named |
+| LA-5c / LA-5w a plain launch from the icon, cold / warm (runs 47008248987, 47012912950) | 🟢 | Home, no sheet |
+| LA-1 / LA-2 the launcher's shortcut, cold / warm from Me | 🟢 | the sheet on Spent, empty, one sheet; Back: Home with its tab selected; nothing saved |
+| LA-4w / LA-4c the reminder's "Add a spend", warm / cold | 🟢 | the same |
+| LA-7w / LA-7c the widget's "+", warm / cold | 🟢 | the same |
+| LA-3c / LA-3w the app lock on: the shortcut cold; the "+" | 🟢 | the lock first with no sheet in view, then the sheet after the PIN (the locked widget has no "+": its own intent sent) |
+| LA-6w the "+" over an open, filled sheet | 🟢 | the same activity on master and here; the original sheet kept (note, Food, photo), nothing over it (read from the dump and the shots: the row's helper wanted the scrolled-away amount) |
+| LA-6 the shortcut over an open, filled sheet | ⚪ | the same as master: a new activity, what was typed lost (F-LA-1, pre-existing; #215, not landed yet, is its fix) |
+
 ### master: #206's backup with the wait list — 76070e9 — 🟢 (post-landing) — 2026-12-03 00:15 UTC
 Build: plus-owned built in the job from 76070e9, APK sha256 `02a002159fdda84416f43b0d13410ee5623190f455492e60bcfb5a213644996f` (the same as on #206's head: the same commit) · Device: CI emulator, Android 14, zone UTC
 Rows: `group-bk.sh`, flows at 037e27f5

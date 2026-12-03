@@ -77,6 +77,7 @@ void main() {
   testWidgets('a build without Plus: no Theme row, Strawberry even with a '
       'choice on the phone', (tester) async {
     await open(tester, plusBuild: false, stored: 'plum');
+    tester.expectScreen('me-screen');
     expect(byId('me-theme'), findsNothing);
     expect(shown(tester), strawberry);
   });
@@ -134,6 +135,7 @@ void main() {
     final o = await open(tester, plusOn: true);
     await tester.tapId('me-theme');
     await tester.tapId('theme-plum');
+    expect(byId('me-theme'), findsOneWidget);
     expect(byId('plus-screen'), findsNothing, reason: 'no paywall with Plus');
     expect(o.app.prefs.palette, 'plum');
     expect(shown(tester), plum);

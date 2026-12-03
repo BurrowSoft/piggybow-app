@@ -26,6 +26,7 @@ import '../../session/session_scope.dart';
 import '../../theme/theme.dart';
 import '../add/entry_sheet.dart';
 import '../pig/pig_view.dart';
+import 'goal_share.dart';
 import 'rainbow.dart';
 import 'take_out_sheet.dart';
 
@@ -673,6 +674,18 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                         ),
                       ),
                     ],
+                    // A reached goal can be shared (feature 38).
+                    if (goal.status == GoalStatus.reached) ...[
+                      const SizedBox(height: 16),
+                      TestId(
+                        'goal-share',
+                        button: true,
+                        child: OutlinedButton(
+                          onPressed: () => openGoalShare(context, goal.id),
+                          child: ButtonLabel(l10n.goalShare),
+                        ),
+                      ),
+                    ],
                     // Money can be taken out while there's some, whatever
                     // the goal's state: a reached goal stays reached.
                     if (_progress > 0) ...[
@@ -926,6 +939,17 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
                         onPressed: () =>
                             context.pushReplacement(GoalRoutes.create),
                         child: ButtonLabel(l10n.goalDoneNew),
+                      ),
+                    ),
+                    // Sharing it (feature 38): the new goal stays the main
+                    // way on.
+                    const SizedBox(height: 8),
+                    TestId(
+                      'goal-done-share',
+                      button: true,
+                      child: OutlinedButton(
+                        onPressed: () => openGoalShare(context, goal.id),
+                        child: ButtonLabel(l10n.goalShare),
                       ),
                     ),
                     const SizedBox(height: 8),

@@ -14,7 +14,7 @@ import 'helpers.dart';
 /// The home-screen shortcut, "Add a spend" (Android): the app opens on Home
 /// with the Add sheet on Spent, once per use; with the lock on, the lock
 /// screen comes first. And the Android side: each flavour's shortcut opens its
-/// own app, with the action and the names MainActivity and Flutter share.
+/// own app, with the action and the names PiggybowActivity and Flutter share.
 void main() {
   EntryType sheetStart(WidgetTester tester) => tester.widget<EntrySheet>(find.byType(EntrySheet)).start;
 
@@ -87,9 +87,9 @@ void main() {
   });
 
   group('Android: the static shortcut', () {
-    final kotlin = File('android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt').readAsStringSync();
+    final kotlin = File('android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt').readAsStringSync();
 
-    test('MainActivity and Flutter use the same names', () {
+    test('PiggybowActivity and Flutter use the same names', () {
       expect(kotlin, contains('TAKE_LAUNCH_ACTION = "$takeLaunchActionMethod"'));
       expect(kotlin, contains('LAUNCH_ACTION = "$launchActionMethod"'));
       expect(kotlin, contains('ADD_SPEND = "$addSpendAction"'));
@@ -97,7 +97,7 @@ void main() {
       expect(kotlin, contains('WIDGET_OPEN = "$widgetOpenAction"'));
     });
 
-    test("each flavour's shortcut opens its own app, with MainActivity's action", () {
+    test("each flavour's shortcut opens its own app, with PiggybowActivity's action", () {
       final action = RegExp(r'ACTION_ADD_SPEND = "([^"]+)"').firstMatch(kotlin)![1]!;
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "com.burrowsoft.piggybow"'));
@@ -111,7 +111,7 @@ void main() {
       packages.forEach((set, package) {
         final xml = File('android/app/src/$set/res/xml/shortcuts.xml').readAsStringSync();
         expect(xml, contains('android:targetPackage="$package"'), reason: set);
-        expect(xml, contains('android:targetClass="com.burrowsoft.piggybow.MainActivity"'), reason: set);
+        expect(xml, contains('android:targetClass="com.burrowsoft.piggybow.PiggybowActivity"'), reason: set);
         expect(xml, contains('android:action="$action"'), reason: set);
         expect(xml, contains('android:icon="@drawable/ic_shortcut_add"'), reason: set);
         expect(xml, contains('android:shortcutShortLabel="@string/shortcut_add_short"'), reason: set);

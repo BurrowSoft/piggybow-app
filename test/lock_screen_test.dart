@@ -243,6 +243,7 @@ void main() {
     await tester.tapId('lock-erase-confirm');
     await waitFor(tester, byId('onb-welcome'));
     // Each step of the way, so a miss says where it stopped.
+    expect(byId('onb-welcome'), findsOneWidget);
     expect(
       find.text('Not everything was erased'),
       findsNothing,

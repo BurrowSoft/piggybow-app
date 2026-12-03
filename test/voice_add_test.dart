@@ -163,6 +163,14 @@ void main() {
       expect(shortcut.takeAddSpend(), isTrue);
       expect(shortcut.takeAddSpendAmount(), isNull);
 
+      answer(widgetAddSpendAction, '99');
+      var locked = 0;
+      final widget = PlatformLaunchActions(onFromWidget: () => locked++);
+      await widget.listen();
+      expect(locked, 1, reason: 'the lock first, as from the widget');
+      expect(widget.takeAddSpend(), isTrue);
+      expect(widget.takeAddSpendAmount(), isNull, reason: "the widget's +");
+
       answer(voiceAddSpendAction, '12,50');
       final reminder = PlatformLaunchActions();
       await reminder.listen();

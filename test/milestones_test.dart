@@ -258,6 +258,7 @@ void main() {
       'sheet closes, for the visit; never again',
       (tester) async {
         final app = await openHome(tester, seed: (app) => spends(app, 9));
+        tester.expectScreen('home-screen');
         expect(line(tenth), findsNothing, reason: 'the 9 before passed quietly');
         await addSpend(tester);
         expect(line(tenth), findsOneWidget);
@@ -430,6 +431,7 @@ void main() {
           await app.journal.deleteEntry((await app.journal.entries()).first.id);
         },
       );
+      tester.expectScreen('home-screen');
       expect(line(tenth), findsNothing);
       await addSpend(tester);
       expect(line(tenth), findsNothing);
