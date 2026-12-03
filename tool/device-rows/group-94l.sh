@@ -35,7 +35,7 @@ trap cleanup EXIT
 TIPCALL=/functions/v1/pig-tip
 count(){ [ -f "$LOG" ] || { echo 0; return; }; jq -s --arg p "$1" '[.[] | select(.path == $p)] | length' "$LOG"; }
 invalid(){ [ -f "$LOG" ] || { echo 0; return; }; jq -s '[.[] | select(has("INVALID"))] | length' "$LOG"; }
-heard(){ echo "signup $(count /auth/v1/signup), tip $(count $TIPCALL)"; }
+heard(){ echo "all $( [ -f "$LOG" ] && wc -l < "$LOG" | tr -d " " || echo 0) requests: signup $(count /auth/v1/signup), tip $(count $TIPCALL)"; }   # every request counts (a refresh too)
 setclock(){ A shell date -u "${1:5:2}${1:8:2}1200${1:0:4}.00" >/dev/null; echo "$(stamp) device clock: $(A shell date -u | tr -d '\r')"; }
 arb_for(){ local f; for f in "app_${1//-/_}.arb" "app_${1%%-*}.arb"; do [ -f "$ARB_DIR/$f" ] && { echo "$ARB_DIR/$f"; return 0; }; done; return 1; }
 anchor(){ local v; v=$(jq -r --arg k "$2" '.[$k] // empty' "$1"); [ -n "$v" ] || return 1; printf '%s' "$v" | sed 's/[][\.*^$?+(){}|/]/\\&/g'; }
