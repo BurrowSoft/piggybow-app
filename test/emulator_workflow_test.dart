@@ -120,8 +120,17 @@ void main() {
         ('tips-mock', 'smoke', 'group-tips'),
         ('tips-mock', 'smoke', 'group-94l'),
         ('tips-mock', 'smoke', 'tips-new'),
-        ('prod-release', 'smoke', 'tips-lang'),
-        ('prod-release', 'smoke', 'release-smoke-b'),
+        // Every rows script the store's build has run, as before.
+        for (final rows in [
+          'tips-lang',
+          'release-smoke-a',
+          'release-smoke-b',
+          'store-backup',
+          'smoke6c',
+          'group-145',
+          'group-6c21',
+        ])
+          ('prod-release', 'smoke', rows),
         ('plus-owned', 'smoke', 'group-bk'),
       ]) {
         expect(passes(kind, tags, rows), isTrue, reason: '$kind $tags $rows');
