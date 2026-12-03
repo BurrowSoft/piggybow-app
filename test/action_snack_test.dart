@@ -253,7 +253,15 @@ void main() {
           .side!
           .resolve({WidgetState.focused});
       expect(side, snackFocusSide(context));
-      expect(side!.width, 2);
+      // Its colour, said outright (not through snackFocusSide, which a
+      // wrong colour would change too): the snack bar's own text colour.
+      final theme = Theme.of(context);
+      expect(
+        side!.color,
+        theme.snackBarTheme.contentTextStyle?.color ??
+            theme.colorScheme.onInverseSurface,
+      );
+      expect(side.width, 2);
     });
 
     const themes = <PlusPalette?>[null, ...PlusPalette.values];
