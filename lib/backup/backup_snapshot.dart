@@ -1,5 +1,5 @@
 // Feature 21, what a backup file carries: the plaintext that backup_file.dart
-// seals, schema 6. The person's journal (every entry, goal and repeat, their
+// seals, schema 7. The person's journal (every entry, goal and repeat, their
 // own categories, the journal settings that travel, the wait list, and the
 // receipt photos that fit) and the few settings that matter outside it:
 // language, appearance, the chosen theme, the pig's name and the reminder's
