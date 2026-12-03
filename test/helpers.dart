@@ -368,7 +368,11 @@ extension Driver on WidgetTester {
         scrollable: scrollable ?? find.byType(Scrollable).hitTestable().first,
       );
     }
-    await ensureVisible(built.first);
+    // The one on screen when there is one: a route below can hold a widget
+    // with the same id, and it comes first in tree order.
+    await ensureVisible(
+      byId(id).evaluate().isNotEmpty ? byId(id) : built.first,
+    );
     // A frame after the jump: byId reads the last frame's semantics, so the
     // next revealId would check a stale screen and drag past its row
     // (F-FLAKE-1).
