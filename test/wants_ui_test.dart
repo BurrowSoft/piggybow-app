@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -190,6 +191,116 @@ void main() {
       await tester.pumpAndSettle();
       expect(await wants(tester, app), [boots]);
       expect(byId('want-row-${boots.id}'), findsOneWidget);
+    });
+
+    testWidgets('Remove by touch: Undo goes after 8 s, and it stays removed '
+        '(F-UNDO-1)', (tester) async {
+      late Want boots;
+      final app = await open(
+        tester,
+        location: '/me/wants',
+        seed: (app) async => boots = await want(app, 'Boots', wait: 7),
+      );
+      await settle(tester, byId('want-row-${boots.id}'));
+      await tester.tapId('want-row-menu-${boots.id}');
+      await tester.tapId('want-remove-${boots.id}');
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(byId('wants-undo'), findsOneWidget, reason: 'still at 7 s');
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pumpAndSettle();
+      expect(byId('wants-undo'), findsNothing);
+      expect(await wants(tester, app), isEmpty);
+    });
+
+    group('Remove with a keyboard (F-UNDO-1)', () {
+      /// The row's menu, then its Remove, by keys.
+      Future<void> removeByKeys(WidgetTester tester, Want w) async {
+        await tester.pressId('want-row-menu-${w.id}');
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+      }
+
+      Future<(Want, Want)> two(WidgetTester tester) async {
+        late Want boots, lamp;
+        await open(
+          tester,
+          location: '/me/wants',
+          seed: (app) async {
+            boots = await want(app, 'Boots', wait: 7);
+            lamp = await want(app, 'Desk lamp', amount: 4500);
+          },
+        );
+        await settle(tester, byId('want-row-${lamp.id}'));
+        double top(Want w) => tester.getTopLeft(byId('want-row-${w.id}')).dy;
+        return top(boots) < top(lamp) ? (boots, lamp) : (lamp, boots);
+      }
+
+      testWidgets('"Removed" stays, with the focus on Undo; Enter puts it '
+          'back, and the focus on its row', (tester) async {
+        late Want boots;
+        final app = await open(
+          tester,
+          location: '/me/wants',
+          seed: (app) async => boots = await want(app, 'Boots', wait: 7),
+        );
+        await settle(tester, byId('want-row-${boots.id}'));
+        await removeByKeys(tester, boots);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        expect(tester.focusIn(byId('wants-undo')), isTrue);
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pumpAndSettle();
+        expect(byId('wants-undo'), findsOneWidget, reason: 'no time limit');
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(await wants(tester, app), [boots]);
+        expect(tester.focusIn(byId('want-row-${boots.id}')), isTrue);
+      });
+
+      testWidgets('Escape: the focus on the row now in its place', (
+        tester,
+      ) async {
+        final (top, below) = await two(tester);
+        await removeByKeys(tester, top);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        expect(tester.focusIn(byId('wants-undo')), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text(en.waitRemoved), findsNothing);
+        expect(tester.focusIn(byId('want-row-${below.id}')), isTrue);
+      });
+
+      testWidgets('Escape after the last row: the focus on the one above', (
+        tester,
+      ) async {
+        final (top, below) = await two(tester);
+        await removeByKeys(tester, below);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        expect(tester.focusIn(byId('wants-undo')), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(tester.focusIn(byId('want-row-${top.id}')), isTrue);
+      });
+
+      testWidgets('Escape after the only row: the focus on Add something', (
+        tester,
+      ) async {
+        late Want boots;
+        await open(
+          tester,
+          location: '/me/wants',
+          seed: (app) async => boots = await want(app, 'Boots', wait: 7),
+        );
+        await settle(tester, byId('want-row-${boots.id}'));
+        await removeByKeys(tester, boots);
+        expect(find.text(en.waitRemoved), findsOneWidget);
+        expect(tester.focusIn(byId('wants-undo')), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(tester.focusIn(byId('wants-add')), isTrue);
+      });
     });
 
     testWidgets('for a screen reader, the row and its menu are two stops: the '

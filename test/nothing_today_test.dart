@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/features/pig/pig_view.dart' show pigLineText;
@@ -334,6 +335,57 @@ void main() {
         expect(line(noSpend), findsNothing);
       },
     );
+
+    testWidgets('by touch, "Noted" and its Undo go after 8 s, and the day '
+        'stays noted (F-UNDO-1)', (tester) async {
+      final app = await openHome(tester, clock: Clock(fixed: at('19:00')));
+      await tester.tapId('home-week-nothing');
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pumpAndSettle();
+      expect(find.text('Noted: a no-spend day.'), findsNothing);
+      expect(await tester.runAsync(app.journal.nothingDays), {'2026-10-02'});
+    });
+
+    group('with a keyboard (F-UNDO-1)', () {
+      Finder undo() => find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(TextButton),
+      );
+
+      testWidgets('"Noted" stays, with the focus on Undo; Enter takes the day '
+          'back, and the focus goes back on Nothing today', (tester) async {
+        final app = await openHome(tester, clock: Clock(fixed: at('19:00')));
+        await tester.pressId('home-week-nothing');
+        await settle(tester);
+        expect(find.text('Noted: a no-spend day.'), findsOneWidget);
+        expect(tester.focusIn(undo()), isTrue);
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), findsOneWidget, reason: 'no time limit');
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+        expect(await tester.runAsync(app.journal.nothingDays), isEmpty);
+        expect(tester.focusIn(button()), isTrue);
+      });
+
+      testWidgets('Escape: the day stays noted, and the focus on Add', (
+        tester,
+      ) async {
+        final app = await openHome(tester, clock: Clock(fixed: at('19:00')));
+        await tester.pressId('home-week-nothing');
+        await settle(tester);
+        expect(find.text('Noted: a no-spend day.'), findsOneWidget);
+        expect(tester.focusIn(undo()), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text('Noted: a no-spend day.'), findsNothing);
+        expect(await tester.runAsync(app.journal.nothingDays), {'2026-10-02'});
+        expect(tester.focusIn(byId('home-add')), isTrue);
+      });
+    });
 
     testWidgets('Home left open at 17:59: at 18:00 its own read brings the '
         'button, with nothing tapped', (tester) async {

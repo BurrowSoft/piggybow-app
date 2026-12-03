@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/clock.dart';
+import 'package:piggybow/core/semantics_id.dart';
 import 'package:piggybow/features/add/entry_sheet.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -102,13 +104,14 @@ void main() {
     expect(find.text('Deleted.'), findsNothing);
   });
 
-  testWidgets('without Undo, "Deleted." goes after 5 seconds, and the entry '
+  testWidgets('without Undo, "Deleted." goes after 8 seconds, and the entry '
       'stays gone', (tester) async {
     final app = await open(tester, seed: coffee);
     await delete(tester, 'tl-row-entry-1');
     expect(find.text('Deleted.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 4));
-    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 4 s');
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 7 s');
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
     expect(find.text('Deleted.'), findsNothing);
@@ -293,7 +296,7 @@ void main() {
         }
       }))!;
 
-  testWidgets('delete, Undo, delete again: the second message goes after 5 '
+  testWidgets('delete, Undo, delete again: the second message goes after 8 '
       'seconds and its record with it', (tester) async {
     final app = await open(tester, seed: coffeeAndTaxi);
     await delete(tester, 'tl-row-entry-1');
@@ -303,7 +306,7 @@ void main() {
     expect(find.text('Deleted.'), findsNothing);
     await delete(tester, 'tl-row-entry-2');
     expect(find.text('Deleted.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
     expect(find.text('Deleted.'), findsNothing, reason: 'its time was up');
     expect(find.text('Undo'), findsNothing);
@@ -329,9 +332,9 @@ void main() {
     await delete(tester, 'tl-row-entry-1');
     expect(byId('tl-empty-add'), findsOneWidget);
     expect(find.text('Deleted.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
-    expect(find.text('Deleted.'), findsNothing, reason: 'its 5 seconds are over');
+    expect(find.text('Deleted.'), findsNothing, reason: 'its 8 seconds are over');
     expect(await keptForUndo(tester, app, 'entry-1'), isFalse);
   });
 
@@ -343,7 +346,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Deleted.'), findsOneWidget, reason: 'the second only');
     expect(await keptForUndo(tester, app, 'entry-1'), isFalse);
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
     expect(find.text('Deleted.'), findsNothing);
   });
@@ -431,5 +434,120 @@ void main() {
     await tester.tapId('add-back');
     expect(find.text('Deleted.'), findsNothing);
     expect(await entries(tester, app), hasLength(1));
+  });
+
+  group('with a keyboard (F-UNDO-1)', () {
+    Finder undo() =>
+        find.ancestor(of: find.text('Undo'), matching: find.byType(TextButton));
+
+    testWidgets('"Deleted." stays, with the focus on Undo; Enter puts the '
+        'entry back, and the focus on its row', (tester) async {
+      final app = await open(tester, seed: coffeeAndTaxi);
+      await tester.tapId('tl-row-entry-1');
+      await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget, reason: 'no time limit');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(await entries(tester, app), hasLength(2));
+      expect(tester.focusIn(byId('tl-row-entry-1')), isTrue);
+    });
+
+    testWidgets('Escape: the focus on the row now in its place', (
+      tester,
+    ) async {
+      await open(tester, seed: coffeeAndTaxi);
+      // Taxi (today) is above Coffee.
+      await tester.tapId('tl-row-entry-2');
+      await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Deleted.'), findsNothing);
+      expect(tester.focusIn(byId('tl-row-entry-1')), isTrue);
+    });
+
+    testWidgets('Escape after the last row: the focus on the one above', (
+      tester,
+    ) async {
+      await open(tester, seed: coffeeAndTaxi);
+      await tester.tapId('tl-row-entry-1');
+      await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(tester.focusIn(byId('tl-row-entry-2')), isTrue);
+    });
+
+    testWidgets('Escape after the only row: the focus on Add', (tester) async {
+      await open(tester, seed: coffee);
+      await tester.tapId('tl-row-entry-1');
+      await tester.pressId('edit-delete');
+      expect(find.text('Deleted.'), findsOneWidget);
+      expect(tester.focusIn(undo()), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(tester.focusIn(byId('tl-empty-add')), isTrue);
+    });
+
+    /// The id of the TestId around what has the focus, or null.
+    String? focusedId() {
+      String? id;
+      final at = FocusManager.instance.primaryFocus?.context;
+      at?.visitAncestorElements((e) {
+        final w = e.widget;
+        if (w is TestId) id = w.id;
+        return id == null;
+      });
+      return id;
+    }
+
+    Future<Finder> deleteOnlyRowByKeys(WidgetTester tester) async {
+      await open(tester, seed: coffee);
+      await tester.tapId('tl-row-entry-1');
+      await tester.pressId('edit-delete');
+      final undo = find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(TextButton),
+      );
+      expect(tester.focusIn(undo), isTrue);
+      return undo;
+    }
+
+    testWidgets('Shift+Tab out of it after the only row: it closes, and the '
+        'focus is on Add, which it no longer covers', (tester) async {
+      await deleteOnlyRowByKeys(tester);
+      expect(find.text('Deleted.'), findsOneWidget, reason: 'shown');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Deleted.'), findsNothing, reason: 'closed');
+      expect(find.byType(SnackBar), findsNothing);
+      expect(focusedId(), 'tl-empty-add');
+      // Uncovered: hit at its centre, by nothing over it.
+      expect(byId('tl-empty-add').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('Tab out of it after the only row: it closes, and wherever '
+        'Tab goes is uncovered', (tester) async {
+      await deleteOnlyRowByKeys(tester);
+      expect(find.text('Deleted.'), findsOneWidget, reason: 'shown');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(find.text('Deleted.'), findsNothing, reason: 'closed');
+      expect(find.byType(SnackBar), findsNothing);
+      final id = focusedId();
+      expect(id, isNotNull, reason: 'focus on a control');
+      expect(byId(id!).hitTestable(), findsOneWidget, reason: 'Tab went to $id');
+      // The message is the last thing on the screen, so Tab goes on from it
+      // (to the tab bar), not back up to Add.
+      expect(id, 'tab-home', reason: 'Tab went to $id');
+    });
   });
 }

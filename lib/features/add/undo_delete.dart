@@ -2,13 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/action_snack.dart';
 import '../../core/services.dart';
-import '../../core/snack_message.dart';
 import '../../journal/journal_store.dart';
 import '../../l10n/gen/app_localizations.dart';
-
-/// How long "Deleted." offers Undo.
-const undoDeleteFor = Duration(seconds: 5);
 
 /// What an edit sheet answers when its entry was deleted: the screen it was
 /// opened from says "Deleted.", with Undo ([sayDeleted]).
@@ -23,9 +20,10 @@ class EntryDeleted {
 }
 
 /// "Deleted." on [messenger] (the screen the sheet was opened from), in
-/// place of what it was saying, with Undo for [undoDeleteFor]; with TalkBack
-/// or VoiceOver on, until it's used or closed, since a timed action can't be
-/// reached in time with them. Undo puts the entry back exactly as it was
+/// place of what it was saying, with Undo (showActionSnack: by touch for
+/// [actionSnackTime]; after a key, or with TalkBack or VoiceOver on, until
+/// it's used or closed, and after a key the focus then goes where
+/// [focusAfter] says). Undo puts the entry back exactly as it was
 /// ([JournalStore.restoreEntry]): Delete asks nothing first, as Undo is
 /// there. For an entry of a repeat that still runs, a line under it says the
 /// repeat goes on, and where to stop it.
@@ -34,34 +32,32 @@ void sayDeleted(
   EntryDeleted deleted, {
   required ScaffoldMessengerState? messenger,
   required AppLocalizations l10n,
+  ActionSnackFocus focusAfter = const ActionSnackFocus(),
 }) {
   final shown = messenger;
   if (shown == null || !shown.mounted) return;
-  void undo() => _putBack(services, deleted.id, shown, l10n);
-  shown.hideCurrentSnackBar();
-  final controller = shown.showSnackBar(
-      SnackBar(
-        duration: undoDeleteFor,
-        persist: MediaQuery.accessibleNavigationOf(shown.context),
-        // The message at full width, Undo on its own row under it, and its
-        // own clock: it closes after [undoDeleteFor] even where the snack
-        // bar's timer wouldn't start (SnackMessage).
-        content: SnackMessage(
-          lines: [
-            l10n.entryDeleted,
-            if (deleted.stillRepeats) l10n.repeatDeleteNote,
-          ],
-          action: l10n.undo,
-          onAction: undo,
-          closeAfter: undoDeleteFor,
-        ),
-      ),
-    );
+  unawaited(_say(services, deleted, shown, l10n, focusAfter));
+}
+
+Future<void> _say(
+  AppServices services,
+  EntryDeleted deleted,
+  ScaffoldMessengerState shown,
+  AppLocalizations l10n,
+  ActionSnackFocus focusAfter,
+) async {
+  final controller = await showActionSnack(
+    shown,
+    lines: [l10n.entryDeleted, if (deleted.stillRepeats) l10n.repeatDeleteNote],
+    action: l10n.undo,
+    onAction: () => _putBack(services, deleted.id, shown, l10n),
+    focusAfter: focusAfter,
+  );
+  if (controller == null) return;
   // Once the message has closed (its time up, Undo used, swiped away, or
   // replaced by the next one), the deleted record goes: Undo is gone too.
-  unawaited(
-    controller.closed.then((_) => services.journal.forgetDeleted(deleted.id)),
-  );
+  await controller.closed;
+  await services.journal.forgetDeleted(deleted.id);
 }
 
 /// Undo: the entry back as it was. Money taken out of a goal that holds

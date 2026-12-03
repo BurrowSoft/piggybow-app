@@ -1,19 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
+import '../../core/action_snack.dart';
 import '../../core/services.dart';
-import '../../core/snack_message.dart';
 import '../../goal/round_up.dart';
 import '../../journal/entry.dart';
 import '../../journal/journal_store.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/money.dart';
 import '../../pig/pig_mood.dart' show PigReaction;
-
-/// How long the round-up offer shows: longer than "Added" alone (Flutter's
-/// 4 s), to read it and decide.
-const roundUpOfferShows = Duration(seconds: 6);
 
 /// The round-up to offer for [added], as the journal stands now: Me →
 /// Round-up saves, the home currency, and the goal a save goes to by
@@ -44,17 +38,18 @@ Future<Entry> saveRoundUp(AppServices services, RoundUpOffer offer) =>
 /// After an add from the sheet: "Added" on [messenger] (read out), in place
 /// of whatever it showed. After a spend, with Round-up saves on and a goal
 /// to save to, the same snack bar goes on with the offer (feature 28):
-/// "Round up and save $0.60 toward Bike?", and its action, "Save $0.60".
-/// It goes by itself after [roundUpOfferShows]; while the phone reads the
-/// screen aloud ([readAloud]), it stays until it's used, swiped away or
-/// replaced by the next one.
+/// "Round up and save $0.60 toward Bike?", and its action, "Save $0.60"
+/// (showActionSnack: by touch it goes by itself after [actionSnackTime];
+/// after a key, or while the phone reads the screen aloud, it stays until
+/// it's used, closed or replaced by the next one; after a key, the focus
+/// then goes where [focusAfter] says).
 Future<void> sayAdded(
   AppServices services,
   Entry added, {
   required ScaffoldMessengerState? messenger,
   required AppLocalizations l10n,
   required String locale,
-  required bool readAloud,
+  ActionSnackFocus focusAfter = const ActionSnackFocus(),
 }) async {
   final offer = await _offerOrNone(services.journal, added);
   if (messenger == null || !messenger.mounted) return;
@@ -64,28 +59,18 @@ Future<void> sayAdded(
     return;
   }
   final amount = formatMoney(offer.amountMinor, offer.currency, locale);
-  messenger.showSnackBar(
-    SnackBar(
-      // Keyed by the spend: a snack bar's hero tag comes from its content,
-      // so an offer still up on another tab never shares one with this.
-      // The offer at the snack bar's full width, Save on its own row under
-      // it (SnackMessage). Keyed by the spend: a snack bar's hero tag comes
-      // from its content, so an offer still up on another tab never shares
-      // one with this.
-      content: SnackMessage(
-        key: ValueKey('round-up-${added.id}'),
-        // "Added." a sentence of its own, then the offer.
-        lines: [l10n.addedSnackLead, l10n.addedRoundUp(amount, offer.goal.name)],
-        action: l10n.addedRoundUpSave(amount),
-        actionId: 'added-round-up-save',
-        closeAfter: roundUpOfferShows,
-        onAction: () => unawaited(
-          _saveAndSay(services, offer, messenger: messenger, l10n: l10n),
-        ),
-      ),
-      duration: roundUpOfferShows,
-      persist: readAloud,
-    ),
+  await showActionSnack(
+    messenger,
+    // Keyed by the spend: a snack bar's hero tag comes from its content, so
+    // an offer still up on another tab never shares one with this.
+    key: ValueKey('round-up-${added.id}'),
+    // "Added." a sentence of its own, then the offer.
+    lines: [l10n.addedSnackLead, l10n.addedRoundUp(amount, offer.goal.name)],
+    action: l10n.addedRoundUpSave(amount),
+    actionId: 'added-round-up-save',
+    onAction: () =>
+        _saveAndSay(services, offer, messenger: messenger, l10n: l10n),
+    focusAfter: focusAfter,
   );
 }
 
