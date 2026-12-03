@@ -1,15 +1,11 @@
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/app_dates.dart';
 import '../../core/button_label.dart';
 import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
+import '../../core/share_card.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/money.dart';
 import '../../pig/pig_mood.dart';
@@ -38,71 +34,23 @@ List<String> yearShareFacts(
 String yearCardFileName(int year) =>
     'piggybow-${year.toString().padLeft(4, '0')}.png';
 
-/// What the year card's share reaches outside the app: the picture made of
-/// the card, the share sheet and the cache folder. Tests swap them
-/// ([current]).
-class YearShareHooks {
-  const YearShareHooks({
-    this.render = renderYearCard,
-    this.share = _shareSheet,
-    this.cache = getTemporaryDirectory,
-  });
+/// The year card's share goes through the share cards' own (feature 38
+/// shares a reached goal's the same way).
+typedef YearShareHooks = ShareCardHooks;
 
-  static YearShareHooks _current = const YearShareHooks();
+/// [card] as a PNG ([renderShareCard]).
+Future<List<int>> renderYearCard(RenderRepaintBoundary card) =>
+    renderShareCard(card);
 
-  /// What the share card uses.
-  static YearShareHooks get current => _current;
-
-  /// A test's own; it puts the default back after.
-  @visibleForTesting
-  static set current(YearShareHooks hooks) => _current = hooks;
-
-  /// The card as PNG bytes.
-  final Future<List<int>> Function(RenderRepaintBoundary card) render;
-  final Future<void> Function(XFile file) share;
-  final Future<Directory> Function() cache;
-}
-
-/// [card] as a PNG, made on the phone: what it shows on screen, three
-/// pixels to the dp, so it's crisp wherever it goes.
-Future<List<int>> renderYearCard(RenderRepaintBoundary card) async {
-  final image = await card.toImage(pixelRatio: 3);
-  try {
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (data == null) throw StateError('the year card did not encode');
-    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-  } finally {
-    image.dispose();
-  }
-}
-
-Future<void> _shareSheet(XFile file) =>
-    SharePlus.instance.share(ShareParams(files: [file]));
-
-/// The year card through the share sheet, as Export shares its file: the
-/// PNG alone (no subject, no text), piggybow-YYYY.png from the cache's
-/// export folder, deleted once the sheet returns (and swept at each start
-/// with the others: me_actions.dart).
+/// The year card through the share sheet ([shareCard]): piggybow-YYYY.png,
+/// the PNG alone, deleted once the sheet returns.
 Future<void> shareYearCard(
   RenderRepaintBoundary card, {
   required int year,
-  YearShareHooks? hooks,
-}) async {
-  final use = hooks ?? YearShareHooks.current;
-  final png = await use.render(card);
-  final root = await use.cache();
-  final folder = Directory('${root.path}/export');
-  await folder.create(recursive: true);
-  final file = File('${folder.path}/${yearCardFileName(year)}');
-  await file.writeAsBytes(png, flush: true);
-  try {
-    await use.share(XFile(file.path, mimeType: 'image/png'));
-  } finally {
-    if (await file.exists()) await file.delete();
-  }
-}
+  ShareCardHooks? hooks,
+}) => shareCard(card, fileName: yearCardFileName(year), hooks: hooks);
 
-/// The one card that leaves the phone, and only when the person shares it:
+/// A card that leaves the phone only when the person shares it:
 /// the delighted pig, "2026 with Mochi" and [yearShareFacts]. Its own
 /// repaint boundary, so the picture is exactly what the preview shows, on
 /// the page's colour (no see-through corners).
