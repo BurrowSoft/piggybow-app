@@ -9,7 +9,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../core/app_lock.dart' show SecretStore;
+import '../core/app_lock.dart' show SecretStore, SecretUnavailable;
 import '../core/clock.dart';
 import '../data/models.dart' show ConsentItem, ConsentKind;
 import 'tip_request.dart' show TipRequest;
@@ -214,9 +214,14 @@ class PigTipsService implements PigTips {
   ValueListenable<bool> get on => _on;
 
   /// At start: on when there's a session on the phone; then what's still to
-  /// send.
+  /// send. A session an iPhone keeps closed until its first unlock: off for
+  /// this run, and nothing is sent.
   Future<void> load() async {
-    _on.value = await _readSession(sessionKey) != null;
+    try {
+      _on.value = await _readSession(sessionKey) != null;
+    } on SecretUnavailable {
+      return;
+    }
     unawaited(resumePending());
   }
 

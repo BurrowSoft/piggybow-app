@@ -90,6 +90,7 @@ void main() {
       },
     );
     await delete(tester, 'tl-row-${before.id}');
+    expect(find.text('Deleted.'), findsOneWidget);
     expect(byId('delete-confirm'), findsNothing, reason: 'nothing is asked');
     expect(byId('edit-save'), findsNothing, reason: 'the sheet closed');
     expect(await entries(tester, app), isEmpty);
@@ -301,6 +302,7 @@ void main() {
     await delete(tester, 'tl-row-entry-1');
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
+    expect(byId('tl-row-entry-1'), findsOneWidget);
     expect(find.text('Deleted.'), findsNothing);
     await delete(tester, 'tl-row-entry-2');
     expect(find.text('Deleted.'), findsOneWidget);

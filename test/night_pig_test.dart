@@ -116,6 +116,7 @@ void main() {
       final app = TestApp(clock: clock);
       await tester.runAsync(app.openJournal);
       await pumpHome(tester, app);
+      expect(byId('home-pig-line'), findsOneWidget);
       expect(line(nightLine), findsNothing);
 
       clock.now = DateTime.parse('2026-10-02T22:00:00+07:00').toUtc();

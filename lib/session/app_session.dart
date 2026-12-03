@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, debugPrint, kDebugMode;
 import 'package:flutter/material.dart' show ThemeMode;
 
+import '../pig/pig_outfit.dart';
 import '../theme/palettes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
@@ -1053,6 +1054,17 @@ class AppSession extends ChangeNotifier {
   /// whether or not Plus is active, so it comes back with Plus. What's shown
   /// is appliedPalette's: this only while Plus is active.
   PlusPalette? get chosenPalette => paletteByName(prefs.palette);
+
+  /// The pig's outfit chosen in Me → Your pig → Outfit (feature 46), kept
+  /// on this device whether or not Plus is on, so it comes back with Plus.
+  /// What the pig wears is wornOutfit's.
+  PigOutfit? get chosenOutfit => PigOutfit.fromId(prefs.outfit);
+
+  /// Me → Outfit: [outfit] null is none.
+  Future<void> setOutfit(PigOutfit? outfit) async {
+    await prefs.setOutfit(outfit?.id);
+    notifyListeners();
+  }
 
   /// Me → Theme: [palette] null is Strawberry (the choice is cleared).
   Future<void> setPalette(PlusPalette? palette) async {

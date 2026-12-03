@@ -1,8 +1,9 @@
 # CI's one Flutter, set up without a third-party action, so no action runs
 # anything by tag. Every run checks the SDK it uses: a download against the
-# sha256 that Flutter's release list (releases_linux.json) gives for the
-# archive, and the SDK, downloaded or cached, against the release's revision,
-# its tracked files included.
+# sha256 that Flutter's release list (releases_linux.json, or
+# releases_macos.json on a Mac) gives for the archive, and the SDK, downloaded
+# or cached, against the release's revision, its tracked files included.
+# Linux x64 for every workflow; macOS arm64 only for ios-compile.yaml.
 #
 # cache "true" keeps the SDK and the pub cache between runs, with the pinned
 # actions/cache: the SDK keyed on its release and the archive's sha256, the
@@ -25,17 +26,32 @@ inputs:
 runs:
   using: composite
   steps:
-    # The release: its archive, the archive's sha256 and the release's
-    # revision, as releases_linux.json lists them.
+    # The release: its revision, and the runner's archive with the archive's
+    # sha256, as releases_linux.json and releases_macos.json list them. Any
+    # other runner stops here.
     - name: The release
       id: sdk
       shell: bash
       run: |
         version=3.47.5
+        case "$RUNNER_OS $RUNNER_ARCH" in
+          "Linux X64")
+            archive="stable/linux/flutter_linux_$version-stable.tar.xz"
+            sha256=2132e990f236f8d22e7c6314b29a191a95b10d7cbcfec9b4e2e303d996652cbb
+            ;;
+          "macOS ARM64")
+            archive="stable/macos/flutter_macos_arm64_$version-stable.zip"
+            sha256=d4dd908b5f8f65515831b6d68ae33307a813f2b68947dded7a1994ee5ea7cead
+            ;;
+          *)
+            echo "::error::No Flutter archive is pinned for $RUNNER_OS $RUNNER_ARCH."
+            exit 1
+            ;;
+        esac
         {
           echo "version=$version"
-          echo "archive=stable/linux/flutter_linux_$version-stable.tar.xz"
-          echo "sha256=2132e990f236f8d22e7c6314b29a191a95b10d7cbcfec9b4e2e303d996652cbb"
+          echo "archive=$archive"
+          echo "sha256=$sha256"
           echo "revision=6a19cca56475dbfba1478ee68d7bd0c2ef891da1"
           echo "dir=$RUNNER_TOOL_CACHE/flutter/$version"
         } >> "$GITHUB_OUTPUT"
@@ -60,9 +76,14 @@ runs:
         REVISION: ${{ steps.sdk.outputs.revision }}
       run: |
         set -euo pipefail
-        if [ "$RUNNER_OS" != Linux ] || [ "$RUNNER_ARCH" != X64 ]; then
-          echo "::error::The archive is Flutter's Linux x64 one; this runner is $RUNNER_OS $RUNNER_ARCH."
-          exit 1
+        if [ ! -x "$DIR/flutter/bin/flutter" ] && [ "$RUNNER_OS" = macOS ]; then
+          # macOS has no sha256sum: its own shasum, the same check.
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/flutter.zip" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/$ARCHIVE"
+          echo "$SHA256  $RUNNER_TEMP/flutter.zip" | shasum -a 256 -c -
+          mkdir -p "$DIR"
+          unzip -q "$RUNNER_TEMP/flutter.zip" -d "$DIR"
+          rm -f "$RUNNER_TEMP/flutter.zip"
         fi
         if [ ! -x "$DIR/flutter/bin/flutter" ]; then
           curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" \

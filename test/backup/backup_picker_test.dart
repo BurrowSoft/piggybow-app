@@ -7,7 +7,7 @@ import 'package:piggybow/backup/backup_file.dart';
 import 'package:piggybow/backup/backup_flow.dart';
 import 'package:piggybow/features/me/me_actions.dart' show sweepExports;
 
-/// Feature 21's way in and out of the phone: MainActivity's own document
+/// Feature 21's way in and out of the phone: PiggybowActivity's own document
 /// picker (the size checked first, never more than the cap copied, the copy
 /// only in the app's own cache, 64 KB at a time, and deleted after), and the
 /// real hooks, sealing and opening off the UI's isolate, by the file's path.
@@ -39,7 +39,7 @@ void main() {
 
   var copies = 0;
 
-  /// A copy as MainActivity leaves one: [bytes] in the cache's restore folder.
+  /// A copy as PiggybowActivity leaves one: [bytes] in the cache's restore folder.
   String copyOf(List<int> bytes) {
     final file = File('${cache.path}/restore/picked-${++copies}.piggybow')
       ..createSync(recursive: true)
@@ -49,7 +49,7 @@ void main() {
 
   const starts = '{"format":"piggybow-backup"';
 
-  group('the picker (MainActivity)', () {
+  group('the picker (PiggybowActivity)', () {
     test("asks for at most the cap, and gives the picked file's name and "
         'its copy', () async {
       final path = copyOf(utf8.encode('$starts,"version":1} ข้าว'));
@@ -69,14 +69,14 @@ void main() {
       expect(await pickBackupFile(), isNull);
     });
 
-    // MainActivity says "too large" by the file's SIZE before copying, and
+    // PiggybowActivity says "too large" by the file's SIZE before copying, and
     // while copying when the size is unknown (null or -1): it never copies
     // more than the cap + 1 bytes. Either way, not a backup.
     for (final (what, picked) in <(String, Map<String, Object?>)>[
       ('larger by its size', {'name': 'video.mp4', 'tooLarge': true}),
       ('an unknown size, larger while copying', {'name': 'stream', 'tooLarge': true}),
       ('unreadable', {'name': 'gone.piggybow', 'unreadable': true}),
-      // MainActivity stopped copying: its first bytes weren't a backup's.
+      // PiggybowActivity stopped copying: its first bytes weren't a backup's.
       ('starting otherwise, copied no further', {'name': 'notes.txt', 'notBackup': true}),
     ]) {
       test('$what: not a backup', () async {
@@ -105,10 +105,10 @@ void main() {
       await expectLater(pickBackupFile(), throwsA(isA<NotABackup>()));
     });
 
-    test('MainActivity: the same names, the size first, the cap while '
+    test('PiggybowActivity: the same names, the size first, the cap while '
         'copying, 64 KB at a time, into its own cache folder only', () {
       final kotlin = File(
-        'android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt',
+        'android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt',
       ).readAsStringSync();
       expect(kotlin, contains('BACKUP_CHANNEL = "$backupChannel"'));
       expect(kotlin, contains('OPEN_BACKUP_FILE = "$openBackupFileMethod"'));
@@ -175,6 +175,26 @@ void main() {
         hooks.open(path, 'wrong horse'),
         throwsA(isA<BackupWontOpen>()),
       );
+    });
+
+    test("opening off the UI's isolate turns each photo into its bytes there", () async {
+      const hooks = BackupHooks();
+      final path = '${cache.path}/photos.piggybow';
+      await hooks.seal(
+        {
+          'journal': {
+            'photos': [
+              {'id': 'p', 'jpeg': base64.encode([1, 2, 3])},
+            ],
+          },
+        },
+        'correct horse',
+        path,
+      );
+      final opened = (await hooks.open(path, 'correct horse'))! as Map<String, Object?>;
+      final photo = ((opened['journal']! as Map<String, Object?>)['photos']! as List<Object?>).single! as Map<String, Object?>;
+      expect(photo['jpeg'], isA<Uint8List>());
+      expect(photo['jpeg'], [1, 2, 3]);
     });
   });
 }

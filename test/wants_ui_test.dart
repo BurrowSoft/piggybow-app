@@ -183,6 +183,7 @@ void main() {
       await tester.tapId('want-remove-${boots.id}');
       await tester.pumpAndSettle();
       expect(await wants(tester, app), isEmpty);
+      tester.expectScreen('wants-screen');
       expect(byId('want-row-${boots.id}'), findsNothing);
       expect(find.text(en.waitRemoved), findsOneWidget);
 
@@ -465,6 +466,7 @@ void main() {
     testWidgets('none due: no card', (tester) async {
       await open(tester, seed: (app) => want(app, 'Desk lamp', wait: 7));
       await settle(tester, byId('home-week'));
+      expect(byId('home-week'), findsOneWidget);
       expect(byId('home-want'), findsNothing);
     });
 
@@ -478,6 +480,7 @@ void main() {
       final later = (await wants(tester, app)).single;
       expect(later.status, WantStatus.waiting);
       expect(later.dueOn, '2026-10-03');
+      tester.expectScreen('home-screen');
       expect(byId('home-want'), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
     });
