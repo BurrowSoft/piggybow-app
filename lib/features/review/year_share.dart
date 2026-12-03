@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_dates.dart';
 import '../../core/button_label.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/money.dart';
@@ -263,11 +264,12 @@ class _YearShareScreenState extends State<YearShareScreen> {
                         const SizedBox(height: 8),
                         TestId(
                           'yir-share-amounts',
-                          child: SwitchListTile(
+                          child: FocusRing(builder: (_, focus) => SwitchListTile(
+                            focusNode: focus,
                             title: Text(l10n.yirShowAmounts),
                             value: _amounts,
                             onChanged: (on) => setState(() => _amounts = on),
-                          ),
+                          )),
                         ),
                       ],
                       const SizedBox(height: 16),

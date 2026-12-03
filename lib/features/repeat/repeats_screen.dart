@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -89,7 +90,8 @@ class _RepeatsScreenState extends State<RepeatsScreen> {
                     TestId(
                       'repeat-row-${r.id}',
                       button: true,
-                      child: ListTile(
+                      child: FocusRing(builder: (_, focus) => ListTile(
+                        focusNode: focus,
                         title: Text(
                           repeatName(l10n, note: r.note, category: r.category),
                         ),
@@ -100,7 +102,7 @@ class _RepeatsScreenState extends State<RepeatsScreen> {
                           ].join(' · '),
                         ),
                         onTap: () => context.push(MeRoutes.repeat(r.id)),
-                      ),
+                      )),
                     ),
                 ],
               ),
@@ -377,7 +379,8 @@ class _RepeatScreenState extends State<RepeatScreen> {
                   TestId(
                     'repeat-schedule',
                     button: true,
-                    child: ListTile(
+                    child: FocusRing(builder: (_, focus) => ListTile(
+                      focusNode: focus,
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.repeat),
                       title: Text(l10n.addRepeat),
@@ -397,7 +400,7 @@ class _RepeatScreenState extends State<RepeatScreen> {
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _changeSchedule,
-                    ),
+                    )),
                   ),
                   const SizedBox(height: 8),
                   TestId.container(

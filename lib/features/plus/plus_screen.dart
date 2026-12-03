@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_config.dart';
 import '../../core/button_label.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -140,14 +141,15 @@ class _PlusScreenState extends State<PlusScreen> {
       ])
         TestId.container(
           id,
-          child: ListTile(
+          child: FocusRing(builder: (_, focus) => ListTile(
+            focusNode: focus,
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
             title: Text(
               text,
               style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface),
             ),
-          ),
+          )),
         ),
       const SizedBox(height: 8),
       if (plans == null)

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/journal_store.dart';
@@ -361,7 +362,8 @@ class _PickCard extends StatelessWidget {
       'onb-pick-${pick.name}',
       child: Card(
         clipBehavior: Clip.antiAlias,
-        child: CheckboxListTile(
+        child: FocusRing(builder: (_, focus) => CheckboxListTile(
+          focusNode: focus,
           value: selected,
           onChanged: (v) => onChanged(v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
@@ -378,7 +380,7 @@ class _PickCard extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ),
+        )),
       ),
     );
   }

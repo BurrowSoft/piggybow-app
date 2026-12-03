@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/time_text.dart';
@@ -348,22 +349,24 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                   // Home's "How did yesterday feel?" (on unless switched off).
                   TestId(
                     'me-yesterday-feel',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: Text(l10n.meYesterdayFeel),
                       value: _yesterdayFeel,
                       onChanged: (on) =>
                           context.services.journal.setYesterdayFeelOn(on),
-                    ),
+                    )),
                   ),
                   // Home's monthly letter from the pig (on unless switched off).
                   TestId(
                     'me-letters',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: WholeWordsText(l10n.meLetters),
                       value: _letters,
                       onChanged: (on) =>
                           context.services.journal.setLettersOn(on),
-                    ),
+                    )),
                   ),
                   // Pig tips (decision 90): only where they're offered. On
                   // asks first (the consent sheet); off is at once.
@@ -407,22 +410,24 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                   // (off until switched on).
                   TestId(
                     'me-round-up',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: Text(l10n.meRoundUp),
                       subtitle: Text(l10n.meRoundUpHint),
                       value: _roundUp,
                       onChanged: (on) =>
                           context.services.journal.setRoundUpOn(on),
-                    ),
+                    )),
                   ),
                   _Section(l10n.meSecReminders),
                   TestId(
                     'me-reminder',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: WholeWordsText(l10n.meReminder),
                       value: reminderOn,
                       onChanged: (on) => _setReminder(on, reminderTime),
-                    ),
+                    )),
                   ),
                   if (reminderOn)
                     _Row(
@@ -635,7 +640,8 @@ class _Row extends StatelessWidget {
     return TestId(
       id,
       button: true,
-      child: ListTile(
+      child: FocusRing(builder: (_, focus) => ListTile(
+        focusNode: focus,
         title: WholeWordsText(title),
         subtitle: subtitle == null ? null : WholeWordsText(subtitle),
         onTap: onTapAt == null
@@ -644,7 +650,7 @@ class _Row extends StatelessWidget {
                 final box = context.findRenderObject()! as RenderBox;
                 onTapAt(box.localToGlobal(Offset.zero) & box.size);
               },
-      ),
+      )),
     );
   }
 }
@@ -796,12 +802,13 @@ class _PigTipsSwitch extends StatelessWidget {
       valueListenable: tips.on,
       builder: (context, on, _) => TestId(
         'me-pig-tips',
-        child: SwitchListTile(
+        child: FocusRing(builder: (_, focus) => SwitchListTile(
+          focusNode: focus,
           title: Text(l10n.mePigTips),
           subtitle: Text(on ? l10n.mePigTipsOn : l10n.mePigTipsOff),
           value: on,
           onChanged: (value) => switchPigTips(context, tips, value),
-        ),
+        )),
       ),
     );
   }

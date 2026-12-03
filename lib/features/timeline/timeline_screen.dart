@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/day_label.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -582,7 +583,8 @@ class _Row extends StatelessWidget {
     return TestId(
       'tl-row-${e.id}',
       button: true,
-      child: InkWell(
+      child: FocusRing(builder: (_, focus) => InkWell(
+        focusNode: focus,
         // A withdrawal opens its own sheet (out of its goal).
         onTap: takenOutOf != null
             ? () => showTakeOutSheet(context, goal: takenOutOf, editing: e)
@@ -714,7 +716,7 @@ class _Row extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

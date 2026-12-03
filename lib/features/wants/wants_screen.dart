@@ -8,6 +8,7 @@ import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/labeled_field.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
@@ -180,7 +181,8 @@ class _WantRow extends StatelessWidget {
     // ⋮ menu keeps a node of its own, so a screen reader reaches Remove.
     return TestId.container(
       'want-row-${want.id}',
-      child: ListTile(
+      child: FocusRing(builder: (_, focus) => ListTile(
+        focusNode: focus,
         title: WholeWordsText(want.name),
         subtitle: WholeWordsText(
           [
@@ -207,7 +209,7 @@ class _WantRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

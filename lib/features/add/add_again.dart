@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/snack_message.dart';
@@ -101,11 +102,12 @@ Future<void> offerAddAgain(BuildContext context, Entry entry) async {
         child: TestId(
           'tl-repeat',
           button: true,
-          child: ListTile(
+          child: FocusRing(builder: (_, focus) => ListTile(
+            focusNode: focus,
             leading: const Icon(Icons.replay),
             title: Text(l10n.entryRepeat),
             onTap: () => Navigator.of(sheet).pop(true),
-          ),
+          )),
         ),
       ),
     ),

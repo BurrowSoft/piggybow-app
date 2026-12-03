@@ -1,7 +1,8 @@
-// Goldens: the keyboard focus ring the theme draws (FR1–FR3), at 320 dp ×2,
-// light and dark, as a keyboard leaves the app: the back button on
+// Goldens: the keyboard focus ring, at 320 dp ×2, light and dark, as a
+// keyboard leaves the app. The theme's (FR1–FR3): the back button on
 // Categories (an icon button), the add sheet's "Worth it" chip, and
-// Timeline's + button.
+// Timeline's + button. The rows' (FocusRing, FR5–FR7): a Timeline row, Me's
+// Home currency row and its letters switch.
 @Tags(['golden'])
 library;
 
@@ -99,6 +100,46 @@ void main() {
         screen: 'timeline',
         state: 'add-keyboard',
         stateId: 'FR3',
+        keyboardFocus: true,
+      );
+    });
+
+    // Rows (FocusRing): a Timeline row, a Me row and a Me switch.
+    testWidgets('FR5 Timeline, a row focused with a keyboard ($c)', (tester) async {
+      await open(tester, c, '/timeline');
+      await tabUntil(tester, (f) => inTestId(f, 'tl-row-entry-1'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'timeline',
+        state: 'row-keyboard',
+        stateId: 'FR5',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets('FR6 Me, the Home currency row focused with a keyboard ($c)', (tester) async {
+      await open(tester, c, '/me');
+      await tabUntil(tester, (f) => inTestId(f, 'me-currency'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'me',
+        state: 'row-keyboard',
+        stateId: 'FR6',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets("FR7 Me, the pig's letters switch focused with a keyboard ($c)", (tester) async {
+      await open(tester, c, '/me');
+      await tabUntil(tester, (f) => inTestId(f, 'me-letters'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'me',
+        state: 'switch-keyboard',
+        stateId: 'FR7',
         keyboardFocus: true,
       );
     });

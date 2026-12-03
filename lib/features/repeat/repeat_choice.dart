@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../journal/category.dart';
 import '../../journal/entry.dart';
@@ -128,7 +129,8 @@ Future<RepeatChoice?> showRepeatChoices(
               // A ListTile: each choice at least 48 dp tall. Whole words
               // ("Wednesday" at 320 dp and 200 % text), smaller only if
               // they must be.
-              child: ListTile(
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                 title: WholeWordsText(label(c)),
                 subtitle: c == RepeatChoice.monthly
@@ -145,7 +147,7 @@ Future<RepeatChoice?> showRepeatChoices(
                       )
                     : null,
                 onTap: () => Navigator.pop(dialog, c),
-              ),
+              )),
             ),
       ],
     ),
