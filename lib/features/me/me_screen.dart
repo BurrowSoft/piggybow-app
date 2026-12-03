@@ -11,11 +11,13 @@ import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/time_text.dart';
 import '../../data/models.dart' show ReminderTime;
+import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../l10n/platform_text.dart';
 import '../../lock_rules/lock_rules.dart';
 import '../../money/money.dart';
 import '../../pig/pig_mood.dart' show HappyPick;
+import '../../pig/pig_outfit.dart' show offeredOutfits, wornOutfit;
 import '../../reminder_rules/reminder_rules.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
@@ -24,16 +26,20 @@ import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/palettes.dart';
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
+import '../app_icon/app_icon.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
+import '../challenges/challenges_screen.dart' show openChallenges;
+import 'app_icon_picker.dart';
 import 'backup_screens.dart' show backupOffered, restoreOffered;
 import 'delete_dialogs.dart';
 import 'language_picker.dart';
 import 'me_actions.dart';
 import 'me_app_lock_section.dart';
 import 'pig_name_dialog.dart';
+import 'outfit_picker.dart';
 import 'theme_picker.dart';
 
 /// A pick's title, as O2 and Me's subtitle name it.
@@ -77,6 +83,12 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
 
   /// How many wants are waiting on the wait list (feature 35).
   int _waiting = 0;
+
+  /// The category plans (feature 37), and what the count needs to match
+  /// the page: the hidden built-ins and your own categories.
+  Map<String, int> _categoryPlans = const {};
+  Set<SpendCategory> _hiddenBuiltIns = const {};
+  List<CustomCategory> _customs = const [];
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -128,6 +140,9 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
     final waiting = [for (final w in await store.wants()) if (w.waiting) w].length;
+    final categoryPlans = await store.categoryPlans();
+    final hiddenBuiltIns = await store.hiddenBuiltIns();
+    final customs = await store.customCategories();
     final reviewYear = reviewYearFor(
       today: services.localDay.today,
       entries: await store.entries(),
@@ -143,6 +158,9 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _granted = granted;
       _reached = reached;
       _waiting = waiting;
+      _categoryPlans = categoryPlans;
+      _hiddenBuiltIns = hiddenBuiltIns;
+      _customs = customs;
       _reviewYear = reviewYear;
     });
   }
@@ -192,6 +210,31 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     if (mounted) setState(() {});
   }
 
+  /// Me → Your pig → Outfit (feature 46): an outfit needs Plus (the paywall
+  /// when it isn't active), kept only if Plus is active after it; None is
+  /// free.
+  Future<void> _pickOutfit() async {
+    final session = context.readSession;
+    final services = context.services;
+    final plus = services.plus;
+    if (plus == null) return;
+    final today = services.localDay.today;
+    final picked = await pickOutfit(
+      context,
+      worn: wornOutfit(
+        session.chosenOutfit,
+        plusActive: plus.active,
+        today: today,
+      ),
+      offered: offeredOutfits(today),
+    );
+    if (picked == null || !mounted) return;
+    final outfit = picked.outfit;
+    if (outfit != null && !await requirePlus(context)) return;
+    await session.setOutfit(outfit);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _pickTime(ReminderTime current) async {
     final session = context.readSession;
     final picked = await showTimePicker(
@@ -205,6 +248,32 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     );
   }
 
+  /// Me → Your pig → App icon (feature 44): a Plus icon asks for Plus first
+  /// (the paywall when it isn't active). The switch itself waits for the app
+  /// to go to the background on Android, and happens at once on iOS.
+  Future<void> _pickAppIcon() async {
+    final session = context.readSession;
+    final services = context.services;
+    final plus = services.plus;
+    if (plus == null) return;
+    final picked = await pickAppIcon(
+      context,
+      shown: appliedIcon(
+        appIconByName(session.prefs.appIcon),
+        plusActive: plus.active,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (picked != AppIcon.happy && !await requirePlus(context)) return;
+    await session.prefs.setAppIcon(picked == AppIcon.happy ? null : picked.name);
+    await appIconKeeper(
+      platform: services.appIcons,
+      prefs: session.prefs,
+      plus: plus,
+    )?.sync(leaving: false);
+    if (mounted) setState(() {});
+  }
+
   /// Me → Your pig → Name: kept as typed (trimmed, at most 20 characters);
   /// emptied, the pig has no name.
   Future<void> _editPigName() async {
@@ -213,6 +282,15 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     if (result == null) return;
     await session.setPigName(result.name);
   }
+
+  /// The plans the Category plans page lists (feature 37): those for the
+  /// categories a new spend can go to now. A hidden category's plan stays
+  /// stored, and counts again once it's shown.
+  int _shownPlans() => usableCategories(
+    hidden: _hiddenBuiltIns,
+    customs: _customs,
+    plus: context.services.plus?.active ?? false,
+  ).where(_categoryPlans.containsKey).length;
 
   Future<void> _editPlan(String currency, String locale) async {
     final services = context.services;
@@ -312,6 +390,31 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     subtitle: session.pigName ?? l10n.mePigNameNone,
                     onTap: _editPigName,
                   ),
+                  // The pig's outfit (feature 46): in builds with Plus.
+                  if (plus != null)
+                    _Row(
+                      id: 'me-outfit',
+                      title: l10n.meOutfit,
+                      subtitle: outfitRowSubtitle(
+                        l10n,
+                        chosen: session.chosenOutfit,
+                        plusActive: plus.active,
+                        today: context.services.localDay.today,
+                      ),
+                      onTap: _pickOutfit,
+                    ),
+                  // The app icon (feature 44): only in builds with Plus.
+                  if (plus != null)
+                    _Row(
+                      id: 'me-app-icon',
+                      title: l10n.meAppIcon,
+                      subtitle: appIconRowSubtitle(
+                        l10n,
+                        chosen: appIconByName(session.prefs.appIcon),
+                        plusActive: plus.active,
+                      ),
+                      onTap: _pickAppIcon,
+                    ),
                   _Row(
                     id: 'me-happy',
                     title: l10n.meHappy,
@@ -345,6 +448,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       title: l10n.yirMeRow,
                       onTap: () => context.push(ReviewRoutes.review),
                     ),
+                  // Gentle challenges (feature 41), with the milestones.
+                  _Row(
+                    id: 'me-challenges',
+                    title: l10n.chMeRow,
+                    subtitle: l10n.chMeRowSub,
+                    onTap: () => openChallenges(context),
+                  ),
                   // Home's "How did yesterday feel?" (on unless switched off).
                   TestId(
                     'me-yesterday-feel',
@@ -401,6 +511,14 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     title: l10n.meWaitList,
                     subtitle: l10n.meWaitListSub(_waiting),
                     onTap: () => context.push(MeRoutes.wants),
+                  ),
+                  // Category plans (feature 37): a monthly amount for any
+                  // category, if wanted; Summary shows this month's.
+                  _Row(
+                    id: 'me-category-plans',
+                    title: l10n.catPlansMeRow,
+                    subtitle: l10n.catPlansMeRowSub(_shownPlans()),
+                    onTap: () => context.push(MeRoutes.plans),
                   ),
                   // Round-up saves (feature 28): after a spend, the offer to
                   // save the difference up to a round amount toward the goal

@@ -47,19 +47,30 @@ void setLayout(WidgetTester tester, LayoutCase c, {double keyboard = 0}) {
 }
 
 /// What every state must hold: no overflow or layout error; every tap area
-/// at least 48 × 48 dp, with a label; no word broken in the middle; no line
-/// that is only "?" or "…".
+/// at least 48 × 48 dp, with a label (one named exception, decision 130:
+/// the month calendar's days below 360 dp); no word broken in the middle;
+/// no line that is only "?" or "…".
 Future<void> expectSoundLayout(WidgetTester tester, {String? reason}) async {
   expect(
     tester.takeException(),
     isNull,
     reason: 'no overflow or layout error: $reason',
   );
+  final narrow =
+      tester.view.physicalSize.width / tester.view.devicePixelRatio <
+      calendarFullWidthFrom;
   await expectLater(
     tester,
-    meetsGuideline(androidTapTargetGuideline),
+    meetsGuideline(AppTapTargetGuideline(calendarDaysExempt: narrow)),
     reason: reason,
   );
+  if (narrow) {
+    await expectLater(
+      tester,
+      meetsGuideline(const CalendarDayTapTargetGuideline()),
+      reason: reason,
+    );
+  }
   await expectLater(
     tester,
     meetsGuideline(labeledTapTargetGuideline),
@@ -67,6 +78,48 @@ Future<void> expectSoundLayout(WidgetTester tester, {String? reason}) async {
   );
   expectWholeWords(tester, reason: reason);
 }
+
+/// From this width (dp) seven 48 dp columns fit, page padding included: the
+/// month calendar's days are held to the full 48 × 48 there.
+const calendarFullWidthFrom = 360.0;
+
+/// Whether [node] is a day of the month calendar (feature 36), by its own id.
+bool isCalendarDay(SemanticsNode node) =>
+    _calendarDay.hasMatch(node.getSemanticsData().identifier);
+
+/// A day's own id, cal-day-YYYY-MM-DD (not cal-day-sheet or another
+/// cal-day- id).
+final _calendarDay = RegExp(r'^cal-day-\d{4}-\d{2}-\d{2}$');
+
+/// Android's 48 × 48 dp tap targets for everything, as
+/// androidTapTargetGuideline, except, when [calendarDaysExempt], the month
+/// calendar's days (decision 130): below 360 dp seven 48 dp columns can't
+/// fit, so those are held to [CalendarDayTapTargetGuideline] instead.
+class AppTapTargetGuideline extends MinimumTapTargetGuideline {
+  const AppTapTargetGuideline({required this.calendarDaysExempt})
+    : super(size: const Size(48, 48), link: _androidTapTargets);
+
+  final bool calendarDaysExempt;
+
+  @override
+  bool shouldSkipNode(SemanticsNode node) =>
+      (calendarDaysExempt && isCalendarDay(node)) || super.shouldSkipNode(node);
+}
+
+/// The month calendar's days below 360 dp (decision 130): at least 40 dp
+/// wide, as Material's date picker's days, and the full 48 dp tall. Other
+/// nodes are [AppTapTargetGuideline]'s.
+class CalendarDayTapTargetGuideline extends MinimumTapTargetGuideline {
+  const CalendarDayTapTargetGuideline()
+    : super(size: const Size(40, 48), link: _androidTapTargets);
+
+  @override
+  bool shouldSkipNode(SemanticsNode node) =>
+      !isCalendarDay(node) || super.shouldSkipNode(node);
+}
+
+const _androidTapTargets =
+    'https://support.google.com/accessibility/android/answer/7101858';
 
 final _wordChar = RegExp(r'[\p{L}\p{N}]', unicode: true);
 

@@ -87,6 +87,26 @@ void main() {
     return (app: app, store: s, hint: hint);
   }
 
+  /// "Renews every year until you cancel." in the plan, right under the line
+  /// with its price ([priceId]), once (Apple 3.1.2).
+  void expectRenewsUnder(WidgetTester tester, String priceId) {
+    final renews = find.descendant(
+      of: byId('plus-plan-yearly-renews'),
+      matching: find.text('Renews every year until you cancel.'),
+    );
+    expect(renews, findsOneWidget);
+    expect(
+      find.descendant(of: byId('plus-plan-yearly'), matching: renews),
+      findsOneWidget,
+      reason: 'in the plan, with its price',
+    );
+    expect(
+      tester.getTopLeft(renews).dy,
+      greaterThan(tester.getBottomLeft(byId(priceId)).dy - 0.01),
+      reason: 'under the price',
+    );
+  }
+
   testWidgets('a build without Plus: no Plus row, and nothing to gate', (tester) async {
     await open(tester, plus: false, config: const AppConfig(flavor: Flavor.staging));
     tester.expectScreen('me-screen');
@@ -121,6 +141,8 @@ void main() {
     expect(find.text('Start your free week'), findsOneWidget);
     expect(find.text('Cancel anytime in Google Play.'), findsOneWidget);
     expect(find.text('Cancel anytime in the App Store.'), findsNothing);
+    // Where the price shows, the renewal under it (Apple 3.1.2).
+    expectRenewsUnder(tester, 'plus-plan-yearly-trial');
     // No link before its page is live.
     expect(byId('plus-terms'), findsNothing);
     expect(byId('plus-privacy'), findsNothing);
@@ -132,6 +154,7 @@ void main() {
     await open(tester, store: FakePlusStore(trialOffered: false), location: '/plus');
     expect(find.text('£19.99 a year'), findsOneWidget);
     expect(byId('plus-plan-yearly-trial'), findsNothing);
+    expectRenewsUnder(tester, 'plus-plan-yearly-price');
     expect(find.text('Start yearly'), findsOneWidget);
     expect(find.text('Start your free week'), findsNothing);
   });

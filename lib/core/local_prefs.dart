@@ -36,6 +36,18 @@ abstract interface class LocalPrefs {
   String? get palette;
   Future<void> setPalette(String? value);
 
+  /// The pig's outfit chosen in Me → Your pig → Outfit (feature 46), by id,
+  /// on this device; null: none. Kept whether or not Plus is on, so it
+  /// comes back with Plus; a backup file carries it (schema 8).
+  String? get outfit;
+  Future<void> setOutfit(String? value);
+
+  /// The app icon chosen in Me → Your pig → App icon (feature 44), by name
+  /// (app_icon.dart); null: happy, the default. This phone's only: never in a
+  /// backup.
+  String? get appIcon;
+  Future<void> setAppIcon(String? value);
+
   /// The device account (DeviceBackend) as JSON: its id and settings. Null
   /// before the first start, and after Delete.
   /// The pig's name (feature 1), kept in this device's prefs; null: none.
@@ -79,6 +91,8 @@ class SharedLocalPrefs implements LocalPrefs {
   static const _welcomeKey = 'device.welcome_seen';
   static const _appearanceKey = 'device.appearance';
   static const _paletteKey = 'device.palette';
+  static const _outfitKey = 'device.outfit';
+  static const _appIconKey = 'device.app_icon';
   static const _pigNameKey = 'device.pig_name';
   static const _accountKey = 'device.account_on_device';
   static const _sessionEndedNoEmailKey = 'device.session_ended_no_email';
@@ -152,6 +166,22 @@ class SharedLocalPrefs implements LocalPrefs {
       : _prefs.setString(_paletteKey, value);
 
   @override
+  String? get outfit => _prefs.getString(_outfitKey);
+
+  @override
+  Future<void> setOutfit(String? value) => value == null
+      ? _prefs.remove(_outfitKey)
+      : _prefs.setString(_outfitKey, value);
+
+  @override
+  String? get appIcon => _prefs.getString(_appIconKey);
+
+  @override
+  Future<void> setAppIcon(String? value) => value == null
+      ? _prefs.remove(_appIconKey)
+      : _prefs.setString(_appIconKey, value);
+
+  @override
   String? get pigName => _prefs.getString(_pigNameKey);
 
   @override
@@ -177,6 +207,8 @@ class MemoryLocalPrefs implements LocalPrefs {
     sessionEndedNoEmail = false;
     appearance = null;
     palette = null;
+    outfit = null;
+    appIcon = null;
     pigName = null;
     deviceAccount = null;
     patternsTeaserHidden = false;
@@ -213,7 +245,19 @@ class MemoryLocalPrefs implements LocalPrefs {
   String? palette;
 
   @override
+  String? appIcon;
+
+  @override
   Future<void> setPalette(String? value) async => palette = value;
+
+  @override
+  String? outfit;
+
+  @override
+  Future<void> setOutfit(String? value) async => outfit = value;
+
+  @override
+  Future<void> setAppIcon(String? value) async => appIcon = value;
 
   @override
   String? pigName;

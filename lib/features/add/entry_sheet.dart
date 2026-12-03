@@ -17,6 +17,7 @@ import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
 import '../../journal/entry.dart';
+import '../../journal/entry_draft.dart';
 import '../../journal/goal.dart';
 import '../../journal/journal_store.dart';
 import '../../journal/note_suggestions.dart';
@@ -57,6 +58,7 @@ Future<bool> showEntrySheet(
   EntryType start = EntryType.spent,
   Entry? editing,
   String? goalId,
+  EntryDraft? draft,
   EntryPrefill? prefill,
   Future<void> Function(Entry added)? onAdded,
 }) async {
@@ -85,6 +87,7 @@ Future<bool> showEntrySheet(
         start: start,
         editing: editing,
         goalId: goalId,
+        draft: draft,
         prefill: prefill,
       ),
     ),
@@ -180,6 +183,7 @@ class EntrySheet extends StatefulWidget {
     this.start = EntryType.spent,
     this.editing,
     this.goalId,
+    this.draft,
     this.prefill,
   });
 
@@ -189,6 +193,10 @@ class EntrySheet extends StatefulWidget {
   /// A new save's goal to start with (a goal's own Add savings).
   final String? goalId;
 
+  /// The sheet as a photo pick left it when Android closed the app
+  /// (restoreDraft): its fields and photos again.
+  final EntryDraft? draft;
+
   /// A new entry's amount and note to start with; never for an edit.
   final EntryPrefill? prefill;
 
@@ -197,7 +205,7 @@ class EntrySheet extends StatefulWidget {
 }
 
 class _EntrySheetState extends State<EntrySheet> {
-  late EntryType _type = widget.editing?.type ?? widget.start;
+  late EntryType _type = widget.draft?.type ?? widget.editing?.type ?? widget.start;
   final _amount = TextEditingController();
   final _note = TextEditingController();
 
@@ -306,6 +314,19 @@ class _EntrySheetState extends State<EntrySheet> {
     } else if (widget.prefill case final p?) {
       _note.text = p.note;
     }
+    // The sheet as a photo pick left it (restoreDraft); the rest once the
+    // journal is read (_load).
+    final d = widget.draft;
+    if (d != null) {
+      _category = d.category;
+      _custom = d.custom;
+      _feeling = d.feeling;
+      _note.text = d.note;
+      _photo = d.photo;
+      // Discarded on close unless Save keeps one, as any picked here.
+      _picked.addAll(d.picked);
+      _repeat = RepeatChoice.values.firstWhere((r) => r.id == d.repeat, orElse: () => RepeatChoice.none);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Your own categories are in the grid while Plus is on.
@@ -397,7 +418,19 @@ class _EntrySheetState extends State<EntrySheet> {
           _rate.text = rateInput(rate, _mark);
         }
       }
+      // A draft's fields as typed: read again by Add and Save as any typing.
+      final d = widget.draft;
+      if (d != null) {
+        _currency = d.currency ?? currency;
+        if (d.goalId case final goal? when active.any((g) => g.id == goal)) _goalId = goal;
+        _date = parseWireDate(d.date) ?? _date;
+        _amount.text = d.amount;
+        _rate.text = d.rate;
+        _direction = d.direction;
+      }
     });
+    // The sheet has it now: a later pick keeps its own.
+    if (widget.draft != null) unawaited(store.dropDraft());
   }
 
   /// A quick amount's tap: the amount field takes it (the caret at its end);
@@ -420,6 +453,29 @@ class _EntrySheetState extends State<EntrySheet> {
         text: note,
         selection: TextSelection.collapsed(offset: note.length),
       ),
+    );
+  }
+
+  /// The sheet as it stands, kept while a photo pick is out: the amount and
+  /// the rate as typed.
+  EntryDraft _draftNow() {
+    final date = _date;
+    return EntryDraft(
+      type: _type,
+      editing: widget.editing?.id,
+      amount: _amount.text,
+      currency: _currency,
+      rate: _rate.text,
+      direction: _direction,
+      category: _category,
+      custom: _custom,
+      feeling: _feeling,
+      note: _note.text,
+      date: date == null ? null : wireDate(date),
+      goalId: _goalId,
+      repeat: _repeat.id,
+      photo: _photo,
+      picked: {..._picked},
     );
   }
 
@@ -477,7 +533,22 @@ class _EntrySheetState extends State<EntrySheet> {
     );
     if (source == null || !mounted) return;
     final store = context.services.journal;
-    final pick = await picker.pick(source);
+    // Android may close the app while the camera's open: the sheet as it
+    // stands, and the photo the camera takes, then come back at the next
+    // start (restoreDraft). Gone as soon as the pick answers.
+    try {
+      await store.saveDraft(_draftNow());
+    } on Object {
+      // Picked without one.
+    }
+    final ReceiptPick pick;
+    try {
+      pick = await picker.pick(source);
+    } finally {
+      // Gone before anything else runs: a next pick's draft is never the
+      // one deleted.
+      await store.dropDraft();
+    }
     if (!mounted) return;
     switch (pick) {
       case ReceiptPicked(:final jpeg):
@@ -802,6 +873,7 @@ class _EntrySheetState extends State<EntrySheet> {
         // A new Add's reaction takes over from a milestone shown this visit
         // (feature 31); one this Add reaches shows once the sheet has closed.
         services.lastMilestone.value = null;
+        services.lastChallengeDone.value = null;
         services.lastAdd.value = reaction;
       } else {
         saved = await store.updateEntry(

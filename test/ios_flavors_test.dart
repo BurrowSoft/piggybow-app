@@ -113,14 +113,29 @@ void main() {
     expect(families, everyElement('1'));
   });
 
-  test('one app icon, no capabilities: no alternate icons, empty entitlements', () {
-    expect(pbx, isNot(contains('ALTERNATE_APPICON')));
+  test('the app icon and its three alternates (the app icon choice), and no '
+      'capabilities: empty entitlements', () {
+    // Alternate icons need no capability: the three pigs, named in every
+    // configuration (app_icon_platform_test checks each one).
+    expect(
+      RegExp(r'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "([^"]*)";')
+          .allMatches(pbx)
+          .map((m) => m[1])
+          .toSet(),
+      {'AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy'},
+    );
     expect(
       Directory('ios/Runner/Assets.xcassets')
           .listSync()
           .map((f) => f.uri.pathSegments.where((s) => s.isNotEmpty).last)
-          .where((n) => n.endsWith('.appiconset')),
-      ['AppIcon.appiconset'],
+          .where((n) => n.endsWith('.appiconset'))
+          .toSet(),
+      {
+        'AppIcon.appiconset',
+        'AppIcon-Calm.appiconset',
+        'AppIcon-Delighted.appiconset',
+        'AppIcon-Sleepy.appiconset',
+      },
     );
     final entitlements = File('ios/Runner/Runner.entitlements').readAsStringSync();
     expect(entitlements, contains('<dict/>'));

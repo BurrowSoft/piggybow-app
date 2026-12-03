@@ -17,6 +17,7 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../pig/pig_outfit.dart';
 import '../core/services.dart';
 import '../data/models.dart' show ReminderTime;
 import '../journal/journal_store.dart';
@@ -92,8 +93,11 @@ typedef BackupMade = ({bool shared, int photosLeftOut});
 Future<void> _sealInIsolate(Object? data, String password, String path) =>
     Isolate.run(() => sealBackupToFile(path, data, password));
 
-Future<Object?> _openInIsolate(String path, String password) =>
-    Isolate.run(() => openBackupFile(path, password));
+// The isolate also turns each photo's base64 into its bytes, one at a time,
+// so a photo's string can go as its bytes come; they cross back uncopied.
+Future<Object?> _openInIsolate(String path, String password) => Isolate.run(
+  () async => decodeBackupPhotos(await openBackupFile(path, password)),
+);
 
 /// MainActivity's document picker, by these names (a test checks both
 /// sides).
@@ -288,6 +292,10 @@ Future<void> restoreBackup(
   // while Plus is active here, as any theme does.
   final palette = paletteByName(prefs.palette);
   if (palette != null) await step(() => session.setPalette(palette));
+  // The pig's outfit (schema 8): a known one only; it shows only while Plus
+  // is active here.
+  final outfit = PigOutfit.fromId(prefs.outfit);
+  if (outfit != null) await step(() => session.setOutfit(outfit));
   // The pig's name (schema 2): a file with none keeps this phone's.
   final pigName = normalizePigName(prefs.pigName);
   if (pigName != null) await step(() => session.setPigName(pigName));

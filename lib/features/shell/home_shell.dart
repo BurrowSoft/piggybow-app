@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/launch_actions.dart';
 import '../../core/services.dart';
 import '../../journal/entry.dart';
+import '../../journal/entry_draft.dart';
+import '../../journal/journal_store.dart';
+import '../../money/money.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
 import '../../session/app_session.dart' show Routes;
@@ -45,6 +50,7 @@ class _HomeShellState extends State<HomeShell> {
 
   ReminderScheduler? _reminders;
   LaunchActions? _launch;
+  AppServices? _services;
 
   @override
   void initState() {
@@ -60,20 +66,57 @@ class _HomeShellState extends State<HomeShell> {
       launch.addSpendPending.addListener(_addSpendAsked);
       // A start from the shortcut, the same way.
       _addSpendAsked();
+      final services = _services = context.services;
+      services.pendingDraft.addListener(_draftWaiting);
+      // A draft found at the start, the same way.
+      _draftWaiting();
     });
   }
 
-  /// The home-screen shortcut, "Add a spend": Home, then the Add sheet on
-  /// Spent, once per use, and none over a sheet already up. With the lock on,
-  /// the lock screen covers it until the person unlocks.
+  /// The entry sheet a photo pick left when Android closed the app
+  /// (restoreDraft): the sheet again, once, as it was typed and with its
+  /// photo, and none over a sheet already up. With the lock on, the lock
+  /// screen covers it until the person unlocks.
+  void _draftWaiting() {
+    final services = _services;
+    final draft = services?.pendingDraft.value;
+    if (!mounted || services == null || draft == null || entrySheetOpen) return;
+    services.pendingDraft.value = null;
+    unawaited(_openDraft(services, draft));
+  }
+
+  /// An edit whose entry was deleted meanwhile opens nothing: the draft
+  /// goes, and the photos it picked, which no entry names.
+  Future<void> _openDraft(AppServices services, EntryDraft draft) async {
+    final journal = services.journal;
+    final id = draft.editing;
+    final editing = id == null ? null : await journal.entry(id);
+    if (id != null && editing == null) {
+      for (final photo in draft.picked) {
+        await journal.discardPhoto(photo);
+      }
+      await journal.dropDraft();
+      return;
+    }
+    if (!mounted) return;
+    unawaited(showEntrySheet(context, start: draft.type, editing: editing, draft: draft));
+  }
+
+  /// The home-screen shortcut, "Add a spend" (or Siri's): Home, then the
+  /// Add sheet on Spent, once per use, and none over a sheet already up;
+  /// Siri's with the amount said filled in. Nothing is saved until Save.
+  /// With the lock on, the lock screen covers it until the person unlocks.
   void _addSpendAsked() {
     final launch = _launch;
     if (!mounted || launch == null || !launch.takeAddSpend()) return;
+    final said = launch.takeAddSpendAmount();
     if (entrySheetOpen) return;
+    final journal = context.services.journal;
     GoRouter.of(context).go(Routes.home);
     // After the frame that shows Home, so the sheet opens over it.
-    WidgetsBinding.instance.endOfFrame.then((_) {
-      if (mounted && !entrySheetOpen) showEntrySheet(context, start: EntryType.spent);
+    WidgetsBinding.instance.endOfFrame.then((_) async {
+      final prefill = await _saidPrefill(said, journal);
+      if (mounted && !entrySheetOpen) showEntrySheet(context, start: EntryType.spent, prefill: prefill);
     });
   }
 
@@ -124,6 +167,7 @@ class _HomeShellState extends State<HomeShell> {
     shellBarHidden.removeListener(_barChanged);
     _reminders?.tapPending.removeListener(_reminderTapped);
     _launch?.addSpendPending.removeListener(_addSpendAsked);
+    _services?.pendingDraft.removeListener(_draftWaiting);
     for (final ping in _tabTop.values) {
       ping.dispose();
     }
@@ -197,3 +241,17 @@ String tabLabel(AppLocalizations l10n, AppTab tab) => switch (tab) {
   AppTab.summary => l10n.tabSummary,
   AppTab.me => l10n.tabMe,
 };
+
+/// The amount said with Siri's "Add a spend", as the Add sheet's prefill:
+/// read in the journal's currency as if typed into the amount field, with a
+/// currency sign around it left out. None when nothing was said, or it isn't
+/// an amount the field would take: the sheet then opens empty.
+Future<EntryPrefill?> _saidPrefill(String? said, JournalStore journal) async {
+  if (said == null) return null;
+  final currency = await journal.currency();
+  if (currency == null) return null;
+  final minor = parseAmount(said.replaceAll(_currencySign, '').trim(), currency).minor;
+  return minor == null ? null : EntryPrefill(amountMinor: minor, currency: currency);
+}
+
+final _currencySign = RegExp(r'\p{Sc}', unicode: true);

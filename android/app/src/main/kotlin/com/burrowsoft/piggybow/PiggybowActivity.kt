@@ -1,7 +1,9 @@
 package com.burrowsoft.piggybow
 
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,7 +26,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 // FlutterFragmentActivity: local_auth (app lock biometrics) needs it.
-class MainActivity : FlutterFragmentActivity() {
+class PiggybowActivity : FlutterFragmentActivity() {
     // The home-screen shortcut's action (res/xml/shortcuts.xml), kept until
     // Flutter takes it (lib/core/launch_actions.dart).
     private var launchAction: String? = null
@@ -111,6 +113,19 @@ class MainActivity : FlutterFragmentActivity() {
                         PiggybowWidget.drawAll(this)
                     }
                     result.success(null)
+                } else if (call.method == APP_ICON) {
+                    // The app icon on now (feature 44): the enabled launcher alias's pig.
+                    result.success(currentIcon())
+                } else if (call.method == SET_APP_ICON) {
+                    // Another app icon: Flutter asks only as the app goes to the
+                    // background, so nothing closes under the person's finger.
+                    val alias = ICON_ALIASES[call.arguments as? String]
+                    if (alias == null) {
+                        result.error("unknown-icon", null, null)
+                    } else {
+                        setIcon(alias)
+                        result.success(null)
+                    }
                 } else {
                     result.notImplemented()
                 }
@@ -284,6 +299,37 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    // The launcher aliases (AndroidManifest.xml), one per app icon, exactly one enabled.
+    private fun aliasComponent(alias: String) = ComponentName(this, "com.burrowsoft.piggybow$alias")
+
+    private fun isEnabled(alias: String): Boolean =
+        when (packageManager.getComponentEnabledSetting(aliasComponent(alias))) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED -> false
+            // As the manifest has it: only the happy pig's alias is on.
+            else -> alias == DEFAULT_ICON_ALIAS
+        }
+
+    private fun currentIcon(): String? = ICON_ALIASES.entries.firstOrNull { isEnabled(it.value) }?.key
+
+    // The chosen icon's alias on first, then every other off, so the app always has a launcher
+    // entry; the app kept alive (DONT_KILL_APP). The launcher redraws in its own time.
+    private fun setIcon(alias: String) {
+        packageManager.setComponentEnabledSetting(
+            aliasComponent(alias),
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+        for (other in ICON_ALIASES.values) {
+            if (other == alias) continue
+            packageManager.setComponentEnabledSetting(
+                aliasComponent(other),
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
+    }
+
     // Android 8+: Piggybow's own notification settings; before that, its app
     // details page, where notifications are switched.
     private fun notificationSettings(): Intent =
@@ -304,6 +350,18 @@ class MainActivity : FlutterFragmentActivity() {
         // The same names as lib/core/device.dart and lib/backup/backup_flow.dart
         // (tests check both sides).
         const val SETTINGS_CHANNEL = "com.burrowsoft.piggybow/settings"
+
+        // The app icon choice (lib/features/app_icon/app_icon.dart): each icon's launcher alias.
+        const val APP_ICON = "appIcon"
+        const val SET_APP_ICON = "setAppIcon"
+        const val DEFAULT_ICON_ALIAS = ".MainActivity"
+        val ICON_ALIASES =
+            mapOf(
+                "happy" to DEFAULT_ICON_ALIAS,
+                "calm" to ".IconCalm",
+                "delighted" to ".IconDelighted",
+                "sleepy" to ".IconSleepy",
+            )
         const val OPEN_NOTIFICATION_SETTINGS = "openNotificationSettings"
         const val ANDROID_SDK = "androidSdk"
         const val TAKE_LAUNCH_ACTION = "takeLaunchAction"

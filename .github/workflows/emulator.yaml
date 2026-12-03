@@ -75,11 +75,15 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (contains(github.event.pull_request.labels.*.name, 'emulator') &&
        (github.event.action != 'labeled' || github.event.label.name == 'emulator'))
-    # One emulator at a time across the repo; a running one is never cancelled.
-    # Job-level: a PR push whose job is skipped never joins the group, so it
-    # can't displace a pending run.
+    # Emulators run side by side, each on its own runner (its own emulator,
+    # adb and mock tips server). Never the same test twice at once: one group
+    # per head, kind and rows (or tags), so a second identical dispatch waits.
+    # A PR's label run is its head's debug smoke. The store's build
+    # (prod-release), the one kind with a real server in it, stays one at a
+    # time. A running one is never cancelled. Job-level: a PR push whose job
+    # is skipped never joins a group, so it can't displace a pending run.
     concurrency:
-      group: emulator
+      group: emulator-${{ inputs.kind == 'prod-release' && 'prod-release' || format('{0}-{1}-{2}', inputs.head_sha || github.event.pull_request.head.sha, inputs.kind || 'debug', inputs.rows || inputs.tags || 'smoke') }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     # Each extra APK (upgrade_from, switch_kind) is one more build.
@@ -117,6 +121,15 @@ jobs:
           [[ "$KIND" =~ ^(debug|reminder-now|release|prod-release|plus-rows|plus-owned|plus-probe|tips-mock)$ ]] || fail "kind: debug, reminder-now, release, prod-release, plus-rows, plus-owned, plus-probe or tips-mock"
           [[ -z "$ROWS" || "$ROWS" =~ ^[a-z0-9_-]{1,40}$ ]] || fail "rows: a script name, such as pr5"
           [[ "$ZONE" =~ ^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$ ]] || fail "zone: an IANA name, such as Asia/Bangkok"
+          # Pig tips turned on: the flows tagged "tips", and rows like
+          # group-tips and group-94l, tap "Yes, turn on tips". Only against
+          # this runner's mock server (kind tips-mock), never a build with a
+          # real tips server in it (prod-release's is the live one). Closed
+          # by default: any row named for tips is refused, and group-94l
+          # too, unless it's on the list of rows that never turn tips on
+          # (tips-lang: where tips are offered).
+          tips_rows_off='^(tips-lang)$'
+          [[ "$KIND" == tips-mock || ( "$TAGS" != *tips* && "$ROWS" != group-94l && ( "$ROWS" != *tips* || "$ROWS" =~ $tips_rows_off ) ) ]] || fail "pig tips turned on (tags with tips; rows named for tips but tips-lang, or group-94l): only with kind=tips-mock, its mock server"
           [[ -z "$FAKE_NOW" || "$FAKE_NOW" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || fail "fake_now: YYYY-MM-DDTHH:MM:SSZ"
           # The store's build never takes a fixed clock (the prod flavour ignores it).
           [[ "$KIND" != prod-release || -z "$FAKE_NOW" ]] || fail "fake_now: not with prod-release"

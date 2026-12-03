@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:piggybow/features/app_icon/app_icon.dart' show AppIconPlatform;
 import 'package:piggybow/app.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
@@ -17,6 +18,7 @@ import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/rating/rating_prompt.dart';
 import 'package:piggybow/features/reminder/reminder_plan.dart';
 import 'package:piggybow/features/reminder/reminder_scheduler.dart';
+import 'package:piggybow/journal/entry_draft.dart';
 import 'package:piggybow/journal/journal_store.dart';
 import 'package:piggybow/journal/receipt_photos.dart';
 import 'package:piggybow/journal/receipt_picker.dart';
@@ -45,22 +47,39 @@ class FakeDevice implements DeviceContext {
   Future<String> timeZone() async => 'Asia/Bangkok';
 }
 
-/// The home-screen shortcut, as MainActivity would hand it over.
+/// The home-screen shortcut, as PiggybowActivity would hand it over.
 class FakeLaunchActions implements LaunchActions {
   /// "Add a spend" used and not yet answered; a test uses it with [use].
   @override
   final ValueNotifier<bool> addSpendPending = ValueNotifier<bool>(false);
 
-  /// "Add a spend" used (or the app started from it).
-  void use() {
-    addSpendPending.value = true;
-  }
+  /// "Add a spend" used (or the app started from it): no amount said.
+  void use() => _ask(null);
 
   @override
   bool takeAddSpend() {
     if (!addSpendPending.value) return false;
     addSpendPending.value = false;
     return true;
+  }
+
+  /// Siri's "Add a spend", with the amount the person said ([said]; null:
+  /// none). Taken once with the Add.
+  void useVoice(String? said) => _ask(said);
+
+  /// The amount first: the shell answers the Add as soon as it's asked.
+  void _ask(String? said) {
+    _said = said;
+    addSpendPending.value = true;
+  }
+
+  String? _said;
+
+  @override
+  String? takeAddSpendAmount() {
+    final said = _said;
+    _said = null;
+    return said;
   }
 
   /// The reminder's "Add a spend": the same as the shortcut's.
@@ -165,6 +184,8 @@ class TestApp {
     this.pigTips,
     this.photos,
     this.receiptPicker,
+    this.drafts,
+    this.appIcons,
     this.letters = false,
     Clock? clock,
   }) : clock = clock ?? testClock,
@@ -218,6 +239,12 @@ class TestApp {
   /// The photo picker; null = the sheet offers no photo.
   final ReceiptPicker? receiptPicker;
 
+  /// The entry sheet's draft file (an in-memory one); null = none kept.
+  final DraftFile? drafts;
+
+  /// The app icon's switch (feature 44); null: none, as most tests.
+  final AppIconPlatform? appIcons;
+
   late final DeviceBackend backend;
   late final AppSession session;
 
@@ -247,6 +274,7 @@ class TestApp {
     plus: plus,
     pigTips: pigTips,
     receiptPicker: receiptPicker,
+    appIcons: appIcons,
     stagingTestError: () => stagingErrors++,
     onboarded: onboarded,
   );
@@ -266,6 +294,7 @@ class TestApp {
       clock: clock,
       newId: () => 'entry-${++_ids}',
       photos: photos,
+      drafts: drafts,
     );
     await journal.setCurrency(currency);
     if (onboarded) await journal.setOnboarded();
@@ -340,6 +369,9 @@ extension Driver on WidgetTester {
       );
     }
     await ensureVisible(built.first);
+    // A frame after the jump: byId reads the last frame's semantics, so the
+    // next revealId would check a stale screen and drag past its row
+    // (F-FLAKE-1).
     await pump();
   }
 

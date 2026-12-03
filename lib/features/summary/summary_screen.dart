@@ -11,6 +11,7 @@ import '../../money/locale.dart';
 import '../../money/money.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
+import '../../summary/category_plans.dart';
 import '../../summary/compare.dart';
 import '../../summary/summary.dart';
 import '../shell/segmented.dart';
@@ -38,7 +39,16 @@ class _SummaryData {
     required this.planMinor,
     required this.customs,
     this.letGo = const [],
+    this.plans = const {},
+    this.planOrder = const [],
   });
+
+  /// The category plans (feature 37), by category id, and the categories
+  /// shown, in the Add sheet's order: the built-ins not hidden, then your
+  /// own not hidden (their plans still show after Plus ended, as their
+  /// spends do).
+  final Map<String, int> plans;
+  final List<String> planOrder;
 
   final List<SummaryEntry> entries;
 
@@ -86,12 +96,19 @@ class _SummaryScreenState extends State<SummaryScreen>
   Future<void> _load() async {
     final store = context.services.journal;
     final entries = await store.entries();
+    final customs = await store.customCategories();
     final data = _SummaryData(
       entries: [for (final e in entries) SummaryEntry.of(e)],
       currency: await store.currency() ?? 'USD',
       planMinor: await store.planMinor(),
-      customs: {for (final c in await store.customCategories()) c.id: c},
+      customs: {for (final c in customs) c.id: c},
       letGo: await store.letGoAmounts(),
+      plans: await store.categoryPlans(),
+      planOrder: usableCategories(
+        hidden: await store.hiddenBuiltIns(),
+        customs: customs,
+        plus: true,
+      ),
     );
     if (!mounted) return;
     setState(() => _data = data);
@@ -153,6 +170,21 @@ class _SummaryScreenState extends State<SummaryScreen>
     final locale = context.session.device.localeName;
     String money(int minor) => formatMoney(minor, data.currency, locale);
     final plan = data.planMinor;
+    // Category plans (feature 37): the current month only.
+    final planRows = categoryPlanRows(
+      period: period,
+      today: today,
+      entries: data.entries,
+      plans: data.plans,
+      order: data.planOrder,
+    );
+    final plansCard = planRows.isEmpty
+        ? null
+        : _PlansCard(
+            rows: planRows,
+            label: (id) => categoryName(l10n, id, data.customs),
+            money: money,
+          );
     // Wants let go in the period (feature 35): a quiet line of their own,
     // never part of Spent, even in a period with nothing noted.
     final letGo = data.letGo.fold(
@@ -226,6 +258,11 @@ class _SummaryScreenState extends State<SummaryScreen>
             ),
           ),
         if (s.isEmpty && letGoLine != null) letGoLine,
+        // A month with nothing noted yet still shows its plans, at 0.
+        if (s.isEmpty && plansCard != null) ...[
+          const SizedBox(height: 12),
+          plansCard,
+        ],
         if (!s.isEmpty) ...[
           _Totals(spent: money(s.spentMinor), saved: money(s.savedMinor)),
           // Taken out of savings: its own quiet line, never netted.
@@ -246,6 +283,7 @@ class _SummaryScreenState extends State<SummaryScreen>
             const SizedBox(height: 12),
             _PlanCard(amount: money(plan), percent: s.planPercent!),
           ],
+          if (plansCard != null) ...[const SizedBox(height: 12), plansCard],
           if (s.categories.isNotEmpty) ...[
             const SizedBox(height: 12),
             _CategoryCard(
@@ -530,6 +568,67 @@ class _PlanCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         PlanBar(percent: percent),
+      ],
+    );
+  }
+}
+
+/// The current month's category plans (feature 37), in the categories'
+/// order. Under a plan: the month's spends of it; at or past it, "Plan
+/// reached" and a full bar, never an amount past the plan. The bar is the
+/// accent, always, and silent: the words carry it. Each row reads as one.
+class _PlansCard extends StatelessWidget {
+  const _PlansCard({
+    required this.rows,
+    required this.label,
+    required this.money,
+  });
+
+  final List<CategoryPlanRow> rows;
+  final String Function(String id) label;
+  final String Function(int minor) money;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return _Section(
+      id: 'sum-plans',
+      children: [
+        Text(l10n.sumCatPlans, style: theme.textTheme.titleSmall),
+        for (final row in rows) ...[
+          const SizedBox(height: 10),
+          TestId(
+            'sum-plan-${row.categoryId}',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 2,
+                  children: [
+                    Text(label(row.categoryId), style: theme.textTheme.bodyMedium),
+                    WholeWordsText(
+                      row.reached
+                          ? l10n.sumCatPlanReached
+                          : l10n.sumCatPlanProgress(
+                              money(row.spentMinor),
+                              money(row.planMinor),
+                            ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                PlanBar(percent: row.percent),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
