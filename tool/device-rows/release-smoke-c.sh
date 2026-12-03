@@ -204,14 +204,20 @@ run_flows RC-4 "Me → Language → Deutsch: Me's tab reads 'Ich', Timeline's 5 
 A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1; A shell cmd locale set-app-locales "$P" --locales en-US
 if MF_NAME=RC-5-114r mf flows/pb1/114r_reminder_on.yaml; then
   A shell settings put global auto_time 0
-  D=$(A shell date -u +%m%d | tr -d '\r'); Y=$(A shell date -u +%Y | tr -d '\r')
+  # TOMORROW at 19:57:30: 114r's first spend notes today, and a day with an
+  # entry gets no reminder (the first scheduled is the next day's 20:00, as
+  # the debug builds' schedule reads; run 47151414727 moved to today's 19:57
+  # and nothing was due). A release build's schedule can't be read (no run-as).
+  N=$(A shell date -u +%s | tr -d '\r'); TM=$((N + 86400))
+  D=$(date -u -d "@$TM" +%m%d); Y=$(date -u -d "@$TM" +%Y)
   before=$(stamp_of)
   A shell date -u "${D}1957${Y}.30" >/dev/null; A shell am force-stop "$P"; sleep 1; front; sleep 5; home
-  echo "$(stamp) RC-5 the clock to $(A shell date -u | tr -d '\r'); the reminder at 20:00"
+  echo "$(stamp) RC-5 the clock to $(A shell date -u | tr -d '\r') (the next day); the reminder at 20:00"
   got=""; for i in $(seq 1 80); do A shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' > "$T/notif-rc5.txt"; grep -q "pkg=$P" "$T/notif-rc5.txt" && [ "$(stamp_of "$T/notif-rc5.txt")" != "$before" ] && { got=1; break; }; sleep 3; done
-  if [ -z "$got" ]; then row RC-5 FAIL "no reminder posted by $(A shell date -u +%T | tr -d '\r')"
-  elif shade_tap rc5-shade "Add a spend"; then sleep 2; door RC-5 rc5 "the reminder's 'Add a spend'"
-  else row RC-5 FAIL "the reminder posted, but no 'Add a spend' in the shade (rc5-shade.xml)"; fi
+  rc5_log(){ A logcat -d 2>/dev/null | tr -d '\r' | grep -iE "$P|AlarmManager|NotificationService|ScheduledNotification|ActivityTaskManager: START" | tail -40 > "$OUT/rc5-logcat.txt"; echo "$(stamp) RC-5 logcat (rc5-logcat.txt), its last lines:"; tail -12 "$OUT/rc5-logcat.txt" | cut -c1-220; }
+  if [ -z "$got" ]; then rc5_log; row RC-5 FAIL "no reminder posted by $(A shell date -u +%T | tr -d '\r') (rc5-logcat.txt)"
+  elif shade_tap rc5-shade "Add a spend"; then sleep 2; F0=$FAILS; door RC-5 rc5 "the reminder posted; its 'Add a spend' action"; [ "$FAILS" = "$F0" ] || rc5_log
+  else rc5_log; row RC-5 FAIL "the reminder posted, but no 'Add a spend' in the shade (rc5-shade.xml; rc5-logcat.txt)"; fi
   A shell cmd statusbar collapse >/dev/null 2>&1
 else row RC-5 FAIL "flow 114r (the start, a first spend, the reminder on)"; fi
 
