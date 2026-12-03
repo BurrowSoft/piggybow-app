@@ -182,9 +182,9 @@ void main() {
         variant: TargetPlatformVariant.only(TargetPlatform.iOS),
       );
 
-      test('MainActivity answers it, under the same name', () {
+      test('PiggybowActivity answers it, under the same name', () {
         final kotlin = File(
-          'android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt',
+          'android/app/src/main/kotlin/com/burrowsoft/piggybow/PiggybowActivity.kt',
         ).readAsStringSync();
         expect(kotlin, contains('ACTION_TIMEOUT = "$actionTimeoutMethod"'));
         expect(kotlin, contains('getRecommendedTimeoutMillis('));

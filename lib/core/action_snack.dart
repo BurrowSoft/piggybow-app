@@ -14,8 +14,9 @@ import 'snack_message.dart';
 /// switch's scan to its button.
 const actionSnackFor = Duration(seconds: 8);
 
-/// The settings channel's method (MainActivity.kt): how long Android's "Time
-/// to take action" asks a message with a button to stay, for ours.
+/// The settings channel's method (PiggybowActivity.kt): how long
+/// Android's "Time to take action" asks a message with a button to stay, for
+/// ours.
 const actionTimeoutMethod = 'actionTimeout';
 
 /// How long a message with a button shows by touch on this phone:
