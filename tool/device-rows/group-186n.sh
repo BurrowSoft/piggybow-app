@@ -2,14 +2,22 @@
 # #186 (the app icon, Plus): the app's other doors once another icon is on,
 # kind=plus-owned, zone UTC, the clock moved by root. With Sleepy chosen,
 # .MainActivity (Happy's launcher entry) is disabled, so anything still
-# aimed at it would open nothing. The widget and a reminder are set up while
+# aimed at it would open nothing. The widget and reminders are set up while
 # Happy is on, then Sleepy is picked and the app left (the switch).
+#   IC-7b a reminder POSTED while Happy was on, its body tapped after the
+#         switch: Piggybow opens (in front, on its tabs)
+#   IC-7r a fresh reminder posted while Happy was on (Happy picked again
+#         first), its "Add a spend" tapped after the switch: the Add sheet on
+#         Spent; Back: nothing saved
+#   IC-7i the posted reminders' and the widget's pending intents (dumpsys
+#         activity intents): they name the activity, never a launcher alias
 #   IC-7w the widget placed while Happy was on, its "+" tapped after the
-#         switch (on its face, never by its intent): the Add sheet on Spent;
-#         Back: nothing saved
-#   IC-7r a reminder POSTED while Happy was on, its "Add a spend" tapped after
-#         the switch: the Add sheet on Spent (a notification already in the
-#         shade keeps the intent it was posted with)
+#         switch (on its face, never by its intent): the Add sheet on Spent
+#   IC-7d the app drawer shows ONE Piggybow after the switch, again after
+#         the app restarted, and again after the launcher restarted (the
+#         activity's INFO filter adds no entry); the package manager's
+#         launcher entries read alongside
+#   IC-7s Settings → Apps → Piggybow → Open: Piggybow opens
 #   IC-7n a reminder posted after the switch, its "Add a spend": the sheet
 # Helpers copied from group-205.sh (its rows run on source, so it isn't
 # sourced); the launcher entries read as in group-186.sh.
@@ -189,36 +197,93 @@ door_row(){ # door_row <row> <tag> <what>: the sheet as it should be in Piggybow
 }
 pick(){ MF_NAME="186o-$3" mf flows/pb1/186o_open.yaml -e TAG="$3" && MF_NAME="186p-$3" mf flows/pb1/186p_pick.yaml -e ICON="$1" -e NAME="$2"; }
 
-# --- set-up, Happy on: the start, a first spend, the reminder on; the widget
+APPRE='Piggybow( Staging)?'
+BODYRE='.*(Anything to note today|A minute for your money journal|Spent or saved something today).*'
+ALIASES='MainActivity|IconCalm|IconDelighted|IconSleepy'
+drawer(){ home; A shell input swipe $((SW / 2)) $((SH * 85 / 100)) $((SW / 2)) $((SH * 25 / 100)) 300; sleep 2; }
+drawer_count(){ # drawer_count <tag>: the drawer opened (3 tries) and dumped; prints how many entries read Piggybow
+  local k r
+  for k in 1 2 3; do drawer; dump "$1"; r=$(at "$1" "$APPRE"); [ "${r##* }" != 0 ] && break; done
+  snap "$1" >/dev/null; echo "${r##* }"
+}
+pi_targets(){ # the components the package's pending intents name, with counts, or "unread"
+  local x; x=$(A shell dumpsys activity intents 2>/dev/null | tr -d '\r')
+  printf '%s' "$x" | grep -q 'PendingIntentRecord' || { echo unread; return; }
+  printf '%s' "$x" | grep -oE "cmp=$P/[A-Za-z0-9_.]+" | sed -E 's/.*\.//' | sort | uniq -c | awk '{printf "%s×%s ", $2, $1}'
+}
+switch_to(){ # switch_to <icon> <Name> <Entry> <tag>: picked in Me, the app left; true when only <Entry> is on
+  pick "$1" "$2" "$4" && home && wait_on "$3" 10 >/dev/null
+}
+opened_row(){ # opened_row <row> <tag> <what>: Piggybow in front, on its tabs
+  local ok=no k TA
+  for k in 1 2 3 4 5 6; do sleep 1; in_front && { dump "$2"; grep -qE 'resource-id="(tab-home|tab-timeline|tab-summary|tab-me)"' "$OUT/$2.xml" && { ok=yes; break; }; }; done
+  TA=$(top_act); snap "$2" >/dev/null
+  if [ "$ok" = yes ]; then row "$1" PASS "$3: Piggybow opened on its tabs ($TA; shot $2)"
+  else row "$1" FAIL "$3: Piggybow not opened on its tabs; in front: '$TA'; Android's lines: $(A logcat -d 2>/dev/null | tr -d '\r' | grep -E "$P|PendingIntent|ActivityNotFound" | grep -iE 'start|fail|denied|not found|unable|cancel|disabled' | tail -3 | tr '\n' ' ' | cut -c1-300) (shot $2)"; fi
+}
+
+# --- set-up, Happy on: the start, a first spend, the reminder on; the widget; a reminder posted
 A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1
 A shell cmd locale set-app-locales "$P" --locales en-US
 MF_NAME=114r-186n mf flows/pb1/114r_reminder_on.yaml || { row IC-7-0 FAIL "flow 114r (the start, a first spend, the reminder on)"; exit 1; }
-E0=$(entries ic7-0); echo "$(stamp) set-up: entries $E0; launcher entries '$(launch_on)'"
+E0=$(entries ic7-0); echo "$(stamp) set-up: entries $E0; launcher entries '$(launch_on)'; INFO entries '$(A shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.INFO "$P" 2>/dev/null | tr -d '\r' | grep -oE "$P/[A-Za-z0-9_.]+" | tr '\n' ' ')'"
 case "$E0" in ''|unread|0) row IC-7-0 FAIL "the set-up's journal read as entries '$E0' (want 1 or more)"; exit 1 ;; esac
 [ "$(launch_on)" = MainActivity ] || { row IC-7-0 FAIL "Happy isn't the entry on at the start: '$(launch_on)'"; exit 1; }
 place_widget && WIDGET=1 || echo "$(stamp) the widget wasn't placed"
-POSTED=""; fire_next ic7r && POSTED=1
+P1=""; fire_next ic7b && P1=1
+PI1=$(pi_targets); echo "$(stamp) pending intents with Happy on and a reminder posted: $PI1"
 
 # --- the switch: Sleepy picked, the app left
-if pick sleepy Sleepy ic7 && home && ON=$(wait_on IconSleepy 10); then
-  echo "$(stamp) the switch: launcher entries '$ON'; widgets bound $(bound)"
+switch_to sleepy Sleepy IconSleepy ic7s1 || { row IC-7-0 FAIL "Sleepy not on after the leave: entries '$(launch_on)' (flows 186o/186p)"; exit 1; }
+echo "$(stamp) the switch: launcher entries '$(launch_on)'; widgets bound $(bound)"
+
+# IC-7b (a): the body of the reminder posted with Happy on
+if [ -z "$P1" ]; then row IC-7b FAIL "no reminder posted while Happy was on"
 else
-  row IC-7-0 FAIL "Sleepy not on after the leave: entries '$(launch_on)' (flows 186o/186p)"; exit 1
+  A logcat -c
+  if shade_tap ic7b-shade "$BODYRE"; then opened_row IC-7b ic7b "the reminder posted with Happy on, its body tapped with Sleepy on"
+  else row IC-7b FAIL "the reminder posted with Happy on isn't in the shade after the switch (ic7b-shade.xml)"; fi
 fi
+A shell cmd statusbar collapse >/dev/null 2>&1; home
 
 # IC-7w
 if [ -z "$WIDGET" ]; then row IC-7w FAIL "the widget couldn't be placed while Happy was on (flow 205p and the drag)"
 elif widget_plus_face ic7w; then door_row IC-7w ic7w "the widget placed with Happy on, its '+' tapped with Sleepy on"
 else row IC-7w FAIL "no '+' on the widget's face after the switch (shot ic7w-home; widgets bound $(bound))"; fi
 
-# IC-7r
-if [ -z "$POSTED" ]; then row IC-7r FAIL "no reminder posted while Happy was on"
-else
-  A logcat -c
-  if shade_tap ic7r-shade "Add a spend"; then sleep 2; door_row IC-7r ic7r "the reminder posted with Happy on, its 'Add a spend' tapped with Sleepy on"
-  else row IC-7r FAIL "the reminder posted with Happy on isn't in the shade after the switch, or has no 'Add a spend' (ic7r-shade.xml)"; fi
-fi
+# IC-7d (b): one Piggybow in the drawer, after the switch, an app restart and a launcher restart
+D1=$(drawer_count ic7d-switch); L1=$(launch_on)
+A shell am force-stop "$P"; A shell monkey -p "$P" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 5; home
+D2=$(drawer_count ic7d-app); L2=$(launch_on)
+LPKG=${LAUNCHER%%/*}; [ -n "$LPKG" ] && A shell am force-stop "$LPKG"; sleep 2; home; sleep 3
+D3=$(drawer_count ic7d-launcher); L3=$(launch_on)
+echo "$(stamp) IC-7d drawer entries reading Piggybow: after the switch $D1, after an app restart $D2, after the launcher ($LPKG) restarted $D3; the package's launcher entries '$L1' / '$L2' / '$L3'"
+if [ "$D1" = 1 ] && [ "$D2" = 1 ] && [ "$D3" = 1 ] && [ "$L1" = IconSleepy ] && [ "$L2" = IconSleepy ] && [ "$L3" = IconSleepy ]; then
+  row IC-7d PASS "one Piggybow in the drawer after the switch, after an app restart and after the launcher restarted (dumps ic7d-switch, ic7d-app, ic7d-launcher; shots looked at); the launcher entries: IconSleepy alone each time"
+else row IC-7d FAIL "the drawer's Piggybow entries $D1 / $D2 / $D3 (want 1 each); the launcher entries '$L1' / '$L2' / '$L3'"; fi
+
+# IC-7s (c): Settings → Apps → Piggybow → Open
+A logcat -c; A shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$P" >/dev/null 2>&1; sleep 3
+dump ic7s-info; snap ic7s-info >/dev/null; XY=$(tap_text ic7s-info "open")
+if [ -n "$XY" ]; then A shell input tap $XY; opened_row IC-7s ic7s "Settings → Apps → Piggybow → Open, with Sleepy on"
+else row IC-7s FAIL "no Open on Piggybow's App info page with Sleepy on (ic7s-info.xml; shot ic7s-info)"; fi
+home
+
+# IC-7r (a): a fresh reminder posted with Happy on, its "Add a spend" after the switch
+if switch_to happy Happy MainActivity ic7h && fire_next ic7r; then
+  PI2=$(pi_targets); echo "$(stamp) pending intents with Happy on and a fresh reminder posted: $PI2"
+  if switch_to sleepy Sleepy IconSleepy ic7s2; then
+    A logcat -c
+    if shade_tap ic7r-shade "Add a spend"; then sleep 2; door_row IC-7r ic7r "a reminder posted with Happy on, its 'Add a spend' tapped with Sleepy on"
+    else row IC-7r FAIL "the reminder posted with Happy on isn't in the shade after the switch, or has no 'Add a spend' (ic7r-shade.xml)"; fi
+  else row IC-7r FAIL "Sleepy not on again after the leave: '$(launch_on)'"; fi
+else row IC-7r FAIL "Happy not on again ('$(launch_on)'), or no reminder posted with it"; PI2=""; fi
 A shell cmd statusbar collapse >/dev/null 2>&1
+
+# IC-7i: what the pending intents name
+if [ "$PI1" = unread ] || [ -z "$PI1$PI2" ]; then row IC-7i INFO "the pending intents weren't read ('$PI1' / '$PI2')"
+elif printf '%s %s' "$PI1" "$PI2" | grep -qE "(^| )($ALIASES)×"; then row IC-7i FAIL "a pending intent names a launcher alias: with the first reminder '$PI1', with the second '$PI2'"
+else row IC-7i PASS "the pending intents name the activity, never an alias: with the first reminder '$PI1', with the second '$PI2'"; fi
 
 # IC-7n
 if fire_next ic7n; then
