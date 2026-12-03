@@ -829,8 +829,7 @@ class PrivacyScreen extends StatelessWidget {
       // Builds with Plus offer the home-screen widget (feature 16). An
       // iPhone's line only once its widget is in and checked
       // (privacyWidgetLine).
-      if (config.plusEnabled)
-        if (privacyWidgetLine(l10n, theme.platform) case final line?) line,
+      if (config.plusEnabled) ?privacyWidgetLine(l10n, theme.platform),
     ];
     return TestId.container(
       'me-privacy-screen',
