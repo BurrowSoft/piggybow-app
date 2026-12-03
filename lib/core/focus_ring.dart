@@ -4,48 +4,108 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 
-/// The app's keyboard focus ring for a row the theme can't ring: a ListTile
-/// (its shape doesn't follow its states, so Flutter's faint focus band was
-/// all it had) or one of our own InkWell rows.
+/// What a ring follows: the control's own outline.
+enum FocusRingShape {
+  /// A rounded rectangle: a row, a category tile, a goal card.
+  rounded,
+
+  /// A circle: a key of the lock's keypad.
+  circle,
+
+  /// A stadium: a segment of the pill, a tab's indicator.
+  stadium,
+}
+
+/// The app's keyboard focus ring for a control the theme can't ring: a
+/// ListTile (its shape doesn't follow its states, so Flutter's faint focus
+/// band was all it had), one of our own InkWell rows, and the tiles, cards,
+/// keys, pill segments and tabs that show only Flutter's faint overlay.
 ///
 /// [keyboardFocusSide] (the palette's text colour, 2 dp: at least 3:1 on
-/// every surface a row sits on) is drawn over the row while the row's own
-/// focus, the node [builder] gives it, has the focus and focus is shown:
-/// with a keyboard or a D-pad. It runs along the row's top and bottom, but
-/// [FocusRingBorder.inset] in from its left and right edges, with rounded
-/// corners: a full-width row's sides are the screen's, which on some phones
-/// curves away there. Nothing by touch, even while the row holds the focus;
-/// nothing while something inside the row (a button of its own) has it, as
-/// that has its own ring. Paint only: the row's size and layout never change.
+/// every surface these sit on) is drawn over the control while its own
+/// focus has the focus and focus is shown: with a keyboard or a D-pad.
+/// Where it runs is [insets] from the control's edges: in by a positive
+/// amount, out by a negative one (decision 153: outside the pill's
+/// accent-filled segment, in its gutter; inside everything else). A
+/// full-width row's are [FocusRingBorder.rowInsets]: its sides are the
+/// screen's, which on some phones curves away there. Nothing by touch, even
+/// while the control holds the focus; nothing while something inside it (a
+/// button of its own) has it, as that has its own ring. Paint only: the
+/// control's size and layout never change.
 class FocusRing extends StatefulWidget {
-  const FocusRing({super.key, required this.builder, this.radius = 8});
+  /// Rings the control [builder] builds with the focus node it's given.
+  const FocusRing({
+    super.key,
+    required Widget Function(BuildContext context, FocusNode focusNode)
+    this.builder,
+    this.radius = 8,
+    this.insets = FocusRingBorder.rowInsets,
+    this.shape = FocusRingShape.rounded,
+  }) : child = null,
+       focusNode = null;
 
-  /// The row, given the focus node to use as its own.
-  final Widget Function(BuildContext context, FocusNode focusNode) builder;
+  /// Rings [child] while [focusNode], a control's own focus used around it
+  /// (a tab's ink, whose indicator is the part to ring), has the focus.
+  const FocusRing.around({
+    super.key,
+    required FocusNode this.focusNode,
+    required Widget this.child,
+    this.radius = 8,
+    this.insets = EdgeInsets.zero,
+    this.shape = FocusRingShape.rounded,
+  }) : builder = null;
 
-  /// The ring's corner radius.
+  /// The control, given the focus node to use as its own.
+  final Widget Function(BuildContext context, FocusNode focusNode)? builder;
+
+  /// The part to ring, with [focusNode]: [FocusRing.around].
+  final Widget? child;
+
+  /// The control's own focus, with [child]: [FocusRing.around].
+  final FocusNode? focusNode;
+
+  /// A [FocusRingShape.rounded] ring's corner radius.
   final double radius;
+
+  /// Where the ring runs from the control's edges: in when positive, out
+  /// when negative.
+  final EdgeInsets insets;
+
+  final FocusRingShape shape;
 
   @override
   State<FocusRing> createState() => _FocusRingState();
 }
 
 class _FocusRingState extends State<FocusRing> {
-  final _node = FocusNode(debugLabel: 'FocusRing');
+  FocusNode? _own;
+
+  FocusNode _nodeOf(FocusRing w) =>
+      w.focusNode ?? (_own ??= FocusNode(debugLabel: 'FocusRing'));
 
   @override
   void initState() {
     super.initState();
-    _node.addListener(_changed);
+    _nodeOf(widget).addListener(_changed);
     FocusManager.instance.addHighlightModeListener(_modeChanged);
+  }
+
+  @override
+  void didUpdateWidget(FocusRing old) {
+    super.didUpdateWidget(old);
+    final was = _nodeOf(old);
+    final now = _nodeOf(widget);
+    if (!identical(was, now)) {
+      was.removeListener(_changed);
+      now.addListener(_changed);
+    }
   }
 
   @override
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_modeChanged);
-    _node
-      ..removeListener(_changed)
-      ..dispose();
+    _nodeOf(widget).removeListener(_changed);
+    _own?.dispose();
     super.dispose();
   }
 
@@ -57,39 +117,68 @@ class _FocusRingState extends State<FocusRing> {
 
   @override
   Widget build(BuildContext context) {
+    final node = _nodeOf(widget);
     final shown =
-        _node.hasPrimaryFocus &&
+        node.hasPrimaryFocus &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: shown
           ? ShapeDecoration(
-              shape: FocusRingBorder(side: keyboardFocusSide(context), radius: widget.radius),
+              shape: FocusRingBorder(
+                side: keyboardFocusSide(context),
+                radius: widget.radius,
+                insets: widget.insets,
+                shape: widget.shape,
+              ),
             )
           : const BoxDecoration(),
-      child: widget.builder(context, _node),
+      child: widget.builder?.call(context, node) ?? widget.child!,
     );
   }
 }
 
-/// The row ring's shape: a rounded rectangle [inset] dp in from the row's
-/// left and right edges, along its top and bottom. The stroke is drawn
-/// inside it, so nothing is painted nearer the sides than [inset].
+/// The ring's shape: [shape] (rounded with [radius] corners, a circle or a
+/// stadium), [insets] from the control's edges (in when positive, out when
+/// negative). The stroke is drawn inside that outline, so nothing is
+/// painted beyond it.
 class FocusRingBorder extends OutlinedBorder {
-  const FocusRingBorder({super.side, this.radius = 8});
+  const FocusRingBorder({
+    super.side,
+    this.radius = 8,
+    this.insets = rowInsets,
+    this.shape = FocusRingShape.rounded,
+  });
 
-  /// How far in from the row's left and right edges the ring runs.
-  static const inset = 4.0;
+  /// A full-width row's: 4 dp in from its left and right edges, along its
+  /// top and bottom.
+  static const rowInsets = EdgeInsets.symmetric(horizontal: 4);
 
-  /// The corners' radius.
+  /// A [FocusRingShape.rounded] ring's corner radius.
   final double radius;
 
-  RoundedRectangleBorder get _ring =>
-      RoundedRectangleBorder(side: side, borderRadius: BorderRadius.circular(radius));
+  /// Where the ring runs from the control's edges.
+  final EdgeInsets insets;
+
+  final FocusRingShape shape;
+
+  OutlinedBorder get _ring => switch (shape) {
+    FocusRingShape.rounded => RoundedRectangleBorder(
+      side: side,
+      borderRadius: BorderRadius.circular(radius),
+    ),
+    FocusRingShape.circle => CircleBorder(side: side),
+    FocusRingShape.stadium => StadiumBorder(side: side),
+  };
 
   Rect _within(Rect rect) {
-    final left = rect.left + inset;
-    return Rect.fromLTRB(left, rect.top, math.max(left, rect.right - inset), rect.bottom);
+    final r = insets.deflateRect(rect);
+    return Rect.fromLTRB(
+      r.left,
+      r.top,
+      math.max(r.left, r.right),
+      math.max(r.top, r.bottom),
+    );
   }
 
   @override
@@ -108,14 +197,29 @@ class FocusRingBorder extends OutlinedBorder {
       _ring.paint(canvas, _within(rect), textDirection: textDirection);
 
   @override
-  FocusRingBorder copyWith({BorderSide? side}) => FocusRingBorder(side: side ?? this.side, radius: radius);
+  FocusRingBorder copyWith({BorderSide? side}) => FocusRingBorder(
+    side: side ?? this.side,
+    radius: radius,
+    insets: insets,
+    shape: shape,
+  );
 
   @override
-  FocusRingBorder scale(double t) => FocusRingBorder(side: side.scale(t), radius: radius * t);
+  FocusRingBorder scale(double t) => FocusRingBorder(
+    side: side.scale(t),
+    radius: radius * t,
+    insets: insets * t,
+    shape: shape,
+  );
 
   @override
-  bool operator ==(Object other) => other is FocusRingBorder && other.side == side && other.radius == radius;
+  bool operator ==(Object other) =>
+      other is FocusRingBorder &&
+      other.side == side &&
+      other.radius == radius &&
+      other.insets == insets &&
+      other.shape == shape;
 
   @override
-  int get hashCode => Object.hash(side, radius);
+  int get hashCode => Object.hash(side, radius, insets, shape);
 }

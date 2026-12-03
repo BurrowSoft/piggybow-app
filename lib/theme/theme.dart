@@ -333,6 +333,22 @@ ThemeData buildTheme(
             (states.isEmpty ? BorderSide(color: scheme.outlineVariant) : null),
       ),
     ),
+    // The segmented buttons (the Add sheet's Spent/Saved, Timeline's
+    // filter): the ring on the focused segment with a key; Material 3's
+    // outline otherwise, spelled out.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        side: WidgetStateProperty.resolveWith<BorderSide?>(
+          (states) =>
+              ring(states) ??
+              BorderSide(
+                color: states.contains(WidgetState.disabled)
+                    ? scheme.onSurface.withValues(alpha: 0.12)
+                    : scheme.outline,
+              ),
+        ),
+      ),
+    ),
     switchTheme: SwitchThemeData(
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) => ring(states)?.color,

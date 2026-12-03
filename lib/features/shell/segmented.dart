@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../theme/theme.dart';
 
@@ -37,13 +38,23 @@ class PiggybowSegmented<T> extends StatelessWidget {
                 id,
                 button: true,
                 selected: value == selected,
-                child: Material(
+                // Decision 153: the ring never on the accent. The selected
+                // segment's runs outside it, in the pill's 4 dp gutter (1 dp
+                // clear of the accent); the others' 2 dp inside them, clear
+                // of a selected neighbour.
+                child: FocusRing(
+                  shape: FocusRingShape.stadium,
+                  insets: value == selected
+                      ? const EdgeInsets.all(-3)
+                      : const EdgeInsets.all(2),
+                  builder: (_, focus) => Material(
                   color: value == selected
                       ? palette.accent
                       : Colors.transparent,
                   shape: const StadiumBorder(),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
+                    focusNode: focus,
                     onTap: () => onSelected(value),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48),
@@ -70,6 +81,7 @@ class PiggybowSegmented<T> extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
                 ),
               ),
             ),
