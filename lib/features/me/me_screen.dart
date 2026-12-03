@@ -28,6 +28,7 @@ import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
+import '../challenges/challenges_screen.dart' show openChallenges;
 import 'backup_screens.dart' show backupOffered, restoreOffered;
 import 'delete_dialogs.dart';
 import 'language_picker.dart';
@@ -345,6 +346,13 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       title: l10n.yirMeRow,
                       onTap: () => context.push(ReviewRoutes.review),
                     ),
+                  // Gentle challenges (feature 41), with the milestones.
+                  _Row(
+                    id: 'me-challenges',
+                    title: l10n.chMeRow,
+                    subtitle: l10n.chMeRowSub,
+                    onTap: () => openChallenges(context),
+                  ),
                   // Home's "How did yesterday feel?" (on unless switched off).
                   TestId(
                     'me-yesterday-feel',

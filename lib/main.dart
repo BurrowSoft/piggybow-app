@@ -258,6 +258,7 @@ Future<void> main() async {
     onHide: () {
       services.lastAdd.value = null;
       services.lastMilestone.value = null;
+      services.lastChallengeDone.value = null;
     },
   );
 
