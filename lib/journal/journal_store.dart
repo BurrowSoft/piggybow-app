@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../backup/backup_snapshot.dart'
     show BackupJpeg, JournalSnapshot, backupPhotosMaxBytes;
+import '../challenges/challenges.dart';
 import '../core/backup.dart';
 import '../core/clock.dart';
 import '../goal/goal_progress.dart';
@@ -1608,6 +1609,92 @@ class JournalStore extends ChangeNotifier {
     return wireDate(DateTime(d.year, d.month, d.day + days));
   }
 
+  // ----------------------------------------------------------- challenges
+
+  /// The gentle challenge on (feature 41), or null.
+  Future<ActiveChallenge?> activeChallenge() async =>
+      ActiveChallenge.fromMap(await _settings.record('challenge').get(_db));
+
+  /// The challenges done, in the order they were.
+  Future<List<DoneChallenge>> challengesDone() async {
+    final value = await _settings.record('challenges_done').get(_db);
+    return value is List
+        ? [for (final m in value) ?DoneChallenge.fromMap(m)]
+        : const [];
+  }
+
+  /// Starts [kind] on [today] (a wire date). One at a time: a [StateError]
+  /// while another is on.
+  Future<void> startChallenge(ChallengeKind kind, {required String today}) async {
+    if (parseWireDate(today) == null) {
+      throw ArgumentError.value(today, 'today');
+    }
+    await _db.transaction((txn) async {
+      final record = _settings.record('challenge');
+      if (ActiveChallenge.fromMap(await record.get(txn)) != null) {
+        throw StateError('a challenge is on');
+      }
+      await record.put(txn, ActiveChallenge(kind, today).toMap());
+    });
+    notifyListeners();
+  }
+
+  /// Stops the challenge on, silently: nothing records that it stopped.
+  Future<void> stopChallenge() async {
+    await _settings.record('challenge').delete(_db);
+    notifyListeners();
+  }
+
+  /// The challenge on and its steps so far, worked out from the journal
+  /// (never stored); null when none is on.
+  Future<({ActiveChallenge challenge, int steps})?> challengeProgress() async {
+    final on = await activeChallenge();
+    if (on == null) return null;
+    final facts = ChallengeFacts(
+      entries: await entries(),
+      nothingDays: await nothingDays(),
+      wants: await wants(),
+    );
+    return (
+      challenge: on,
+      steps: challengeSteps(on.kind, startedOn: on.startedOn, facts: facts),
+    );
+  }
+
+  /// When the challenge on has all its steps: done on [today], listed with
+  /// the others, and no longer on, in one transaction. Its kind, once (for
+  /// the pig's moment); null otherwise.
+  Future<ChallengeKind?> finishChallenge({required String today}) async {
+    if (parseWireDate(today) == null) {
+      throw ArgumentError.value(today, 'today');
+    }
+    final progress = await challengeProgress();
+    if (progress == null || progress.steps < progress.challenge.kind.target) {
+      return null;
+    }
+    final kind = progress.challenge.kind;
+    final finished = await _db.transaction((txn) async {
+      // Still the same one on: another finish may have taken it.
+      final on = ActiveChallenge.fromMap(
+        await _settings.record('challenge').get(txn),
+      );
+      if (on != progress.challenge) return false;
+      final value = await _settings.record('challenges_done').get(txn);
+      final done = value is List
+          ? [for (final m in value) ?DoneChallenge.fromMap(m)]
+          : <DoneChallenge>[];
+      await _settings.record('challenges_done').put(txn, [
+        for (final d in done) d.toMap(),
+        DoneChallenge(kind, today).toMap(),
+      ]);
+      await _settings.record('challenge').delete(txn);
+      return true;
+    });
+    if (!finished) return null;
+    notifyListeners();
+    return kind;
+  }
+
   // ---------------------------------------------------------------- all
 
   /// Erases every entry, goal, category of your own, repeat, want and
@@ -1660,6 +1747,10 @@ class JournalStore extends ChangeNotifier {
     // The gentle milestones celebrated (feature 31): a restore never
     // celebrates one again.
     'milestones',
+    // The gentle challenge on and the ones done (feature 41): a restore
+    // keeps both; progress is worked out from the journal.
+    'challenge',
+    'challenges_done',
   };
 
   static const _travelsPrefix = 'celebrated.';
@@ -2081,6 +2172,10 @@ class JournalStore extends ChangeNotifier {
       value is List &&
           value.every((id) => Milestone.fromId(id) != null) &&
           value.toSet().length == value.length,
+    // The gentle challenge on, and the ones done (feature 41).
+    'challenge' => ActiveChallenge.fromMap(value) != null,
+    'challenges_done' =>
+      value is List && value.every((d) => DoneChallenge.fromMap(d) != null),
     _ =>
       key.startsWith(_travelsPrefix) &&
           key.length > _travelsPrefix.length &&

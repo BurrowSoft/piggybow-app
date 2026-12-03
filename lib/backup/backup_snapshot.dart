@@ -1,5 +1,5 @@
 // Feature 21, what a backup file carries: the plaintext that backup_file.dart
-// seals, schema 5. The person's journal (every entry, goal and repeat, their
+// seals, schema 6. The person's journal (every entry, goal and repeat, their
 // own categories, the journal settings that travel, the wait list, and the
 // receipt photos that fit) and the few settings that matter outside it:
 // language, appearance, the chosen theme, the pig's name and the reminder's
@@ -28,8 +28,9 @@ import 'backup_file.dart' show BackupBytes, BackupTooNew, NotABackup;
 /// 27) and the gentle milestones celebrated (feature 31), so an older build
 /// says it needs updating instead of refusing the file. 4: the receipt
 /// photos (feature 43), each as its id and its JPEG in base64, newest first.
-/// 5: the wait list (feature 35), a part of its own.
-const backupSchema = 5;
+/// 5: the wait list (feature 35), a part of its own. 6: the gentle
+/// challenge on and the ones done (feature 41), two settings that travel.
+const backupSchema = 6;
 
 /// The receipt photos' share of a backup file (feature 43): at most this
 /// much JPEG, newest first. The file's own limit is 50 MB, and base64 adds
@@ -47,7 +48,15 @@ const Map<int, BackupMigration> backupMigrations = {
   2: _schema2To3,
   3: _schema3To4,
   4: _schema4To5,
+  5: _schema5To6,
 };
+
+/// Schema 5 → 6: a schema 5 file has no challenge on and none done (feature
+/// 41); everything else reads as it is.
+Map<String, Object?> _schema5To6(Map<String, Object?> m) {
+  if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
+  return {...m, 'schema': 6};
+}
 
 /// Schema 4 → 5: a schema 4 file has no wait list (feature 35), so it
 /// restores with none; everything else reads as it is.
