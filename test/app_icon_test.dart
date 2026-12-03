@@ -71,7 +71,7 @@ void main() {
         prefs: PrefsSnapshot.take(prefs, reminderOn: false, reminderTime: ReminderTime.defaultTime),
       ).toJson();
       final carried = json['prefs']! as Map<String, Object?>;
-      expect(carried.keys.toSet(), {'locale', 'appearance', 'palette', 'reminder_time', 'reminder_on', 'pig_name'});
+      expect(carried.keys.toSet(), {'locale', 'appearance', 'palette', 'outfit', 'reminder_time', 'reminder_on', 'pig_name'});
       expect(carried.values, isNot(contains('calm')));
       await prefs.clear();
       expect(prefs.appIcon, isNull);
