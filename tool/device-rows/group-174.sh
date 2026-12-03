@@ -184,12 +184,24 @@ else row CH-8k FAIL "$K"; fi
 if MF_NAME=162c-de mf flows/pb1/162c_choose.yaml -e CODE=de; then
   A shell wm size 840x1867; A shell settings put system font_scale 2.0; sleep 3
   echo "$(stamp) display $(A shell wm size | tr -d '\r' | tr '\n' ' '), font_scale $(A shell settings get system font_scale | tr -d '\r')"
-  MF_NAME=174o-de mf flows/pb1/174o_open.yaml -e TAG=de-top && dump ch8w-top
-  A shell input swipe 420 1500 420 500 400; sleep 1; snap ch8w-mid; dump ch8w-mid
-  A shell input swipe 420 1500 420 500 400; sleep 1; snap ch8w-end; dump ch8w-end
-  MF_NAME=174st-de mf flows/pb1/174st_start.yaml -e KIND=note_seven_days; snap ch8w-on; dump ch8w-on
-  MF_NAME=174l-de mf flows/pb1/174l_line.yaml -e 'TEXT=.' -e TAG=de && dump ch8w-home
-  CUT=$( { texts ch8w-top; texts ch8w-mid; texts ch8w-end; texts ch8w-on; texts ch8w-home; } | grep -E '…|\.\.\.$' | tr '\n' '|')
-  if [ -z "$CUT" ]; then row CH-8w PASS "German, 320 dp at text ×2: the page top to end, one on, Home's line, with no text cut in the dumps (shots 174-page-de-top, ch8w-mid, ch8w-end, ch8w-on, 174-line-de, looked at)"
-  else row CH-8w FAIL "text cut: $CUT"; fi
+  # A fresh start, so Me opens at its top: 162c leaves Me scrolled down to
+  # Language, and at text ×2 the row is further up than reveal's 10 s scroll
+  # reaches (run 47010597508: CH-8w then read Me, not the page)
+  A shell am force-stop "$P"; sleep 1
+  W=""
+  if MF_NAME=174o-de mf flows/pb1/174o_open.yaml -e TAG=de-top && dump ch8w-top && [ -n "$(node ch8w-top challenges-screen)" ]; then
+    A shell input swipe 420 1500 420 500 400; sleep 1; snap ch8w-mid; dump ch8w-mid
+    A shell input swipe 420 1500 420 500 400; sleep 1; snap ch8w-end; dump ch8w-end
+    { [ -n "$(node ch8w-mid challenges-screen)" ] && [ -n "$(node ch8w-end challenges-screen)" ]; } || W="$W the page left while scrolling (shots ch8w-mid, ch8w-end);"
+    # the page again from its top (174o backs out and reopens it), so Start's reveal finds it
+    if MF_NAME=174o-de2 mf flows/pb1/174o_open.yaml -e TAG=de-top2 && MF_NAME=174st-de mf flows/pb1/174st_start.yaml -e KIND=note_seven_days; then
+      snap ch8w-on; dump ch8w-on
+      if MF_NAME=174l-de mf flows/pb1/174l_line.yaml -e 'TEXT=.' -e TAG=de && dump ch8w-home && [ -n "$(node ch8w-home home-challenge)" ]; then :
+      else W="$W Home's line not reached (flow 174l);"; fi
+    else W="$W Start on Note 7 days not reached (flows 174o / 174st);"; fi
+  else W="$W the page not opened at this size (flow 174o; the step is in its log);"; fi
+  CUT=$( { texts ch8w-top; texts ch8w-mid; texts ch8w-end; texts ch8w-on; texts ch8w-home; } 2>/dev/null | grep -E '…|\.\.\.$' | tr '\n' '|')
+  [ -z "$CUT" ] || W="$W text cut: $CUT;"
+  if [ -z "$W" ]; then row CH-8w PASS "German, 320 dp at text ×2: the page top to end (the page in each dump), one on, Home's line, with no text cut in the dumps (shots 174-page-de-top, ch8w-mid, ch8w-end, ch8w-on, 174-line-de, looked at)"
+  else row CH-8w FAIL "$W"; fi
 else row CH-8w FAIL "Me → Language → Deutsch (flow 162c)"; fi
