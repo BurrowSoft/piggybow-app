@@ -7,11 +7,12 @@
 #   FR-4 Me's "How did yesterday feel?" switch row (on master: no ring, F-158-1)
 #   FR-5 Me's Home currency row (me-currency)
 #   FR-6 Me's letters switch row (me-letters)
-#   FE-<n> (info, the curved-edge note) where the ring's side lines fall: the
-#        leftmost and rightmost columns whose pixels turned dark with the
-#        focus, as px and dp from each screen edge. The emulator's screen is
-#        flat; on a phone whose screen curves at the sides, lines within a few
-#        dp of the edge sit on the curve. A phone row for that, later.
+#   FE-<n> the curved-edge check: the leftmost and rightmost columns whose
+#        pixels turned dark with the focus, as px and dp from each screen
+#        edge, must be 4 dp or more in (0.25 dp allowed for anti-aliasing),
+#        so the ring never sits on a phone's curved edge (UX: the ring drawn
+#        inset 4 dp with rounded corners; on 2e1fac8f it read 0 dp, run
+#        47104492277)
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 SHOW_IME=$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')
@@ -92,7 +93,9 @@ PY
   per=$(echo "$B" | awk -F, '{ print 2 * (($3 - $1) + ($4 - $2)) }')
   echo "$(stamp) $row: focused $want at $B after $t Tab(s); dark px focused $dA, after the next Tab ($(echo "${B2%% *}")) $dB; the box then ${A2:-gone}; perimeter $per"
   ED=$(edges "$OUT/fr-$row-on.raw" "$OUT/fr-$row-off.raw" "$B")
-  row "FE-${row#FR-}" INFO "$label: the ring's side lines $ED"
+  EL=$(printf '%s' "$ED" | grep -oE '\(([0-9.]+) dp\) from the left' | grep -oE '[0-9.]+'); ER=$(printf '%s' "$ED" | grep -oE '\(([0-9.]+) dp\) from the right' | grep -oE '[0-9.]+')
+  if [ -n "$EL" ] && [ -n "$ER" ] && awk -v l="$EL" -v r="$ER" 'BEGIN { exit !(l >= 3.75 && r >= 3.75) }'; then row "FE-${row#FR-}" PASS "$label: the ring inset from the screen's edges, off any curve: its side lines $ED (want 4 dp or more, 0.25 dp allowed for the line's anti-aliasing)"
+  else row "FE-${row#FR-}" FAIL "$label: the ring's side lines $ED (want 4 dp or more from each edge, so they never sit on a curved screen edge)"; fi
   # moved: any edge more than 8 px away (a focused chip's box grows a few px: run 46830075474)
   MOVED=$(awk -v a="$A2" -v b="$B" 'BEGIN { n = split(a, x, ","); split(b, y, ","); if (n != 4) { print 1; exit } for (i = 1; i <= 4; i++) { d = x[i] - y[i]; if (d < 0) d = -d; if (d > 8) { print 1; exit } } print 0 }')
   if [ "$MOVED" = 1 ]; then
