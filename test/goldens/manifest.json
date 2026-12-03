@@ -726,6 +726,150 @@
       "height": 2340
     },
     {
+      "file": "category-plans_dialog_dark_320x2.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (320 dp, text ×2, dark)",
+      "sha256": "6b6930c169249cd4e2610be4e101faf8c7604cdbc3411e3ffe588223e065fe5b",
+      "bytes": 154563,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_dark_360x1.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (360 dp, text ×1, dark)",
+      "sha256": "9340b8ab68a573e672c043593420c2a3d83343ee5f90d4438d4ae173e26c697f",
+      "bytes": 141567,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_light_320x2.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (320 dp, text ×2, light)",
+      "sha256": "d01809af4e98953bdee9ed96ceec9dedb026e64734076d179b13f60f7126862e",
+      "bytes": 155881,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_dialog_light_360x1.png",
+      "state": "CP2",
+      "test": "CP2 the plan dialog, with Remove plan (360 dp, text ×1, light)",
+      "sha256": "aae1d571c677a80e44f096ef24ad3ba1419846f0094b2f1757373624c936c80c",
+      "bytes": 143856,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de-end_dark_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "a64a92c4f6bae0cab72b0627bb00fcebbcb241d3d03b13955bde0fbbf08f62b4",
+      "bytes": 183191,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de-end_light_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, light)",
+      "sha256": "968d28e555748f62dfe4e982820519c04a8c7ad41dd6a00c8b26c3a1b351360f",
+      "bytes": 183555,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de_dark_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, dark)",
+      "sha256": "76f42c6246de139822a355d0a6191ca398ba2b4b830a4b33bd8e554dbe71101f",
+      "bytes": 213055,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-de_light_320x2.png",
+      "state": "CP1b",
+      "test": "CP1b the page in German (320 dp, text ×2, light)",
+      "sha256": "341f4dea6e055e50ece6343ebd06b250c2abf39d506a6928ec897661cbb33c27",
+      "bytes": 213019,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_dark_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, dark)",
+      "sha256": "ee20b4a1ff1e57af860e2aaf0105cb9787c567aea65e9be1c450fb4dd26a1683",
+      "bytes": 166918,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_dark_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, dark)",
+      "sha256": "4786095aa28fe2747bdbd577f40c36fdf768db1f22d61c48dfdd383d38f88b5c",
+      "bytes": 148138,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_light_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, light)",
+      "sha256": "c0932d5dfa4ea1e9b392de1159e04e7faf278471def9d485690fb6a6306a2dc7",
+      "bytes": 167685,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set-end_light_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, light)",
+      "sha256": "269b5c1672e6f668fea6a3d865784f02f3ea125a8d5358cbedd642fd480a9a32",
+      "bytes": 148163,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_dark_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, dark)",
+      "sha256": "3a87ff8713986cf39e55107c22941b99bf1650be26d31437b1caf9b422d7bbf3",
+      "bytes": 210730,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_dark_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, dark)",
+      "sha256": "2f01816e65d1aa622e175951b6f216c8b179ddbfce35fb057298aa5bc9e3aa2a",
+      "bytes": 176805,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_light_320x2.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (320 dp, text ×2, light)",
+      "sha256": "43f28e7554d01f90b80c4762e70bcac74c95a11c56a9ad4bbee882e65d297027",
+      "bytes": 210337,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-plans_two-set_light_360x1.png",
+      "state": "CP1",
+      "test": "CP1 the page, two plans set (360 dp, text ×1, light)",
+      "sha256": "aaf14d7b78f0ef12e53c6475a57b4e49bca17522c451c3e8aaa3ce786312442b",
+      "bytes": 177400,
+      "width": 1080,
+      "height": 2340
+    },
+    {
       "file": "challenges_none-on-de-end_dark_320x2.png",
       "state": "CH1b",
       "test": "CH1b the page in German (320 dp, text ×2, dark)",
@@ -2952,8 +3096,8 @@
       "file": "me_round-up-on_dark_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, dark)",
-      "sha256": "6158c59e070a634b65bf7e9468663ab7fdbe353f26bc189b7414f1ba8e46cbaa",
-      "bytes": 173667,
+      "sha256": "20228295e4aa49d7da41c1c9a237040f8ff6b52cb0ed69dc9baeed33a5916b36",
+      "bytes": 185168,
       "width": 960,
       "height": 2340
     },
@@ -2961,8 +3105,8 @@
       "file": "me_round-up-on_light_320x2.png",
       "state": "RU2",
       "test": "RU2 Me → Money: Round-up saves, on (320 dp, text ×2, light)",
-      "sha256": "461b04f2b39d82b755296435175c0b55611ca74087865dc21b0528d708f7fcf0",
-      "bytes": 173429,
+      "sha256": "5d771903788d828672f102639740c1ab11d2220b184179ef175e42cb02ed051d",
+      "bytes": 184810,
       "width": 960,
       "height": 2340
     },
@@ -3648,6 +3792,42 @@
       "sha256": "b87d07cba4124f9ab76723e0f2ce0438b9df33a350131bd7bb4dccc719fd6334",
       "bytes": 189116,
       "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_dark_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (320 dp, text ×2, dark)",
+      "sha256": "95511600de6e75565ef29e4f0a5f05959e7853a6155716f118665640dd972ea9",
+      "bytes": 194524,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_dark_360x1.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (360 dp, text ×1, dark)",
+      "sha256": "8213ac900a5773fd57ee8aae1ba40a8d239aa72789c6880a0e679b2626f62c0a",
+      "bytes": 173595,
+      "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_light_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (320 dp, text ×2, light)",
+      "sha256": "741ae947ba1275c202de2e68e7b6955d196271d2c0d53d5bc9e82c2db3b8198f",
+      "bytes": 195765,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_month-plans_light_360x1.png",
+      "state": "CP3",
+      "test": "CP3 Summary's Monthly plans card (360 dp, text ×1, light)",
+      "sha256": "1e9db094b84c91cae114f1e4231d31146ed97c02061d524e679b5126662e6408",
+      "bytes": 174975,
+      "width": 1080,
       "height": 2340
     },
     {
