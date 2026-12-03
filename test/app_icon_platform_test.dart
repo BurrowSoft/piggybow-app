@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,48 @@ void main() {
         expect(read(file.path), isNot(contains('MainActivity::class')), reason: file.path);
       }
       expect(File('android/app/src/main/kotlin/com/burrowsoft/piggybow/MainActivity.kt').existsSync(), isFalse);
+    });
+
+    test("the reminder's notification opens the activity, never an alias: the plugin takes the system's launch "
+        'intent when it posts, and only the activity answers its first question (MAIN + INFO)', () {
+      // The plugin's own code, as this build resolves it.
+      final config = File('.dart_tool/package_config.json');
+      final packages = (jsonDecode(config.readAsStringSync()) as Map<String, Object?>)['packages']! as List<Object?>;
+      final plugin = packages.cast<Map<String, Object?>>().singleWhere((p) => p['name'] == 'flutter_local_notifications');
+      final rootUri = plugin['rootUri']! as String;
+      final root = config.absolute.uri.resolve(rootUri.endsWith('/') ? rootUri : '$rootUri/');
+      final java = read(
+        root.resolve('android/src/main/java/com/dexterous/flutterlocalnotifications/FlutterLocalNotificationsPlugin.java').toFilePath(),
+      );
+      expect(java, contains('return packageManager.getLaunchIntentForPackage(packageName);'));
+      // The tap, and a button that opens the app ("Add a spend"), both from it.
+      expect(RegExp(r'Intent intent = getLaunchIntent\(context\);\s+intent\.setAction\(SELECT_NOTIFICATION\);').hasMatch(java), isTrue);
+      expect(
+        RegExp(r'actionIntent = getLaunchIntent\(context\);\s+actionIntent\.setAction\(SELECT_FOREGROUND_NOTIFICATION_ACTION\);')
+            .hasMatch(java),
+        isTrue,
+      );
+      // Nothing points it anywhere else.
+      for (final call in ['setComponent(', 'setClassName(', 'setClass(', 'setSelector(']) {
+        expect(java, isNot(contains(call)), reason: call);
+      }
+
+      // getLaunchIntentForPackage looks for MAIN + INFO first: the activity has it, and nothing else does.
+      final xml = read(manifest);
+      final activity = RegExp(r'<activity\s+android:name="\.PiggybowActivity"[\s\S]*?</activity>').firstMatch(xml)![0]!;
+      expect(
+        RegExp(
+          r'<intent-filter>\s*<action android:name="android.intent.action.MAIN"/>\s*'
+          r'<category android:name="android.intent.category.INFO"/>\s*</intent-filter>',
+        ).allMatches(activity),
+        hasLength(1),
+      );
+      expect(RegExp('android.intent.category.INFO').allMatches(xml), hasLength(1), reason: 'no alias has it');
+      for (final flavor in ['debug', 'profile', 'release']) {
+        final other = read('android/app/src/$flavor/AndroidManifest.xml');
+        expect(other, contains('<manifest'), reason: flavor);
+        expect(other, isNot(contains('android.intent.category.INFO')), reason: flavor);
+      }
     });
 
     test('the switch: the same names as Dart, the new alias on before the others go off, the app kept alive', () {
