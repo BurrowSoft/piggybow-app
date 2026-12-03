@@ -32,15 +32,19 @@ void main() {
   }
 
   for (final locale in ['en', 'es', 'pt']) {
-    test('$locale: “…”, never « »', () {
+    test('$locale: “…”, never « », never German „', () {
       expect(strings(locale), isNotEmpty);
       expect(keysWhere(locale, (v) => v.contains('«') || v.contains('»')), isEmpty);
+      expect(keysWhere(locale, (v) => v.contains('„')), isEmpty);
     });
   }
 
-  test('de: „…“, never « »', () {
+  test('de: „…“, never « », never English ”', () {
     expect(strings('de'), isNotEmpty);
     expect(keysWhere('de', (v) => v.contains('«') || v.contains('»')), isEmpty);
+    // German closes with “ (U+201C): the English closing ” (U+201D)
+    // is a mixed style.
+    expect(keysWhere('de', (v) => v.contains('”')), isEmpty);
   });
 
   test('fr: « … » with a no-break space inside', () {
