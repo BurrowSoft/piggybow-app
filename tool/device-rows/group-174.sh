@@ -18,6 +18,8 @@
 #         relaunch not again; the page: none on, Done lists it with its month
 #   CH-7  a backup round trip (schema 6): Note 7 days on and No-spend weekend
 #         done, Back up, Delete everything, Restore: both back, Home's line
+#   CH-9  Back from the page: Home (from its line) or Me (from its row) again,
+#         its tab still selected (flow 174b)
 #   CH-8  accessibility: (n) each control its own node (Start / Stop buttons,
 #         Home's line; the cards containers); (k) the keyboard ring on Stop and
 #         on Start (hardware keys; shots); the page has no menus as built;
@@ -86,6 +88,23 @@ if MF_NAME=174l-ch5 mf flows/pb1/174l_line.yaml -e 'TEXT=Your challenge: 1 of 7 
   if printf '%s' "$P5" | grep -q '1 of 7 days' && [ -z "$G" ]; then row CH-5 PASS "a day with nothing noted: the page still '$P5', Home's line 'Your challenge: 1 of 7 days'; no guilt word on either (shots 174-line-friday, 174-page-friday)"
   else row CH-5 FAIL "the page's progress '$P5'; guilt words: '$G'"; fi
 else row CH-5 FAIL "Friday: Home's line or the page (flows 174l / 174o)"; fi
+
+# CH-9: Back from the page returns to the screen it came from, its tab still
+# selected (UX, 3 Dec): from Home's line, then from Me's row (one on, so
+# Home's line shows). The page is opened again after, for CH-3's Stop.
+ch9(){ # ch9 <tag> <tab id> <row id> <screen name>
+  local W=""
+  if MF_NAME=174b-$1 mf flows/pb1/174b_back.yaml -e TAB=$2 -e ROW=$3 -e TAG=$1 && dump ch9-$1; then
+    [ -z "$(node ch9-$1 challenges-screen)" ] || W="$W the page still there after Back;"
+    [ "$(att "$(node ch9-$1 "$2")" selected)" = true ] || W="$W $2 not selected (selected='$(att "$(node ch9-$1 "$2")" selected)');"
+    [ -n "$(node ch9-$1 "$3")" ] || W="$W $3 not on the screen after Back;"
+    if [ -z "$W" ]; then row "CH-9$1" PASS "from $4 ($3), Back: $4 again, $2 selected, the page gone (shots 174-from-$1, 174-back-$1, looked at)"
+    else row "CH-9$1" FAIL "$W (dump ch9-$1)"; fi
+  else row "CH-9$1" FAIL "flow 174b from $4: the page didn't open from $3, or Back didn't leave it (the step is in its log)"; fi
+}
+ch9 h tab-home home-challenge Home
+ch9 m tab-me me-challenges Me
+MF_NAME=174o-ch9 mf flows/pb1/174o_open.yaml -e TAG=ch9 || echo "$(stamp) the page didn't open again after CH-9 (CH-3 starts on it)"
 
 # CH-3, CH-4: Stop, from the page
 if MF_NAME=174x mf flows/pb1/174x_stop.yaml; then

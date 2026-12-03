@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+name: "PR 174 - from TAB, ROW opens the challenges page; Back returns to TAB's screen (shots 174-from-TAG, 174-back-TAG)"
+tags: [pr174]
+# env: TAB (tab-home or tab-me), ROW (home-challenge or me-challenges), TAG.
+# A challenge on (Home's line shows only then). The row script reads the
+# screen after Back from a dump: no page, TAB selected, ROW there.
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|challenges-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: ${TAB}
+    timeout: 15000
+- tapOn:
+    id: ${TAB}
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "${ROW}" }
+- tapOn:
+    id: ${ROW}
+- extendedWaitUntil:
+    visible:
+      id: challenges-screen
+    timeout: 10000
+- takeScreenshot: 174-from-${TAG}
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: challenges-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: ${TAB}
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 174-back-${TAG}
