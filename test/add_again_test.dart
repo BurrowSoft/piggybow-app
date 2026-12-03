@@ -81,7 +81,7 @@ void main() {
     // long-press too.
     expect(
       tester.getSemantics(byId('tl-row-entry-1')),
-      containsSemantics(hasTapAction: true, hasLongPressAction: true),
+      isSemantics(hasTapAction: true, hasLongPressAction: true),
     );
     await longPress(tester, 'tl-row-entry-1');
     expect(find.text('Add again today'), findsOneWidget);
@@ -259,7 +259,7 @@ void main() {
     // TalkBack offers no long-press on it: one would only repeat the tap.
     expect(
       tester.getSemantics(byId('tl-row-entry-1')),
-      containsSemantics(hasTapAction: true, hasLongPressAction: false),
+      isSemantics(hasTapAction: true, hasLongPressAction: false),
     );
     await longPress(tester, 'tl-row-entry-1');
     // With nothing to offer on a long-press, the press is a tap: its edit
