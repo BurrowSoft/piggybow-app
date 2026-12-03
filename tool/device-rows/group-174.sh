@@ -60,7 +60,7 @@ line_absent(){ # line_absent <tag>: Home's challenge line, read where it would b
   # (flow 174w centres the week card; the line sits right below it, 126 px tall,
   # so "absent" needs the week card in the dump with room under it above the tabs)
   local wk b
-  MF_NAME="174w-$1" mf flows/pb1/174w_week.yaml -e "TAG=$1" || { echo "not in view: flow 174w"; return; }
+  MF_NAME="174w-$1" mf flows/pb1/174w_week.yaml -e "TAG=$1" >&2 || { echo "not in view: flow 174w"; return; }   # its output to the log, not into the answer
   dump "$1-week"; wk=$(node "$1-week" home-week)
   [ -n "$wk" ] || { echo "not in view: no week card in the dump"; return; }
   [ -n "$(node "$1-week" home-challenge)" ] && { echo present; return; }
