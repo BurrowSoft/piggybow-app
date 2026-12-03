@@ -3,7 +3,9 @@ import 'package:flutter/widgets.dart';
 /// Gives a widget a stable accessibility id for Maestro (`id: <screen-element>`).
 ///
 /// Ids are English, lowercase, hyphenated and never translated
-/// (specs/r1-screens-and-copy.md). Widget tests find them with
+/// (specs/r1-screens-and-copy.md). Some also steer the keyboard focus: after
+/// a message with a button, the focus goes back to a row or a button found by
+/// its id (lib/core/action_snack.dart), so renaming one moves where it goes. Widget tests find them with
 /// `find.bySemanticsIdentifier`.
 ///
 /// By default the id **merges** with the control below it (checkbox, button,

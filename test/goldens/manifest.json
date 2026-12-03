@@ -1,7 +1,7 @@
 {
-  "source_sha": "e85cd4b4fb613ef8e97ef3eab61dda42f1969c80",
-  "ref": "tmp/perks-render",
-  "run_id": "47081471725",
+  "source_sha": "3c0723f268b2720364014afa16169a116a2b7565",
+  "ref": "3c0723f268b2720364014afa16169a116a2b7565",
+  "run_id": "47113645828",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1035,8 +1035,8 @@
       "file": "challenges_none-on-end_dark_320x2.png",
       "state": "CH1",
       "test": "CH1 the page, none on (320 dp, text ×2, dark)",
-      "sha256": "a64cf83d052f17dd8617e21887763ec84f05f3721715c2c1f6cf59cdf217b38c",
-      "bytes": 184887,
+      "sha256": "7f16e6a0269c4d579b85a87a9303ec24aff04974da06503ddadf4326def06eb7",
+      "bytes": 186381,
       "width": 960,
       "height": 2340
     },
@@ -1044,8 +1044,8 @@
       "file": "challenges_none-on-end_dark_360x1.png",
       "state": "CH1",
       "test": "CH1 the page, none on (360 dp, text ×1, dark)",
-      "sha256": "0945ef6fb1af0539bc880d5c361f3b63c1741e6e8f775f99422ca8fc9d58b693",
-      "bytes": 204676,
+      "sha256": "7d459bd0ed17e1e12c315d0e5a138cb4346045f2bf889eb50053e7db013cda5b",
+      "bytes": 204300,
       "width": 1080,
       "height": 2340
     },
@@ -1053,8 +1053,8 @@
       "file": "challenges_none-on-end_light_320x2.png",
       "state": "CH1",
       "test": "CH1 the page, none on (320 dp, text ×2, light)",
-      "sha256": "8324c04f30ef68b0ebda7fc60fa44d7d4393ccfbd6a018aa8f58b584c7e445ca",
-      "bytes": 186877,
+      "sha256": "bd0d16fdf0dc585f536617d17d25607c15ee787b682cdbd49ec534d0dac6f11c",
+      "bytes": 188401,
       "width": 960,
       "height": 2340
     },
@@ -1062,8 +1062,8 @@
       "file": "challenges_none-on-end_light_360x1.png",
       "state": "CH1",
       "test": "CH1 the page, none on (360 dp, text ×1, light)",
-      "sha256": "1d8d6cf8a945c05d2e9ea47220f28aab034671fa02a131dd6d3067aec475881e",
-      "bytes": 208651,
+      "sha256": "c7edd8b64d5820a1dc298e2e617401a7b4cdb447d9e9cce1f928081119ff8f9b",
+      "bytes": 208441,
       "width": 1080,
       "height": 2340
     },
@@ -1071,8 +1071,8 @@
       "file": "challenges_none-on_dark_320x2.png",
       "state": "CH1",
       "test": "CH1 the page, none on (320 dp, text ×2, dark)",
-      "sha256": "6e8a8bbe037e742da7f8bb03bc792f4712cc21f2fc8b4e38d9172f49a4c6bec4",
-      "bytes": 205304,
+      "sha256": "5eafa885081efce77dfd67b8171f3737aa34c58fb4bc54a0bf902aa23dcfc6b4",
+      "bytes": 207124,
       "width": 960,
       "height": 2340
     },
@@ -1080,8 +1080,8 @@
       "file": "challenges_none-on_dark_360x1.png",
       "state": "CH1",
       "test": "CH1 the page, none on (360 dp, text ×1, dark)",
-      "sha256": "5010302ed00bf8729920cd699b7583ad3d39b534fb3af85611d719e35e7e145a",
-      "bytes": 204965,
+      "sha256": "578a6285033ccaaa001de848d9fc11002a5c95beae54adee230b24366eef9bfc",
+      "bytes": 204578,
       "width": 1080,
       "height": 2340
     },
@@ -1089,8 +1089,8 @@
       "file": "challenges_none-on_light_320x2.png",
       "state": "CH1",
       "test": "CH1 the page, none on (320 dp, text ×2, light)",
-      "sha256": "166bfd0d6d7c36e23da9a735d6185a689f5b85733f36366671ae950458ec1174",
-      "bytes": 207584,
+      "sha256": "881182d26ecbc664c994470b297a41a728135e753b8b8967ae7cb0880d525792",
+      "bytes": 209573,
       "width": 960,
       "height": 2340
     },
@@ -1098,8 +1098,8 @@
       "file": "challenges_none-on_light_360x1.png",
       "state": "CH1",
       "test": "CH1 the page, none on (360 dp, text ×1, light)",
-      "sha256": "66ade78c2bf83439906d765e7f9a5452034dd296be9afbc172d753822388ea58",
-      "bytes": 208729,
+      "sha256": "a5274761b649fb369e7ea9cd2850290a44d2a9b6d0b0401216c85c2bcb3e3d46",
+      "bytes": 208478,
       "width": 1080,
       "height": 2340
     },
@@ -1116,8 +1116,8 @@
       "file": "challenges_one-on-end_dark_360x1.png",
       "state": "CH2",
       "test": "CH2 the page, one on and one done (360 dp, text ×1, dark)",
-      "sha256": "66e97b1660560f89a046a0d9a98984e0e9352be47d7150e14690d69836e791ee",
-      "bytes": 220134,
+      "sha256": "92bb47744eeb2105d840f8e277beb15976ac5ffdfa4a663ad911f00ed6ec83d7",
+      "bytes": 219742,
       "width": 1080,
       "height": 2340
     },
@@ -1134,8 +1134,8 @@
       "file": "challenges_one-on-end_light_360x1.png",
       "state": "CH2",
       "test": "CH2 the page, one on and one done (360 dp, text ×1, light)",
-      "sha256": "085d65d7cd8c8b79f7c2f0028184666b6123af365acc7440ced75d56ebb84a07",
-      "bytes": 223938,
+      "sha256": "019d8bef9e9c42a8d3ae7f09e0c4e05bc96484958eef675af66edab3998911e7",
+      "bytes": 223534,
       "width": 1080,
       "height": 2340
     },
@@ -1143,8 +1143,8 @@
       "file": "challenges_one-on_dark_320x2.png",
       "state": "CH2",
       "test": "CH2 the page, one on and one done (320 dp, text ×2, dark)",
-      "sha256": "3ed2fb9dcce3b935efdd57461498e823fe0a49b79c7d78679349a3f746136e05",
-      "bytes": 210798,
+      "sha256": "33c4687f5adddbc58138986b73486c83cc00abaa4d7ae3556251abe5f644d955",
+      "bytes": 212547,
       "width": 960,
       "height": 2340
     },
@@ -1152,8 +1152,8 @@
       "file": "challenges_one-on_dark_360x1.png",
       "state": "CH2",
       "test": "CH2 the page, one on and one done (360 dp, text ×1, dark)",
-      "sha256": "921a79f5d78771f2bcdf781357db18ec8a94d243149cfb1a660948b4ab37029a",
-      "bytes": 224531,
+      "sha256": "f058b1bdff53f2100b33b92d909e802d04faf5a803856df5461d7109098049cc",
+      "bytes": 224165,
       "width": 1080,
       "height": 2340
     },
@@ -1161,8 +1161,8 @@
       "file": "challenges_one-on_light_320x2.png",
       "state": "CH2",
       "test": "CH2 the page, one on and one done (320 dp, text ×2, light)",
-      "sha256": "2069aad6f65d0d981ebb597b84b4194c48b76ed3a5905d07be61d3ceeb8085ce",
-      "bytes": 213148,
+      "sha256": "a113fa30a9201c285fdea168a2b30519d06178e9a934cf25bbbc492a825ab826",
+      "bytes": 215214,
       "width": 960,
       "height": 2340
     },
@@ -1170,8 +1170,8 @@
       "file": "challenges_one-on_light_360x1.png",
       "state": "CH2",
       "test": "CH2 the page, one on and one done (360 dp, text ×1, light)",
-      "sha256": "d2eadbfaf58c313e997ad9e7cc0e31114a7147bde71b409c96b898a004341627",
-      "bytes": 228919,
+      "sha256": "1792f06cb531cf5330d2feae10bbebf7419ea911866cfeb9e5d979d283642dda",
+      "bytes": 228568,
       "width": 1080,
       "height": 2340
     },
@@ -2256,6 +2256,24 @@
       "height": 2340
     },
     {
+      "file": "home_nothing-today-noted_dark_320x2.png",
+      "state": "NT3",
+      "test": "NT3 \"Noted\" with Undo under it, as every message with a button (F-UNDO-1) (320 dp, text ×2, dark)",
+      "sha256": "8b62e66ff188877d7150220c8ba29214501420fdb479bebc7efc4b88df58726c",
+      "bytes": 174098,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_nothing-today-noted_light_320x2.png",
+      "state": "NT3",
+      "test": "NT3 \"Noted\" with Undo under it, as every message with a button (F-UNDO-1) (320 dp, text ×2, light)",
+      "sha256": "108197209684462b3fea452a197075136cff0989059113e18b17fc733d02931d",
+      "bytes": 175446,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_nothing-today_dark_320x2.png",
       "state": "NT1",
       "test": "NT1 the week card with Nothing today (320 dp, text ×2, dark)",
@@ -2988,8 +3006,8 @@
       "file": "me-privacy_widget-line-end_dark_320x2.png",
       "state": "WG1",
       "test": "WG1 Your privacy with Plus: the widget's line (320 dp, text ×2, dark)",
-      "sha256": "1772eb87c8bcea05b052474f9e38f4175cf7d413e7c6260250c1c00cee3fd193",
-      "bytes": 207247,
+      "sha256": "6cb2da5dab4a68be0dfb1b1efb945b1c097acd8211ca452119bf78a8e9c95702",
+      "bytes": 209304,
       "width": 960,
       "height": 2340
     },
@@ -2997,8 +3015,8 @@
       "file": "me-privacy_widget-line-end_light_320x2.png",
       "state": "WG1",
       "test": "WG1 Your privacy with Plus: the widget's line (320 dp, text ×2, light)",
-      "sha256": "a0bc4afd83084968de58425011e2fbc2522eaea36a09ebafeb43c53f08c3dd94",
-      "bytes": 208167,
+      "sha256": "5719daccdc63481ce9cbc540e9c42333253b58612a11de9f2507aedb7ab2c79d",
+      "bytes": 210226,
       "width": 960,
       "height": 2340
     },
@@ -4826,6 +4844,24 @@
       "test": "UD2 Deleted, with Undo: the repeat's line (320 dp, text ×2, light)",
       "sha256": "db88671feaf66d3e9590b2a5b87f3840b372c9a1b5d310b9c9b14c11841565d3",
       "bytes": 187946,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo-keyboard_dark_320x2.png",
+      "state": "FR4",
+      "test": "FR4 \"Deleted.\" after a Delete by key: Undo has the focus (F-UNDO-1) (320 dp, text ×2, dark)",
+      "sha256": "1d5653365090a2601b4ee4f05d816a392080382dff9d95af048aa3618a9dadef",
+      "bytes": 144264,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "timeline_deleted-undo-keyboard_light_320x2.png",
+      "state": "FR4",
+      "test": "FR4 \"Deleted.\" after a Delete by key: Undo has the focus (F-UNDO-1) (320 dp, text ×2, light)",
+      "sha256": "710b7aa38de4ae52560c4c497e9ae6efa00fa123067b22a24df9295cf6f9871d",
+      "bytes": 142599,
       "width": 960,
       "height": 2340
     },

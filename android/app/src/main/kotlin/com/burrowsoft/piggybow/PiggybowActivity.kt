@@ -1,6 +1,7 @@
 package com.burrowsoft.piggybow
 
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -12,6 +13,7 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.result.contract.ActivityResultContracts
 import com.burrowsoft.piggybow.widget.PiggybowWidget
 import com.burrowsoft.piggybow.widget.WidgetStore
@@ -100,6 +102,18 @@ class PiggybowActivity : FlutterFragmentActivity() {
                     // The Android version, read once at start-up: Android 7
                     // can't draw dark navigation-bar icons (lib/core/system_bars.dart).
                     result.success(Build.VERSION.SDK_INT)
+                } else if (call.method == CLEAR_WIDGET) {
+                    // Delete everything (lib/features/me/me_actions.dart),
+                    // whatever Plus says: the widget's store gone, and every
+                    // widget drawn again from nothing (F-WG-1).
+                    WidgetStore.clear(this)
+                    PiggybowWidget.drawAll(this)
+                    result.success(null)
+                } else if (call.method == ACTION_TIMEOUT) {
+                    // How long a message with a button stays by touch
+                    // (lib/core/action_snack.dart, F-UNDO-1).
+                    val asked = (call.arguments as? Number)?.toInt() ?: 0
+                    result.success(actionTimeout(asked))
                 } else if (call.method == TAKE_LAUNCH_ACTION) {
                     // The shortcut's action, once: taking it clears it.
                     result.success(launchAction)
@@ -299,6 +313,19 @@ class PiggybowActivity : FlutterFragmentActivity() {
         }
     }
 
+    // Android 10+: the phone's "Time to take action" (Accessibility settings)
+    // for a message with text and a button, when it asks for longer than
+    // [asked] ms; Flutter takes the longer of the two. Before Android 10, or
+    // with no answer, [asked].
+    private fun actionTimeout(asked: Int): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return asked
+        val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        return manager?.getRecommendedTimeoutMillis(
+            asked,
+            AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
+        ) ?: asked
+    }
+
     // The launcher aliases (AndroidManifest.xml), one per app icon, exactly one enabled.
     private fun aliasComponent(alias: String) = ComponentName(this, "com.burrowsoft.piggybow$alias")
 
@@ -364,6 +391,7 @@ class PiggybowActivity : FlutterFragmentActivity() {
             )
         const val OPEN_NOTIFICATION_SETTINGS = "openNotificationSettings"
         const val ANDROID_SDK = "androidSdk"
+        const val ACTION_TIMEOUT = "actionTimeout"
         const val TAKE_LAUNCH_ACTION = "takeLaunchAction"
         const val LAUNCH_ACTION = "launchAction"
         const val ADD_SPEND = "addSpend"
@@ -380,6 +408,9 @@ class PiggybowActivity : FlutterFragmentActivity() {
 
         // lib/features/widget/widget_sync.dart's ChannelWidgetBridge.method.
         const val UPDATE_WIDGET = "updateWidget"
+
+        // ChannelWidgetBridge.clearMethod: Delete everything's.
+        const val CLEAR_WIDGET = "clearWidget"
 
         const val BACKUP_CHANNEL = "com.burrowsoft.piggybow/backup"
         const val OPEN_BACKUP_FILE = "openBackupFile"

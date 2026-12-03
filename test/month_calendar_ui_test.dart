@@ -115,6 +115,7 @@ void main() {
 
   testWidgets('a build without Plus: no toggle', (tester) async {
     await open(tester, plusBuild: false, plusOn: false);
+    tester.expectScreen('timeline-screen');
     expect(byId('tl-view'), findsNothing);
   });
 
@@ -268,7 +269,7 @@ void main() {
     );
     expect(
       en.calDayMarked(en.nothingTodayButton),
-      'You marked this day "Nothing today".',
+      'You marked this day “Nothing today”.',
     );
     // A sheet has no Back button: the system back closes it.
     await tester.binding.handlePopRoute();
@@ -365,6 +366,8 @@ void main() {
     o.store.owns = const [];
     await tester.runAsync(o.plus!.refresh);
     await tester.pumpAndSettle();
+    tester.expectScreen('timeline-screen');
+    expect(byId('tl-filter-all'), findsOneWidget, reason: 'the list');
     expect(byId('cal-month'), findsNothing);
     expect(byId('tl-filter-all'), findsOneWidget);
   });

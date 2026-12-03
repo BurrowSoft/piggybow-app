@@ -15,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
+import '../widget/widget_sync.dart' show WidgetBridge;
 
 /// The folders in the app's own cache that hold export files: ours, the
 /// one share_plus copies a file into for the share sheet, and the one
@@ -149,7 +150,8 @@ Future<void> _shareSheet(List<XFile> files, Rect? origin) =>
 /// the journal; the scheduled reminders; the app lock's secure storage,
 /// every id (only after the journal is gone); every pref (the device
 /// account, its reminder, language, appearance and the rest); the app's
-/// whole cache (every export file, any copy a plugin made); Plus's launch
+/// whole cache (every export file, any copy a plugin made); the home-screen
+/// widget's last snapshot, whatever Plus says (F-WG-1); Plus's launch
 /// hint (the store's own record of a subscription stays: erasing the app
 /// never cancels it); pig tips' anonymous id, deleted on the server now or,
 /// with no connection, at a later start. Then a fresh device account, and
@@ -161,6 +163,7 @@ Future<bool> deleteEverything(
   AppServices services,
   AppSession session, {
   Future<Directory> Function()? cache,
+  WidgetBridge? widget,
 }) async {
   var done = true;
   Future<bool> step(Future<void> Function() run) async {
@@ -191,6 +194,12 @@ Future<bool> deleteEverything(
   final journalGone = await step(services.journal.wipe);
   await step(services.reminders.cancelAll);
   await step(() => clearCache(cache: cache));
+  // The widget's own store too, with or without Plus: a build without it
+  // never mounts the widget's sync, but an earlier build may have left one.
+  // With Plus, WidgetSync also writes at once on Delete everything: its
+  // write (the empty journal's snapshot) and this clear may land in either
+  // order. Either way nothing from before stays.
+  await step((widget ?? services.widget).clear);
   await step(() async => services.plus?.forget());
   if (!journalGone) return false;
   // As a fresh install: the phone's currency first, read again from its

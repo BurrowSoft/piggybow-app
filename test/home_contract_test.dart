@@ -58,6 +58,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       await tester.pumpAndSettle();
+      tester.expectScreen('home-screen');
       expect(byId('goal-done-screen'), findsNothing);
 
       final l10n = AppLocalizations.of(tester.element(byId('home-screen')));

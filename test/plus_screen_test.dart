@@ -120,6 +120,7 @@ void main() {
 
   testWidgets('a build without Plus: no Plus row, and nothing to gate', (tester) async {
     await open(tester, plus: false, config: const AppConfig(flavor: Flavor.staging));
+    tester.expectScreen('me-screen');
     expect(byId('me-plus'), findsNothing);
     expect(find.text('Piggybow Plus'), findsNothing);
     final context = tester.element(byId('me-screen'));

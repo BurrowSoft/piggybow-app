@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybow/backup/backup_snapshot.dart';
@@ -228,6 +229,57 @@ void main() {
       expect(find.byType(SnackBar), findsNothing, reason: 'put away');
       expect((await saves(tester, app)).single.amountMinor, 60);
       semantics.dispose();
+    });
+
+    testWidgets('by touch, the offer goes after 8 s, and nothing is saved '
+        '(F-UNDO-1)', (tester) async {
+      final app = await open(tester, goals: [goal('g1', 'Bike')]);
+      await addSpend(tester, '120.40');
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(byId('added-round-up-save'), findsOneWidget, reason: 'at 7 s');
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pumpAndSettle();
+      expect(byId('added-round-up-save'), findsNothing);
+      expect(await saves(tester, app), isEmpty);
+    });
+
+    group('with a keyboard (F-UNDO-1)', () {
+      Future<void> addByKeys(WidgetTester tester) async {
+        await tester.pressId('home-add');
+        await tester.enterId('add-amount', '120.40');
+        await tester.tapId('add-cat-food');
+        await tester.pressId('add-submit');
+        await settle(tester, byId('added-round-up-save'));
+      }
+
+      testWidgets('the offer stays, with the focus on Save; Enter saves, and '
+          'the focus goes back on Add', (tester) async {
+        final app = await open(tester, goals: [goal('g1', 'Bike')]);
+        await addByKeys(tester);
+        expect(tester.focusIn(byId('added-round-up-save')), isTrue);
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pumpAndSettle();
+        expect(byId('added-round-up-save'), findsOneWidget, reason: 'stays');
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester, find.text('Into the rainbow it goes!'));
+        expect((await saves(tester, app)).single.amountMinor, 60);
+        expect(tester.focusIn(byId('home-add')), isTrue);
+      });
+
+      testWidgets('Escape: nothing saved, and the focus back on Add', (
+        tester,
+      ) async {
+        final app = await open(tester, goals: [goal('g1', 'Bike')]);
+        await addByKeys(tester);
+        expect(byId('added-round-up-save'), findsOneWidget);
+        expect(tester.focusIn(byId('added-round-up-save')), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(byId('added-round-up-save'), findsNothing);
+        expect(await saves(tester, app), isEmpty);
+        expect(tester.focusIn(byId('home-add')), isTrue);
+      });
     });
 
     testWidgets('Save tapped twice while the snack bar goes away: one save', (

@@ -213,6 +213,7 @@ void main() {
           (999, SpendCategory.transport),
         ],
       );
+      expect(byId('add-amount'), findsOneWidget);
       expect(byId('add-quick-0'), findsNothing, reason: 'no category yet');
       await tester.tapId('add-cat-food');
       expect(chipSays(0, r'$8.00'), findsOneWidget);
@@ -264,6 +265,7 @@ void main() {
     testWidgets('Saved: no chips', (tester) async {
       await open(tester, spends: [(1250, SpendCategory.food)]);
       await tester.tapId('add-seg-saved');
+      expect(byId('add-amount'), findsOneWidget);
       expect(byId('add-quick-0'), findsNothing);
     });
 

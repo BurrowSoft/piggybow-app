@@ -213,6 +213,7 @@ void main() {
       EntryDraft(type: EntryType.spent, editing: 'entry-99', amount: '45', photo: unsaved, picked: {unsaved}),
     );
     await settleStore(tester);
+    tester.expectScreen('home-screen');
     expect(find.byType(EntrySheet), findsNothing);
     expect(drafts.text, isNull, reason: 'the draft goes');
     expect(photos.files.keys, isNot(contains(unsaved)), reason: 'its unsaved photo goes');

@@ -62,6 +62,7 @@ void main() {
     testWidgets('not built in, or not offered here: no row, and no privacy '
         'line', (tester) async {
       await open(tester, location: '/me');
+      tester.expectScreen('me-screen');
       expect(byId('me-pig-tips'), findsNothing);
       await open(tester, tips: FakePigTips(offered: false), location: '/me');
       expect(byId('me-pig-tips'), findsNothing);
@@ -101,6 +102,7 @@ void main() {
       await open(tester, tips: tips, location: '/me');
       await tester.tapId('me-pig-tips');
       await tester.tapId('tips-sheet-yes');
+      tester.expectScreen('me-screen');
       expect(byId('tips-sheet'), findsNothing);
       expect(tips.on.value, isTrue);
       expect(tips.consents, [
@@ -122,6 +124,7 @@ void main() {
       final tips = FakePigTips(unavailable: true);
       await open(tester, tips: tips, location: '/me');
       await tester.tapId('me-pig-tips');
+      expect(byId('tips-sheet'), findsOneWidget);
       expect(byId('tips-sheet-failed'), findsNothing);
       await tester.tapId('tips-sheet-yes');
       expect(byId('tips-sheet'), findsOneWidget, reason: 'the sheet stays');
@@ -138,6 +141,7 @@ void main() {
       final tips = FakePigTips(on: true);
       await open(tester, tips: tips, location: '/me');
       await tester.tapId('me-pig-tips');
+      tester.expectScreen('me-screen');
       expect(byId('tips-sheet'), findsNothing, reason: 'off asks nothing');
       expect(tips.on.value, isFalse);
       expect(switchOn(tester), isFalse);
@@ -244,6 +248,7 @@ void main() {
       await showIdea(tester);
       await tester.tapId('home-idea-report');
       await tester.tapId('tip-report-cancel');
+      tester.expectScreen('home-screen');
       expect(byId('tip-report-sheet'), findsNothing);
       expect(tips.reports, isEmpty);
       expect(inIdea(find.text(written.text)), findsOneWidget);
