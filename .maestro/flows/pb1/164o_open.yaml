@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "PR 164 - a start, no more: Piggybow's first screen, Home's tabs or the Add sheet, whichever it shows (shot 164-open-TAG); the row script reads the dump"
+tags: [pr164]
+# env: TAG
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "tab-home|add-amount|onb-start"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 164-open-${TAG}

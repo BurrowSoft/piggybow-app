@@ -18,6 +18,12 @@
 #         the picker is up, then the photo picked: Android starts Piggybow
 #         again; the sheet comes back as typed WITH the picked photo (the
 #         plugin's lost data), and Add saves it
+#   DR-3c that photo through the same compress path as an ordinary pick's
+#         (DR-2): the same bytes, or the same dimensions and size within 2%
+#   DR-6  Delete everything wipes a draft (entry_draft.json gone, files/
+#         read), and the next start opens no sheet
+#   DR-5  a draft older than a day (the clock 25 hours on) is dropped: the
+#         start opens Home, no sheet, the draft gone
 # (DR-3/DR-4 close the picker with Back after the force-stop: Android's photo
 # picker, another process in our task, stays up otherwise, as the first run
 # on d3fd1504 found.)
@@ -27,6 +33,7 @@ SRC="$HERE/fixtures/receipt-test.jpg"
 PIC=/sdcard/Pictures/pb-receipt-test.jpg
 cleanup(){
   A shell rm -f "$PIC" >/dev/null 2>&1
+  A shell settings put global auto_time 1 >/dev/null 2>&1   # DR-5 moved the clock
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
   rows_exit
 }
@@ -48,6 +55,24 @@ draft_here(){ [ "$(A shell run-as "$P" ls "$D" 2>/dev/null | tr -d '\r')" = "$D"
 draft_body(){ A shell run-as "$P" cat "$D" 2>/dev/null | tr -d '\r'; }
 draft_holds(){ local b; b=$(draft_body); printf '%s' "$b" | grep -q 'Lunch receipt' && printf '%s' "$b" | grep -q '"12'; }
 files_ls(){ A shell run-as "$P" ls -A files 2>/dev/null | tr -d '\r' | tr '\n' ' '; }
+photo_info(){ # photo_info <tag>: the newest stored receipt photo: "sha16 bytes WxH", or "none"
+  local f; f=$(A shell run-as "$P" ls -t files/receipt_photos 2>/dev/null | tr -d '\r' | grep -E '\.jpg$' | head -1)
+  [ -n "$f" ] || { echo none; return; }
+  A exec-out run-as "$P" cat "files/receipt_photos/$f" > "$T/164-$1.jpg"
+  printf '%s %s %s\n' "$(sha256sum < "$T/164-$1.jpg" | cut -c1-16)" "$(wc -c < "$T/164-$1.jpg" | tr -d ' ')" "$(python3 - "$T/164-$1.jpg" <<'PY'
+import sys, struct
+d = open(sys.argv[1], "rb").read(); i = 2
+while i < len(d) - 9:
+    if d[i] != 0xFF: i += 1; continue
+    m = d[i + 1]
+    if m in (0xC0, 0xC1, 0xC2):
+        h, w = struct.unpack(">HH", d[i + 5:i + 9]); print("%dx%d" % (w, h)); break
+    i += 2 + struct.unpack(">H", d[i + 2:i + 4])[0]
+else:
+    print("?x?")
+PY
+)"
+}
 
 # DR-1, DR-2
 if mf flows/pb1/164s_plain.yaml; then
@@ -61,7 +86,7 @@ if mf flows/pb1/164s_plain.yaml; then
     else
       row DR-1 FAIL "the draft with the picker up: $([ "$H1" = 1 ] && echo 'there, as typed' || echo 'missing or not as typed'); after the pick: $(draft_here && echo 'still there' || echo 'gone')"
     fi
-    if mf flows/pb1/164a_add_with_photo.yaml; then row DR-2 PASS "an ordinary pick, then Add: Timeline's row 'Lunch receipt' marked 'Has a receipt photo' (shot 164-added-with-photo)"; else row DR-2 FAIL "flow 164a (the step is in its log)"; fi
+    if mf flows/pb1/164a_add_with_photo.yaml; then row DR-2 PASS "an ordinary pick, then Add: Timeline's row 'Lunch receipt' marked 'Has a receipt photo' (shot 164-added-with-photo)"; PH2=$(photo_info dr2); echo "$(stamp) DR-2's stored photo: $PH2"; else row DR-2 FAIL "flow 164a (the step is in its log)"; fi
   else
     row DR-1 FAIL "the pick (flow 140p_pick)"; row DR-2 FAIL "not reached"
   fi
@@ -114,6 +139,15 @@ if MF_NAME=DR-3k-setup mf flows/pb1/164s_plain.yaml; then
         sleep 1
         if [ "${THUMB:-0}" -gt 0 ]; then
           row DR-3k PASS "the process killed while the picker was up, the photo picked: Piggybow came back with the Add sheet as typed (12, Food, 'Lunch receipt') and the picked photo attached (the lost data), and Add saved it; the draft $(draft_here && echo 'still there' || echo gone) (shot 164-after-kill)"
+          # DR-3c: the photo that came back went through the same compress path
+          # as an ordinary pick (the same source picture): the same bytes, or
+          # at least the same size class and pixel dimensions
+          PH3=$(photo_info dr3k); echo "$(stamp) DR-3k's stored photo: $PH3 (DR-2's: ${PH2:-not read})"
+          read -r s2 b2 d2 <<<"${PH2:-none}"; read -r s3 b3 d3 <<<"$PH3"
+          if [ "$s2" = none ] || [ "$s3" = none ] || [ -z "${PH2:-}" ]; then row DR-3c FAIL "a stored photo not read (DR-2 '${PH2:-not read}', DR-3k '$PH3')"
+          elif [ "$s3" = "$s2" ]; then row DR-3c PASS "the restored pick's stored photo is byte for byte the ordinary pick's ($s3, $b3 bytes, $d3): the same compress path"
+          elif [ "$d3" = "$d2" ] && [ "$d3" != "?x?" ] && awk -v a="$b2" -v b="$b3" 'BEGIN { exit !(b >= a * 0.98 && b <= a * 1.02) }'; then row DR-3c PASS "the restored pick's stored photo has the ordinary pick's dimensions ($d3) and size within 2% ($b2 → $b3 bytes): the same compress path (bytes differ: $s2 / $s3)"
+          else row DR-3c FAIL "the restored pick's stored photo ($PH3) isn't the ordinary pick's ($PH2): another path?"; fi
         else
           row DR-3k FAIL "the sheet came back as typed and Add saved it, but the picked photo was NOT attached (the lost data read before it was stored?) (shot 164-after-kill, 164-after-kill.xml)"
         fi
@@ -140,3 +174,43 @@ else
   row DR-3k FAIL "flow 164s_plain (the setup)"
 fi
 restored DR-4 164s_lock.yaml 164l_restored_locked.yaml "with the app lock on: the lock screen first, no sheet over it; after the PIN 1357, the sheet as typed, and Add saved it"
+
+# DR-6: Delete everything wipes a draft. A real draft's body (from the
+# picker setup) written back to entry_draft.json while Piggybow sits on Me,
+# then Me → Delete all my data: the file gone (read where a sibling file is
+# still readable: no pass by not looking), and the next start opens no sheet.
+if MF_NAME=DR-6-setup mf flows/pb1/164s_plain.yaml && draft_here && draft_holds; then
+  BODY=$(draft_body); A shell am force-stop "$P"; A shell input keyevent KEYCODE_BACK; sleep 1
+  if MF_NAME=DR-6-open mf flows/pb1/164o_open.yaml -e TAG=dr6; then
+    A shell input keyevent KEYCODE_BACK; sleep 1   # the sheet the draft brought back, closed (it drops that draft)
+    B=$(printf '%s' "$BODY" | base64 -w0)
+    A shell "run-as $P sh -c 'echo $B | base64 -d > $D'"
+    if draft_here && draft_holds && MF_NAME=DR-6-delete mf flows/pb1/186d_delete.yaml; then
+      LS=$(files_ls); A shell am force-stop "$P"
+      if [ -n "$LS" ] && ! draft_here && MF_NAME=DR-6-after mf flows/pb1/164o_open.yaml -e TAG=dr6-after; then
+        A shell uiautomator dump /sdcard/164.xml >/dev/null 2>&1; A pull /sdcard/164.xml "$OUT/164-dr6.xml" >/dev/null 2>&1
+        if grep -q 'resource-id="tab-home"' "$OUT/164-dr6.xml" && ! grep -q 'resource-id="add-amount"' "$OUT/164-dr6.xml"; then
+          row DR-6 PASS "a draft in entry_draft.json, then Delete all my data: the draft gone (files/ read: $LS), and the next start opened Home with no sheet (shot 164-open-dr6-after)"
+        else row DR-6 FAIL "after Delete all my data the next start showed the sheet, or not Home (164-dr6.xml)"; fi
+      else row DR-6 FAIL "after Delete all my data: files/ '$LS', the draft $(draft_here && echo 'STILL THERE' || echo gone)"; fi
+    else row DR-6 FAIL "the draft written back while on Me, or Delete all my data (flow 186d)"; fi
+  else row DR-6 FAIL "the start after the setup (flow 164o)"; fi
+else row DR-6 FAIL "no draft as typed with the picker up (flow 164s_plain)"; fi
+
+# DR-5: a draft older than a day is dropped. The picker up, the app
+# stopped, the clock 25 hours on (root): the next start opens Home, no sheet,
+# and the draft is gone.
+if MF_NAME=DR-5-setup mf flows/pb1/164s_plain.yaml && draft_here && draft_holds; then
+  A shell am force-stop "$P"; A shell input keyevent KEYCODE_BACK; sleep 1
+  A shell settings put global auto_time 0
+  NOW=$(A shell date -u +%s | tr -d '\r'); A shell date -u "$(date -u -d "@$((NOW + 90000))" +%m%d%H%M%Y.%S)" >/dev/null
+  echo "$(stamp) DR-5 the clock moved to $(A shell date -u | tr -d '\r')"
+  if MF_NAME=DR-5-open mf flows/pb1/164o_open.yaml -e TAG=dr5; then
+    sleep 2; A shell uiautomator dump /sdcard/164.xml >/dev/null 2>&1; A pull /sdcard/164.xml "$OUT/164-dr5.xml" >/dev/null 2>&1
+    LS=$(files_ls)
+    if grep -q 'resource-id="tab-home"' "$OUT/164-dr5.xml" && ! grep -q 'resource-id="add-amount"' "$OUT/164-dr5.xml" && [ -n "$LS" ] && ! draft_here; then
+      row DR-5 PASS "a draft from 25 hours before: the start opened Home with no sheet (Home's tab in the dump, no amount field), and the draft is gone (files/ read: $LS) (shot 164-open-dr5)"
+    else row DR-5 FAIL "a draft from 25 hours before: Home $(grep -q 'resource-id="tab-home"' "$OUT/164-dr5.xml" && echo yes || echo no), the sheet $(grep -q 'resource-id="add-amount"' "$OUT/164-dr5.xml" && echo 'BACK' || echo no), the draft $(draft_here && echo 'still there' || echo gone) (files/: '$LS')"; fi
+  else row DR-5 FAIL "the start after the clock moved (flow 164o)"; fi
+  A shell settings put global auto_time 1 >/dev/null 2>&1
+else row DR-5 FAIL "no draft as typed with the picker up (flow 164s_plain)"; fi
