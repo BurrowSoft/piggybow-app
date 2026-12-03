@@ -108,6 +108,7 @@ void main() {
     await delete(tester, 'tl-row-entry-1');
     expect(find.text('Deleted.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
     expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 7 s');
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();

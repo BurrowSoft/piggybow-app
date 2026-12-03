@@ -127,6 +127,7 @@ void main() {
     await tester.tapId('tl-repeat');
     expect(find.text('Added again for today'), findsOneWidget);
     await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
     expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 7 s');
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();

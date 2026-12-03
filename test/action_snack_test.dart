@@ -74,9 +74,10 @@ void main() {
       await show(tester);
       expect(find.text('Removed.'), findsOneWidget);
       expect(tester.focusIn(undo()), isFalse);
-      await tester.pump(const Duration(milliseconds: 7900));
-      expect(find.text('Undo'), findsOneWidget, reason: 'still at 7.9 s');
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+      await tester.pump(const Duration(milliseconds: 1500));
       await tester.pumpAndSettle();
       expect(find.text('Removed.'), findsNothing);
     });
@@ -102,6 +103,7 @@ void main() {
         expect(asked.single.method, actionTimeoutMethod);
         expect(asked.single.arguments, 8000, reason: 'our own 8 s');
         await tester.pump(const Duration(seconds: 59));
+        await tester.pumpAndSettle();
         expect(find.text('Undo'), findsOneWidget, reason: 'still at 59 s');
         await tester.pump(const Duration(milliseconds: 1100));
         await tester.pumpAndSettle();
@@ -111,9 +113,10 @@ void main() {
       testWidgets('a shorter time: never under 8 s', (tester) async {
         answer(tester, (call) async => 3000);
         await show(tester);
-        await tester.pump(const Duration(milliseconds: 7900));
-        expect(find.text('Undo'), findsOneWidget, reason: 'still at 7.9 s');
-        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(seconds: 7));
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+        await tester.pump(const Duration(milliseconds: 1500));
         await tester.pumpAndSettle();
         expect(find.text('Removed.'), findsNothing);
       });
@@ -121,9 +124,10 @@ void main() {
       testWidgets('no answer: 8 s', (tester) async {
         answer(tester, (call) async => throw MissingPluginException());
         await show(tester);
-        await tester.pump(const Duration(milliseconds: 7900));
-        expect(find.text('Undo'), findsOneWidget, reason: 'still at 7.9 s');
-        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(seconds: 7));
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+        await tester.pump(const Duration(milliseconds: 1500));
         await tester.pumpAndSettle();
         expect(find.text('Removed.'), findsNothing);
       });

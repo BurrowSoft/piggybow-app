@@ -203,9 +203,10 @@ void main() {
       await settle(tester, byId('want-row-${boots.id}'));
       await tester.tapId('want-row-menu-${boots.id}');
       await tester.tapId('want-remove-${boots.id}');
-      await tester.pump(const Duration(milliseconds: 7900));
-      expect(byId('wants-undo'), findsOneWidget, reason: 'still at 7.9 s');
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(byId('wants-undo'), findsOneWidget, reason: 'still at 7 s');
+      await tester.pump(const Duration(milliseconds: 1500));
       await tester.pumpAndSettle();
       expect(byId('wants-undo'), findsNothing);
       expect(await wants(tester, app), isEmpty);

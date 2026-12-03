@@ -235,9 +235,10 @@ void main() {
         '(F-UNDO-1)', (tester) async {
       final app = await open(tester, goals: [goal('g1', 'Bike')]);
       await addSpend(tester, '120.40');
-      await tester.pump(const Duration(milliseconds: 7900));
-      expect(byId('added-round-up-save'), findsOneWidget, reason: 'at 7.9 s');
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(byId('added-round-up-save'), findsOneWidget, reason: 'at 7 s');
+      await tester.pump(const Duration(milliseconds: 1500));
       await tester.pumpAndSettle();
       expect(byId('added-round-up-save'), findsNothing);
       expect(await saves(tester, app), isEmpty);

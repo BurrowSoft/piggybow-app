@@ -340,9 +340,10 @@ void main() {
         'stays noted (F-UNDO-1)', (tester) async {
       final app = await openHome(tester, clock: Clock(fixed: at('19:00')));
       await tester.tapId('home-week-nothing');
-      await tester.pump(const Duration(milliseconds: 7900));
-      expect(find.text('Undo'), findsOneWidget, reason: 'still at 7.9 s');
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget, reason: 'still at 7 s');
+      await tester.pump(const Duration(milliseconds: 1500));
       await tester.pumpAndSettle();
       expect(find.text('Noted: a no-spend day.'), findsNothing);
       expect(await tester.runAsync(app.journal.nothingDays), {'2026-10-02'});

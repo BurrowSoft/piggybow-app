@@ -366,6 +366,9 @@ extension Driver on WidgetTester {
             .descendant(of: focus, matching: find.byWidgetPredicate((_) => true))
             .first,
       ),
+      // Only read: its first descendant is the Focus's own scope, which
+      // can't depend on itself.
+      createDependency: false,
     );
   }
 
