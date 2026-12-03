@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+name: "PR 168 - OPEN (goal-done-share or goal-share) opens the card's preview, scrolled to its top (shot 168-card-TAG)"
+tags: [pr168]
+# env: OPEN, TAG
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "${OPEN}" }
+- tapOn:
+    id: ${OPEN}
+- extendedWaitUntil:
+    visible:
+      id: goal-share-card
+    timeout: 10000
+- assertVisible:
+    id: goal-share-screen
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 168-card-${TAG}

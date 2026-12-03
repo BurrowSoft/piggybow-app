@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: "PR 168 - in the preview: Share tapped (the row script reads the system's sheet)"
+tags: [pr168]
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: goal-share-send }
+- tapOn:
+    id: goal-share-send

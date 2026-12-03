@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 168 - back from the system's sheet: the preview again (shot 168-back-TAG)"
+tags: [pr168]
+# env: TAG
+---
+- extendedWaitUntil:
+    visible:
+      id: goal-share-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: goal-share-card }
+- assertVisible:
+    id: goal-share-card
+- takeScreenshot: 168-back-${TAG}

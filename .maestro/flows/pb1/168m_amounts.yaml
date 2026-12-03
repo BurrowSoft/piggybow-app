@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: "PR 168 - in the preview: Show amounts tapped, then the page back to its top (shot 168-card-amounts)"
+tags: [pr168]
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: goal-share-amounts }
+- tapOn:
+    id: goal-share-amounts
+- waitForAnimationToEnd:
+    timeout: 2000
+# back to the top: the card whole, the switch under it
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- assertVisible:
+    id: goal-share-card
+- assertVisible:
+    id: goal-share-amounts
+- takeScreenshot: 168-card-amounts

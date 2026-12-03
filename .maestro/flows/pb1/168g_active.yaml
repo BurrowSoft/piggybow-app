@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+name: "PR 168 - a goal not reached (Bike, 500, 0): its page has no Share this goal (shot 168-active)"
+tags: [pr168]
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "goal-share-screen"
+    commands:
+      - tapOn:
+          id: goal-share-close
+- runFlow:
+    when:
+      visible:
+        id: "goal-done-screen"
+    commands:
+      - tapOn:
+          id: goal-done-close
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/create_goal.yaml
+    env: { NAME: "Bike", AMOUNT: "500", START: "0" }
+- assertVisible:
+    id: goal-screen
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: goal-share, ANCHOR: goal-screen }
+- takeScreenshot: 168-active

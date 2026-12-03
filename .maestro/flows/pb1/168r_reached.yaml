@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+name: "PR 168 - Me, Reached goals, Rainy day: the goal's own page with Share this goal (shot 168-reached-TAG)"
+tags: [pr168]
+# env: TAG. From anywhere in the app, or with the app stopped.
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "goal-share-screen"
+    commands:
+      - tapOn:
+          id: goal-share-close
+- runFlow:
+    when:
+      visible:
+        id: "goal-done-screen"
+    commands:
+      - tapOn:
+          id: goal-done-close
+- runFlow:
+    when:
+      visible:
+        id: "outfit-sheet|plus-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-reached }
+- tapOn:
+    id: me-reached
+- extendedWaitUntil:
+    visible:
+      id: reached-goals-screen
+    timeout: 10000
+- tapOn:
+    text: ".*Rainy day.*"
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: goal-share }
+- assertVisible:
+    id: goal-share
+- takeScreenshot: 168-reached-${TAG}
