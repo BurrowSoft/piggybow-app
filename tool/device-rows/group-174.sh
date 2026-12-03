@@ -140,6 +140,7 @@ else row CH-7 FAIL "Note 7 days on, or the full journal (flows 174o / 174st / fj
 
 # CH-8n: each control its own node (the page with one on, then none on below; Home's line)
 N=""
+[ -s "$OUT/ch7-page.xml" ] || N=" no dump of the page with one on (CH-7 didn't reach it: its row says where);"
 for b in challenge-stop; do X=$(node ch7-page "$b"); [ "$(att "$X" clickable)" = true ] || N="$N $b not a clickable node;"; done
 for c in challenge-note_seven_days challenge-no_spend_weekend; do X=$(node ch7-page "$c"); [ "$(att "$X" clickable)" != true ] || N="$N $c (a card) clickable;"; done
 for s in no_spend_weekend save_weekly note_seven_days wait_wants; do X=$(node ch6-page "challenge-start-$s"); [ "$(att "$X" clickable)" = true ] || N="$N challenge-start-$s not a clickable node;"; done

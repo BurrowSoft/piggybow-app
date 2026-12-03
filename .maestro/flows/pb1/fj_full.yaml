@@ -10,7 +10,7 @@ tags: [backup]
 - runFlow:
     when:
       visible:
-        id: "add-amount|want-sheet|wants-screen|goal-screen|me-repeats-screen"
+        id: "add-amount|want-sheet|wants-screen|goal-screen|me-repeats-screen|challenges-screen"
     commands:
       - back
 - extendedWaitUntil:

@@ -3,6 +3,12 @@ name: "PR 162 - Me, Language, then CODE (de or phone): the sheet closes"
 tags: [pr162]
 # env: CODE
 ---
+- runFlow:                          # a page over Me (#174's challenges) closed first
+    when:
+      visible:
+        id: challenges-screen
+    commands:
+      - back
 - tapOn:
     id: tab-me
 - runFlow:
