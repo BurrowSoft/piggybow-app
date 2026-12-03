@@ -196,6 +196,9 @@ Future<bool> deleteEverything(
   await step(() => clearCache(cache: cache));
   // The widget's own store too, with or without Plus: a build without it
   // never mounts the widget's sync, but an earlier build may have left one.
+  // With Plus, WidgetSync also writes at once on Delete everything: its
+  // write (the empty journal's snapshot) and this clear may land in either
+  // order. Either way nothing from before stays.
   await step((widget ?? services.widget).clear);
   await step(() async => services.plus?.forget());
   if (!journalGone) return false;
