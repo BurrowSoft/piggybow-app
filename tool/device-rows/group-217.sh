@@ -128,7 +128,10 @@ else:
 PY
 }
 
+# Each row from a fresh launch: Tab moves down only, so a row above the last focus is never reached (run 47104492277, FR-6)
+fresh_me(){ A shell am force-stop "$P"; MF_NAME="137a-fr$1" mf flows/pb1/137a_relaunch.yaml && MF_NAME="158m-$1" mf flows/pb1/158m_me.yaml; }
+
 MF_NAME=158a mf flows/pb1/158a_start.yaml || { row FR-0 FAIL "the start"; exit 1; }
 MF_NAME=158m mf flows/pb1/158m_me.yaml && ring_row FR-4 "me-yesterday-feel|How_did_yesterday_feel.*" "Me's How did yesterday feel? switch row" || row FR-4 FAIL "flow 158m"
-MF_NAME=158m-5 mf flows/pb1/158m_me.yaml && ring_row FR-5 "me-currency" "Me's Home currency row" || row FR-5 FAIL "flow 158m (FR-5)"
-MF_NAME=158m-6 mf flows/pb1/158m_me.yaml && ring_row FR-6 "me-letters" "Me's letters switch row" || row FR-6 FAIL "flow 158m (FR-6)"
+fresh_me 5 && ring_row FR-5 "me-currency" "Me's Home currency row" || row FR-5 FAIL "flow 158m (FR-5)"
+fresh_me 6 && ring_row FR-6 "me-letters" "Me's letters switch row" || row FR-6 FAIL "flow 158m (FR-6)"
