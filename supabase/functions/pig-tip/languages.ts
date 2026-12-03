@@ -51,6 +51,22 @@ export type LanguageRules = {
   /** The block asks for every word in this language, none in English: where
    * English words leaked into staging tips (es, fr; pt alongside). */
   ownWords?: boolean;
+  /** Words the app never uses for the weekly plan, held back as whole words
+   * (why: "word"): a tip says "plan". A French staging tip said "budget". */
+  planWords?: string[];
+  /** The language's own two gentle forms, in place of the English prompt's
+   * "you could…" and "maybe…", which staging tips copied word for word. */
+  gentle?: [string, string];
+  /** The app's own word for the savings goal, and the neutral word for a
+   * weekly plan used up: a staging tip called a used-up plan a goal reached. */
+  glossary?: { goal: string; fullPlan: string };
+  /** The language's "this week": the block says to speak of it alone, where
+   * a staging tip claimed a habit the summary can't show. */
+  thisWeek?: string;
+  /** The this-week line also says to claim no cause for where the goal or
+   * plan stands: a French staging tip credited the week's saves with a goal
+   * at 95 %. */
+  noCauses?: boolean;
 };
 
 /** Before the other languages came, these were filter.ts's own lists. */
@@ -101,6 +117,7 @@ const english: LanguageRules = {
 const german: LanguageRules = {
   name: "German",
   register: 'informally, as "du"',
+  planWords: ["budget", "budgets"],
   avoid: [
     "zu viel ausgegeben",
     "verschwendet",
@@ -158,7 +175,11 @@ const german: LanguageRules = {
 const spanish: LanguageRules = {
   name: "Spanish (neutral, Latin American)",
   register: 'informally, as "tú"',
+  planWords: ["presupuesto", "presupuestos"],
   ownWords: true,
+  gentle: ["podrías…", "quizás…"],
+  glossary: { goal: "meta", fullPlan: "completo" },
+  thisWeek: "esta semana",
   gender: {
     example: '"que te dé calma", not "que te deje tranquilo"',
     words: [
@@ -219,7 +240,11 @@ const spanish: LanguageRules = {
 const french: LanguageRules = {
   name: "French",
   register: 'informally, as "tu"',
+  planWords: ["budget", "budgets"],
   ownWords: true,
+  gentle: ["tu pourrais…", "et si tu…"],
+  thisWeek: "cette semaine",
+  noCauses: true,
   // "or": gold, or literary "now/yet". ("nice" stays English: "c'est nice"
   // is a likelier slip than the city.)
   alsoOurs: ["or"],
@@ -234,7 +259,7 @@ const french: LanguageRules = {
     "(?<![\\p{L}\\p{N}'’-])(?:je|me|te|se|le|la|de|ne|que)\\s+(?!(?:oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
     "|(?<![\\p{L}\\p{N}'’-])ce\\s+(?!(?:à|en|oui|ou)(?!\\p{L}))[aeiouàâäéèêëîïôöùûüœæ]" +
     "|(?<![\\p{L}\\p{N}'’-])si\\s+ils?(?!\\p{L})",
-  note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il".',
+  note: 'Use French elision: "t\'offrir", "l\'idée", "s\'il", and end a question with "\u00a0?".',
   gender: {
     example: '« qui te fait du bien », not « dont tu es content »',
     words: [
@@ -297,7 +322,9 @@ const french: LanguageRules = {
 const portuguese: LanguageRules = {
   name: "Brazilian Portuguese",
   register: 'as "você"',
+  planWords: ["orçamento", "orçamentos"],
   ownWords: true,
+  gentle: ["você poderia…", "talvez…"],
   // "for": ser/ir's future subjunctive ("se for possível"); "some": from
   // sumir ("o cansaço some").
   alsoOurs: ["for", "some"],

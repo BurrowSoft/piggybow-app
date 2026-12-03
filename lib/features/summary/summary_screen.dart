@@ -37,9 +37,14 @@ class _SummaryData {
     required this.currency,
     required this.planMinor,
     required this.customs,
+    this.letGo = const [],
   });
 
   final List<SummaryEntry> entries;
+
+  /// The wait list's let-go amounts (feature 35), by day, in the journal's
+  /// currency.
+  final List<({String day, int homeMinor})> letGo;
   final String currency;
   final int? planMinor;
 
@@ -86,6 +91,7 @@ class _SummaryScreenState extends State<SummaryScreen>
       currency: await store.currency() ?? 'USD',
       planMinor: await store.planMinor(),
       customs: {for (final c in await store.customCategories()) c.id: c},
+      letGo: await store.letGoAmounts(),
     );
     if (!mounted) return;
     setState(() => _data = data);
@@ -147,6 +153,23 @@ class _SummaryScreenState extends State<SummaryScreen>
     final locale = context.session.device.localeName;
     String money(int minor) => formatMoney(minor, data.currency, locale);
     final plan = data.planMinor;
+    // Wants let go in the period (feature 35): a quiet line of their own,
+    // never part of Spent, even in a period with nothing noted.
+    final letGo = data.letGo.fold(
+      0,
+      (sum, l) => period.contains(l.day) ? sum + l.homeMinor : sum,
+    );
+    final letGoLine = letGo <= 0
+        ? null
+        : TestId.container(
+            'sum-let-go',
+            child: WholeWordsText(
+              l10n.sumLetGo(money(letGo)),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          );
     // Feature 13: weeks only. The current week says "this time last week".
     final comparisons = week
         ? compareCategories(
@@ -201,8 +224,9 @@ class _SummaryScreenState extends State<SummaryScreen>
                 ),
               ),
             ),
-          )
-        else ...[
+          ),
+        if (s.isEmpty && letGoLine != null) letGoLine,
+        if (!s.isEmpty) ...[
           _Totals(spent: money(s.spentMinor), saved: money(s.savedMinor)),
           // Taken out of savings: its own quiet line, never netted.
           if (s.takenOutMinor > 0) ...[
@@ -217,6 +241,7 @@ class _SummaryScreenState extends State<SummaryScreen>
               ),
             ),
           ],
+          if (letGoLine != null) ...[const SizedBox(height: 8), letGoLine],
           if (s.planPercent != null && plan != null) ...[
             const SizedBox(height: 12),
             _PlanCard(amount: money(plan), percent: s.planPercent!),

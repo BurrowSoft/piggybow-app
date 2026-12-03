@@ -49,12 +49,16 @@ import 'undo_delete.dart';
 /// read out) on the caller's own Scaffold, under its + (each tab has its
 /// own messenger), after a spend with the round-up offer when there's one
 /// (sayAdded, feature 28); after Add again today, "Added again for today";
-/// and after a delete, "Deleted." with Undo.
+/// and after a delete, "Deleted." with Undo. [prefill] starts a new spend
+/// with an amount and a note (the wait list's "Yes, add it", feature 35);
+/// [onAdded] hears the entry an add saved, before "Added" shows.
 Future<bool> showEntrySheet(
   BuildContext context, {
   EntryType start = EntryType.spent,
   Entry? editing,
   String? goalId,
+  EntryPrefill? prefill,
+  Future<void> Function(Entry added)? onAdded,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -77,7 +81,12 @@ Future<bool> showEntrySheet(
       container: true,
       // Each control keeps a node of its own: nothing merges into this one.
       explicitChildNodes: true,
-      child: EntrySheet(start: start, editing: editing, goalId: goalId),
+      child: EntrySheet(
+        start: start,
+        editing: editing,
+        goalId: goalId,
+        prefill: prefill,
+      ),
     ),
   );
   // The edit sheet's menu: the entry as saved, added again today (any
@@ -91,6 +100,7 @@ Future<bool> showEntrySheet(
     return true;
   }
   if (result is _Added && editing == null) {
+    await onAdded?.call(result.entry);
     // A happy moment, maybe: the 30th noted day asks for a rating.
     unawaited(_askOnNotedDay(services));
     await sayAdded(
@@ -152,6 +162,16 @@ Future<void> entrySheetsGone() {
   return gone.future;
 }
 
+/// What a new entry starts with besides its type: an amount (in
+/// [currency]) and a note.
+class EntryPrefill {
+  const EntryPrefill({this.amountMinor, required this.currency, this.note = ''});
+
+  final int? amountMinor;
+  final String currency;
+  final String note;
+}
+
 /// A full-height sheet: Spent or Saved, the amount, a spend's category and
 /// feeling (or a save's goal), a note and the day.
 class EntrySheet extends StatefulWidget {
@@ -160,6 +180,7 @@ class EntrySheet extends StatefulWidget {
     this.start = EntryType.spent,
     this.editing,
     this.goalId,
+    this.prefill,
   });
 
   final EntryType start;
@@ -167,6 +188,9 @@ class EntrySheet extends StatefulWidget {
 
   /// A new save's goal to start with (a goal's own Add savings).
   final String? goalId;
+
+  /// A new entry's amount and note to start with; never for an edit.
+  final EntryPrefill? prefill;
 
   @override
   State<EntrySheet> createState() => _EntrySheetState();
@@ -279,6 +303,8 @@ class _EntrySheetState extends State<EntrySheet> {
       _feeling = e.feeling;
       _note.text = e.note;
       _photo = e.photo;
+    } else if (widget.prefill case final p?) {
+      _note.text = p.note;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -307,8 +333,14 @@ class _EntrySheetState extends State<EntrySheet> {
     final store = services.journal;
     final e = widget.editing;
     final home = await store.currency() ?? 'USD';
-    // A new entry starts in the home currency (UX); an edit, in its own.
-    final currency = e?.currency ?? home;
+    // A new entry starts in the home currency (UX), or a prefill's when this
+    // build lists it; an edit, in its own.
+    final prefill = e == null ? widget.prefill : null;
+    final currency =
+        e?.currency ??
+        (prefill != null && supportedCurrencies.contains(prefill.currency)
+            ? prefill.currency
+            : home);
     // A save shows where it goes: its own goal when it has one, else the
     // goal it was opened for (if active), else the default goal (where a
     // new save goes).
@@ -354,6 +386,9 @@ class _EntrySheetState extends State<EntrySheet> {
       if (_photo == photoId) _photoBytes = photoBytes;
       _today = today;
       _date = e?.date ?? today;
+      if (prefill?.amountMinor case final minor? when currency == prefill?.currency) {
+        _amount.text = inputAmount(minor, currency, _locale);
+      }
       if (e != null) {
         _amount.text = inputAmount(e.amountMinor, currency, _locale);
         final rate = e.rate;
@@ -767,6 +802,7 @@ class _EntrySheetState extends State<EntrySheet> {
         // A new Add's reaction takes over from a milestone shown this visit
         // (feature 31); one this Add reaches shows once the sheet has closed.
         services.lastMilestone.value = null;
+        services.lastChallengeDone.value = null;
         services.lastAdd.value = reaction;
       } else {
         saved = await store.updateEntry(

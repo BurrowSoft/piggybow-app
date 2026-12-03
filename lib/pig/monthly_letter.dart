@@ -19,6 +19,7 @@ class MonthlyLetter {
     required this.savedMinor,
     required this.worthCategoryId,
     required this.days,
+    this.letGoMinor = 0,
   });
 
   /// The month written about, as its first day (local, no time).
@@ -40,6 +41,10 @@ class MonthlyLetter {
   /// weren't noted by them, so their days don't count.
   final int days;
 
+  /// What was let go from the wait list that month (feature 35), in the
+  /// journal's currency; 0 leaves the line out.
+  final int letGoMinor;
+
   /// The month as stored when its letter is put away: `YYYY-MM`.
   String get key => wireDate(month).substring(0, 7);
 }
@@ -48,7 +53,8 @@ class MonthlyLetter {
 /// or null: none when [on] is false, after the month's first [letterDays]
 /// days, once [dismissed] holds that month, or when that month has no entries
 /// of the person's own (a repeat's alone write no letter). Saves count at
-/// their home amounts; a goal's reached time is dated in [zone].
+/// their home amounts; a goal's reached time is dated in [zone]. [letGo]
+/// is the wait list's let-go amounts (JournalStore.letGoAmounts).
 MonthlyLetter? monthlyLetter({
   required DateTime today,
   required List<Entry> entries,
@@ -56,6 +62,7 @@ MonthlyLetter? monthlyLetter({
   required String zone,
   required bool on,
   required String? dismissed,
+  List<({String day, int homeMinor})> letGo = const [],
 }) {
   if (!on || today.day > letterDays) return null;
   final month = DateTime(today.year, today.month - 1);
@@ -93,5 +100,9 @@ MonthlyLetter? monthlyLetter({
     savedMinor: saved,
     worthCategoryId: top,
     days: noted.length,
+    letGoMinor: letGo.fold(
+      0,
+      (sum, l) => l.day.startsWith(prefix) ? sum + l.homeMinor : sum,
+    ),
   );
 }

@@ -268,7 +268,10 @@ class _SearchField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 4, 8),
-      child: TestId(
+      // A container, not merged: merged, the field's node took in the ✕ as
+      // well, and "Close search" was no button of its own for TalkBack or
+      // Maestro.
+      child: TestId.container(
         'tl-search-field',
         child: TextField(
           controller: controller,

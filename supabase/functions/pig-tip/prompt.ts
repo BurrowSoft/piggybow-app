@@ -44,7 +44,33 @@ export function languageBlock(language: Exclude<TipLanguage, "en">): string {
     `no numbers in words either (${quoted(rules.numberExamples)}…); and at most 140 characters, in plain, warm ${rules.name}. ` +
     READING + (rules.gender ? ` ${GENDER} (${rules.gender.example}).` : "") +
     (rules.ownWords ? ` ${ownWords(rules.name)}` : "") +
+    (rules.gentle ? ` ${gentleForms(rules.name, rules.gentle)}` : "") +
+    (rules.glossary ? ` ${appWords(rules.glossary)}` : "") +
+    (rules.thisWeek ? ` ${onlyThisWeek(rules.thisWeek, rules.noCauses)}` : "") +
     (rules.note ? ` ${rules.note}` : "");
+}
+
+/** What this week shows, and nothing about earlier weeks: the summary is one
+ * week's, and a French staging tip told the reader they save "chaque
+ * semaine". The days ahead stay open, as the prompt above asks. */
+export function onlyThisWeek(phrase: string, noCauses = false): string {
+  const nothing = noCauses
+    ? "earlier weeks, habits, or why the goal or plan stands where it does"
+    : "earlier weeks or habits";
+  return `Say only what this week ("${phrase}") shows; claim nothing about ${nothing}.`;
+}
+
+/** The words for the goal and a used-up plan: a Spanish staging tip said a
+ * used-up weekly plan "llegó a su meta", the savings goal's word. */
+export function appWords({ goal, fullPlan }: { goal: string; fullPlan: string }): string {
+  return `Use these words: the savings goal is "${goal}"; a fully used weekly plan is "${fullPlan}", never a "${goal}".`;
+}
+
+/** The language's own gentle forms: the English prompt suggests with
+ * "you could…" and "maybe…", and Spanish staging tips kept "Maybe" as it
+ * stood, even with the line above. */
+export function gentleForms(name: string, [could, maybe]: [string, string]): string {
+  return `In ${name.replace(/ \(.*\)$/, "")}, suggest gently with "${could}" or "${maybe}".`;
 }
 
 /** Every word in the language, none in English: in Spanish and French

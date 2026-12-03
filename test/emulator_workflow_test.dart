@@ -70,6 +70,59 @@ void main() {
     );
   });
 
+  // Pig tips turned on (the flows tagged tips, which tap "Yes, turn on
+  // tips"; the rows group-tips and group-94l) only against this runner's
+  // mock server: never a build with a real tips server in it, such as the
+  // store's (prod-release). tips-lang, which only checks where tips are
+  // offered, stays allowed on the store's build.
+  test('pig tips turned on only with kind=tips-mock, refused in Inputs '
+      'before anything is built', () {
+    const check =
+        r'[[ "$KIND" == tips-mock || ( "$TAGS" != *tips* && ! "$ROWS" =~ ^(group-tips|group-94l)$ ) ]]';
+    final inputs = wf.indexOf('\n      - name: Inputs\n');
+    final at = wf.indexOf(check);
+    expect(inputs, greaterThan(0));
+    expect(at, greaterThan(inputs));
+    expect(at, lessThan(wf.indexOf('\n      - uses: actions/checkout@')));
+    expect(at, lessThan(wf.indexOf('- name: Build the APK under test')));
+    expect(
+      wf.substring(at, wf.indexOf('\n', at)),
+      endsWith(
+        '|| fail "pig tips turned on (tags with tips, rows group-tips or '
+        'group-94l): only with kind=tips-mock, its mock server"',
+      ),
+    );
+    // The check itself, run: what it lets through and what it stops.
+    if (Platform.isLinux || Platform.isMacOS) {
+      bool passes(String kind, String tags, String rows) => Process.runSync(
+        'bash',
+        ['-c', 'KIND="\$1" TAGS="\$2" ROWS="\$3"; $check', 'bash', kind, tags, rows],
+      ).exitCode == 0;
+      for (final (kind, tags, rows) in [
+        ('debug', 'smoke', ''), // a PR's label run
+        ('tips-mock', 'tips', ''),
+        ('tips-mock', 'smoke', 'group-tips'),
+        ('tips-mock', 'smoke', 'group-94l'),
+        ('prod-release', 'smoke', 'tips-lang'),
+        ('prod-release', 'smoke', 'release-smoke-b'),
+        ('plus-owned', 'smoke', 'group-bk'),
+      ]) {
+        expect(passes(kind, tags, rows), isTrue, reason: '$kind $tags $rows');
+      }
+      for (final (kind, tags, rows) in [
+        ('prod-release', 'tips', ''),
+        ('prod-release', 'smoke,tips', ''),
+        ('release', 'tips', ''),
+        ('debug', 'tips', ''),
+        ('prod-release', 'smoke', 'group-tips'),
+        ('prod-release', 'smoke', 'group-94l'),
+        ('plus-owned', 'smoke', 'group-tips'),
+      ]) {
+        expect(passes(kind, tags, rows), isFalse, reason: '$kind $tags $rows');
+      }
+    }
+  });
+
   // The low-RAM rows: the emulator's RAM by hand, a whole number of MB from
   // 1024 to 8192; empty (the default, and every PR run) sets nothing, so the
   // device profile's own stays. Every run logs the memory it had.

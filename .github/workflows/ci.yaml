@@ -127,6 +127,10 @@ jobs:
       - name: The logs check's tests
         working-directory: supabase/functions/pig-tip
         run: deno test --frozen --allow-read=. ../../scripts/logs-check_test.ts
+      # What the staging run changes in tip_settings, and how it puts it back.
+      - name: The staging run's settings tests
+        working-directory: supabase/functions/pig-tip
+        run: deno test --frozen ../../scripts/tips-run-settings_test.ts
       - name: The function as deployed type-checks
         working-directory: supabase/functions/pig-tip
         run: deno check --frozen index.ts
