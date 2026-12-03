@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_lock.dart' show MemorySecretStore;
 import 'package:piggybow/core/policy.dart';
+import 'package:piggybow/data/models.dart' show ConsentItem, ConsentKind;
 import 'package:piggybow/features/tips/tips_ui.dart';
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/router.dart';
 import 'package:piggybow/tips/pig_tips.dart';
 import 'package:piggybow/tips/tips.dart';
+import 'package:piggybow/tips/tips_http.dart' show TipsResponse;
 
 import '../helpers.dart';
+import 'pig_tips_test.dart'
+    show FakeTipsHttp, authAnswer, endpoint, forgetPath, signupPath, week;
 
 /// Pig tips on screen (A3, decision 90): Me's switch asks first (the consent
 /// sheet) and turns off at once; Your privacy says what tips send; Home
@@ -178,6 +183,115 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  // Turned on, then the app in another language: Me's switch shows whatever
+  // the language, so tips can always be turned off; only turning them on
+  // needs a language they're offered in. The real client, its server faked.
+  group('Me → Pig tips, on, then the app in each language', () {
+    const languages = ['en', 'de', 'es', 'fr', 'pt'];
+
+    test("the app's languages, each offered tips", () {
+      expect(
+        AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet(),
+        languages.toSet(),
+      );
+      expect(PolicyVersions.tipsTexts.keys.toSet(), languages.toSet());
+    });
+
+    for (final lang in languages) {
+      // Offered there; and a stand-in for a language not offered: the same
+      // language without approved texts.
+      for (final offered in [true, false]) {
+        testWidgets(
+          '$lang, ${offered ? 'offered' : 'not offered (its texts left out)'}: '
+          'the switch shows, Off turns tips off, and no tip is asked after',
+          (tester) async {
+            final here = lookupAppLocalizations(Locale(lang));
+            final http = FakeTipsHttp();
+            final consents = <List<ConsentItem>>[];
+            // Turned on in another language, where tips are offered.
+            final onIn = lang == 'en' ? 'de' : 'en';
+            var language = () => onIn;
+            final tips = PigTipsService(
+              enabled: true,
+              endpoint: endpoint,
+              http: http,
+              store: MemorySecretStore(),
+              clock: testClock,
+              language: () => language(),
+              requestFor: (_, _) async => week,
+              recordConsents: (c) async => consents.add(c),
+              texts: offered
+                  ? PolicyVersions.tipsTexts
+                  : ({...PolicyVersions.tipsTexts}..remove(lang)),
+            );
+            http.answer(signupPath, authAnswer());
+            final versions = PolicyVersions.tipsTexts[onIn]!;
+            await tips.turnOn(
+              aiVersion: versions.ai,
+              age18Version: versions.age18,
+            );
+            expect(tips.on.value, isTrue);
+
+            // The app in [lang]: the client follows its language, as main's.
+            tester.view.devicePixelRatio = 3;
+            tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
+            addTearDown(tester.view.reset);
+            final app = TestApp(
+              shippedLocales: languages,
+              chosenLocale: lang,
+              pigTips: tips,
+            );
+            language = () => app.session.locale.languageCode;
+            await app.pump(tester, location: '/me');
+            await tester.pumpAndSettle();
+            expect(app.session.locale.languageCode, lang);
+            expect(tips.offered, offered);
+            expect(http.paths, [signupPath], reason: 'no tip asked yet');
+
+            await tester.revealId('me-pig-tips');
+            expect(switchOn(tester), isTrue);
+            expect(find.text(here.mePigTips), findsOneWidget);
+            expect(find.text(here.mePigTipsOn), findsOneWidget);
+
+            http.answer(forgetPath, const TipsResponse(204));
+            await tester.tapId('me-pig-tips');
+            expect(byId('tips-sheet'), findsNothing, reason: 'off asks nothing');
+            expect(tips.on.value, isFalse, reason: 'off at once');
+            expect(find.text(here.pigTipsOffNote), findsOneWidget);
+            if (offered) {
+              expect(switchOn(tester), isFalse);
+              expect(find.text(here.mePigTipsOff), findsOneWidget);
+            } else {
+              // Off, and not offered here: nothing left to switch on.
+              expect(byId('me-pig-tips'), findsNothing);
+            }
+            // The AI consent withdrawn, in the app's language, and the
+            // anonymous id's delete sent.
+            final withdrawal = consents.last.single;
+            expect(withdrawal.kind, ConsentKind.ai);
+            expect(withdrawal.version, versions.ai);
+            expect(withdrawal.granted, isFalse);
+            expect(withdrawal.locale, lang);
+            expect(http.paths, [signupPath, forgetPath]);
+
+            // And no tip asked after: not by Home, not by anyone.
+            await tester.pump(const Duration(seconds: 10));
+            await tester.pumpAndSettle();
+            expect(find.text(here.pigTipsOffNote), findsNothing);
+            await tester.tapId('tab-home');
+            expect(byId('home-screen'), findsOneWidget);
+            expect(
+              await tips.tipFor(app.localDay.todayWire),
+              isA<StaticTip>(),
+            );
+            await tester.pumpAndSettle();
+            expect(http.paths, [signupPath, forgetPath]);
+          },
+        );
+      }
+    }
   });
 
   group("Home's Today's idea", () {
