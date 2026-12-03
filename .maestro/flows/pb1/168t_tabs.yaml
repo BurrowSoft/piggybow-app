@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+name: "PR 168 - back to the app's tabs from the card's preview, the moment, a goal's page or Reached goals"
+tags: [pr168]
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "goal-share-screen"
+    commands:
+      - tapOn:
+          id: goal-share-close
+- runFlow:
+    when:
+      visible:
+        id: "goal-done-screen"
+    commands:
+      - tapOn:
+          id: goal-done-close
+- runFlow:
+    when:
+      visible:
+        id: "goal-screen|reached-goals-screen"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: "goal-screen|reached-goals-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000

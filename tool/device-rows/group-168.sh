@@ -81,7 +81,9 @@ png_clean(){ # png_clean <png_info line>: a PNG with no text, date or Exif chunk
 
 # ---- GS-1 the goal-reached moment
 if MF_NAME=168a mf flows/pb1/168a_reach.yaml && dump gs1; then
-  YM=$(A shell date -u +'%B %Y' | tr -d '\r'); YEAR=${YM##* }
+  # quoted as one argument for the device's shell (unquoted, adb splits it and date prints the month alone: run 47072464491)
+  YM=$(A shell "date -u '+%B %Y'" | tr -d '\r'); YEAR=${YM##* }
+  [[ "$YM" =~ ^[A-Z][a-z]+\ [0-9]{4}$ ]] || echo "$(stamp) the device's month read as '$YM' (want 'Month YYYY'): GS-2 can't match it"
   bn=$($DI "$OUT/gs1.xml" goal-done-new bounds); bs=$($DI "$OUT/gs1.xml" goal-done-share bounds); bc=$($DI "$OUT/gs1.xml" goal-done-close bounds)
   ls1=$($DI "$OUT/gs1.xml" goal-done-share)
   yn=$(echo "$bn" | awk '{print $2}'); ys=$(echo "$bs" | awk '{print $2}'); yc=$(echo "$bc" | awk '{print $2}')
@@ -164,7 +166,7 @@ card_png(){ # card_png <tag>: CP = the card's PNG sha from Me → Reached goals 
   MF_NAME="168r-$1" mf flows/pb1/168r_reached.yaml -e TAG="$1" && MF_NAME="168s-$1" mf flows/pb1/168s_open.yaml -e OPEN=goal-share -e TAG="$1" \
     && share_round "$1" && png_clean "$SR_INFO" && CP=$(sha_of "$SR_INFO")
 }
-pick(){ MF_NAME="184o-$1" mf flows/pb1/184o_open.yaml -e TAG="$1" && MF_NAME="184p-$1" mf flows/pb1/184p_pick.yaml -e ID="$2" -e ROW="$3"; }
+pick(){ MF_NAME="168t-$1" mf flows/pb1/168t_tabs.yaml && MF_NAME="184o-$1" mf flows/pb1/184o_open.yaml -e TAG="$1" && MF_NAME="184p-$1" mf flows/pb1/184p_pick.yaml -e ID="$2" -e ROW="$3"; }
 PB=""; PC=""
 if [ -n "$PA" ] && pick gs6b beanie Beanie && [ "$(outfit_pref)" = beanie ]; then
   card_png beanie; PB=$CP; echo "$(stamp) GS-6 beanie: $SR_INFO"
