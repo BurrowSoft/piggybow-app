@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/action_snack.dart';
 import '../../core/button_label.dart';
 import '../../core/chip_label.dart';
 import '../../core/clock.dart';
@@ -64,8 +65,11 @@ Future<bool> showEntrySheet(
   final messenger = ScaffoldMessenger.maybeOf(context);
   final services = context.services;
   final locale = context.readSession.device.localeName;
-  // A screen reader on: the offer waits for the person (sayAdded).
-  final readAloud = MediaQuery.accessibleNavigationOf(context);
+  // After a key, where the focus goes once a message with Undo or Save
+  // closes (F-UNDO-1): the row this entry has on screen and the ones next to
+  // it, and the control the sheet opened from.
+  final around = editing == null ? null : rowsAround(context, editing.id);
+  final back = usedByKeys() ? FocusManager.instance.primaryFocus : null;
   final result = await showModalBottomSheet<Object>(
     context: context,
     useRootNavigator: true,
@@ -92,11 +96,31 @@ Future<bool> showEntrySheet(
   // The edit sheet's menu: the entry as saved, added again today (any
   // change not saved is left, as when the sheet is closed).
   if (result is _AddAgain && editing != null) {
-    await addAgainAndSay(services, editing, messenger: messenger, l10n: l10n);
+    await addAgainAndSay(
+      services,
+      editing,
+      messenger: messenger,
+      l10n: l10n,
+      focusAfter: ActionSnackFocus(
+        used: [?around?.row],
+        back: back,
+        otherwise: [?around?.row],
+      ),
+    );
     return true;
   }
   if (result is EntryDeleted) {
-    sayDeleted(services, result, messenger: messenger, l10n: l10n);
+    sayDeleted(
+      services,
+      result,
+      messenger: messenger,
+      l10n: l10n,
+      focusAfter: ActionSnackFocus(
+        used: [?around?.row],
+        back: back,
+        otherwise: [?around?.below, ?around?.above],
+      ),
+    );
     return true;
   }
   if (result is _Added && editing == null) {
@@ -109,7 +133,7 @@ Future<bool> showEntrySheet(
       messenger: messenger,
       l10n: l10n,
       locale: locale,
-      readAloud: readAloud,
+      focusAfter: ActionSnackFocus(back: back),
     );
     return true;
   }

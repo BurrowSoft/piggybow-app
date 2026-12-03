@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/action_snack.dart';
 import '../../core/button_label.dart';
 import '../../core/line_breaks.dart';
 import '../../core/semantics_id.dart';
@@ -29,6 +30,9 @@ Future<bool> showTakeOutSheet(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final services = context.services;
+  // After a key, where the focus goes once "Deleted." closes (F-UNDO-1).
+  final around = editing == null ? null : rowsAround(context, editing.id);
+  final back = usedByKeys() ? FocusManager.instance.primaryFocus : null;
   final result = await showModalBottomSheet<Object>(
     context: context,
     useRootNavigator: true,
@@ -45,7 +49,17 @@ Future<bool> showTakeOutSheet(
     ),
   );
   if (result is EntryDeleted) {
-    sayDeleted(services, result, messenger: messenger, l10n: l10n);
+    sayDeleted(
+      services,
+      result,
+      messenger: messenger,
+      l10n: l10n,
+      focusAfter: ActionSnackFocus(
+        used: [?around?.row],
+        back: back,
+        otherwise: [?around?.below, ?around?.above],
+      ),
+    );
     return true;
   }
   final saved = result == true;

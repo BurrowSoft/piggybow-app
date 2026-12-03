@@ -1,7 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
+import '../../core/action_snack.dart';
 import '../../core/app_dates.dart';
 import '../../core/app_dialog.dart';
 import '../../core/button_label.dart';
@@ -13,7 +12,6 @@ import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
-import '../../core/snack_message.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/money.dart';
@@ -69,23 +67,28 @@ class _WantsScreenState extends State<WantsScreen> {
     final services = context.services;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
+    // After a key, where the focus goes once the message closes (F-UNDO-1):
+    // the row Undo puts back, else the one now in its place, the one above,
+    // or Add.
+    final rows = [for (final w in _waiting ?? const <Want>[]) w.id];
+    final at = rows.indexOf(want.id);
     final removed = await services.journal.removeWant(want.id);
     if (removed == null || messenger == null || !messenger.mounted) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          persist: MediaQuery.accessibleNavigationOf(messenger.context),
-          content: SnackMessage(
-            key: ValueKey('want-removed-${want.id}'),
-            lines: [l10n.waitRemoved],
-            action: l10n.undo,
-            actionId: 'wants-undo',
-            onAction: () => unawaited(services.journal.restoreWant(removed)),
-            closeAfter: const Duration(seconds: 5),
-          ),
-        ),
-      );
+    await showActionSnack(
+      messenger,
+      key: ValueKey('want-removed-${want.id}'),
+      lines: [l10n.waitRemoved],
+      action: l10n.undo,
+      actionId: 'wants-undo',
+      onAction: () => services.journal.restoreWant(removed),
+      focusAfter: ActionSnackFocus(
+        used: ['want-row-${want.id}'],
+        otherwise: [
+          if (at >= 0 && at + 1 < rows.length) 'want-row-${rows[at + 1]}',
+          if (at > 0) 'want-row-${rows[at - 1]}',
+        ],
+      ),
+    );
   }
 
   @override

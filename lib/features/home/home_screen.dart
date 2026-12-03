@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../core/action_snack.dart';
 import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
 import '../../core/chip_label.dart';
@@ -302,8 +303,9 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     );
   }
 
-  /// Nothing today (feature 27): today noted, with no money; the snackbar's
-  /// Undo takes it back.
+  /// Nothing today (feature 27): today noted, with no money; the message's
+  /// Undo takes it back (showActionSnack, F-UNDO-1: after a key, Undo puts
+  /// the focus back on Nothing today).
   Future<void> _nothingToday() async {
     final services = context.services;
     final l10n = AppLocalizations.of(context);
@@ -323,17 +325,14 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       messenger?.showSnackBar(SnackBar(content: Text(l10n.errGeneric)));
       return;
     }
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.nothingTodaySnack),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () => store.unmarkNothingDay(day),
-          ),
-        ),
-      );
+    if (messenger == null) return;
+    await showActionSnack(
+      messenger,
+      lines: [l10n.nothingTodaySnack],
+      action: l10n.undo,
+      onAction: () => store.unmarkNothingDay(day),
+      focusAfter: const ActionSnackFocus(used: ['home-week-nothing']),
+    );
   }
 
   Future<void> _load() async {

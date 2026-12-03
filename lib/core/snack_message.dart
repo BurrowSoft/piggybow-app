@@ -20,6 +20,12 @@ import 'semantics_id.dart';
 /// only once its entrance has finished on a route that's on top, and a phone
 /// can miss that. Never while a screen reader is on, nor once the button was
 /// used.
+///
+/// With [takeFocus] (the phone used by keys, F-UNDO-1), the button takes the
+/// focus once the message shows: Enter uses it, Escape closes the message,
+/// and the focus leaving it (Tab) closes it too. After the button or Escape,
+/// [onFocusLeft] says where the focus goes; after Tab, it's already gone
+/// where Tab took it.
 class SnackMessage extends StatefulWidget {
   const SnackMessage({
     super.key,
@@ -28,6 +34,8 @@ class SnackMessage extends StatefulWidget {
     required this.onAction,
     this.actionId,
     this.closeAfter,
+    this.takeFocus = false,
+    this.onFocusLeft,
   });
 
   /// The message, a line each: the first says what happened.
@@ -46,6 +54,13 @@ class SnackMessage extends StatefulWidget {
   /// that to the snack bar.
   final Duration? closeAfter;
 
+  /// The button takes the focus once the message shows.
+  final bool takeFocus;
+
+  /// After the button or Escape, when the message had the focus: the screen
+  /// it was on (its route's own content), and whether the button was used.
+  final void Function(BuildContext? screen, {required bool used})? onFocusLeft;
+
   @override
   State<SnackMessage> createState() => _SnackMessageState();
 }
@@ -56,11 +71,67 @@ class _SnackMessageState extends State<SnackMessage> {
 
   Timer? _close;
 
+  /// The button's focus.
+  final _button = FocusNode(debugLabel: 'snack-action');
+
+  /// The focus was in the message: it went there.
+  bool _had = false;
+
+  /// Its button or Escape is closing it: the focus leaving says nothing.
+  bool _closing = false;
+
+  /// The screen it shows on, once it took the focus.
+  BuildContext? _screen;
+
   @override
   void initState() {
     super.initState();
     final after = widget.closeAfter;
     if (after != null) _close = Timer(after, _timeUp);
+    if (widget.takeFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _takeFocus());
+    }
+  }
+
+  /// Only on the screen on top: a snack bar shows on the one under it too
+  /// while a screen comes or goes.
+  void _takeFocus() {
+    if (!mounted || _used) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    _screen = route?.subtreeContext;
+    _button.requestFocus();
+  }
+
+  /// Still showing (not on its way out, nor replaced).
+  bool get _shown {
+    final bar = context.findAncestorWidgetOfExactType<SnackBar>();
+    final status = bar?.animation?.status;
+    return status == null ||
+        status == AnimationStatus.forward ||
+        status == AnimationStatus.completed;
+  }
+
+  void _focusChanged(bool has) {
+    if (has) {
+      _had = true;
+      return;
+    }
+    // Tab out of it: closed; the focus stays where Tab took it.
+    if (!_had || _closing || !mounted || !_shown) return;
+    _closing = true;
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+  }
+
+  /// Escape: closed, nothing done.
+  void _dismiss() {
+    if (_closing || _used || !_shown) return;
+    _closing = true;
+    _close?.cancel();
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.hideCurrentSnackBar(reason: SnackBarClosedReason.dismiss);
+    widget.onFocusLeft?.call(_screen, used: false);
   }
 
   void _timeUp() {
@@ -74,15 +145,19 @@ class _SnackMessageState extends State<SnackMessage> {
   @override
   void dispose() {
     _close?.cancel();
+    _button.dispose();
     super.dispose();
   }
 
   void _act() {
     if (_used) return;
     _close?.cancel();
+    final focused = _had && _button.hasFocus;
+    _closing = true;
     setState(() => _used = true);
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     widget.onAction();
+    if (focused) widget.onFocusLeft?.call(_screen, used: true);
   }
 
   @override
@@ -94,21 +169,40 @@ class _SnackMessageState extends State<SnackMessage> {
             theme.snackBarTheme.actionTextColor ??
             theme.colorScheme.inversePrimary,
       ),
+      focusNode: _button,
       onPressed: _used ? null : _act,
       child: Text(widget.action),
     );
     final id = widget.actionId;
     if (id != null) button = TestId(id, button: true, child: button);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, line) in widget.lines.indexed) ...[
-          if (i > 0) const SizedBox(height: 4),
-          Text(line),
-        ],
-        Align(alignment: AlignmentDirectional.centerEnd, child: button),
-      ],
+    // Escape closes it, and the focus leaving it too, while it has the focus;
+    // nothing changes for touch or a screen reader.
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onFocusChange: _focusChanged,
+      child: Actions(
+        actions: {
+          DismissIntent: CallbackAction<DismissIntent>(
+            onInvoke: (_) {
+              _dismiss();
+              return null;
+            },
+          ),
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, line) in widget.lines.indexed) ...[
+              if (i > 0) const SizedBox(height: 4),
+              Text(line),
+            ],
+            Align(alignment: AlignmentDirectional.centerEnd, child: button),
+          ],
+        ),
+      ),
     );
   }
 }
