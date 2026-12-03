@@ -44,6 +44,8 @@ void main() {
     for (final never in ['if:', 'continue-on-error']) {
       expect(step, isNot(contains(never)), reason: never);
     }
+    // Nor the whole job: its failure fails the run.
+    expect(trackers, isNot(contains('continue-on-error')), reason: 'the job itself');
     // And the unit tests are there to run (android/app/src/test).
     final kotlinTests = Directory('android/app/src/test')
         .listSync(recursive: true)
