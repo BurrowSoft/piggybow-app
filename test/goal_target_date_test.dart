@@ -385,6 +385,7 @@ void main() {
         until: byId('goal-add-savings'),
         seed: (app) => app.journal.putGoal(bike()),
       );
+      expect(byId('goal-add-savings'), findsOneWidget);
       expect(line(), findsNothing);
     });
 
@@ -398,6 +399,7 @@ void main() {
           await save(app, 100, '2026-10-01');
         },
       );
+      expect(byId('goal-add-savings'), findsOneWidget);
       expect(line(), findsNothing);
     });
 
@@ -411,8 +413,33 @@ void main() {
             bike(target: 10000, targetDate: '2026-12-31'),
           );
           await save(app, 10000, '2026-10-01');
+          // Celebrated already: the detail, not "You did it!", shows
+          // (decision 144: this test checked its absent line on the
+          // celebration and passed without seeing the detail).
+          await app.journal.markCelebrated('g1');
         },
       );
+      tester.expectScreen('goal-screen');
+      expect(line(), findsNothing);
+    });
+
+    testWidgets('reached, the way people get there: the celebration, closed, '
+        'then the detail, with no line', (tester) async {
+      await open(
+        tester,
+        location: GoalRoutes.detail('g1'),
+        until: byId('goal-done-screen'),
+        seed: (app) async {
+          await app.journal.putGoal(
+            bike(target: 10000, targetDate: '2026-12-31'),
+          );
+          await save(app, 10000, '2026-10-01');
+        },
+      );
+      tester.expectScreen('goal-done-screen');
+      await tester.tapId('goal-done-close');
+      await settle(tester, byId('goal-screen'));
+      tester.expectScreen('goal-screen');
       expect(line(), findsNothing);
     });
   });

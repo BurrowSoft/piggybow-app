@@ -353,15 +353,26 @@ Finder byId(String id) => find.bySemanticsIdentifier(id);
 
 extension Driver on WidgetTester {
   /// Scrolls a lazily built list until [id] exists.
-  Future<void> revealId(String id) async {
-    if (byId(id).evaluate().isEmpty) {
+  ///
+  /// In the list that holds it (F-FLAKE-1, decision 144): once it's built,
+  /// its own Scrollable brings it into view; before that, [scrollable], or
+  /// the list on top (hit at its centre, so never one under a sheet) is
+  /// scrolled until it's built. Then a frame, so the next look sees the
+  /// screen as it now is.
+  Future<void> revealId(String id, {Finder? scrollable}) async {
+    final built = find.bySemanticsIdentifier(id, skipOffstage: false);
+    if (byId(id).evaluate().isEmpty && built.evaluate().isEmpty) {
       await scrollUntilVisible(
         byId(id),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: scrollable ?? find.byType(Scrollable).hitTestable().first,
       );
     }
-    await ensureVisible(byId(id));
+    // The one on screen when there is one: a route below can hold a widget
+    // with the same id, and it comes first in tree order.
+    await ensureVisible(
+      byId(id).evaluate().isNotEmpty ? byId(id) : built.first,
+    );
     // A frame after the jump: byId reads the last frame's semantics, so the
     // next revealId would check a stale screen and drag past its row
     // (F-FLAKE-1).

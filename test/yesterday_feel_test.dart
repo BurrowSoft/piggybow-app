@@ -159,6 +159,7 @@ void main() {
     await tester.tapId('home-yesterday-entry-1-worth_it');
     final entries = await tester.runAsync(app.journal.entries);
     expect(entries!.singleWhere((e) => e.id == 'entry-1').feeling, Feeling.worthIt);
+    expect(byId('home-yesterday'), findsOneWidget);
     expect(byId('home-yesterday-entry-1'), findsNothing);
     expect(byId('home-yesterday-entry-2'), findsOneWidget);
 

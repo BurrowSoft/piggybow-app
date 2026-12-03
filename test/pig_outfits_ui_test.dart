@@ -198,6 +198,7 @@ void main() {
   testWidgets('a build without Plus: no Outfit row', (tester) async {
     await open(tester, plusBuild: false, plusOn: false);
     await settle(tester, byId('me-happy'));
+    tester.expectScreen('me-screen');
     expect(byId('me-outfit'), findsNothing);
   });
 }

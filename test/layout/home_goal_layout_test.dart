@@ -486,6 +486,7 @@ void main() {
             .push(GoalRoutes.detail('g1')),
       );
       await settle(tester, byId('goal-screen'));
+      tester.expectScreen('goal-screen');
       expect(byId('goal-menu'), findsNothing, reason: 'no Edit or End');
       expect(byId('goal-add-savings'), findsNothing);
       await checkScrolled(tester, listIn('goal-screen'), 'G4');
