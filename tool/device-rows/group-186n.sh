@@ -8,7 +8,9 @@
 #         (Piggybow in front with Sleepy picked: every resume cancels the
 #         shown reminders, so this is the one way a reminder in the shade can
 #         name the old entry), then the leave (the switch), then its body
-#         tapped: Piggybow opens (in front, on its tabs)
+#         tapped: Piggybow opens (in front, on its tabs), reusing the running activity: ONE
+#         activity record after the tap, the same task and the same record as at
+#         the leave (dumpsys activity activities)
 #   IC-7r the same with a fresh reminder (Happy picked again first), its "Add
 #         a spend" tapped: the Add sheet on Spent; Back: nothing saved
 #   IC-7i the posted reminders' and the widget's pending intents (dumpsys
@@ -188,15 +190,36 @@ widget_plus_face(){ # widget_plus_face <tag>: the home screen, the "+" on the wi
   xy=$(rid "$1-home" '.*:id/widget_add'); [ -n "$xy" ] || return 1
   A shell input tap $xy; sleep 3
 }
-door_row(){ # door_row <row> <tag> <what>: the sheet as it should be in Piggybow, then Back, nothing saved
-  local S C N2 TA; S=$(sheet "$2"); TA=$(top_act); snap "$2" >/dev/null
+acts(){ # the package's activity records (each once), "ActivityRecord{hash u0 pkg/name tN}" space-separated
+  A shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -oE "ActivityRecord\{[0-9a-f]+ u0 $P/[^ ]+ t[0-9]+\}" | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+INST_BEFORE=""
+inst_check(){ # inst_check: sets INST_NOTE; true when INST_BEFORE is empty (not asked), or ONE record now, in the same task, the same record (reused)
+  INST_NOTE=""; [ -n "$INST_BEFORE" ] || return 0
+  local now n hb ha tb ta; now=$(acts); n=$(printf '%s' "$now" | grep -oE "ActivityRecord" | wc -l | tr -d ' ')
+  hb=$(printf '%s' "$INST_BEFORE" | grep -oE "\{[0-9a-f]+" | head -1); ha=$(printf '%s' "$now" | grep -oE "\{[0-9a-f]+" | head -1)
+  tb=$(printf '%s' "$INST_BEFORE" | grep -oE " t[0-9]+\}" | head -1); ta=$(printf '%s' "$now" | grep -oE " t[0-9]+\}" | head -1)
+  INST_NOTE="activities at the leave [$INST_BEFORE], after the tap [$now]"
+  [ "$n" = 1 ] && [ -n "$ta" ] && [ "$ta" = "$tb" ] && [ "$ha" = "$hb" ]
+}
+door_row(){ # door_row <row> <tag> <what>: the sheet as it should be in Piggybow (and, when INST_BEFORE is set, the running activity reused), then Back, nothing saved
+  local S C N2 TA IOK; S=$(sheet "$2"); TA=$(top_act); inst_check; IOK=$?; snap "$2" >/dev/null
   if add_ok "$S"; then
     C=$(close_sheet "$2-closed"); sleep 2; N2=$(entries "$2")
-    if [ "$C" = closed ] && [ "$N2" = "$E0" ]; then row "$1" PASS "$3: the Add sheet on Spent, empty, one sheet ($S) in $TA; Back: closed, nothing saved (entries $E0 → $N2; shot $2)"
+    if [ "$C" = closed ] && [ "$N2" = "$E0" ] && [ $IOK = 0 ]; then row "$1" PASS "$3: the Add sheet on Spent, empty, one sheet ($S) in $TA${INST_NOTE:+; one activity, the same task and record: $INST_NOTE}; Back: closed, nothing saved (entries $E0 → $N2; shot $2)"
+    elif [ $IOK != 0 ]; then row "$1" FAIL "$3: the sheet came, but not in the running activity alone: $INST_NOTE"
     else row "$1" FAIL "$3: the sheet came, but after Back: $C, entries $E0 → $N2"; fi
   else
-    row "$1" FAIL "$3: no Add sheet ('$S'); in front: '$TA'; Android's lines: $(A logcat -d 2>/dev/null | tr -d '\r' | grep -E "$P|PendingIntent|ActivityNotFound|not (exported|enabled)" | grep -iE 'start|fail|denied|not found|unable|cancel' | tail -3 | tr '\n' ' ' | cut -c1-300) (shot $2)"
+    row "$1" FAIL "$3: no Add sheet ('$S'); in front: '$TA'; ${INST_NOTE:+$INST_NOTE; }Android's lines: $(A logcat -d 2>/dev/null | tr -d '\r' | grep -E "$P|PendingIntent|ActivityNotFound|not (exported|enabled)" | grep -iE 'start|fail|denied|not found|unable|cancel' | tail -3 | tr '\n' ' ' | cut -c1-300) (shot $2)"
   fi
+}
+opened_row(){ # opened_row <row> <tag> <what>: Piggybow in front, on its tabs (and, when INST_BEFORE is set, the running activity reused)
+  local ok=no k TA IOK
+  for k in 1 2 3 4 5 6; do sleep 1; in_front && { dump "$2"; grep -qE 'resource-id="(tab-home|tab-timeline|tab-summary|tab-me)"' "$OUT/$2.xml" && { ok=yes; break; }; }; done
+  TA=$(top_act); inst_check; IOK=$?; snap "$2" >/dev/null
+  if [ "$ok" = yes ] && [ $IOK = 0 ]; then row "$1" PASS "$3: Piggybow opened on its tabs ($TA${INST_NOTE:+; one activity, the same task and record: $INST_NOTE}; shot $2)"
+  elif [ "$ok" = yes ]; then row "$1" FAIL "$3: Piggybow opened, but not in the running activity alone: $INST_NOTE (shot $2)"
+  else row "$1" FAIL "$3: Piggybow not opened on its tabs; in front: '$TA'; ${INST_NOTE:+$INST_NOTE; }Android's lines: $(A logcat -d 2>/dev/null | tr -d '\r' | grep -E "$P|PendingIntent|ActivityNotFound" | grep -iE 'start|fail|denied|not found|unable|cancel|disabled' | tail -3 | tr '\n' ' ' | cut -c1-300) (shot $2)"; fi
 }
 pick(){ MF_NAME="186o-$3" mf flows/pb1/186o_open.yaml -e TAG="$3" && MF_NAME="186p-$3" mf flows/pb1/186p_pick.yaml -e ICON="$1" -e NAME="$2"; }
 
@@ -216,13 +239,6 @@ pi_targets(){ # the components the package's pending intents name, with counts, 
 }
 switch_to(){ # switch_to <icon> <Name> <Entry> <tag>: picked in Me, the app left; true when only <Entry> is on
   pick "$1" "$2" "$4" && home && wait_on "$3" 10 >/dev/null
-}
-opened_row(){ # opened_row <row> <tag> <what>: Piggybow in front, on its tabs
-  local ok=no k TA
-  for k in 1 2 3 4 5 6; do sleep 1; in_front && { dump "$2"; grep -qE 'resource-id="(tab-home|tab-timeline|tab-summary|tab-me)"' "$OUT/$2.xml" && { ok=yes; break; }; }; done
-  TA=$(top_act); snap "$2" >/dev/null
-  if [ "$ok" = yes ]; then row "$1" PASS "$3: Piggybow opened on its tabs ($TA; shot $2)"
-  else row "$1" FAIL "$3: Piggybow not opened on its tabs; in front: '$TA'; Android's lines: $(A logcat -d 2>/dev/null | tr -d '\r' | grep -E "$P|PendingIntent|ActivityNotFound" | grep -iE 'start|fail|denied|not found|unable|cancel|disabled' | tail -3 | tr '\n' ' ' | cut -c1-300) (shot $2)"; fi
 }
 
 # --- a reminder posted while the switch waits (the only way one in the shade
@@ -257,6 +273,7 @@ pending_post(){ # pending_post <tag>: Happy on → Piggybow opened, Sleepy picke
   echo "$(stamp) $1: posted with Piggybow in front; launcher entries at the pick '$e_pick', at the post '$e_post'; pending intents then: $PI_AT_POST"
   [ "$e_post" = MainActivity ] || { PENDING_NOTE="${PENDING_NOTE}the switch came before the post ('$e_post'): not the stale case"; return 1; }
   home; wait_on IconSleepy 10 >/dev/null || { PENDING_NOTE="Sleepy not on after the leave: '$(launch_on)'"; return 1; }
+  INST_BEFORE=$(acts)   # the running activity at the leave: the tap must reuse it (one record, the same task)
   PENDING_NOTE="${PENDING_NOTE}posted while the switch waited (entries at the post: $e_post), then the leave: $(launch_on)"
 }
 
@@ -282,7 +299,7 @@ if pending_post ic7b; then
   if shade_tap ic7b-shade "$BODYRE"; then opened_row IC-7b ic7b "a reminder $PENDING_NOTE; its body tapped"
   else row IC-7b FAIL "the reminder ($PENDING_NOTE) isn't in the shade after the leave (ic7b-shade.xml)"; fi
 else row IC-7b FAIL "the set-up for a stale reminder: $PENDING_NOTE"; [ "$(launch_on)" = IconSleepy ] || switch_to sleepy Sleepy IconSleepy ic7s1 >/dev/null; fi
-A shell cmd statusbar collapse >/dev/null 2>&1; home
+INST_BEFORE=""; A shell cmd statusbar collapse >/dev/null 2>&1; home
 echo "$(stamp) after IC-7b: launcher entries '$(launch_on)'; widgets bound $(bound)"
 
 # IC-7w
@@ -315,7 +332,7 @@ if switch_to happy Happy MainActivity ic7h && pending_post ic7r; then
   if shade_tap ic7r-shade "Add a spend"; then sleep 2; door_row IC-7r ic7r "a reminder $PENDING_NOTE; its 'Add a spend' tapped"
   else row IC-7r FAIL "the reminder ($PENDING_NOTE) isn't in the shade after the leave, or has no 'Add a spend' (ic7r-shade.xml)"; fi
 else row IC-7r FAIL "Happy not on again ('$(launch_on)'), or the set-up for a stale reminder: $PENDING_NOTE"; fi
-A shell cmd statusbar collapse >/dev/null 2>&1
+INST_BEFORE=""; A shell cmd statusbar collapse >/dev/null 2>&1
 
 # IC-7i: what the pending intents named when each reminder posted (the switch waiting)
 if [ -z "$PI1$PI2" ] || [ "$PI1" = unread ] || [ "$PI2" = unread ]; then row IC-7i INFO "the pending intents weren't read at the posts ('$PI1' / '$PI2')"
