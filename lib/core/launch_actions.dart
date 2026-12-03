@@ -5,7 +5,7 @@ import 'device.dart';
 
 /// The home-screen shortcut and widget (Android), and Siri's "Add a spend
 /// in Piggybow" (iOS, AddSpendIntent.swift): "Add a spend" starts the app,
-/// or brings it back, with an action MainActivity.kt (or AppDelegate.swift)
+/// or brings it back, with an action PiggybowActivity.kt (or AppDelegate.swift)
 /// keeps until Flutter takes it; Siri's comes with the amount said. The shell answers it with Home and the Add sheet on
 /// Spent. From the widget (its "+" or the widget itself), the app lock, if
 /// on, comes back first. The daily reminder's "Add a spend" (both phones)

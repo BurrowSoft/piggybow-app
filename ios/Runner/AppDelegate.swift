@@ -6,7 +6,7 @@ import UserNotifications
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   // The channel Dart's settings calls use (lib/core/device.dart,
-  // lib/core/backup.dart), the same name as MainActivity.kt's. A test pins
+  // lib/core/backup.dart), the same name as PiggybowActivity.kt's. A test pins
   // these names to Dart's.
   static let settingsChannel = "com.burrowsoft.piggybow/settings"
   static let openNotificationSettings = "openNotificationSettings"
@@ -28,7 +28,7 @@ import UserNotifications
   ]
 
   // Siri's "Add a spend" (AddSpendIntent.swift), handed to Flutter as
-  // MainActivity.kt hands the shortcut's (lib/core/launch_actions.dart).
+  // PiggybowActivity.kt hands the shortcut's (lib/core/launch_actions.dart).
   static let takeLaunchAction = "takeLaunchAction"
   static let takeLaunchAmount = "takeLaunchAmount"
   static let launchAction = "launchAction"
