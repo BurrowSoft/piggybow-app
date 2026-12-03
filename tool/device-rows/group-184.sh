@@ -41,7 +41,11 @@ cleanup(){
 trap cleanup EXIT
 install_verify || exit $?
 
-outfit_pref(){ sleep 1; A shell run-as "$P" cat shared_prefs/FlutterSharedPreferences.xml 2>/dev/null | tr -d '\r' | grep -oE 'name="flutter\.device\.outfit">[^<]*' | sed -E 's/.*>//'; }
+outfit_pref(){ # device.outfit; empty when the prefs were read without it, "unread" when they weren't read (no pass by not looking)
+  local x; sleep 1; x=$(A shell run-as "$P" cat shared_prefs/FlutterSharedPreferences.xml 2>/dev/null | tr -d '\r')
+  printf '%s' "$x" | grep -q '<map' || { echo unread; return; }
+  printf '%s' "$x" | grep -oE 'name="flutter\.device\.outfit">[^<]*' | sed -E 's/.*>//'
+}
 dump(){ local k; for k in 1 2 3; do rm -f "$OUT/$1.xml"; A shell uiautomator dump /sdcard/184.xml >/dev/null 2>&1; A pull /sdcard/184.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/184.xml; [ -s "$OUT/$1.xml" ] && return 0; sleep 2; done; return 1; }
 tiles(){ grep -oE 'resource-id="outfit-[a-z_]+"' "$OUT/$1.xml" | grep -v 'outfit-sheet' | sed -E 's/resource-id="outfit-(.*)"/\1/' | sort | tr '\n' ' '; }
 backup_copy(){ # backup_copy <tag>: the file in cache/export → $WORK and Downloads; echoes its size
@@ -111,7 +115,7 @@ if MF_NAME=142b-of4 mf flows/pb1/142b_backup_here.yaml -e TAG=of4; then
   SZ4=$(backup_copy of4); A shell input keyevent KEYCODE_BACK; sleep 2
   if [ "${SZ4:-0}" -gt 0 ] && MF_NAME=142c-of4 mf flows/pb1/142c_restore.yaml -e NOTE=Coffee -e TAG=of4 && MF_NAME=184r-of4 mf flows/pb1/184r_row.yaml -e ROW=Beanie -e TAG=restored; then
     O=$(outfit_pref); S1=$(journal_all of4-after); PF1=$(prefs_travel); D=$(journal_diff of4-before of4-after)
-    [ -z "$D" ] && [ "$PF1" = "$PF0" ] || { O="$O (the journal's differences: '$(printf '%s' "$D" | tr '\n' ';' | cut -c1-500)'; prefs '${PF0//$'\n'/, }' → '${PF1//$'\n'/, }')"; }
+    [ -z "$D" ] && printf '%s' "$PF0" | grep -q 'pig_name=Mochi' && [ "$PF1" = "$PF0" ] || { O="$O (the journal's differences: '$(printf '%s' "$D" | tr '\n' ';' | cut -c1-500)'; prefs '${PF0//$'\n'/, }' → '${PF1//$'\n'/, }')"; }
     if [ "$O" = beanie ] && MF_NAME=186d-of4 mf flows/pb1/186d_delete.yaml && MF_NAME=184r-of4b mf flows/pb1/184r_row.yaml -e ROW=None -e TAG=deleted; then
       O2=$(outfit_pref)
       if [ -z "$O2" ]; then row OF-4 PASS "a full journal with Beanie ($SZ4 bytes), Delete everything, Restore: the whole journal the same record by record ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs the same (${PF1//$'\n'/, }), Me's row 'Beanie' (shot 184-row-restored); Delete everything alone: device.outfit gone, Me's row None (shot 184-row-deleted)"
@@ -177,6 +181,7 @@ if [ -n "${UPGRADE_APK:-}" ] && [ "${SZ4:-0}" -gt 0 ]; then
       echo "$(stamp) OF-6 pid $PID0 → $PID1; before:"; printf '%s\n' "$J0" | sed 's/^/  /'; echo "  after:"; printf '%s\n' "$J1" | sed 's/^/  /'
       W=""
       [ -n "$PID0" ] && [ "$PID1" = "$PID0" ] || W="$W the process $PID0 → $PID1;"
+      printf '%s\n' "$J0" | grep -qE '^entries [1-9]' || W="$W the journal not read before ('$(printf '%s' "$J0" | tr '\n' ';')');"
       [ "$J1" = "$J0" ] || W="$W the journal's records changed;"
       [ -z "$ASKED" ] || W="$W Replace was asked before the file was refused (shot 170-replace-asked);"
       if [ -z "$W" ]; then row OF-6 PASS "#184's file (with Beanie, $SZ4 bytes) on master's build, Me → Restore: 'This backup was made by a newer Piggybow. Update the app, then try again.' (shot 170-too-new), no Replace asked, the same process ($PID1), the journal's records as they were, 'Coffee' still on Timeline (shot 170-kept)"
