@@ -264,7 +264,12 @@ pending_post(){ # pending_post <tag>: Happy on → Piggybow opened, Sleepy picke
 A shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1; A shell svc power stayon true >/dev/null 2>&1
 A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1
 A shell cmd locale set-app-locales "$P" --locales en-US
-MF_NAME=114r-186n mf flows/pb1/114r_reminder_on.yaml || { row IC-7-0 FAIL "flow 114r (the start, a first spend, the reminder on)"; exit 1; }
+# one retry from a clean start: another app's "isn't responding" dialog at the first launch left no Home (run 47078377841)
+if ! MF_NAME=114r-186n mf flows/pb1/114r_reminder_on.yaml; then
+  echo "$(stamp) set-up: flow 114r failed once; again from a clean start"
+  A shell am force-stop "$P"; A shell pm clear "$P" >/dev/null 2>&1; A shell cmd locale set-app-locales "$P" --locales en-US
+  MF_NAME=114r-186n-2 mf flows/pb1/114r_reminder_on.yaml || { row IC-7-0 FAIL "flow 114r (the start, a first spend, the reminder on), twice"; exit 1; }
+fi
 E0=$(entries ic7-0); echo "$(stamp) set-up: entries $E0; launcher entries '$(launch_on)'; INFO entries '$(A shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.INFO "$P" 2>/dev/null | tr -d '\r' | grep -oE "$P/[A-Za-z0-9_.]+" | tr '\n' ' ')'"
 case "$E0" in ''|unread|0) row IC-7-0 FAIL "the set-up's journal read as entries '$E0' (want 1 or more)"; exit 1 ;; esac
 [ "$(launch_on)" = MainActivity ] || { row IC-7-0 FAIL "Happy isn't the entry on at the start: '$(launch_on)'"; exit 1; }
