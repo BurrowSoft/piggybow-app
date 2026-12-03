@@ -1221,9 +1221,11 @@ class _EntrySheetState extends State<EntrySheet> {
               child: RevealFocused(
               child: currency == null || date == null || today == null
                   ? const SizedBox.shrink()
-                  : ListView(
+                  : SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      children: [
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                         SegmentedButton<EntryType>(
                           showSelectedIcon: false,
                           segments: [
@@ -1622,7 +1624,8 @@ class _EntrySheetState extends State<EntrySheet> {
                             repeat: _repeatOf!,
                             onManage: () => _manageRepeat(_repeatOf!),
                           ),
-                      ],
+                        ],
+                      ),
                     ),
               ),
             ),
