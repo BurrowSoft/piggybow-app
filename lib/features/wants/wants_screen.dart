@@ -11,6 +11,7 @@ import '../../core/clock.dart';
 import '../../core/fit_text.dart';
 import '../../core/labeled_field.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/snack_message.dart';
@@ -195,9 +196,12 @@ class _WantRow extends StatelessWidget {
       today: services.localDay.todayWire,
     );
     final amount = want.amountMinor;
-    return TestId(
+    // The id on a container, not a merge: the row stays one button (its
+    // name, amount and when it asks; a tap answers it; ListTile marks it a
+    // button itself, and a second button flag would split the node) and the
+    // ⋮ menu keeps a node of its own, so a screen reader reaches Remove.
+    return TestId.container(
       'want-row-${want.id}',
-      button: true,
       child: ListTile(
         title: WholeWordsText(want.name),
         subtitle: WholeWordsText(
@@ -211,11 +215,12 @@ class _WantRow extends StatelessWidget {
         trailing: TestId(
           'want-row-menu-${want.id}',
           button: true,
-          child: PopupMenuButton<void>(
+          child: PopupMenuButton<String>(
             tooltip: l10n.waitRemove,
+            onSelected: (_) => onRemove(),
             itemBuilder: (_) => [
-              PopupMenuItem<void>(
-                onTap: onRemove,
+              appMenuItem(
+                value: 'remove',
                 child: TestId(
                   'want-remove-${want.id}',
                   child: Text(l10n.waitRemove),
@@ -455,8 +460,6 @@ const wantCountFrom = 10;
 Future<void> showAddWantSheet(BuildContext context) =>
     showAppSheet<void>(
       context: context,
-      // Over the tab bar, up to the full height: Save is never under it.
-      overTabs: true,
       builder: (_) => const _AddWantSheet(),
     );
 

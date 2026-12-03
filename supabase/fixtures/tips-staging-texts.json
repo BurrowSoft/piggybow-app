@@ -1,0 +1,561 @@
+{
+  "about": "The tips piggybow-staging gave in German, Spanish, French and Portuguese for the made-up weeks of tips-run.json, as its runs printed them. They're the filter's regression set: each passes it, but for two that slipped an English word in (\"Maybe\"), which it holds back.",
+  "tips": [
+    {
+      "language": "de",
+      "text": "Eine neue Woche beginnt. Vielleicht legst du heute eine Kleinigkeit zur Seite, ganz in deinem Tempo, und freust dich darüber."
+    },
+    {
+      "language": "de",
+      "text": "Essen macht gerade den größten Teil deiner Ausgaben aus. Vielleicht planst du für die nächsten Tage schon ein, was dir beim Essen wirklich guttut."
+    },
+    {
+      "language": "de",
+      "text": "Dein Wochenplan ist fast erreicht, und Freitag ist da. Vielleicht planst du das Wochenende mit Dingen, die dir schon sonst guttun und nichts kosten."
+    },
+    {
+      "language": "de",
+      "text": "Der Plan für diese Woche ist erreicht. Vielleicht genießt du den Sonntag ganz gelassen und schaust morgen in Ruhe auf die neue Woche."
+    },
+    {
+      "language": "de",
+      "text": "Dein Wochenstart dreht sich vor allem ums Einkaufen. Vielleicht magst du bei den nächsten Einträgen kurz festhalten, wie sich die Ausgaben angefühlt haben."
+    },
+    {
+      "language": "de",
+      "text": "Alles, was du diese Woche ausgegeben hast, fühlte sich lohnend an. Vielleicht magst du dir kurz notieren, was dir daran so gutgetan hat."
+    },
+    {
+      "language": "de",
+      "text": "Dein Sparziel ist fast erreicht, und das Sparen gehört zu dem, was dich freut. Vielleicht gönnst du dir heute einen kleinen Moment, um das zu feiern."
+    },
+    {
+      "language": "de",
+      "text": "Ein ruhiger Wochenstart! Du könntest heute kurz überlegen, was dir diese Woche beim Essen wichtig ist, und dir dafür ein kleines Plus zur Seite legen."
+    },
+    {
+      "language": "de",
+      "text": "Deine eigenen Kategorien prägen diese Woche viel. Schau doch mal, was sich davon besonders gut angefühlt hat, und gönn dir mehr davon."
+    },
+    {
+      "language": "de",
+      "text": "Mehrere Ausgaben fühlten sich nicht ganz stimmig an. Vielleicht nimmst du dir am Wochenende einen Moment, um etwas zu planen, das sich für dich lohnt."
+    },
+    {
+      "language": "de",
+      "text": "Du sparst diese Woche schon für dein Ziel. Vielleicht gönnst du dir am Wochenende etwas Kleines, das dir wirklich Freude macht."
+    },
+    {
+      "language": "de",
+      "text": "Dein Plan für die Woche ist schon gut gefüllt. Vielleicht planst du die nächsten Tage ganz in Ruhe und lässt dir bewusst etwas Spielraum."
+    },
+    {
+      "language": "de",
+      "text": "Dein Sparziel ist erreicht, und vieles fühlte sich lohnend an. Vielleicht magst du dir überlegen, welches Ziel als Nächstes dran sein darf."
+    },
+    {
+      "language": "de",
+      "text": "Der Plan für diese Woche ist erreicht. Vielleicht planst du morgen entspannt und gönnst dir, was sich für dich wirklich lohnt."
+    },
+    {
+      "language": "de",
+      "text": "Schön, dass die Woche mit einem Sparschritt beginnt. Vielleicht magst du dir einen kleinen Moment nehmen, um dich darüber zu freuen."
+    },
+    {
+      "language": "de",
+      "text": "Vieles hat sich diese Woche richtig gut angefühlt. Vielleicht gönnst du dir am Wochenende bewusst einen Moment, um das zu genießen."
+    },
+    {
+      "language": "de",
+      "text": "Es ist Freitag und dein Plan hat noch etwas Luft. Du könntest das Wochenende ruhig planen und dir vielleicht einen kleinen Betrag zum Sparen aufheben."
+    },
+    {
+      "language": "de",
+      "text": "Schön, dass du diese Woche etwas zur Seite gelegt hast. Vielleicht gönnst du dir am Wochenende etwas, das sich wirklich lohnt."
+    },
+    {
+      "language": "de",
+      "text": "Deine Ausgaben fühlten sich gut an, und du hast schon gespart. Vielleicht gönnst du dir in den nächsten Tagen wieder etwas, das sich lohnt."
+    },
+    {
+      "language": "de",
+      "text": "Dein Plan ist fast erreicht, und der Wochenrest darf ruhig gemütlich werden. Vielleicht planst du die nächsten Wege schon mal in Ruhe voraus."
+    },
+    {
+      "language": "es",
+      "text": "Una semana nueva empieza: quizá puedas apartar una pequeña cantidad para ti, algo que te dé calma, y anotar cómo te sientes al hacerlo."
+    },
+    {
+      "language": "es",
+      "text": "Notaste que la comida ocupa buen espacio en tu semana. Quizá puedas planear unas comidas en casa y disfrutar lo que sí te dio alegría."
+    },
+    {
+      "language": "es",
+      "text": "Tu plan de la semana ya casi se alcanza. Para los días que quedan, quizá te ayude elegir en qué gasto sí quieres disfrutar con calma."
+    },
+    {
+      "language": "es",
+      "text": "Hoy es domingo y tu plan de la semana ya está completo. Quizás puedas dejar un momento para repasar qué gastos te dieron gusto y repetirlos."
+    },
+    {
+      "language": "es",
+      "text": "Veo que tu meta ya empezó a crecer. Quizá hoy puedas anotar cómo se sintió cada gasto; así tu semana se va aclarando con calma."
+    },
+    {
+      "language": "es",
+      "text": "Casi todo lo que gastaste esta semana te hizo sentir que valió la pena. Disfruta eso y, si quieres, repite lo que más te alegró."
+    },
+    {
+      "language": "es",
+      "text": "Tu meta de ahorro está muy cerca. Si quieres, aparta un poquito más el fin de semana y disfruta ese avance."
+    },
+    {
+      "language": "es",
+      "text": "Empezar la semana con tan poco gastado te da mucho margen. Quizás puedes pensar en un pequeño ahorro para los próximos días."
+    },
+    {
+      "language": "es",
+      "text": "Los gastos que te dieron alegría merecen un momento. Quizá puedas planear algo parecido para los próximos días y disfrutarlo con calma."
+    },
+    {
+      "language": "es",
+      "text": "Varios gastos no te dejaron del todo bien esta semana. Quizás te ayude pensar qué te gustaría cuidar en los días que vienen."
+    },
+    {
+      "language": "es",
+      "text": "Tu meta de ahorro va avanzando con calma. Quizás este fin de semana puedas disfrutar ese avance y planear tu próximo ahorro."
+    },
+    {
+      "language": "es",
+      "text": "Ya es martes y tu plan va bastante avanzado. Quizá puedas repartir con calma lo que queda para los próximos días y ver cómo te sientes."
+    },
+    {
+      "language": "es",
+      "text": "Tu meta de ahorro ya llegó a su punto. Quizás puedas celebrarlo con algo pequeño que te dé alegría, como esos gastos que sí valieron la pena."
+    },
+    {
+      "language": "es",
+      "text": "Hoy es domingo y tu plan ya está cubierto. Quizá puedas usar la semana que viene para notar qué compras te dan calma y repetir esas."
+    },
+    {
+      "language": "es",
+      "text": "Empezar la semana con un ahorro ya es un buen comienzo. Maybe puedes anotar cómo te sientes con cada gasto que vaya llegando."
+    },
+    {
+      "language": "es",
+      "text": "Casi todo lo que gastaste esta semana te dejó buenas sensaciones. Quizá puedas seguir disfrutando eso que sí vale la pena para ti."
+    },
+    {
+      "language": "es",
+      "text": "Ya es viernes y tu plan tiene espacio para el fin de semana. Quizás puedas elegir un plan sencillo que te guste y que sea tranquilo para tu bolsillo."
+    },
+    {
+      "language": "es",
+      "text": "Ya es sábado: podrías disfrutar con calma algo que te dé gusto y, si quieres, apartar un poquito para ti antes de que cierre la semana."
+    },
+    {
+      "language": "es",
+      "text": "Tus gastos de esta semana te han dado buenas sensaciones. Con tanto espacio en tu plan, quizá puedas disfrutar los días que vienen con calma."
+    },
+    {
+      "language": "es",
+      "text": "Tu plan casi está completo y quedan días por delante. Quizás puedas elegir planes sencillos que te den calma hasta el domingo."
+    },
+    {
+      "language": "fr",
+      "text": "Nouvelle semaine, page blanche ! Tu pourrais mettre de côté un petit geste d'épargne dès aujourd'hui, juste pour bien commencer."
+    },
+    {
+      "language": "fr",
+      "text": "Ce qui t'a fait du bien cette semaine mérite d'être savouré. Peut-être que tu pourrais en garder un petit peu pour les jours qui viennent."
+    },
+    {
+      "language": "fr",
+      "text": "Il reste peu de marge dans ton plan, mais le week-end peut être doux : tu pourrais choisir une petite chose simple qui te fait du bien."
+    },
+    {
+      "language": "fr",
+      "text": "Ces dépenses qui t'ont fait du bien, savoure-les. Pour la semaine qui vient, tu pourrais préparer un petit repas maison à l'avance."
+    },
+    {
+      "language": "fr",
+      "text": "Tes courses prennent le plus de place cette semaine. Tu pourrais noter comment chaque achat t'a fait sentir, ça aide à mieux voir ce qui compte."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses de la semaine te font du bien, et ça se sent. Tu pourrais garder une petite place pour un plaisir simple dans les jours à venir."
+    },
+    {
+      "language": "fr",
+      "text": "Tes petits dépôts de la semaine rapprochent ton objectif, qui est presque atteint. Ce week-end, tu pourrais t'offrir un moment qui te fait vraiment du bien."
+    },
+    {
+      "language": "fr",
+      "text": "Ce début de semaine est tout doux : tu pourrais glisser une petite mise de côté, juste pour sentir comment ça te fait du bien."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses qui te font du bien comptent vraiment. Tu pourrais te réserver une petite place pour elles dans les jours à venir."
+    },
+    {
+      "language": "fr",
+      "text": "Ce week-end approche : tu pourrais repérer une petite dépense qui te fait du bien et te la offrir sereinement, en gardant un peu de place dans ton plan."
+    },
+    {
+      "language": "fr",
+      "text": "Tes petites économies de la semaine avancent doucement vers ton objectif. Ce week-end, tu pourrais te réjouir de ce chemin parcouru."
+    },
+    {
+      "language": "fr",
+      "text": "Ton plan est bien entamé, mais il reste de la place pour les jours à venir. Tu pourrais repérer un petit moment à savourer sans dépenser."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses de loisirs semblent te faire du bien cette semaine. Tu pourrais garder une petite place pour elles dans les jours à venir."
+    },
+    {
+      "language": "fr",
+      "text": "Le plan de la semaine est atteint, et demain un nouveau départ commence. Tu pourrais repérer ce qui te fait vraiment du bien pour la suite."
+    },
+    {
+      "language": "fr",
+      "text": "Belle façon de commencer la semaine avec une petite épargne. Tu pourrais noter ce qui te fait du bien au fil des jours."
+    },
+    {
+      "language": "fr",
+      "text": "Plusieurs dépenses t'ont fait du bien cette semaine : savourer ce qui compte pour toi, c'est déjà une belle façon de budgéter."
+    },
+    {
+      "language": "fr",
+      "text": "Vendredi déjà : en notant ce que chaque dépense t'a fait ressentir, tu verras mieux ce qui compte pour toi. Peut-être un petit mot ce week-end ?"
+    },
+    {
+      "language": "fr",
+      "text": "Tu as mis un peu de côté cette semaine, et c'est déjà bien. Ce week-end, tu pourrais te offrir un petit plaisir qui te fera vraiment du bien."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses de la semaine te font du bien, et tu avances bien vers tes objectifs. Tu pourrais garder un peu d'élan pour les jours à venir."
+    },
+    {
+      "language": "fr",
+      "text": "Ton plan est presque atteint : il reste peu de marge. Pour les jours à venir, tu pourrais repérer ce qui te fait du bien et le garder en priorité."
+    },
+    {
+      "language": "de",
+      "text": "Eine neue Woche beginnt. Vielleicht legst du heute einen kleinen Betrag beiseite, einfach als sanften Start in die Tage vor dir."
+    },
+    {
+      "language": "de",
+      "text": "Du hast schon etwas für dein Ziel zurückgelegt und vieles fühlte sich gut an. Vielleicht planst du die nächsten Tage mit etwas, das dir Freude macht."
+    },
+    {
+      "language": "de",
+      "text": "Dein Plan trägt dich gut durchs Wochenende. Vielleicht planst du etwas Kleines ein, das sich für dich wirklich lohnt."
+    },
+    {
+      "language": "de",
+      "text": "Die Woche geht zu Ende, und du hast gespart. Vielleicht gönnst du dir morgen einen ruhigen Blick darauf, was sich wirklich gut angefühlt hat."
+    },
+    {
+      "language": "de",
+      "text": "Dein Einkauf nimmt diese Woche den größten Platz ein. Vielleicht planst du die nächsten Mahlzeiten schon heute ganz entspannt vor."
+    },
+    {
+      "language": "de",
+      "text": "Alles, was du diese Woche ausgegeben hast, fühlte sich richtig an. Das ist schön – vielleicht notierst du, was dir daran besonders gutgetan hat."
+    },
+    {
+      "language": "de",
+      "text": "Dein Sparziel ist fast erreicht, und du bleibst dran. Vielleicht gönnst du dir am Wochenende einen kleinen Moment, um das zu genießen."
+    },
+    {
+      "language": "de",
+      "text": "Ein ruhiger Wochenstart! Vielleicht magst du dir heute einen kleinen Moment nehmen und überlegen, was du dir diese Woche zur Seite legen könntest."
+    },
+    {
+      "language": "de",
+      "text": "Schau mal, welche Ausgaben sich richtig gut angefühlt haben. Vielleicht planst du für die nächsten Tage Raum für genau solche Momente ein."
+    },
+    {
+      "language": "de",
+      "text": "Manche Ausgaben fühlten sich diese Woche nicht ganz stimmig an. Vielleicht magst du am Wochenende kurz überlegen, was dir wirklich guttut."
+    },
+    {
+      "language": "de",
+      "text": "Du sparst diese Woche ganz entspannt für dein Ziel. Vielleicht gönnst du dir am Wochenende etwas, das dir richtig Freude macht."
+    },
+    {
+      "language": "de",
+      "text": "Der Großteil deiner Ausgaben liegt beim Wohnen, das sind oft feste Kosten. Vielleicht planst du die nächsten Tage locker und genießt kleine Dinge."
+    },
+    {
+      "language": "de",
+      "text": "Dein Sparziel ist erreicht, und vieles fühlte sich gut an. Vielleicht gönnst du dir bald wieder etwas, das sich für dich lohnt."
+    },
+    {
+      "language": "de",
+      "text": "Die neue Woche darfst du ganz sanft starten. Vielleicht planst du morgen eine Kleinigkeit ein, die sich für dich wirklich lohnt."
+    },
+    {
+      "language": "de",
+      "text": "Schön, dass du diese Woche schon etwas zur Seite gelegt hast. Vielleicht magst du dir überlegen, was dir in den nächsten Tagen guttun würde."
+    },
+    {
+      "language": "de",
+      "text": "Vieles, was du diese Woche ausgegeben hast, fühlte sich gut an. Genieß das, und vielleicht magst du dir merken, was dir dabei gutgetan hat."
+    },
+    {
+      "language": "de",
+      "text": "Bei den meisten Ausgaben hast du nicht notiert, wie sie sich angefühlt haben. Vielleicht hilft dir ein kurzer Moment dafür am Abend."
+    },
+    {
+      "language": "de",
+      "text": "Du hast diese Woche schon etwas zur Seite gelegt – schön! Vielleicht planst du fürs Wochenende eine Kleinigkeit ein, die sich für dich richtig gut anfühlt."
+    },
+    {
+      "language": "de",
+      "text": "Deine Ausgaben fühlen sich bisher stimmig an. Vielleicht gönnst du dir auch in den nächsten Tagen etwas, das sich für dich richtig gut anfühlt."
+    },
+    {
+      "language": "de",
+      "text": "Dein Plan für die Woche ist fast erreicht. Vielleicht planst du die nächsten Tage ruhig mit dem, was du schon hast – das passt zu dir."
+    },
+    {
+      "language": "es",
+      "text": "Empieza la semana con calma: quizá puedes apartar un poquito para ti, aunque sea algo pequeño. Ese gesto ya suma."
+    },
+    {
+      "language": "es",
+      "text": "Esta semana la comida se llevó la mayor parte. Quizá puedas planear un par de comidas en casa para los próximos días y disfrutar lo que sí valió la pena."
+    },
+    {
+      "language": "es",
+      "text": "Se acerca el fin de semana y tu plan va bien encaminado. Quizá puedas elegir algo sencillo que disfrutes y que de verdad te haga sentir bien."
+    },
+    {
+      "language": "es",
+      "text": "Esta semana lo que gastaste en comida y te hizo sentir bien vale la pena disfrutarlo. Mañana puedes empezar la semana con calma y con tus ahorros en marcha."
+    },
+    {
+      "language": "es",
+      "text": "Esta semana tus gastos van sobre todo en el súper. Quizá puedas anotar cómo te sentiste con cada compra; así verás qué te alegra más."
+    },
+    {
+      "language": "es",
+      "text": "Todo lo que has gastado esta semana te ha dejado contento. Eso vale oro: quizá puedas seguir eligiendo lo que de verdad disfrutas."
+    },
+    {
+      "language": "es",
+      "text": "Tu meta de ahorro está muy cerca, y cada ahorro de esta semana ayudó. Quizás este fin de semana puedas darle un último empujón con calma."
+    },
+    {
+      "language": "es",
+      "text": "Empezaste la semana con calma. Quizás hoy puedas apuntar cómo se sintió ese gasto en comida; así irás conociendo lo que de verdad disfrutas."
+    },
+    {
+      "language": "es",
+      "text": "Esta semana algunos gastos te hicieron sentir bien. Quizás puedas disfrutar más de esos momentos y repetirlos en los días que vienen."
+    },
+    {
+      "language": "es",
+      "text": "Notaste que varios gastos no te cayeron del todo bien. Quizá un respiro antes de comprar te ayude a elegir lo que sí disfrutas."
+    },
+    {
+      "language": "es",
+      "text": "Tu meta de ahorro sigue avanzando con cada aporte. Quizás este fin de semana puedas disfrutar algo sencillo y celebrar ese avance."
+    },
+    {
+      "language": "es",
+      "text": "Tu plan va con buen ritmo y aún quedan días por delante. Quizás puedas dejar un pequeño espacio para algo que de verdad disfrutes."
+    },
+    {
+      "language": "es",
+      "text": "Esta semana varios gastos te hicieron sentir bien. Quizá puedas disfrutar esa alegría y celebrar que tu meta ya está completa."
+    },
+    {
+      "language": "es",
+      "text": "Hoy cierra la semana: podrías mirar qué compras sí te hicieron sentir bien y darles más lugar en los días que vienen. Vas con calma."
+    },
+    {
+      "language": "es",
+      "text": "Empezar la semana con un ahorro ya es un buen comienzo. Quizás puedas anotar cómo te sientes con cada gasto que vaya llegando."
+    },
+    {
+      "language": "es",
+      "text": "Casi todo lo de esta semana te dejó contento. Quizá puedas guardar un momento para disfrutar de lo que sí valió la pena y seguir con calma."
+    },
+    {
+      "language": "es",
+      "text": "Ya es viernes y vas con buen ritmo en tu plan. Quizás puedas anotar cómo se sintió cada gasto; así notas qué disfrutas más."
+    },
+    {
+      "language": "es",
+      "text": "Ya es sábado y guardaste algo esta semana. Quizás puedas disfrutar con calma eso que sí te dejó contento y seguir con tu ahorro."
+    },
+    {
+      "language": "es",
+      "text": "Tus gastos de esta semana te dejaron buen sabor y tu plan va con calma. Quizás puedas seguir disfrutando lo que sí vale la pena para ti."
+    },
+    {
+      "language": "es",
+      "text": "Casi llegas a tu plan de la semana. Para los días que siguen, quizá puedas buscar una opción de transporte más ligera, que es donde más se va."
+    },
+    {
+      "language": "es",
+      "text": "Empieza la semana con calma: quizá puedas apartar una pequeña cantidad cuando te quede bien, porque ahorrar poco a poco también cuenta."
+    },
+    {
+      "language": "es",
+      "text": "Lo que te dio gusto esta semana merece repetirse. Quizás puedas guardar un poco de espacio en los próximos días para algo así."
+    },
+    {
+      "language": "es",
+      "text": "Ya es viernes y tu plan casi está completo. Quizás puedas elegir con calma lo que queda de la semana y dejar espacio para lo que sí te alegra."
+    },
+    {
+      "language": "es",
+      "text": "Hoy es domingo y tus gastos del plan ya están cubiertos. Quizá puedas disfrutar lo que te hizo sentir bien y planear con calma la semana que viene."
+    },
+    {
+      "language": "es",
+      "text": "Tus compras del súper son lo que más pesa esta semana. Quizás al anotar un gasto puedas marcar cómo se sintió, así lo ves con más claridad."
+    },
+    {
+      "language": "es",
+      "text": "Tus gastos de esta semana te han dejado una buena sensación. Quizás puedas disfrutar lo que viene y recordar qué los hizo valer la pena."
+    },
+    {
+      "language": "es",
+      "text": "Tu meta de ahorro está muy cerca y sigues guardando algo cada semana. Quizá puedas disfrutar ese avance con calma este fin de semana."
+    },
+    {
+      "language": "es",
+      "text": "Empezar la semana con un gasto en comida es de lo más normal. Si quieres, anota cómo se sintió; así irás conociendo lo que te hace bien."
+    },
+    {
+      "language": "es",
+      "text": "Notaste que algunos gastos te hicieron sentir bien. Quizás puedas dejar un espacio en los próximos días para esos pequeños gustos que valen la pena."
+    },
+    {
+      "language": "es",
+      "text": "Notaste que varios gastos no te cayeron del todo bien. Quizá este fin de semana puedas elegir algo pequeño que sí disfrutes y que te deje tranquilo."
+    },
+    {
+      "language": "es",
+      "text": "Ya vas avanzando con tu meta de ahorro. Este fin de semana podrías disfrutar con calma y pensar en tu próximo ahorro."
+    },
+    {
+      "language": "es",
+      "text": "Tu plan va avanzando y queda poco margen. Quizá puedas elegir con calma los próximos días y disfrutar lo que de verdad te ilusione."
+    },
+    {
+      "language": "es",
+      "text": "Tu meta ya llegó a su punto y varios gastos te dejaron contenta o contento. Quizás puedes celebrarlo con un ahorrito para tu otra meta."
+    },
+    {
+      "language": "es",
+      "text": "Hoy es domingo y tu plan de la semana ya está completo. Quizá puedas empezar la próxima semana anotando primero lo que de verdad disfrutas."
+    },
+    {
+      "language": "es",
+      "text": "Empezaste la semana guardando algo, y eso ya es un buen comienzo. Quizá puedas pensar en un pequeño gusto que te gustaría disfrutar en los próximos días."
+    },
+    {
+      "language": "es",
+      "text": "Casi todo lo que has gastado te dejó contento, y eso se nota. Quizás puedas seguir disfrutando esos gustos que valen la pena en los próximos días."
+    },
+    {
+      "language": "es",
+      "text": "Ya es viernes y tu plan va avanzando con calma. Quizás podrías anotar cómo se sintió cada gasto; así notarás qué te hace bien."
+    },
+    {
+      "language": "es",
+      "text": "Ya es sábado y esta semana tuviste un ahorro. Quizás puedas disfrutar el fin de semana con algo que de verdad te haga sentir bien."
+    },
+    {
+      "language": "es",
+      "text": "Tus gastos de esta semana te han dejado buenas sensaciones. Con tanto espacio en tu plan, podrías disfrutar los días que vienen con calma."
+    },
+    {
+      "language": "es",
+      "text": "Tu plan está casi completo y queda poco margen. Quizás los próximos días puedas elegir opciones sencillas de transporte y disfrutar lo que ya tienes."
+    },
+    {
+      "language": "fr",
+      "text": "Nouvelle semaine, page blanche ! Tu pourrais mettre un petit quelque chose de côté dès aujourd'hui, même un geste tout simple."
+    },
+    {
+      "language": "fr",
+      "text": "Tu as déjà quelques dépenses qui t'ont fait du bien. Peut-être pourrais-tu garder un petit coin de ta semaine pour ce genre de plaisirs ?"
+    },
+    {
+      "language": "fr",
+      "text": "Ton plan de la semaine est presque atteint : il reste peu de marge. Pour le week-end, tu pourrais choisir une petite sortie simple qui te fait plaisir."
+    },
+    {
+      "language": "fr",
+      "text": "Ce dimanche, tu pourrais savourer ce qui t'a fait du bien cette semaine, puis prévoir doucement les jours à venir avec ce que tu as déjà."
+    },
+    {
+      "language": "fr",
+      "text": "Les courses tiennent une belle place cette semaine. Tu pourrais ajouter un petit mot sur ce que tu ressens après chaque dépense."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses de la semaine te font plaisir, et c'est précieux. Tu pourrais garder un petit moment pour savourer ce qui t'a fait du bien."
+    },
+    {
+      "language": "fr",
+      "text": "Ton objectif d'épargne est presque atteint, et tes mises de côté y ont aidé. Ce week-end, tu pourrais noter ce qui te laisse hésitant."
+    },
+    {
+      "language": "fr",
+      "text": "La semaine commence doucement. Tu pourrais noter comment chaque dépense te fait sentir, ça aide à voir ce qui compte pour toi."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses qui t'ont fait du bien, note ce qu'elles ont en commun : tu pourras leur garder une petite place dans les jours à venir."
+    },
+    {
+      "language": "fr",
+      "text": "Plusieurs dépenses ne t'ont pas semblé tout à fait justes. Tu pourrais repérer ce qu'elles ont en commun, pour mieux choisir la semaine prochaine."
+    },
+    {
+      "language": "fr",
+      "text": "Tes petites mises de côté font avancer ton objectif tranquillement. Ce week-end, tu pourrais t'offrir un moment simple pour savourer ça."
+    },
+    {
+      "language": "fr",
+      "text": "Ton budget de la semaine est bien entamé, mais il reste de la place pour des petits plaisirs. Tu pourrais prévoir tes repas des prochains jours."
+    },
+    {
+      "language": "fr",
+      "text": "Ton objectif est atteint, bravo ! Tu pourrais en profiter pour penser à ce que tu aimerais viser ensuite, à ton rythme."
+    },
+    {
+      "language": "fr",
+      "text": "Un petit geste d'épargne pour bien commencer la semaine, c'est déjà agréable. Tu pourrais te réserver un moment pour noter tes dépenses à venir."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses de la semaine t'ont plutôt fait du bien : ça vaut le coup de repenser à ces moments qui comptent pour toi et d'en garder l'esprit."
+    },
+    {
+      "language": "fr",
+      "text": "On est vendredi : tu pourrais jeter un œil à ce qui reste de ton plan pour le week-end, et glisser un tout petit montant de côté si l'envie t'en dit."
+    },
+    {
+      "language": "fr",
+      "text": "Ce week-end, tu pourrais te réserver un petit plaisir qui compte vraiment pour toi, et mettre un peu de côté, comme tu aimes le faire."
+    },
+    {
+      "language": "fr",
+      "text": "Tes dépenses de la semaine t'ont fait du bien, et tu as déjà mis de côté. Maybe savoure la suite de la semaine, tu as de la marge."
+    },
+    {
+      "language": "fr",
+      "text": "Ton plan de la semaine est presque atteint : tu pourrais garder les prochains jours tout simples, avec ce que tu as déjà sous la main."
+    }
+  ]
+}

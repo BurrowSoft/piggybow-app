@@ -3,8 +3,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Settings kept on this phone (language, appearance, the device account).
 /// Nothing here ever leaves the phone.
 abstract interface class LocalPrefs {
-  String? get localeCode;
-  Future<void> setLocaleCode(String code);
+  /// Me → Language (feature 33): the language chosen in the app, as a code;
+  /// null: the phone's. Stored only when chosen; "Phone's language" removes
+  /// it. This phone's setting, never in a backup file.
+  String? get language;
+  Future<void> setLanguage(String? code);
 
   bool get welcomeSeen;
   Future<void> setWelcomeSeen();
@@ -48,6 +51,14 @@ abstract interface class LocalPrefs {
   /// for good, on this device only.
   bool get patternsTeaserHidden;
   Future<void> hidePatternsTeaser();
+
+  /// The store's rating prompt (features/rating): the day Piggybow was first
+  /// seen on this phone, and the day it last asked (`YYYY-MM-DD`, the
+  /// phone's own days). Only these two dates, never a count. Null: not yet.
+  String? get ratingFirstSeen;
+  Future<void> setRatingFirstSeen(String day);
+  String? get ratingLastAsked;
+  Future<void> setRatingLastAsked(String day);
 }
 
 class SharedLocalPrefs implements LocalPrefs {
@@ -60,7 +71,11 @@ class SharedLocalPrefs implements LocalPrefs {
 
   final SharedPreferences _prefs;
 
-  static const _localeKey = 'device.locale';
+  /// Me → Language. Not the seed's "device.locale": builds before 29 Nov
+  /// stored the language shown at the first start there (English then), with
+  /// no choice made. That key is never read, so no one is kept in English by
+  /// it.
+  static const _languageKey = 'device.language';
   static const _welcomeKey = 'device.welcome_seen';
   static const _appearanceKey = 'device.appearance';
   static const _paletteKey = 'device.palette';
@@ -69,12 +84,28 @@ class SharedLocalPrefs implements LocalPrefs {
   static const _sessionEndedNoEmailKey = 'device.session_ended_no_email';
   static const _deviceAccountKey = 'device.account';
   static const _patternsTeaserKey = 'device.patterns_teaser_hidden';
+  static const _ratingFirstSeenKey = 'device.rating_first_seen';
+  static const _ratingLastAskedKey = 'device.rating_last_asked';
 
   @override
   bool get patternsTeaserHidden => _prefs.getBool(_patternsTeaserKey) ?? false;
 
   @override
   Future<void> hidePatternsTeaser() => _prefs.setBool(_patternsTeaserKey, true);
+
+  @override
+  String? get ratingFirstSeen => _prefs.getString(_ratingFirstSeenKey);
+
+  @override
+  Future<void> setRatingFirstSeen(String day) =>
+      _prefs.setString(_ratingFirstSeenKey, day);
+
+  @override
+  String? get ratingLastAsked => _prefs.getString(_ratingLastAskedKey);
+
+  @override
+  Future<void> setRatingLastAsked(String day) =>
+      _prefs.setString(_ratingLastAskedKey, day);
 
   @override
   bool get accountOnDevice => _prefs.getBool(_accountKey) ?? false;
@@ -92,10 +123,12 @@ class SharedLocalPrefs implements LocalPrefs {
       _prefs.setBool(_sessionEndedNoEmailKey, value);
 
   @override
-  String? get localeCode => _prefs.getString(_localeKey);
+  String? get language => _prefs.getString(_languageKey);
 
   @override
-  Future<void> setLocaleCode(String code) => _prefs.setString(_localeKey, code);
+  Future<void> setLanguage(String? code) => code == null
+      ? _prefs.remove(_languageKey)
+      : _prefs.setString(_languageKey, code);
 
   @override
   bool get welcomeSeen => _prefs.getBool(_welcomeKey) ?? false;
@@ -138,7 +171,7 @@ class SharedLocalPrefs implements LocalPrefs {
 class MemoryLocalPrefs implements LocalPrefs {
   @override
   Future<void> clear() async {
-    localeCode = null;
+    language = null;
     welcomeSeen = false;
     accountOnDevice = false;
     sessionEndedNoEmail = false;
@@ -147,9 +180,11 @@ class MemoryLocalPrefs implements LocalPrefs {
     pigName = null;
     deviceAccount = null;
     patternsTeaserHidden = false;
+    ratingFirstSeen = null;
+    ratingLastAsked = null;
   }
   MemoryLocalPrefs({
-    this.localeCode,
+    this.language,
     this.welcomeSeen = false,
     this.accountOnDevice = false,
     this.deviceAccount,
@@ -193,13 +228,13 @@ class MemoryLocalPrefs implements LocalPrefs {
   Future<void> setDeviceAccount(String? json) async => deviceAccount = json;
 
   @override
-  String? localeCode;
+  String? language;
 
   @override
   bool welcomeSeen;
 
   @override
-  Future<void> setLocaleCode(String code) async => localeCode = code;
+  Future<void> setLanguage(String? code) async => language = code;
 
   @override
   Future<void> setWelcomeSeen() async => welcomeSeen = true;
@@ -209,4 +244,16 @@ class MemoryLocalPrefs implements LocalPrefs {
 
   @override
   Future<void> hidePatternsTeaser() async => patternsTeaserHidden = true;
+
+  @override
+  String? ratingFirstSeen;
+
+  @override
+  Future<void> setRatingFirstSeen(String day) async => ratingFirstSeen = day;
+
+  @override
+  String? ratingLastAsked;
+
+  @override
+  Future<void> setRatingLastAsked(String day) async => ratingLastAsked = day;
 }

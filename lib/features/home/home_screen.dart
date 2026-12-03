@@ -14,6 +14,7 @@ import '../../core/percent.dart';
 import '../../core/plan_bar.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/time_text.dart';
 import '../../data/models.dart' show ReminderTime;
 import '../../goal/goal_progress.dart';
 import '../../journal/category.dart';
@@ -806,8 +807,11 @@ class _ReminderOffer extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final at = MaterialLocalizations.of(context)
-        .formatTimeOfDay(const TimeOfDay(hour: 20, minute: 0));
+    // The time on one line: "PM" never breaks off from "8:00".
+    final at = timeOnOneLine(
+      MaterialLocalizations.of(context)
+          .formatTimeOfDay(const TimeOfDay(hour: 20, minute: 0)),
+    );
     Future<void> answer({required bool yes}) async {
       final services = context.services;
       final session = context.readSession;
@@ -1432,8 +1436,13 @@ class _LetterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final locale = context.session.device.localeName;
-    final month = DateFormat.MMMM(intlDateLocale(locale)).format(letter.month);
+    final session = context.session;
+    // The money as the phone writes it; the month in the app's language
+    // (Me → Language may differ from the phone's, feature 33).
+    final locale = session.device.localeName;
+    final month = DateFormat.MMMM(
+      intlDateLocale(session.dateLocale),
+    ).format(letter.month);
     final body = theme.textTheme.bodyMedium;
     final muted = body?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final goals = letter.goalsReached;

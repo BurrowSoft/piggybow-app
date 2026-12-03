@@ -152,7 +152,9 @@ void main() {
         seed: (app) => spend(app, 5000, '2026-10-02'),
       );
       expect(find.text('A gentle nudge?'), findsOneWidget);
-      expect(find.text('Remind me at 8:00 PM'), findsOneWidget);
+      // The time on one line: "PM" never breaks off from "8:00" (a
+      // no-break space).
+      expect(find.text('Remind me at 8:00\u00a0PM'), findsOneWidget);
       await tester.tapId('home-reminder-no');
       await letJournalAnswer(tester);
       expect(byId('home-reminder-yes'), findsNothing);

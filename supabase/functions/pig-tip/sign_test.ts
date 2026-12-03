@@ -35,3 +35,23 @@ Deno.test("no key, or a short one: no signer, so the function gives no tips", as
   assertEquals(await signerFor(""), null);
   assertEquals(await signerFor("k".repeat(MIN_KEY_LENGTH - 1)), null);
 });
+
+Deno.test("tips with accents and other letters sign and check the same way", async () => {
+  const signer = (await signerFor(KEY))!;
+  for (
+    const tip of [
+      "Vielleicht gönnst du dir diese Woche einen ruhigen Abend, groß oder klein.",
+      "Quizás podrías guardar un poquito para un gusto que valga la pena, ¿no? Mañana.",
+      "Tu pourrais garder une soirée tranquille pour toi, ça fait du bien. Œuvre à ça.",
+      "Talvez você possa guardar um pouco para algo que valha a pena, com atenção.",
+    ]
+  ) {
+    const sig = await signer.sign(MODEL, tip);
+    assert(await signer.verify(MODEL, tip, sig), tip);
+    // One accent changed or dropped: refused.
+    const plain: Record<string, string> = { ö: "o", ñ: "n", ç: "c", ê: "e", œ: "oe" };
+    const changed = tip.replace(/[öñçêœ]/, (c) => plain[c] ?? c);
+    assert(changed !== tip, tip);
+    assert(!(await signer.verify(MODEL, changed, sig)), changed);
+  }
+});

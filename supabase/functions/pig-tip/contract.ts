@@ -3,10 +3,11 @@
 // a body the contract allows exactly reaches the model.
 
 import contract from "../../contracts/pig-tip-request.json" with { type: "json" };
+import { isTipLanguage, type TipLanguage } from "./languages.ts";
 
 /** The week's summary, as the app's builder sends it. */
 export type TipRequest = {
-  language: string;
+  language: TipLanguage;
   weekday: number;
   category_shares: Record<string, number>;
   feelings: Record<string, number>;
@@ -39,7 +40,8 @@ export function validRequest(body: unknown): TipRequest | null {
   for (const key of contract.required) if (!(key in body)) return null;
 
   const { language, weekday, category_shares, feelings, saves, active_goals, picks } = body;
-  if (typeof language !== "string" || !contract.languages.includes(language)) return null;
+  // The contract's list is languages.ts's (a test checks).
+  if (!isTipLanguage(language) || !contract.languages.includes(language)) return null;
   if (!isInt(weekday, contract.weekday.min, contract.weekday.max)) return null;
 
   if (!isObject(category_shares)) return null;

@@ -2,7 +2,8 @@ name: Pig tips staging run
 
 # The staging samples: one tip per made-up week
 # (supabase/fixtures/tips-run.json) from piggybow-staging's pig-tip, with
-# the chosen model. The table (tips, tokens, estimated cost) goes to this
+# the chosen model, every week in the chosen language. The table (tips,
+# tokens, estimated cost, why tips were held back) goes to this
 # job's log. Fixtures only, never anyone's data. The script puts the
 # server's settings back as they were and deletes its anonymous user.
 # Manual, from master only: the supabase-staging environment gives its
@@ -15,6 +16,11 @@ on:
         type: choice
         options: [claude-sonnet-5-5, claude-haiku-5-5]
         default: claude-sonnet-5-5
+      language:
+        description: "The language every week is asked in"
+        type: choice
+        options: [en, de, es, fr, pt]
+        default: en
 
 permissions:
   contents: read
@@ -54,8 +60,11 @@ jobs:
           SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_STAGING_DEPLOY_TOKEN }}
           ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
           MODEL: ${{ inputs.model }}
+          LANGUAGE: ${{ inputs.language }}
+        # exec: deno takes bash's place, so a cancel's SIGINT and SIGTERM reach
+        # tips-run, which puts tip_settings back before it stops.
         run: >-
-          deno run --no-lock --allow-net=api.supabase.com,"$PROJECT_REF.supabase.co"
+          exec deno run --no-lock --allow-net=api.supabase.com,"$PROJECT_REF.supabase.co"
           --allow-read=supabase/fixtures
-          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY,MODEL
+          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY,MODEL,LANGUAGE
           supabase/scripts/tips-run.ts

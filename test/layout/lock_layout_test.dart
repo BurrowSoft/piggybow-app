@@ -1,6 +1,7 @@
 @Tags(['golden'])
 library;
 
+import 'package:flutter/material.dart' show Text, TextAlign;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_lock.dart';
 import 'package:piggybow/core/button_pair.dart';
@@ -67,6 +68,23 @@ void main() {
     testWidgets('L1 the lock screen ($c)', (tester) async {
       await open(tester, c);
       await golden(tester, c, 'pin', 'L1');
+    });
+
+    testWidgets('L1b a wrong PIN, said gently ($c)', (tester) async {
+      await open(tester, c);
+      for (final digit in '1111'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.tap(byId('pin-key-ok'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
+      // Centred like the rest of the lock screen, on one line or two.
+      expect(
+        tester.widget<Text>(find.text('Wrong PIN. Try again.')).textAlign,
+        TextAlign.center,
+      );
+      await golden(tester, c, 'pin-wrong', 'L1b');
     });
 
     testWidgets('L2 Forgot PIN, with a phone screen lock ($c)', (
