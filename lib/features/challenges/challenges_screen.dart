@@ -7,6 +7,7 @@ import '../../core/app_dates.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -199,7 +200,8 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     for (final (i, d) in done.reversed.indexed)
                       TestId.container(
                         'challenge-done-$i',
-                        child: ListTile(
+                        child: FocusRing(builder: (_, focus) => ListTile(
+                          focusNode: focus,
                           contentPadding: EdgeInsets.zero,
                           title: WholeWordsText(challengeName(l10n, d.kind)),
                           subtitle: WholeWordsText(
@@ -208,7 +210,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                               parseWireDate(d.doneOn)!,
                             ),
                           ),
-                        ),
+                        )),
                       ),
                   ],
                 ],

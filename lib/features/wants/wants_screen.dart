@@ -8,6 +8,7 @@ import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
 import '../../core/clock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/labeled_field.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
@@ -205,7 +206,8 @@ class _WantRow extends StatelessWidget {
     // ⋮ menu keeps a node of its own, so a screen reader reaches Remove.
     return TestId.container(
       'want-row-${want.id}',
-      child: ListTile(
+      child: FocusRing(builder: (_, focus) => ListTile(
+        focusNode: focus,
         title: WholeWordsText(want.name),
         subtitle: WholeWordsText(
           [
@@ -232,7 +234,7 @@ class _WantRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -396,11 +398,10 @@ class WantQuestion extends StatelessWidget {
 }
 
 /// "Yes, add it": Add opens on Spent with the want's amount and its name as
-/// the note; a saved spend answers the want. Add closed unsaved leaves it
+/// the note; a saved spend answers the want, even from a sheet a photo pick
+/// left and the next start brought back. Add closed unsaved leaves it
 /// waiting.
 Future<void> addWantNow(BuildContext context, Want want) async {
-  final services = context.services;
-  final today = services.localDay.todayWire;
   await showEntrySheet(
     context,
     prefill: EntryPrefill(
@@ -408,13 +409,7 @@ Future<void> addWantNow(BuildContext context, Want want) async {
       currency: want.currency,
       note: want.name,
     ),
-    onAdded: (entry) async {
-      await services.journal.wantAdded(
-        want.id,
-        entryId: entry.id,
-        today: today,
-      );
-    },
+    wantId: want.id,
   );
 }
 

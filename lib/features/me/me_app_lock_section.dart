@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_lock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -44,7 +45,8 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
           TestId(
             'me-app-lock',
             selected: lock.enabled,
-            child: SwitchListTile(
+            child: FocusRing(builder: (_, focus) => SwitchListTile(
+              focusNode: focus,
               value: lock.enabled,
               title: Text(l10n.meAppLock),
               subtitle: FutureBuilder<BiometricKind>(
@@ -68,7 +70,7 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
                   MaterialPageRoute(builder: (_) => PinSetupPage(lock: lock)),
                 );
               },
-            ),
+            )),
           ),
           if (lock.enabled) ...[
             FutureBuilder<bool>(
@@ -77,7 +79,8 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
                   ? TestId(
                       'me-lock-biometrics',
                       selected: lock.biometricsOn,
-                      child: SwitchListTile(
+                      child: FocusRing(builder: (_, focus) => SwitchListTile(
+                        focusNode: focus,
                         value: lock.biometricsOn,
                         title: FutureBuilder<BiometricKind>(
                           future: _kind,
@@ -92,7 +95,7 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
                         ),
                         contentPadding: EdgeInsets.zero,
                         onChanged: (on) => lock.setBiometrics(on: on),
-                      ),
+                      )),
                     )
                   : const SizedBox.shrink(),
             ),

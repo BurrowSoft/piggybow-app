@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/button_label.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -231,7 +232,8 @@ class _CategoryRow extends StatelessWidget {
     final theme = Theme.of(context);
     return TestId.container(
       id,
-      child: ListTile(
+      child: FocusRing(builder: (_, focus) => ListTile(
+        focusNode: focus,
         leading: Icon(
           icon,
           color: hidden ? theme.colorScheme.onSurfaceVariant : null,
@@ -248,7 +250,7 @@ class _CategoryRow extends StatelessWidget {
             child: ButtonLabel(hidden ? l10n.categoryShow : l10n.categoryHide),
           ),
         ),
-      ),
+      )),
     );
   }
 }

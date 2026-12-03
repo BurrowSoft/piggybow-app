@@ -99,7 +99,7 @@ class _HomeShellState extends State<HomeShell> {
       return;
     }
     if (!mounted) return;
-    unawaited(showEntrySheet(context, start: draft.type, editing: editing, draft: draft));
+    unawaited(showEntrySheet(context, start: draft.type, editing: editing, draft: draft, wantId: draft.wantId));
   }
 
   /// The home-screen shortcut, "Add a spend" (or Siri's): Home, then the

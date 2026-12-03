@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -116,7 +117,8 @@ class _CategoryPlansScreenState extends State<CategoryPlansScreen> {
                     TestId(
                       'category-plan-$id',
                       button: true,
-                      child: ListTile(
+                      child: FocusRing(builder: (_, focus) => ListTile(
+                        focusNode: focus,
                         leading: Icon(categoryIcon(id, customs)),
                         title: WholeWordsText(categoryName(l10n, id, customs)),
                         subtitle: WholeWordsText(
@@ -126,7 +128,7 @@ class _CategoryPlansScreenState extends State<CategoryPlansScreen> {
                           },
                         ),
                         onTap: () => _edit(id, categoryName(l10n, id, customs)),
-                      ),
+                      )),
                     ),
                 ],
               ),

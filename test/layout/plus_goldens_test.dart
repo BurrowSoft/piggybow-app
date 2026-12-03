@@ -1,7 +1,8 @@
 // Goldens: Piggybow Plus (decision 44), at 320 dp ×2, light and dark, for
 // PB UX & PM's look: the paywall's offer, a pending payment's note, the
 // paywall with Plus on, Me's Plus rows with Plus on, and "Delete
-// everything?" with its Plus line.
+// everything?" with its Plus line. The paywall's offer and its Plus-on
+// state also at 360 dp ×1.
 @Tags(['golden'])
 library;
 
@@ -77,7 +78,11 @@ void main() {
     );
   }
 
-  for (final c in layoutCases.where((c) => c.takesGolden)) {
+  /// The paywall itself is also shot at 360 dp, text ×1: a common phone,
+  /// where all its benefits and the price show at once.
+  bool paywall(LayoutCase c) => c.takesGolden || (c.width == 360 && c.textScale == 1);
+
+  for (final c in layoutCases.where(paywall)) {
     testWidgets('PL1 the paywall, the offer ($c)', (tester) async {
       await open(tester, c);
       await expectLayoutGoldens(
@@ -90,6 +95,43 @@ void main() {
       );
     });
 
+    testWidgets('PL3 the paywall with Plus on ($c)', (tester) async {
+      await open(tester, c, on: true);
+      await expectLayoutGoldens(
+        tester,
+        c,
+        listIn('plus-screen'),
+        screen: 'plus',
+        state: 'on',
+        stateId: 'PL3',
+      );
+    });
+  }
+
+  // With the app's own fonts, as the goldens: on a common phone (360 dp,
+  // text ×1, the matrix's 780 dp tall) every benefit and the price show at
+  // once, nothing scrolled. Another benefit or a longer intro would break it.
+  testWidgets('PL1 at 360 dp, text ×1: every benefit and the price above the fold', (tester) async {
+    await open(tester, layoutCases.firstWhere((c) => c.width == 360 && c.textScale == 1));
+    final list = listIn('plus-screen');
+    expect(tester.state<ScrollableState>(list).position.pixels, 0);
+    final view = tester.getRect(list);
+    for (final id in [
+      'plus-benefit-goals',
+      'plus-benefit-categories',
+      'plus-benefit-themes',
+      'plus-benefit-calendar',
+      'plus-benefit-outfits',
+      'plus-benefit-icons',
+      'plus-plan-yearly-trial',
+    ]) {
+      final shown = tester.getRect(byId(id));
+      expect(shown.top, greaterThanOrEqualTo(view.top), reason: id);
+      expect(shown.bottom, lessThanOrEqualTo(view.bottom), reason: '$id: above the fold');
+    }
+  });
+
+  for (final c in layoutCases.where((c) => c.takesGolden)) {
     testWidgets("PL2 a pending payment's note ($c)", (tester) async {
       await open(tester, c, next: const PlusPending());
       await tester.tapId('plus-plan-yearly-start');
@@ -102,18 +144,6 @@ void main() {
         screen: 'plus',
         state: 'pending',
         stateId: 'PL2',
-      );
-    });
-
-    testWidgets('PL3 the paywall with Plus on ($c)', (tester) async {
-      await open(tester, c, on: true);
-      await expectLayoutGoldens(
-        tester,
-        c,
-        listIn('plus-screen'),
-        screen: 'plus',
-        state: 'on',
-        stateId: 'PL3',
       );
     });
 

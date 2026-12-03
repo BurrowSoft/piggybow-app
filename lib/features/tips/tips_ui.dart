@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
 import '../../core/button_label.dart';
+import '../../core/focus_ring.dart';
 import '../../core/policy.dart';
 import '../../core/semantics_id.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -245,13 +246,14 @@ Future<TipReportReason?> showTipReport(BuildContext context) =>
                     TestId(
                       'tip-report-${reason.name}',
                       button: true,
-                      child: ListTile(
+                      child: FocusRing(builder: (_, focus) => ListTile(
+                        focusNode: focus,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 24,
                         ),
                         title: Text(tipReportReasonText(l10n, reason)),
                         onTap: () => Navigator.of(context).pop(reason),
-                      ),
+                      )),
                     ),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
