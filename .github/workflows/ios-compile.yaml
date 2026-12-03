@@ -9,14 +9,16 @@ name: iOS compile
 # prod flavor with its defines. And, from the size analysis, that no Dart
 # encryption is in the binary (Apple's encryption only).
 #
-# Runs on a PR that touches ios/, pubspec.yaml, pubspec.lock, the Flutter
-# action or this file, and by hand: on its own commit, or on a given commit
-# (sha), which is then the one compiled while this workflow and its action
-# come from their own commit (ci/).
+# Runs on a PR that touches ios/, lib/ (Dart that could bring encryption
+# in), pubspec.yaml, pubspec.lock, the Flutter action or this file, and by
+# hand: on its own commit, or on a given commit (sha), which is then the one
+# compiled while this workflow and its action come from their own commit
+# (ci/).
 on:
   pull_request:
     paths:
       - "ios/**"
+      - "lib/**"
       - pubspec.yaml
       - pubspec.lock
       - ".github/actions/flutter/**"
@@ -99,8 +101,15 @@ jobs:
             echo "::error::The size analysis names no package:piggybow/ library, so it can't show what's left out."
             exit 1
           fi
-          if grep -rqF 'package:cryptography/' "$dir"; then
+          # grep: 0 found, 1 not found; anything else is an error, which fails.
+          status=0
+          grep -rqF 'package:cryptography/' "$dir" || status=$?
+          if [ "$status" -eq 0 ]; then
             echo "::error::package:cryptography is in the iOS binary (Apple's encryption only)."
+            exit 1
+          fi
+          if [ "$status" -ne 1 ]; then
+            echo "::error::The size analysis couldn't be searched (grep exit $status)."
             exit 1
           fi
           echo "package:cryptography: not in the binary"

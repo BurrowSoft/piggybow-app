@@ -17,8 +17,8 @@ void main() {
       .firstMatch(codemagic)!
       .group(1)!;
 
-  test('runs on a PR that touches the iPhone build, and by hand; nothing '
-      'else starts it', () {
+  test('runs on a PR that touches the iPhone build or its Dart, and by hand; '
+      'nothing else starts it', () {
     final on = wf.substring(wf.indexOf('\non:\n'), wf.indexOf('\npermissions:'));
     expect(
       on,
@@ -26,6 +26,7 @@ void main() {
         '  pull_request:\n'
         '    paths:\n'
         '      - "ios/**"\n'
+        '      - "lib/**"\n'
         '      - pubspec.yaml\n'
         '      - pubspec.lock\n'
         '      - ".github/actions/flutter/**"\n'
@@ -105,13 +106,26 @@ void main() {
   });
 
   test('after the compile: no package:cryptography in the size analysis, and '
-      "the app's own libraries there, so the check can be read", () {
+      "the app's own libraries there, so the check can be read; a search "
+      'that errs fails', () {
     final compile = wf.indexOf('flutter build ios ');
     final known = wf.indexOf(r"if ! grep -rqF 'package:piggybow/' " r'"$dir"; then');
-    final crypto = wf.indexOf(r"if grep -rqF 'package:cryptography/' " r'"$dir"; then');
+    final crypto = wf.indexOf(
+      r"grep -rqF 'package:cryptography/' " r'"$dir" || status=$?',
+    );
+    final found = wf.indexOf(r'if [ "$status" -eq 0 ]; then');
+    final erred = wf.indexOf(r'if [ "$status" -ne 1 ]; then');
+    final clean = wf.indexOf('echo "package:cryptography: not in the binary"');
     expect(compile, greaterThan(0));
     expect(known, greaterThan(compile));
     expect(crypto, greaterThan(known));
+    expect(found, greaterThan(crypto));
+    expect(erred, greaterThan(found));
+    expect(clean, greaterThan(erred));
+    // Each refusal ends the step.
+    for (final at in [found, erred]) {
+      expect(wf.substring(at, wf.indexOf('\n          fi\n', at)), contains('exit 1'));
+    }
     expect(wf, contains(r'dir="$RUNNER_TEMP/code-size"'));
     expect(wf, contains(r'--code-size-directory="$RUNNER_TEMP/code-size"'));
   });
