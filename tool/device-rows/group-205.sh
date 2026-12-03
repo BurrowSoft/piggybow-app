@@ -150,6 +150,9 @@ shortcut(){ # shortcut <tag>: long-press Piggybow's icon in the drawer, then "Ad
   done
   [ "${n:-0}" -gt 0 ] || { echo "$(stamp) $tag: no 'Add a spend' in the long-press menu"; return 1; }
   snap "$tag-menu"; A shell input tap "$x" "$y"; sleep 3
+  # Android's own record of what the shortcut started, with its flags (kept
+  # per use: a long run's logcat buffer can rotate before the end)
+  { echo "== $tag"; A logcat -d 2>/dev/null | tr -d '\r' | grep -E "START u0 .*($P/|action\.ADD_SPEND)" | tail -4; } >> "$OUT/shortcut-starts.txt"
 }
 icon(){ # icon <tag>: tap Piggybow's icon in the drawer (a plain launch)
   local r x y n; r=$(drawer_find "$1-drawer"); read -r x y n <<<"$r"
@@ -297,7 +300,7 @@ over_open(){ # over_open <row> <tag> <shortcut|widget>: the sheet open and fille
   elif [ "$ST1" = "$ST0" ]; then
     if [ "$C" = closed ] && [ "$N2" = "$E0" ]; then row "$1" PASS "the sheet open and filled ($ST0), the $3: still one sheet, everything kept ($ST1), no sheet over it (the same activity: $SAME); Back: closed, nothing saved (entries $E0 → $N2); the app's pictures before / with it / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
     else row "$1" FAIL "one sheet with everything kept, but after Back: $C, entries $E0 → $N2"; fi
-  elif [ "$SAME" = no ]; then row "$1" INFO "the $3 over an open, filled sheet: one sheet ('$S'); what was in it before ($ST0) and after ($ST1): lost with the old activity, as Android started a new one ($A0 → $A1, pid $P0 → $P1; $F). Back: $C, entries $E0 → $N2; the app's pictures before / after / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
+  elif [ "$SAME" = no ]; then LV=INFO; [ -n "${LA_EXPECT_KEEP:-}" ] && LV=FAIL; row "$1" "$LV" "the $3 over an open, filled sheet: one sheet ('$S'); what was in it before ($ST0) and after ($ST1): lost with the old activity, as Android started a new one ($A0 → $A1, pid $P0 → $P1; $F). Back: $C, entries $E0 → $N2; the app's pictures before / after / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
   else row "$1" FAIL "the $3 over an open, filled sheet: one sheet, but in the same activity ($A1) it changed: $ST0 → $ST1 (the open sheet replaced?) (shots 205-filled-$NOTE, $2-again)"; fi
 }
 
@@ -422,4 +425,23 @@ if MF_NAME=114l-205 mf flows/pb1/114l_lock_on.yaml; then
   locked_row LA-3w la3w "the lock on, $HOW, warm"
 else
   row LA-3c FAIL "flow 114l (the lock on)"; row LA-3w FAIL "flow 114l (the lock on)"
+fi
+
+# #215 (group-215, LA_215=1): the shortcut's first stop, and Recents
+if [ -n "${LA_215:-}" ]; then
+  # S215-6: the launcher's shortcut starts the non-exported first stop at all
+  N6=$(grep -c "cmp=$P/com\.burrowsoft\.piggybow\.AddSpendShortcutActivity" "$OUT/shortcut-starts.txt" 2>/dev/null)
+  D6=$(A logcat -d 2>/dev/null | tr -d '\r' | grep -c "Permission Denial.*AddSpendShortcutActivity")
+  echo "$(stamp) S215-6: the shortcut's starts (shortcut-starts.txt):"; sed 's/^/  /' "$OUT/shortcut-starts.txt" 2>/dev/null | cut -c1-260
+  if [ "${N6:-0}" -gt 0 ] && [ "$D6" = 0 ]; then row S215-6 PASS "the launcher's shortcut starts the non-exported first stop (.AddSpendShortcutActivity in $N6 of Android's START lines, shortcut-starts.txt), no permission denial; the rows above it opened the sheet"
+  else row S215-6 FAIL "START lines naming .AddSpendShortcutActivity: ${N6:-0}; permission denials: $D6 (shortcut-starts.txt)"; fi
+  # S215-5: Recents shows one Piggybow task (the overview itself, read)
+  A shell dumpsys activity recents 2>/dev/null | tr -d '\r' > "$OUT/recents.txt"
+  front; home; A shell input keyevent KEYCODE_APP_SWITCH; sleep 3; dump s215-recents; snap s215-recents >/dev/null
+  R5=$(at s215-recents "$APPRE"); read -r x5 y5 n5 <<<"$R5"
+  T5=$(grep -E '^\s*\* Recent #[0-9]+: Task\{' "$OUT/recents.txt" | grep -c "$P")
+  F5=$(grep -c 'AddSpendShortcutActivity' "$OUT/recents.txt")
+  A shell input keyevent KEYCODE_HOME; sleep 2
+  if [ "${n5:-0}" = 1 ]; then row S215-5 PASS "Recents (the overview, read): one Piggybow task (shot s215-recents); dumpsys recents: $T5 task(s) with Piggybow's affinity, the first stop named $F5 time(s) (recents.txt)"
+  else row S215-5 FAIL "Recents (the overview): ${n5:-0} Piggybow task(s), want 1 (shot s215-recents); dumpsys: $T5 task(s), the first stop named $F5 time(s)"; fi
 fi
