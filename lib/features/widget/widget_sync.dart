@@ -45,9 +45,20 @@ class ChannelWidgetBridge implements WidgetBridge {
   /// (MainActivity.kt; on an iPhone, the App Group's widget/ from 39-3).
   static const clearMethod = 'clearWidget';
 
-  /// RED STUB (F-WG-1): clears nothing yet.
+  /// Takes away what the widget keeps (Delete everything, F-WG-1), on every
+  /// platform: Android deletes the widget's store and draws every widget
+  /// again; an iPhone answers from 39-3 (until then no handler, so nothing
+  /// to clear).
   @override
-  Future<void> clear() async {}
+  Future<void> clear() async {
+    try {
+      await const MethodChannel(
+        settingsChannel,
+      ).invokeMethod<void>(clearMethod);
+    } on MissingPluginException {
+      // No handler on this build's side: nothing to clear.
+    }
+  }
 
   @override
   Future<void> update(String snapshotJson) async {
