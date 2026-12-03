@@ -65,11 +65,36 @@ I1=$(idof s-list "Bike bell"); I2=$(idof s-list "Kettle"); I3=$(idof s-list "Lam
 echo "$(stamp) Bike bell $I1; Kettle $I2; Lamp $I3 '$L3'"
 [ -n "$I1" ] && [ -n "$I2" ] && [ -n "$I3" ] || { row UT-0 FAIL "the three wants not all on the list (s-list.xml)"; exit 1; }
 
+# The message read from the screen's pixels, never through accessibility (a
+# uiautomator dump goes through it: run 47106874430's dump-timed readings
+# disagreed with #207 both ways): the snack bar's dark body at the bottom
+# of the wait list (x 540, y 2060 on this 1080x2400 profile; the list's own
+# background there is light).
+bar_dark(){ # bar_dark <raw>: true when the snack bar's body is at the sample point
+  python3 - "$1" <<'PY'
+import sys, struct
+d = open(sys.argv[1], "rb").read(); w, h = struct.unpack("<II", d[:8]); head = len(d) - w * h * 4
+def luma(x, y):
+    i = head + (y * w + x) * 4; return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
+pts = [(540, 2060), (300, 2060), (200, 1950)]
+sys.exit(0 if sum(1 for p in pts if luma(*p) < 90) >= 2 else 1)
+PY
+}
+watch_px(){ # watch_px <t0> <limit s>: screencaps about every half second; WL last there, WG first gone (s after t0)
+  WL=""; WG=""; local s
+  while :; do
+    s=$(since "$1"); A exec-out screencap > "$T/w.raw" 2>/dev/null
+    if bar_dark "$T/w.raw"; then WL=$s; else [ -n "$WL" ] && { WG=$s; return 0; }; fi
+    awk -v s="$s" -v l="$2" 'BEGIN { exit !(s >= l) }' && return 1
+    sleep 0.3
+  done
+}
+
 # --- UT-1 by touch: about 8 s
 if remove_touch ut1 "$I1"; then
-  watch ut1 "$T0" 20; echo "$(stamp) UT-1 the message last there at ${WL:-never} s, first gone at ${WG:-not by 20 s}"
-  if ge "$WL" 6 && le "$WG" 11; then row UT-1 PASS "by touch: the Removed message there at $WL s and gone at $WG s after Remove (8 s)"
-  else row UT-1 FAIL "by touch: the message last there at ${WL:-never} s, gone at ${WG:-not by 20 s} (want there at 6 s, gone by 11 s)"; fi
+  watch_px "$T0" 20; echo "$(stamp) UT-1 (pixels) the message last there at ${WL:-never} s, first gone at ${WG:-not by 20 s}"
+  if ge "$WL" 6 && le "$WG" 11; then row UT-1 PASS "by touch: the Removed message on screen at $WL s and gone at $WG s after Remove (8 s; read from the screen's pixels)"
+  else row UT-1 FAIL "by touch: the message last on screen at ${WL:-never} s, gone at ${WG:-not by 20 s} (want there at 6 s, gone by 11 s; read from the screen's pixels)"; fi
 else row UT-1 FAIL "Bike bell's ⋮ or Remove not found (ut1-list.xml, ut1-menu.xml)"; fi
 
 # --- UT-2 Time to take action: 30 s, through the native path
@@ -77,9 +102,9 @@ A shell settings put secure accessibility_interactive_ui_timeout_ms 30000
 echo "$(stamp) Time to take action: $(A shell settings get secure accessibility_interactive_ui_timeout_ms | tr -d '\r') ms; Piggybow restarted"
 A shell am force-stop "$P"
 if MF_NAME=137a-ut2 mf flows/pb1/137a_relaunch.yaml && open_list ut2 && remove_touch ut2 "$I2"; then
-  watch ut2 "$T0" 45; echo "$(stamp) UT-2 the message last there at ${WL:-never} s, first gone at ${WG:-not by 45 s}"
-  if ge "$WL" 20 && le "$WG" 34; then row UT-2 PASS "Android's Time to take action at 30 s: by touch the message there at $WL s and gone at $WG s (the phone's answer through PiggybowActivity's actionTimeout)"
-  else row UT-2 FAIL "Time to take action at 30 s: the message last there at ${WL:-never} s, gone at ${WG:-not by 45 s} (want there at 20 s, gone by 34 s)"; fi
+  watch_px "$T0" 45; echo "$(stamp) UT-2 (pixels) the message last there at ${WL:-never} s, first gone at ${WG:-not by 45 s}"
+  if ge "$WL" 20 && le "$WG" 34; then row UT-2 PASS "Android's Time to take action at 30 s: by touch the message on screen at $WL s and gone at $WG s (the phone's answer through PiggybowActivity's actionTimeout; read from the screen's pixels)"
+  else row UT-2 FAIL "Time to take action at 30 s: the message last on screen at ${WL:-never} s, gone at ${WG:-not by 45 s} (want there at 20 s, gone by 34 s; read from the screen's pixels)"; fi
 else row UT-2 FAIL "the relaunch, the wait list or Kettle's Remove (ut2-*.xml)"; fi
 
 # --- UT-3 by keyboard, the setting back to its default
@@ -98,15 +123,17 @@ else
     if [ "$FM" != "want-remove-$I3" ]; then K="after Enter on ⋮ the focus on '$FM', not want-remove-$I3"
     else
       T0=$(now); key 28; sleep 1; dump ut3-snack; FU=$(focused_id ut3-snack); snap ut3-snack >/dev/null
-      sleep 13; S15=$(since "$T0"); dump ut3-15; H15=no; [ -n "$(node ut3-15 wants-undo)" ] && H15=yes; FU15=$(focused_id ut3-15); snap ut3-15 >/dev/null
-      echo "$(stamp) UT-3 after Enter on Remove: the focus on '$FU'; at $S15 s the message there: $H15, the focus on '$FU15'"
-      if [ "$FU" != wants-undo ] || [ "$H15" != yes ] || ! ge "$S15" 15; then K="the focus after Remove on '$FU' (want wants-undo); at $S15 s the message there: $H15"
+      # the message's life read from pixels up to 16 s; one dump after, for the accessibility tree (info)
+      watch_px "$T0" 16; R=$?; S15=$(since "$T0"); snap ut3-16 >/dev/null; dump ut3-16; U16=$(grep -c 'resource-id="wants-undo"' "$OUT/ut3-16.xml" 2>/dev/null)
+      echo "$(stamp) UT-3 after Enter on Remove: the focus on '$FU'; on screen (pixels) to ${WL:-never} s, gone ${WG:-not by 16 s}; at $S15 s the dump has Undo: ${U16:-0}"
+      if [ "$FU" != wants-undo ] || [ $R = 0 ] || ! ge "$WL" 15; then K="the focus after Remove on '$FU' (want wants-undo); the message on screen to ${WL:-never} s, gone at ${WG:-not by 16 s} (want still there at 15 s)"
       else
         key 28; sleep 2; dump ut3-back; B3=$(label ut3-back "$I3")
-        [ -n "$B3" ] && [ "$B3" = "$L3" ] || K="Enter on Undo at $S15 s+: the row back as '$B3' (want '$L3')"
+        [ -n "$B3" ] && [ "$B3" = "$L3" ] || K="Enter on Undo after $S15 s: the row back as '$B3' (want '$L3')"
       fi
+      [ "${U16:-0}" -gt 0 ] || row UT-3a INFO "by keyboard, at $S15 s: the message and its focused Undo on screen (shot ut3-16), but the accessibility dump then has no wants-undo node (ut3-16.xml); at 1 s it had (ut3-snack.xml)"
     fi
   fi
 fi
-if [ -z "$K" ]; then row UT-3 PASS "by keyboard (Tab ×$t to ⋮, Enter, Enter on Remove): Undo took the focus, the message still there at $S15 s (default timing), and Enter on Undo brought the row back as it was ('$B3'; shots ut3-snack, ut3-15)"
+if [ -z "$K" ]; then row UT-3 PASS "by keyboard (Tab ×$t to ⋮, Enter, Enter on Remove): Undo took the focus, the message still on screen at $S15 s (default timing; pixels), and Enter on Undo brought the row back as it was ('$B3'; shots ut3-snack, ut3-16)"
 else row UT-3 FAIL "$K"; fi
