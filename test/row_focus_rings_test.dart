@@ -166,6 +166,32 @@ void main() {
       expect(rowRing(tester), isNull);
       expect(tester.getRect(find.byType(ListTile)), ringed);
     });
+
+    testWidgets("clear of the screen's edges: 4 dp in from the row's sides, "
+        'along its top and bottom, its corners rounded', (tester) async {
+      await row(tester);
+      Focus.of(tester.element(find.text('Row'))).requestFocus();
+      await tester.pump();
+      expect(rowRing(tester), isNotNull);
+      final shape = (tester
+                  .widget<DecoratedBox>(
+                    find.descendant(of: find.byType(FocusRing), matching: find.byType(DecoratedBox)).first,
+                  )
+                  .decoration
+              as ShapeDecoration)
+          .shape;
+      final size = tester.getSize(find.byType(FocusRing));
+      final path = shape.getOuterPath(Offset.zero & size);
+      final drawn = path.getBounds();
+      expect(drawn.left, greaterThanOrEqualTo(4));
+      expect(size.width - drawn.right, greaterThanOrEqualTo(4));
+      expect(drawn.top, 0);
+      expect(drawn.bottom, size.height);
+      // Rounded: the corner of the rectangle it runs along is outside it.
+      expect(path.contains(drawn.center), isTrue);
+      expect(path.contains(drawn.topLeft + const Offset(0.5, 0.5)), isFalse);
+      expect(path.contains(drawn.bottomRight - const Offset(0.5, 0.5)), isFalse);
+    });
   });
 
   test('the ring is at least 3:1 on every surface a row sits on, in every '
