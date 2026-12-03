@@ -48,6 +48,8 @@
   "lockEnterPin": "Enter your PIN",
   "lockForgot": "Forgot PIN?",
   "lockWrongPin": "Wrong PIN. Try again.",
+  "lockReadRetry": "Couldn't check just now. Try again in a moment.",
+  "@lockReadRetry": {"description": "On the lock screen, under the PIN dots, where 'Wrong PIN' goes: the stored PIN couldn't be read just then (an iPhone locked again mid-check). Not a wrong attempt."},
   "lockWait": "{seconds, plural, =1{Try again in 1 second} other{Try again in {seconds} seconds}}",
   "@lockWait": {"description": "Lock screen, after too many wrong PINs: how long until the next try. {seconds} is a whole number.", "placeholders": {"seconds": {"type": "int"}}},
   "lockUseBiometrics": "Use fingerprint or face",

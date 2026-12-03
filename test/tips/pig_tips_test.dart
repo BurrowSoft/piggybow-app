@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io' show SocketException;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:piggybow/core/app_lock.dart' show MemorySecretStore;
+import 'package:piggybow/core/app_lock.dart' show MemorySecretStore, SecretUnavailable;
 import 'package:piggybow/core/clock.dart';
 import 'package:piggybow/data/models.dart' show ConsentItem, ConsentKind;
 import 'package:piggybow/tips/pig_tips.dart';
@@ -11,6 +11,13 @@ import 'package:piggybow/tips/tip_request.dart';
 import 'package:piggybow/tips/tips.dart' show tipForDay;
 import 'package:piggybow/tips/tips_endpoint.dart';
 import 'package:piggybow/tips/tips_http.dart';
+
+/// Secrets an iPhone keeps closed until its first unlock after a restart:
+/// what's there can't be read yet.
+class _ClosedStore extends MemorySecretStore {
+  @override
+  Future<String?> read(String key) async => values.containsKey(key) ? throw SecretUnavailable(key) : null;
+}
 
 /// The tips project, faked: answers set per path (with its query), in order.
 /// Nothing leaves the test.
@@ -394,6 +401,18 @@ void main() {
     http.answer(tipPath, tipAnswer(text: 'Maybe a slow morning walk.', sig: 'sig-2'));
     expect(await t.tipFor('2026-12-03'), isA<WrittenTip>());
     expect(http.paths.where((p) => p == tipPath), hasLength(2));
+  });
+
+  test("a start before the iPhone's first unlock: off for now, nothing sent, nothing lost, no error", () async {
+    await turnedOn();
+    final closed = _ClosedStore()..values.addAll(store.values);
+    store = closed;
+    final t = tips();
+    await t.load();
+    await t.resumePending();
+    expect(t.on.value, isFalse);
+    expect(http.paths, isEmpty);
+    expect(closed.values.keys, contains(PigTipsService.sessionKey), reason: 'kept for when it can be read');
   });
 
   test('turnOff: off at once, the withdrawal recorded, and the id deleted on the server', () async {

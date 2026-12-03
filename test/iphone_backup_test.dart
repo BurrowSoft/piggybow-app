@@ -269,10 +269,11 @@ void main() {
       expect(swift, contains('if #available(iOS 16, *)'));
       expect(swift, contains('UIApplication.openNotificationSettingsURLString'));
       expect(swift, contains('UIApplication.openSettingsURLString'));
-      // Siri's Add a spend and its amount (voice_add_test.dart) are the other
-      // two; androidSdk, updateWidget and the rest: not implemented on an
-      // iPhone.
-      expect(RegExp(r'case AppDelegate\.').allMatches(swift), hasLength(4));
+      // These two, protectFile (a secret file's class:
+      // ios_secret_files_test) and Siri's Add a spend and its amount
+      // (voice_add_test.dart); androidSdk, updateWidget and the rest: not
+      // implemented on an iPhone.
+      expect(RegExp(r'case AppDelegate\.').allMatches(swift), hasLength(5));
       expect(swift, contains('result(FlutterMethodNotImplemented)'));
     },
   );
