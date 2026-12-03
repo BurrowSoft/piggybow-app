@@ -7,9 +7,13 @@
 # row, and Home's pig is looked at in the shots.
 # The backup schema number isn't asserted (on 1608ad3 the outfit takes 5,
 # which master's wait list now has; after its rebase it takes the next one).
-#   OF-5  (first, with upgrade_from) master's backup, restored on #184 after
-#         a fresh install: the entries back, no outfit (the pref absent, Me's
-#         row None)
+#   OF-0  (first, with upgrade_from; a train's one update row) master's build
+#         with a full journal, three category plans and a challenge on, then
+#         the head installed in place: the whole journal the same record by
+#         record, the plans the same, no outfit
+#   OF-5  (with upgrade_from) master's backup of that journal, restored on
+#         the head after a fresh install: the whole journal the same, no
+#         outfit (the prefs read, Me's row None)
 #   OF-1  Plus on: the sheet offers None and the six outfits (the Santa hat
 #         in its season); Beanie: Me's row "Beanie", the pref beanie, Home's
 #         pig wears it (shot)
@@ -58,20 +62,67 @@ backup_copy(){ # backup_copy <tag>: the file in cache/export → $WORK and Downl
   wc -c < "$WORK/$1-$name" | tr -d ' '
 }
 
-# OF-5: master's build first (install_verify put UPGRADE_APK on)
+# OF-0 / OF-5: master's build first (install_verify put UPGRADE_APK on): a
+# full journal (fj_full: an own category, entries with a photo, a goal, a
+# repeat, a want, the pig's name), three category plans and a challenge on;
+# a backup of it (master's schema); then
+#   OF-0  the train's update row: the head's APK installed IN PLACE: the
+#         whole journal the same record by record, the plans the same, no
+#         outfit (the prefs read)
+#   OF-5  master's backup restored on the head after a fresh install: the
+#         same, no outfit, Me's row None
+put_challenge(){ # a challenge on (wait_wants, started $1), as the journal's own settings records, the app stopped
+  local last B
+  A shell am force-stop "$P"; sleep 1
+  printf '%s\n' "{\"key\":\"challenge\",\"store\":\"settings\",\"value\":{\"id\":\"wait_wants\",\"started_on\":\"$1\"}}" > "$WORK/challenge.jsonl"
+  last=$(A exec-out run-as "$P" tail -c 1 files/journal.db | od -An -tx1 | tr -d ' \n')
+  [ "$last" = 0a ] || { printf '\n' | cat - "$WORK/challenge.jsonl" > "$WORK/challenge.nl"; mv "$WORK/challenge.nl" "$WORK/challenge.jsonl"; }
+  B=$(base64 -w0 < "$WORK/challenge.jsonl")
+  A shell "run-as $P sh -c 'echo $B | base64 -d >> files/journal.db'"
+}
+plans_of(){ jq -c '.settings.category_plans // "none"' "$OUT/journal-$1.json" 2>/dev/null || echo unread; }
+stores(){ printf '%s\n' "$1" | awk '{ printf "%s %s, ", $1, $2 }'; }
+same(){ # same <before> <after> <PF0> <PF1>: "" when the whole journal and the prefs match and were read
+  local D W=""
+  D=$(journal_diff "$1" "$2")
+  [ -z "$D" ] || W="$W the journal differs: $(printf '%s' "$D" | tr '\n' ';' | cut -c1-500) (journal-$1.json, journal-$2.json);"
+  printf '%s' "$3" | grep -q 'pig_name=Mochi' || W="$W the prefs not read before (no pig_name=Mochi);"
+  [ "$4" = "$3" ] || W="$W the prefs before '${3//$'\n'/, }', after '${4//$'\n'/, }';"
+  printf '%s' "$W"
+}
 if [ -n "${UPGRADE_APK:-}" ]; then
-  if MF_NAME=150s-of5 mf flows/pb1/150s_home.yaml && MF_NAME=165x-of5 mf flows/pb1/165x_spends.yaml \
-     && MF_NAME=142b-of5 mf flows/pb1/142b_backup_here.yaml -e TAG=of5; then
-    SZ=$(backup_copy of5); A shell input keyevent KEYCODE_BACK; sleep 2
+  A push "$HERE/fixtures/receipt-test.jpg" /sdcard/Pictures/pb-receipt-test.jpg >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
+  N=0
+  if MF_NAME=150s-of5 mf flows/pb1/150s_home.yaml && MF_NAME=fj-of5 mf flows/pb1/fj_full.yaml -e NOTE=Coffee -e WANT=Kettle; then
+    for p in "food 50" "transport 10" "groceries 20"; do set -- $p; MF_NAME="179p-m-$1" mf flows/pb1/179p_plan.yaml -e CAT="$1" -e AMOUNT="$2" && N=$((N + 1)); done
+    put_challenge "$(A shell date +%F | tr -d '\r')"; MF_NAME=137a-of5 mf flows/pb1/137a_relaunch.yaml
+  fi
+  S0=$(journal_all of-master); PF0=$(prefs_travel); PL0=$(plans_of of-master)
+  echo "$(stamp) master's build: plans $PL0"; printf '%s\n' "$S0" | sed 's/^/  /'; echo "  prefs: ${PF0//$'\n'/, }"
+  SZ=0
+  if [ "$N" = 3 ] && MF_NAME=142b-of5 mf flows/pb1/142b_backup_here.yaml -e TAG=of5; then SZ=$(backup_copy of5); A shell input keyevent KEYCODE_BACK; sleep 2; fi
+  echo "$(stamp) master's backup: $SZ bytes"
+  # OF-0: the head in place over master's
+  if [ "$N" = 3 ] && upgrade_to_head && MF_NAME=137a-of0 mf flows/pb1/137a_relaunch.yaml && MF_NAME=of0-note mf flows/pb1/163n_note.yaml -e NOTE=Coffee; then
+    S1=$(journal_all of-upgraded); PF1=$(prefs_travel); W=$(same of-master of-upgraded "$PF0" "$PF1"); O=$(outfit_pref); PL1=$(plans_of of-upgraded)
+    printf '%s' "$PL0" | jq -e '(.food == 5000) and (.transport == 1000) and (.groceries == 2000)' >/dev/null 2>&1 || W="$W the plans on master read as '$PL0';"
+    [ "$PL1" = "$PL0" ] || W="$W the plans after: '$PL1';"
+    [ -z "$O" ] || W="$W device.outfit '$O' after the update (want none, read);"
+    if [ -z "$W" ]; then row OF-0 PASS "master's build with a full journal, three plans ($PL0) and a challenge on, the head installed in place (the same uid): the whole journal the same record by record ($(stores "$S1")), the plans and the prefs the same, no outfit, 'Coffee' on Timeline"
+    else row OF-0 FAIL "$W"; fi
+  else row OF-0 FAIL "the journal on master ($N of 3 plans), the update in place, or 'Coffee' on Timeline after it (flows 179p / 137a / 163n)"; fi
+  # OF-5: master's file on a fresh install of the head
+  if [ "${SZ:-0}" -gt 0 ]; then
     A uninstall "$P" >/dev/null 2>&1
-    echo "$(stamp) OF-5 #184's build, a fresh install: $(A install "$APK" | tail -1)"
-    if [ "${SZ:-0}" -gt 0 ] && MF_NAME=186r-of5 mf flows/pb1/186r_restore.yaml && MF_NAME=of5-note mf flows/pb1/163n_note.yaml -e NOTE=Coffee \
+    echo "$(stamp) OF-5 the head's build, a fresh install: $(A install "$APK" | tail -1)"
+    if MF_NAME=186r-of5 mf flows/pb1/186r_restore.yaml && MF_NAME=of5-note mf flows/pb1/163n_note.yaml -e NOTE=Coffee \
        && MF_NAME=184r-of5 mf flows/pb1/184r_row.yaml -e ROW=None -e TAG=of5; then
-      O=$(outfit_pref)
-      if [ -z "$O" ]; then row OF-5 PASS "master's backup ($SZ bytes) restored on #184 after a fresh install: 'Coffee' on Timeline, no outfit (no device.outfit), Me's row None (shot 184-row-of5)"
-      else row OF-5 FAIL "device.outfit '$O' after restoring a file with no outfit"; fi
-    else row OF-5 FAIL "the restore on #184, 'Coffee' on Timeline or Me's row None (flows 186r / 163n / 184r)"; fi
-  else row OF-5 FAIL "the start, the spends or Back up on master's build (flows 150s / 165x / 142b)"; fi
+      S2=$(journal_all of-restored); PF2=$(prefs_travel); W=$(same of-master of-restored "$PF0" "$PF2"); O=$(outfit_pref)
+      [ -z "$O" ] || W="$W device.outfit '$O' after restoring a file with no outfit;"
+      if [ -z "$W" ]; then row OF-5 PASS "master's backup ($SZ bytes) restored on the head after a fresh install: the whole journal the same record by record ($(stores "$S2")), plans and challenge included, the prefs the same, 'Coffee' on Timeline, no outfit (the prefs read), Me's row None (shot 184-row-of5)"
+      else row OF-5 FAIL "$W"; fi
+    else row OF-5 FAIL "the restore on the head, 'Coffee' on Timeline or Me's row None (flows 186r / 163n / 184r)"; fi
+  else row OF-5 FAIL "no backup from master's build (flow 142b)"; fi
 else
   row OF-5 INFO "no upgrade_from in this run: no master build"
   MF_NAME=150s-of1 mf flows/pb1/150s_home.yaml && MF_NAME=165x-of1 mf flows/pb1/165x_spends.yaml

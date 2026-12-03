@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+name: "PR 183 - Me's Plus row opens the paywall; the yearly plan's renewal line in view (shot 183-paywall-TAG)"
+tags: [pr183]
+# env: TAG. Any language: ids only. The row script reads the dump.
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-plus }
+- tapOn:
+    id: me-plus
+- extendedWaitUntil:
+    visible:
+      id: plus-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: plus-plan-yearly-renews }
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 183-paywall-${TAG}
