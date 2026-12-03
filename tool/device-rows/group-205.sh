@@ -302,7 +302,8 @@ over_open(){ # over_open <row> <tag> <shortcut|widget>: the sheet open and fille
   local SAME; [ "$A1" = "$A0" ] && SAME=yes || SAME=no
   if [ "$c" != 1 ]; then row "$1" FAIL "the $3 over an open, filled sheet: '$S', not ONE sheet (shots 205-filled-$NOTE, $2-again)"
   elif [ "$ST1" = "$ST0" ]; then
-    if [ "$C" = closed ] && [ "$N2" = "$E0" ]; then row "$1" PASS "the sheet open and filled ($ST0), the $3: still one sheet, everything kept ($ST1), no sheet over it (the same activity: $SAME); Back: closed, nothing saved (entries $E0 → $N2); the app's pictures before / with it / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
+    if [ "$C" = closed ] && [ "$N2" = "$E0" ] && { [ -z "${LA_REQUIRE_SAME:-}" ] || [ "$SAME" = yes ]; }; then row "$1" PASS "the sheet open and filled ($ST0), the $3: still one sheet, everything kept ($ST1), no sheet over it (the same activity: $SAME); Back: closed, nothing saved (entries $E0 → $N2); the app's pictures before / with it / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
+    elif [ -n "${LA_REQUIRE_SAME:-}" ] && [ "$SAME" != yes ]; then row "$1" FAIL "everything kept, but not in the same activity record and task ($A0 → $A1)"
     else row "$1" FAIL "one sheet with everything kept, but after Back: $C, entries $E0 → $N2"; fi
   elif [ "$SAME" = no ]; then LV=INFO; [ -n "${LA_EXPECT_KEEP:-}" ] && LV=FAIL; row "$1" "$LV" "the $3 over an open, filled sheet: one sheet ('$S'); what was in it before ($ST0) and after ($ST1): lost with the old activity, as Android started a new one ($A0 → $A1, pid $P0 → $P1; $F). Back: $C, entries $E0 → $N2; the app's pictures before / after / after Back: ${PI0:-none} / ${PI1:-none} / ${PI2:-none} (shots 205-filled-$NOTE, $2-again)"
   else row "$1" FAIL "the $3 over an open, filled sheet: one sheet, but in the same activity ($A1) it changed: $ST0 → $ST1 (the open sheet replaced?) (shots 205-filled-$NOTE, $2-again)"; fi
@@ -360,6 +361,20 @@ fi
 
 # LA-6 the sheet already open with 12 typed, the shortcut again
 over_open LA-6 la6 shortcut
+# LA-6i (#215 re-merged on #186; the Reviewer): LA-6 with another icon on.
+# Sleepy picked (Plus on in this build) and the app left, so Happy's
+# .MainActivity is off; then the filled sheet and the shortcut again: the same
+# activity record and task, everything kept. Happy back after, for the rows below.
+if [ -n "${LA_215:-}" ]; then
+  launch_on(){ A shell pm query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$P" 2>/dev/null | tr -d '\r' | grep -oE "$P/[A-Za-z0-9_.]+" | sed -E 's/.*\.//' | sort -u | tr '\n' ' ' | sed 's/ $//'; }
+  wait_on(){ local k e; for k in $(seq 1 "$2"); do e=$(launch_on); [ "$e" = "$1" ] && return 0; sleep 1; done; echo "$(stamp) launcher entries '$e' (want $1)"; return 1; }
+  if MF_NAME=186o-la6i mf flows/pb1/186o_open.yaml -e TAG=la6i && MF_NAME=186p-la6i mf flows/pb1/186p_pick.yaml -e ICON=sleepy -e NAME=Sleepy && home && wait_on IconSleepy 10; then
+    echo "$(stamp) LA-6i: Sleepy on, launcher entries '$(launch_on)'"
+    LA_REQUIRE_SAME=1 over_open LA-6i la6i shortcut
+  else row LA-6i FAIL "Sleepy not on after the leave (launcher entries '$(launch_on)'; flows 186o/186p)"; fi
+  if MF_NAME=186o-la6h mf flows/pb1/186o_open.yaml -e TAG=la6h && MF_NAME=186p-la6h mf flows/pb1/186p_pick.yaml -e ICON=happy -e NAME=Happy && home && wait_on MainActivity 10; then echo "$(stamp) Happy back: '$(launch_on)'"
+  else echo "$(stamp) Happy not back ('$(launch_on)'): the rows below run with that entry"; fi
+fi
 
 # LA-5w a plain launch, warm, after a shortcut use
 if icon la5w; then no_sheet_row LA-5w la5w-app "a plain launch from the icon, warm, after the shortcut's use"
@@ -436,9 +451,13 @@ if [ -n "${LA_215:-}" ]; then
   # S215-6: the launcher's shortcut starts the non-exported first stop at all
   N6=$(grep -c "cmp=$P/com\.burrowsoft\.piggybow\.AddSpendShortcutActivity" "$OUT/shortcut-starts.txt" 2>/dev/null)
   D6=$(A logcat -d 2>/dev/null | tr -d '\r' | grep -c "Permission Denial.*AddSpendShortcutActivity")
+  # the second hop of each use (re-merged on #186): the START right after the first stop's, by its component; never a launcher alias
+  HOPS=$(awk '/^== /{ if (f) print (h == "" ? "none" : h); f = 0; h = ""; next } /AddSpendShortcutActivity/{ f = 1; h = ""; next } f == 1 && h == "" && /START u0/{ if (match($0, /cmp=[^ }]+/)) h = substr($0, RSTART + 4, RLENGTH - 4) } END { if (f) print (h == "" ? "none" : h) }' "$OUT/shortcut-starts.txt" 2>/dev/null | sed -E "s#^$P/com\.burrowsoft\.piggybow\.##" | sort | uniq -c | awk '{ printf "%s×%s ", $2, $1 }')
+  echo "$(stamp) S215-6 the second hops: ${HOPS:-none read}"
+  BADH=$(printf '%s' "$HOPS" | grep -oE '(^| )[^ ]+×' | grep -vE '(^| )PiggybowActivity×' | tr -d ' ')
   echo "$(stamp) S215-6: the shortcut's starts (shortcut-starts.txt):"; sed 's/^/  /' "$OUT/shortcut-starts.txt" 2>/dev/null | cut -c1-260
-  if [ "${N6:-0}" -gt 0 ] && [ "$D6" = 0 ]; then row S215-6 PASS "the launcher's shortcut starts the non-exported first stop (.AddSpendShortcutActivity in $N6 of Android's START lines, shortcut-starts.txt), no permission denial; the rows above it opened the sheet"
-  else row S215-6 FAIL "START lines naming .AddSpendShortcutActivity: ${N6:-0}; permission denials: $D6 (shortcut-starts.txt)"; fi
+  if [ "${N6:-0}" -gt 0 ] && [ "$D6" = 0 ] && [ -n "$HOPS" ] && [ -z "$BADH" ]; then row S215-6 PASS "the launcher's shortcut starts the non-exported first stop (.AddSpendShortcutActivity in $N6 of Android's START lines, shortcut-starts.txt), no permission denial, and its second hop is the activity itself each time ($HOPS), never a launcher alias"
+  else row S215-6 FAIL "START lines naming .AddSpendShortcutActivity: ${N6:-0}; permission denials: $D6; the second hops: ${HOPS:-none read} (want PiggybowActivity only; shortcut-starts.txt)"; fi
   # S215-5: a use of the shortcut adds nothing to Recents. Read as dumpsys's
   # recent tasks before and after one warm use (the overview's cards carry no
   # app name for the dump; and a test run leaves Recents entries of its own,
