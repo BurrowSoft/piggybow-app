@@ -3,17 +3,28 @@
 // Categories (an icon button), the add sheet's "Worth it" chip,
 // Timeline's + button, and Undo after a Delete by key (FR4, F-UNDO-1).
 // The rows' (FocusRing, FR5–FR7): a Timeline row, Me's Home currency row
-// and its letters switch.
+// and its letters switch. The other families' (F3, FR8–FR14): a category
+// tile, a goal card, a key of the lock's keypad, the pill's selected
+// segment and the one beside it (decision 153: the selected one's ring
+// outside it, also in Apricot, dark: FR11a), a tab and a segmented button.
 @Tags(['golden'])
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
+import 'package:piggybow/core/app_lock.dart';
 import 'package:piggybow/core/semantics_id.dart';
+import 'package:piggybow/features/plus/fake_plus_store.dart';
+import 'package:piggybow/features/plus/plus_entitlement.dart';
+import 'package:piggybow/features/plus/plus_store.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
+import 'package:piggybow/journal/goal.dart';
+import 'package:piggybow/theme/palettes.dart';
 
+import '../app_lock_test.dart' show FakeBiometrics;
 import '../helpers.dart';
 import '../helpers/fonts.dart';
 import 'layout_matrix.dart';
@@ -21,9 +32,46 @@ import 'layout_matrix.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  Future<void> open(WidgetTester tester, LayoutCase c, String location) async {
+  /// The app at [location] with one spend; [goal] adds a goal, [lock] locks
+  /// it with a PIN, [palette] turns Plus on with that palette chosen.
+  Future<void> open(
+    WidgetTester tester,
+    LayoutCase c,
+    String location, {
+    bool goal = false,
+    bool lock = false,
+    PlusPalette? palette,
+  }) async {
     setLayout(tester, c);
-    final app = TestApp(currency: 'USD')..prefs.appearance = c.appearance;
+    final appLock = lock
+        ? AppLock(
+            store: MemorySecretStore(),
+            biometrics: FakeBiometrics()..has = false,
+            firstRun: MemoryFirstRunMarker(),
+            iterations: 50,
+          )
+        : null;
+    if (appLock != null) {
+      await tester.runAsync(() => appLock.setPin('2468'));
+      appLock.lockNow();
+    }
+    final app = palette == null
+        ? TestApp(currency: 'USD', appLock: appLock)
+        : TestApp(
+            currency: 'USD',
+            config: const AppConfig(flavor: Flavor.staging, plusEnabled: true),
+            plus: PlusEntitlement(
+              store: FakePlusStore()
+                ..owns = const [
+                  PlusProof(token: 't1', productId: plusPlayProductId),
+                ],
+              hint: MemoryPlusHint(),
+              clock: testClock,
+            ),
+          );
+    app
+      ..prefs.appearance = c.appearance
+      ..prefs.palette = palette?.name;
     await tester.runAsync(app.openJournal);
     await tester.runAsync(
       () => app.journal.addEntry(
@@ -36,7 +84,26 @@ void main() {
         note: 'Lunch with Mai',
       ),
     );
+    if (goal) {
+      final t = DateTime.utc(2026, 9);
+      await tester.runAsync(
+        () => app.journal.putGoal(
+          Goal(
+            id: 'g1',
+            name: 'Bike',
+            targetMinor: 100000,
+            createdAt: t,
+            updatedAt: t,
+            status: GoalStatus.active,
+          ),
+        ),
+      );
+    }
     await app.pump(tester, location: location);
+    final ready = lock ? byId('lock-screen') : find.byType(Scaffold);
+    for (var i = 0; i < 100 && ready.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     await tester.pumpAndSettle();
   }
 
@@ -166,5 +233,129 @@ void main() {
         keyboardFocus: true,
       );
     });
+
+    // The other families (F3).
+    testWidgets('FR8 the add sheet, a category tile focused with a keyboard '
+        '($c)', (tester) async {
+      await open(tester, c, '/timeline');
+      await tester.tapId('tl-add');
+      await tabUntil(tester, (f) => inTestId(f, 'add-cat-food'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'add-sheet',
+        state: 'tile-keyboard',
+        stateId: 'FR8',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets('FR9 Home, the goal card focused with a keyboard ($c)', (
+      tester,
+    ) async {
+      await open(tester, c, '/', goal: true);
+      await tabUntil(tester, (f) => inTestId(f, 'goal-card'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'home',
+        state: 'goal-card-keyboard',
+        stateId: 'FR9',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets("FR10 the lock's keypad, a key focused with a keyboard ($c)", (
+      tester,
+    ) async {
+      await open(tester, c, '/', lock: true);
+      tester.expectScreen('lock-screen');
+      await tabUntil(tester, (f) => inTestId(f, 'pin-key-5'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'lock',
+        state: 'key-keyboard',
+        stateId: 'FR10',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets("FR11 Summary's pill, the selected segment focused with a "
+        'keyboard: its ring outside it ($c)', (tester) async {
+      await open(tester, c, '/summary');
+      await tabUntil(tester, (f) => inTestId(f, 'sum-week'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'summary',
+        state: 'pill-selected-keyboard',
+        stateId: 'FR11',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets("FR12 Summary's pill, the segment beside the selected one "
+        'focused with a keyboard: its ring inside it ($c)', (tester) async {
+      await open(tester, c, '/summary');
+      await tabUntil(tester, (f) => inTestId(f, 'sum-month'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'summary',
+        state: 'pill-segment-keyboard',
+        stateId: 'FR12',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets('FR13 the tabs, Timeline focused with a keyboard ($c)', (
+      tester,
+    ) async {
+      await open(tester, c, '/');
+      await tabUntil(tester, (f) => inTestId(f, 'tab-timeline'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'home',
+        state: 'tab-keyboard',
+        stateId: 'FR13',
+        keyboardFocus: true,
+      );
+    });
+
+    testWidgets('FR14 the add sheet, Spent (a segmented button) focused with '
+        'a keyboard ($c)', (tester) async {
+      await open(tester, c, '/timeline');
+      await tester.tapId('tl-add');
+      await tabUntil(tester, (f) => inTestId(f, 'add-seg-spent'));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'add-sheet',
+        state: 'segmented-keyboard',
+        stateId: 'FR14',
+        keyboardFocus: true,
+      );
+    });
   }
+
+  // Decision 153's hardest pair: the selected segment's accent in Apricot,
+  // dark (the ring on it would be 1.66:1), so its ring runs outside it.
+  final dark = layoutCases.firstWhere(
+    (c) => c.takesGolden && c.brightness == Brightness.dark,
+  );
+  testWidgets("FR11a Summary's pill in Apricot, the selected segment focused "
+      'with a keyboard ($dark)', (tester) async {
+    await open(tester, dark, '/summary', palette: PlusPalette.apricot);
+    await tabUntil(tester, (f) => inTestId(f, 'sum-week'));
+    await expectLayoutGolden(
+      tester,
+      dark,
+      screen: 'summary',
+      state: 'pill-selected-keyboard-apricot',
+      stateId: 'FR11a',
+      keyboardFocus: true,
+    );
+  });
 }
