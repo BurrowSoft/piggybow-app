@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+name: "PR 221 - a start after the app was closed during the pick: the Add sheet back from the draft (AMOUNT, the note NAME; shot 221-restored), then Add"
+tags: [pr221]
+# env: NAME, AMOUNT. The pick never answered (the app was gone), so no photo.
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: add-back
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-amount }
+- assertVisible:
+    id: add-amount
+    text: "(?s).*${AMOUNT}.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-note }
+- assertVisible:
+    id: add-note
+    text: "(?s).*${NAME}.*"
+- takeScreenshot: 221-restored
+- hideKeyboard
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: "home-add|tl-add|home-pig"
+    timeout: 15000

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # #221 (Wait list: a restored Add sheet still answers the want it came
 # from), kind debug, zone Asia/Bangkok, the clock moved by root (as
-# group-165), Android's "Don't keep activities" for the photo pick (as
-# group-164's DR-3d; the emulator's developer setting, never a phone's).
+# group-165). Android closing the app behind the camera is stood in for by a
+# force-stop while the photo picker is open (as group-164's DR-3), so the
+# next start rebuilds the sheet from the draft file: the path #221 fixes.
 # The journal and the draft are read from the app's files (run-as).
 #   WD-0 Shoes, about 50, wait 1 day; the next day Home asks "Still want it?"
 #   WD-1 "Yes, add it", Shopping, a receipt photo: while the picker is open,
 #        files/entry_draft.json names the want ("want" = the Shoes want's key)
-#   WD-2 "Don't keep activities" on: Piggybow's screen finished as the picker
-#        opened; the pick comes back to a new one with the sheet as it was
-#        (50, the note Shoes, the photo), and Add saves it
+#   WD-2 the app force-stopped with the picker open, the picker left: the
+#        next start brings the sheet back from the draft (50, the note Shoes;
+#        no photo, the pick never answered), and Add saves it
 #   WD-3 the want answered: its status "added", its entry_id the one new
 #        spend (the note Shoes, 5000 minor units), one such spend only; Home
 #        asks no more, and not after a relaunch either
@@ -61,8 +62,6 @@ echo "$(stamp) WD-0 the want's key '$WID', status '$WS0'; entries $E0"
 A push "$SRC" "$PIC" >/dev/null
 A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$PIC" >/dev/null 2>&1
 sleep 3
-A shell settings put global always_finish_activities 1
-echo "$(stamp) always_finish_activities: $(A shell settings get global always_finish_activities | tr -d '\r')"
 if MF_NAME=221y mf flows/pb1/221y_yes_photo.yaml -e NAME=Shoes -e AMOUNT=50; then
   sleep 2; DB=$(A shell run-as "$P" cat "$D" 2>/dev/null | tr -d '\r'); printf '%s' "$DB" > "$OUT/221-draft.json"
   DW=$(printf '%s' "$DB" | jq -r '.want // empty' 2>/dev/null)
@@ -72,14 +71,19 @@ if MF_NAME=221y mf flows/pb1/221y_yes_photo.yaml -e NAME=Shoes -e AMOUNT=50; the
   else row WD-1 FAIL "the draft's want is '${DW:-none}', not the Shoes want's '$WID' (221-draft.json)"; fi
 else row WD-1 FAIL "flow 221y (Yes, add it, Shopping, the photo picker)"; exit 1; fi
 
-# --- WD-2 the pick comes back to a new screen: the sheet as it was, the photo; Add
-if MF_NAME=221-pick mf flows/pb1/140p_pick.yaml; then
-  sleep 4; echo "$(stamp) WD-2 after the pick: top $(top_activity)"
-  if MF_NAME=221c mf flows/pb1/221c_restored_add.yaml -e NAME=Shoes -e AMOUNT=50; then
-    row WD-2 PASS "\"Don't keep activities\" on: the pick came back to a new screen with the sheet as it was (50, the note Shoes, the photo; shot 221-restored), and Add saved it"
-  else row WD-2 FAIL "the sheet after the pick (50, Shoes, the photo) or its Add (flow 221c)"; fi
-else row WD-2 FAIL "the system's picker (flow 140p)"; fi
-A shell settings put global always_finish_activities 0
+# --- WD-2 the app closed while the picker is open (a force-stop, as Android
+# killing it behind the camera): the next start brings the sheet back from
+# the draft file, and Add saves it. ("Don't keep activities" isn't this case:
+# the process lives on and the sheet with it, never rebuilt from the draft;
+# on master it answered the want too, run 47130088459.)
+A shell am force-stop "$P"; sleep 2
+for k in 1 2 3; do top_activity | grep -qE "$P/|launcher" && break; A shell input keyevent KEYCODE_BACK; sleep 2; done
+PID=$(A shell pidof "$P" | tr -d '\r'); DB2=$(A shell run-as "$P" cat "$D" 2>/dev/null | tr -d '\r' | jq -r '.want // "none"' 2>/dev/null)
+echo "$(stamp) WD-2 after the force-stop and the picker closed: pid '${PID:-none}', top: $(top_activity); the draft's want then: '${DB2:-unread}'"
+if [ -n "$PID" ]; then row WD-2 FAIL "Piggybow's process still there after the force-stop (pid $PID): not the restart case"
+elif MF_NAME=221r mf flows/pb1/221r_restored_add.yaml -e NAME=Shoes -e AMOUNT=50; then
+  row WD-2 PASS "closed while the picker was open (a force-stop, the picker left): the next start brought the Add sheet back from the draft (50, the note Shoes; shot 221-restored), and Add saved it"
+else row WD-2 FAIL "the next start: the sheet from the draft (50, Shoes) or its Add (flow 221r)"; fi
 
 # --- WD-3 the want answered by that spend; Home asks no more
 sleep 2
