@@ -28,6 +28,9 @@ import 'widget_snapshot.dart';
 abstract interface class WidgetBridge {
   /// Hands over [snapshotJson] (widget_snapshot.dart's map, as JSON).
   Future<void> update(String snapshotJson);
+
+  /// Takes away what the widget keeps (Delete everything, F-WG-1).
+  Future<void> clear();
 }
 
 /// Android's widget, through the app's settings channel. Off Android, or on
@@ -37,6 +40,14 @@ class ChannelWidgetBridge implements WidgetBridge {
 
   /// The settings channel's method that stores and draws a snapshot.
   static const method = 'updateWidget';
+
+  /// The settings channel's method that takes away what the widget keeps
+  /// (MainActivity.kt; on an iPhone, the App Group's widget/ from 39-3).
+  static const clearMethod = 'clearWidget';
+
+  /// RED STUB (F-WG-1): clears nothing yet.
+  @override
+  Future<void> clear() async {}
 
   @override
   Future<void> update(String snapshotJson) async {

@@ -15,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
+import '../widget/widget_sync.dart' show ChannelWidgetBridge, WidgetBridge;
 
 /// The folders in the app's own cache that hold export files: ours, the
 /// one share_plus copies a file into for the share sheet, and the one
@@ -161,6 +162,7 @@ Future<bool> deleteEverything(
   AppServices services,
   AppSession session, {
   Future<Directory> Function()? cache,
+  WidgetBridge widget = const ChannelWidgetBridge(),
 }) async {
   var done = true;
   Future<bool> step(Future<void> Function() run) async {
