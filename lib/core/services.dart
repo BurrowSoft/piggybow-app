@@ -5,6 +5,7 @@ import '../challenges/challenges.dart' show ChallengeKind;
 import '../features/plus/plus_entitlement.dart';
 import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
+import '../journal/entry_draft.dart';
 import '../journal/journal_store.dart';
 import '../journal/receipt_picker.dart';
 import '../pig/milestones.dart' show Milestone;
@@ -61,6 +62,10 @@ class AppServices {
   /// 43); null where there's none (most tests): the sheet then offers no
   /// photo.
   final ReceiptPicker? receiptPicker;
+
+  /// The entry sheet a photo pick left when Android closed the app, found
+  /// at the start (restoreDraft, main.dart): HomeShell opens it again, once.
+  final pendingDraft = ValueNotifier<EntryDraft?>(null);
 
   /// What was just added, for the pig's reaction (plan §4.4): set after an
   /// Add, cleared when the app goes to the background.
