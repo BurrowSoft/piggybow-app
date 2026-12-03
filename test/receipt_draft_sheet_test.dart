@@ -338,6 +338,7 @@ void main() {
       expect(answered.status, WantStatus.added);
       expect(answered.entryId, saved.id);
       expect(answered.decidedOn, '2026-10-02');
+      tester.expectScreen('home-screen');
       expect(byId('home-want'), findsNothing, reason: 'answered: no second "Yes, add it"');
     });
   });
