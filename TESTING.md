@@ -34,6 +34,102 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### Release 0.3.0 (4): the pre-internal pass on the version bump (#226) — 4ba37542 — 🟢 — 2026-12-04 02:44 UTC
+Build: master d98d4cb plus `version: 0.2.1+3` → `0.3.0+4` (pubspec.yaml only). All kind prod-release (com.burrowsoft.piggybow, release, R8, not debuggable), built in each job; the build isn't byte-identical across jobs, so each run names its APK: A `0a13ccc2…`, B `fd0ca12b…`, C `4adce02a…`, RC-5c `226bf4f9…` · Device: CI emulator, Android 14, zone UTC; the clock moved by root for the reminder and the wait list
+Rows: `release-smoke-a.sh`, `release-smoke-b.sh`, `release-smoke-c.sh`, `release-smoke-c5c.sh`. No run-as on a release build: every row reads the screen or Android's own records
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the bump head, read per test (run 47145489217) | 🟢 | `+4386: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; no tracking dependencies |
+| The iOS compile (run 47145489186) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
+| A: R1-1, R1-1b, R1-2 (run 47145523699) | 🟢 | the core flows, a backup and the restore screen; the store build sent and received nothing (rx 0, tx 0) |
+| A: the 6c smoke (12 rows) | 🟢 | com.burrowsoft.piggybow at 0.3.0, not debuggable, INTERNET only; the smoke, journal, goal, onboarding and lock flows; the reminder posted |
+| B: pig tips English-only, TL ×4 + the control (run 47145567367) | 🟢 | no switch and no AI label in de, pt, es, fr; the switch in English |
+| B: the backup rows BK-1..9 | 🟢 | back up, restore, the wrong password, bad and huge files refused with no crash |
+| C: RC-1 a challenge, RC-2 a receipt photo, RC-3 the share sheet, RC-4 the language switch, RC-6 the shortcut, RC-7 the wait list (run 47151414727) | 🟢 | this release's new native paths on the store build |
+| RC-5c the reminder's "Add a spend" (run 47251511680) | 🟢 | `dumpsys alarm` holds the app's 20:00 alarm after the start's re-plan (an inexact alarm: window +1m47s); the reminder posts inside it; its "Add a spend" opens the Add sheet |
+History: RC-5 ran twice before RC-5c and is counted inconclusive: first on a day that already had an entry (no reminder is due then), then with a poll that ended about 5 s short of the alarm's window.
+
+### Train G2 (#221, #222, #217) on its head train/g2 — caf198a4 — 🟢 #221, #217 (#222 by waiver) — 2026-12-03 15:28 UTC
+Build: the train on master 5f58670 (0 behind): `9e313e3` #221 at 39001f94, `05428e5` #222 at 2675ac37, `073a007` #217 at 4568e6bd, `caf198a` the train's goldens. #221's merge identical to Git's automatic merge; #222's and #217's differ in test/goldens/manifest.json only, read by the Reviewer. Debug APK built in each job from caf198a: `ee844b175c331e0e504e4550f7db3d9e606fa8020173bfb5f0ffc17fa3d80b52` · Device: CI emulator, Android 14; group-221 in zone Asia/Bangkok with the clock moved by root, group-217 in UTC with the hardware keyboard's own key events
+Rows: `group-221.sh` and `group-217.sh`, flows at f8b3d76e. Each first ran on master and went red there (the control)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47134097271) | 🟢 | `+4382: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; the draft, focus-ring and paywall tests named |
+| The iOS compile on the train's head (run 47134106000) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
+| #221 WD-1 the draft names the want (run 47135781860) | 🟢 | `"want"` = the Shoes want's key while the picker is open. On master: none |
+| #221 WD-2 force-stopped with the picker open | 🟢 | the process gone; the next start rebuilt the sheet from the draft (50, the note Shoes), and Add saved it |
+| #221 WD-3 the want answered | 🟢 | `added`, its `entry_id` the one new spend; Home asks no more, also after a relaunch. On master (run 47133069390): left `waiting`, Home asking again |
+| #217 FR-4 / FR-5 / FR-6 the ring on Me's rows (run 47135793891) | 🟢 | on the two switch rows and the currency row, each focused by Tab. On master (run 47133167943): no ring |
+| #217 FE-4 / FE-5 / FE-6 the ring off the screen's edges | 🟢 | its side lines 3.8 dp from the left (the 2 dp line's anti-aliased edge) and 4.2 dp from the right. On the PR's earlier head 2e1fac8f: 0 dp |
+History: group-221's first WD-2 used "Don't keep activities"; on master it passed too (run 47130088459), as that setting keeps the process and the sheet with it, so the row now force-stops instead. Rule since then: a row proving a fix runs on master first and must go red there.
+
+### Train G1 (#215, #216) on its head train/g1 — 5f586706 — 🟢 ×2 — 2026-12-03 14:41 UTC
+Build: the train on master 4a34400 (0 behind): `dde5ecd` #215 at 1e514bbd, `0b92c4b` #216 at 2126d6cb, `5f58670` the train's goldens (test/goldens/manifest.json only). Both merges identical to Git's automatic merge. APKs built in each job from 5f58670: plus-owned `6b6bca4d61e25169cf59a034a90731c129a06d2e0a70a787b8756496c6e89a07`, debug `4418a5f5eb635625d2b647de3a4cee1bf5f10d6a29d15f63906810af1be9a2e2` (`switch_kind`: no Plus in the build) · Device: CI emulator, Android 14, zone UTC, Pixel Launcher; a real home-screen widget placed
+Rows: `group-215.sh` over `group-205.sh` (flows at e033f540), `group-213.sh` (flows at ce8653e0)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47122302445) | 🟢 | `+4360: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; the shortcut, widget and platform-text tests named |
+| The iOS compile on the train's head (run 47122312496) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` (#216's iPhone side) |
+| #215 LA-6 the shortcut over an open, filled sheet (run 47122406606) | 🟢 | the same activity and the sheet with everything kept, the photo too (F-LA-1's fix) |
+| #215 LA-6i the same with Sleepy as the icon (Happy's entry off) | 🟢 | the same activity record and task before and after, everything kept |
+| #215 S215-6 / S215-5 | 🟢 | the non-exported first stop starts, then `.PiggybowActivity` each time (never an alias); Recents unchanged by a use |
+| #215 LA-1..LA-7, LA-3c/3w, LA-5c/5w, LA-6w | 🟢 | the shortcut, the reminder, the widget, the lock and a plain launch as before |
+| #216 WG-1 / WG-0 / WG-2 (Android's widget through the changed bridge; run 47122414805) | 🟢 | the Plus build's snapshot with "$5.00" (the widget shows it); still there after the build without Plus; gone after Delete everything |
+
+### Train F1b (#207, #214) on its head train/f1b — 4a34400c — 🟢 #207 (#214 by waiver) — 2026-12-03 13:53 UTC
+Build: the train on master 593e922 (0 behind): `c9e99af` #207 at d72a4813, `3c0723f` #214 at e03247fe, `4a34400` the train's goldens (test/goldens/manifest.json only). Both merges identical to Git's automatic merge. Debug APK built in the job from 4a34400: `5085e8adc01a73567916730c25a1177c3f9cafb5b568c08a289d0a99df5e475e` · Device: CI emulator, Android 14, zone UTC; the hardware keyboard's own key events
+Rows: `group-207.sh`, flows at cd30bbb7. The message's life read from the screen's pixels (raw screen captures), not through accessibility
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47115155016) | 🟢 | `+4353: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; the action-message tests named |
+| The iOS compile on the train's head (run 47115164140) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
+| #207 UT-1 by touch (run 47117839588) | 🟢 | the wait list's "Removed." on screen at 7.8 s, gone at 8.6 s: 8 s |
+| #207 UT-2 Android's "Time to take action" at 30 s | 🟢 | on screen at 29.7 s, gone at 30.3 s: the phone's answer through PiggybowActivity's `actionTimeout` |
+| #207 UT-3 by keyboard | 🟢 | Undo takes the focus, the message stays (on screen at 16.7 s), and Enter on Undo brings the row back as it was |
+History: on the PR's earlier head 2f36c05, run 47106874430 timed the message through accessibility dumps and read it wrong both ways (a dump can hold a half-built tree); timed by pixels (run 47110099740) it read as here. On this head, run 47115238561's UT-3 read the focus from a dump 1 s in, which had no Undo node while the shot showed its ring; the focus is now read from the settled screen.
+
+### Train D (#210, #211, #212, #213) on its head train/d — 593e922a — 🟢 #213 (the others by waiver) — 2026-12-03 12:12 UTC
+Build: the train on master cd8fea1 (0 behind): `b541c22` #210 at 8684824b, `27417ca` #211 at 48793f2f, `066ee18` #212 at d5a84cd6, `3bfc3ec` #213 at 37b73e0b, `593e922` the train's goldens (test/goldens/manifest.json only). All four merges identical to Git's automatic merge (`git merge-tree --write-tree`). APKs built in the job: plus-owned `7057c20204a31d43b2baa207c5acaa67c1e21a452a0690369744ae8daae32896`, debug `d0d3245916b4d1a8043150ee0d824b5c6aace409aa485bfb9b10b2798fd75558` (`switch_kind`: no Plus in the build) · Device: CI emulator, Android 14, zone UTC; a real home-screen widget placed
+Rows: `group-213.sh`, flows at ce8653e0
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47100547217) | 🟢 | `+4294: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; `widget_clear_test.dart` and `widget_sync_test.dart` named |
+| The iOS compile on the train's head (run 47100554460) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
+| #213 WG-1 Plus on (run 47101078501) | 🟢 | a first spend of 5, the widget placed: `shared_prefs/piggybow_widget.xml` holds the snapshot with `"spentToday":"$5.00"` |
+| #213 WG-0 the build without Plus, in place | 🟢 | the same uid; the snapshot still there with the spend (the case F-WG-1 is about) |
+| #213 WG-2 Delete everything in it | 🟢 | shared_prefs listed: no `piggybow_widget.xml`. On master cd8fea1 (the control, run 47101085088): still there with the spend |
+History: run 47099265288 (the control) used plus-rows as "without Plus"; its widget sync rewrote the snapshot to the plus state, not the case. The rows now use the debug build; run 47100628502 was cancelled for the same reason.
+
+### Train E (#186, #168) on its head train/e — cd8fea1d — 🟢 ×2 — 2026-12-03 11:07 UTC
+Build: the train on master ff409a4 (0 behind): `1bcc7f0` #186 at 020bcdad, `a752643` #168 at 4a6f177c, `cd8fea1` the train's goldens (test/goldens/manifest.json only). Merges checked against Git's automatic merge (`git merge-tree --write-tree`): #186's identical; #168's differs only in test/goldens/manifest.json, read by the Reviewer. APKs built in each job: plus-owned `857c7fb128754c3939d97f1ad81c2d07fb2e7a145217137074b3af626cacca21`, plus-rows `14a07755e6b6fb1720004e613b7b753f086dcbde5559ece546cc83e0998c93fc` (`switch_kind`, Plus off); master ff409a4 plus-owned `3bc3780576ecb31ece52cc8d0c0d4c63f2b5e2ef14d2944605e1ac79969972de` as `upgrade_from` · Device: CI emulator, Android 14, zone UTC, Pixel Launcher; for the reminders the clock moved by root
+Rows: `group-186p.sh` and `group-186n.sh` (flows at 9078b6bf), `group-168.sh` (flows at 89ebef09)
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the train's head, read per test (run 47081616872) | 🟢 | `+4274: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; every changed test file named (the app icon's four, the goal share's two with both outfit tests, the goal share goldens, the backup snapshot) |
+| The iOS compile on the train's head (run 47081625687) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
+| #186 IC-1 update in place from master (run 47081771676) | 🟢 | the same uid; the home-screen icon kept and opening the same journal; "Add a spend" on its long-press; one drawer entry |
+| #186 IC-3 / IC-4 Sleepy | 🟢 | Me's row at once; the launcher entry unchanged while the app is in front, `.IconSleepy` alone after Home; one steady process; the long-press shortcut works |
+| #186 IC-6 / IC-5 / IC-8 / IC-9 | 🟢 | Plus ended: "Happy for now · Sleepy comes back with Plus" and Happy on the next leave, Sleepy again with Plus; Happy picked again; Delete all my data → Happy; a backup restored → Happy (the choice isn't in it) |
+| #186 IC-10 the sheet in German at text ×2 | 🟢 | each name beside its picture with its Plus pill, "Begeistert" whole (shot looked at) |
+| #186 IC-7b / IC-7r a reminder posted while the switch waited, tapped after it (run 47084086706) | 🟢 | its body and its "Add a spend": the Add sheet on Spent, in the same activity record and task as at the leave; Back: nothing saved. On the PR's earlier head 7d38f450 (the control, run 47079861545): Android started the disabled `.MainActivity` and nothing opened |
+| #186 IC-7i the pending intents at each post | 🟢 | `PiggybowActivity` and the plugin's receiver, never a launcher alias (on 7d38f450: `MainActivity`) |
+| #186 IC-7w / IC-7d / IC-7s / IC-7n | 🟢 | the widget's "+" after the switch; one Piggybow in the drawer after the switch, an app restart and a launcher restart; App info → Open; a reminder posted after the switch |
+| #168 GS-1 / GS-2 / GS-2a / GS-4 / GS-5 (run 47088804518) | 🟢 | Share between "Start a new goal" and "Done"; the card "Rainy day / Reached in December 2026 with Mochi", no amount or day until Show amounts ("$120.00 saved"); the same card from Me → Reached goals; no Share on a goal not reached |
+| #168 GS-3 / GS-3p Share | 🟢 | the system's sheet; `cache/export/piggybow-goal.png` (1163×1494, IHDR, sBIT, IDAT, IEND) while it's open, gone after Back; the sheet's preview an image, no text |
+| #168 GS-6 / GS-6c the outfit on the card | 🟢 | Beanie with Plus on: another picture (shot: the pig in the beanie); None again: the plain card byte for byte; Beanie kept with Plus off: the plain card byte for byte |
+| #168 GS-3c / GS-3d the share plugin's own copy (F-SHARE-1) | 🟢 | `cache/share_plus/piggybow-goal.png` after Back; none after a force-stop and a cold start; cache/ empty after Delete everything |
+History: group-186n's first IC-7b/IC-7r opened the app before the tap, which cancels a shown reminder (runs 47073082139, 47075215489: not counted); run 47076776344 on 21c4fed (the fix) read the body tap's Add sheet as "no tabs" (the row fixed). group-168: runs 47072464491 (on a4fecc78) and 47085439151 failed on the row script (the device's month quoted; a tab's own pages left open); each fixed.
+
+### master: the year-in-review card's shared file (F-SHARE-1) — ff409a49 — 🟢 — 2026-12-03 09:40 UTC
+Build: debug built in the job from ff409a49, APK sha256 `e92515036add9e96be42c35a496b49ac7639f1440774bf7d5c66fd74c36adae3` · Device: CI emulator, Android 14, zone Asia/Bangkok, the date set by root to 1 Dec 2026; fixture YEAR_FULL
+Rows: `group-122s.sh` (flows 122s, 122x, 122y, 122z), flows at cc05e220
+| Row / check | Result | Notes |
+|---|---|---|
+| GS-3y Send (run 47076415529) | 🟢 | the system's sheet; `cache/export/piggybow-2026.png` (52591 bytes) while it's open, gone after Back |
+| GS-3ys the share plugin's own copy | ⚪ | `cache/share_plus/piggybow-2026.png` after Back (kept on purpose for the receiving app) |
+| GS-3yc the cold-start sweep | 🟢 | after a force-stop and a cold start, cache/ holds no share_plus or export |
+| GS-3yd Delete everything | 🟢 | cache/ empty; files/ only a fresh journal and the profile marker |
+
 ### Train C (#181, #164, #169) on its head train/c — 99a53c6e — 🟢 ×3 — 2026-12-03 08:53 UTC
 Build: the train on master 66cbe1ef (0 behind): `7ad2ec7` #181's head (its branch already merged with master), `89af8f6` #164 at aca7397a, `99a53c6` #169 at 67ac392c. All three merges identical to Git's automatic merge (`git merge-tree --write-tree`). Debug APK built in each job: `e92515036add9e96be42c35a496b49ac7639f1440774bf7d5c66fd74c36adae3` · Device: CI emulator, Android 14, zone UTC; for #181 a low-RAM emulator (`ram` 2048, MemTotal 2534120 kB, heapgrowthlimit 192m)
 Rows: `group-lowram2x.sh` and `group-169.sh` (flows at 904a6a1d), `group-164.sh` (flows at 8f080a88)
