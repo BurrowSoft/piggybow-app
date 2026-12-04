@@ -3,13 +3,16 @@
 // the share sheet alone) and restore (a file read and checked whole, then
 // the journal replaced in one go and the settings that travel applied).
 //
-// Sealing and opening run off the UI's isolate: Argon2id takes a moment on a
-// phone, and the screen keeps moving meanwhile. They use the cryptography
-// package's own Dart code there, the same on every phone.
+// The key comes from the phone itself (nativePbkdf2: PBKDF2-HMAC-SHA256 on
+// the platform's own thread, the same bytes on Android and iPhone), asked
+// for from this isolate. Sealing and opening then run off the UI's isolate
+// with that key, and the screen keeps moving meanwhile. A version 1 file
+// (Argon2id) is still opened in Dart there.
 
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart' show ThemeMode;
@@ -27,9 +30,11 @@ import '../theme/palettes.dart';
 import 'backup_file.dart';
 import 'backup_snapshot.dart';
 
-/// The shortest password a backup takes: length only, no rules about what
-/// it holds, pasting allowed (NIST 800-63B).
-const backupMinPassword = 8;
+/// The shortest password a new backup takes, in characters of its NFC text:
+/// length only, no rules about what it holds, pasting allowed (NIST
+/// 800-63B). Opening an older backup made with 8 or 9 still works: only
+/// making one checks this.
+const backupMinPassword = 10;
 
 /// piggybow-backup-2026-11-28.piggybow, on the phone's own day.
 String backupFileName(DateTime localToday) {
@@ -88,21 +93,97 @@ typedef PickedBackup = ({String name, String path});
 /// sheet was dismissed), and how many receipt photos didn't fit in it.
 typedef BackupMade = ({bool shared, int photosLeftOut});
 
-// The isolate reads each photo's file itself (BackupJpeg) and writes the
-// sealed file; only the paths cross into it.
 Future<void> _sealInIsolate(Object? data, String password, String path) =>
-    Isolate.run(() => sealBackupToFile(path, data, password));
+    sealBackupNow(data, password, path);
 
-// The isolate also turns each photo's base64 into its bytes, one at a time,
-// so a photo's string can go as its bytes come; they cross back uncopied.
-Future<Object?> _openInIsolate(String path, String password) => Isolate.run(
-  () async => decodeBackupPhotos(await openBackupFile(path, password)),
-);
+Future<Object?> _openInIsolate(String path, String password) =>
+    openBackupNow(path, password);
 
-/// MainActivity's document picker, by these names (a test checks both
-/// sides).
+/// [data] sealed as version 2 into the file at [path]: a fresh salt and
+/// nonce, the key from [pbkdf2] (the phone's) on this isolate, then an
+/// isolate that reads each photo's file itself (BackupJpeg) and writes the
+/// sealed file; only the paths and the key cross into it. No key, no file:
+/// a failed [pbkdf2] fails the backup, with nothing made in Dart instead.
+@visibleForTesting
+Future<void> sealBackupNow(
+  Object? data,
+  String password,
+  String path, {
+  Pbkdf2 pbkdf2 = nativePbkdf2,
+}) async {
+  final (:salt, :nonce) = newBackupSaltAndNonce();
+  final key = await pbkdf2(
+    backupPasswordBytes(password),
+    salt,
+    pbkdf2Iterations,
+  );
+  await Isolate.run(
+    () => sealBackupV2ToFile(path, data, key: key, salt: salt, nonce: nonce),
+  );
+}
+
+/// The backup file at [path] opened with [password]: its header read and
+/// checked first (in an isolate), then, for version 2, the key from
+/// [pbkdf2] for the file's own salt and rounds on this isolate. The isolate
+/// that opens it also turns each photo's base64 into its bytes, one at a
+/// time, so a photo's string can go as its bytes come; they cross back
+/// uncopied.
+@visibleForTesting
+Future<Object?> openBackupNow(
+  String path,
+  String password, {
+  Pbkdf2 pbkdf2 = nativePbkdf2,
+}) async {
+  final params = await Isolate.run(() => peekBackupParams(path));
+  List<int>? key;
+  if (params.version >= 2) {
+    final bytes = backupPasswordBytes(password);
+    // Longer than any version 2 file's password can be: not this one's.
+    if (bytes.isEmpty || bytes.length > backupPasswordMaxBytes) {
+      throw const BackupWontOpen();
+    }
+    key = await pbkdf2(bytes, params.salt, params.rounds!);
+  }
+  return Isolate.run(
+    () async => decodeBackupPhotos(
+      await openBackupFile(path, password, v2Key: key),
+    ),
+  );
+}
+
+/// MainActivity's document picker and the phone's PBKDF2, by these names (a
+/// test checks both sides).
 const backupChannel = 'com.burrowsoft.piggybow/backup';
 const openBackupFileMethod = 'openBackupFile';
+const pbkdf2Method = 'pbkdf2Sha256';
+
+/// Version 2's KDF on the phone itself: PBKDF2-HMAC-SHA256 of [password]
+/// (the bytes backupPasswordBytes gives) and [salt], [iterations] rounds,
+/// made on the platform's own thread (PiggybowActivity.kt on Android) and
+/// 32 bytes back. Its bounds are checked here before the call, and there
+/// again. Any failure is thrown as it comes: there is no Dart fallback.
+Future<List<int>> nativePbkdf2(
+  List<int> password,
+  List<int> salt,
+  int iterations, {
+  MethodChannel channel = const MethodChannel(backupChannel),
+}) async {
+  if (password.isEmpty ||
+      password.length > backupPasswordMaxBytes ||
+      !backupSaltWithinBounds(salt.length) ||
+      !pbkdf2RoundsWithinBounds(iterations)) {
+    throw ArgumentError('outside the bounds of a version 2 key');
+  }
+  final key = await channel.invokeMethod<Uint8List>(pbkdf2Method, {
+    'password': Uint8List.fromList(password),
+    'salt': Uint8List.fromList(salt),
+    'iterations': iterations,
+  });
+  if (key == null || key.length != 32) {
+    throw StateError('the phone gave no 32-byte key');
+  }
+  return key;
+}
 
 /// The phone's own document picker (MainActivity): no storage permission,
 /// any file (a .piggybow file has no registered type). It checks the file's

@@ -145,9 +145,18 @@ class PiggybowActivity : FlutterFragmentActivity() {
                 }
             }
         // Restore from a file (lib/backup/backup_flow.dart): one pick at a time.
+        // And backup format v2's key (BackupKey.kt): off the main thread, one
+        // at a time, its bounds checked before any key.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKUP_CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method != OPEN_BACKUP_FILE) {
+                if (call.method == PBKDF2_SHA256) {
+                    BackupKeyMaker.make(
+                        call.argument<ByteArray>("password"),
+                        call.argument<ByteArray>("salt"),
+                        call.argument<Any>("iterations"),
+                        result,
+                    )
+                } else if (call.method != OPEN_BACKUP_FILE) {
                     result.notImplemented()
                 } else if (pendingPick != null) {
                     result.error("busy", "a file is already being picked", null)
@@ -414,6 +423,7 @@ class PiggybowActivity : FlutterFragmentActivity() {
 
         const val BACKUP_CHANNEL = "com.burrowsoft.piggybow/backup"
         const val OPEN_BACKUP_FILE = "openBackupFile"
+        const val PBKDF2_SHA256 = "pbkdf2Sha256"
 
         // Where a picked backup file's copy goes: cacheDir/restore.
         const val RESTORE_FOLDER = "restore"

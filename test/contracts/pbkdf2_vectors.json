@@ -1,0 +1,45 @@
+{
+  "about": "PBKDF2-HMAC-SHA256, 32-byte keys (backup format v2). Made by tool/pbkdf2_vectors.mjs with Node.js crypto.pbkdf2Sync (OpenSSL), a third implementation; checked by test/backup/backup_pbkdf2_test.dart and android/app/src/test/.../Pbkdf2Test.kt.",
+  "vectors": [
+    {
+      "name": "RFC 7914 §11, c = 1",
+      "password_text": "passwd",
+      "password_nfc_utf8_hex": "706173737764",
+      "salt_hex": "73616c74",
+      "iterations": 1,
+      "key_hex": "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc"
+    },
+    {
+      "name": "RFC 7914 §11, c = 80,000",
+      "password_text": "Password",
+      "password_nfc_utf8_hex": "50617373776f7264",
+      "salt_hex": "4e61436c",
+      "iterations": 80000,
+      "key_hex": "4ddcd8f60b98be21830cee5ef22701f9641a4418d04c0414aeff08876b34ab56"
+    },
+    {
+      "name": "the rounds version 2 writes, the shortest salt",
+      "password_text": "correct horse battery staple",
+      "password_nfc_utf8_hex": "636f727265637420686f727365206261747465727920737461706c65",
+      "salt_hex": "7069676779626f772d73616c742d3136",
+      "iterations": 600000,
+      "key_hex": "f4c767cbad0f1c6b94dfd9908174dbf9c18af81ad068834ff17e266927522b8c"
+    },
+    {
+      "name": "a non-ASCII password, given in NFD",
+      "password_text": "café com pão, 🐷 poupa",
+      "password_nfc_utf8_hex": "636166c3a920636f6d2070c3a36f2c20f09f90b720706f757061",
+      "salt_hex": "000102030405060708090a0b0c0d0e0f",
+      "iterations": 600000,
+      "key_hex": "a37065923db30da7feb9ba1726851e071923b02f360c9a47dd75ef869c24a840"
+    },
+    {
+      "name": "the most rounds a file may ask for, the longest salt",
+      "password_text": "Longer is safer: a few words work well.",
+      "password_nfc_utf8_hex": "4c6f6e6765722069732073616665723a20612066657720776f72647320776f726b2077656c6c2e",
+      "salt_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "iterations": 2000000,
+      "key_hex": "308ebe3bd4cae167280bca6c083542185e2a12e4821c786e1cb7db6f8135d630"
+    }
+  ]
+}

@@ -70,7 +70,7 @@ void main() {
     tester.expectScreen('backup-screen');
   });
 
-  testWidgets('a backup: at least 8 characters, typed twice, then the share '
+  testWidgets('a backup: at least 10 characters, typed twice, then the share '
       'sheet; the file is gone after', (tester) async {
     final app = TestApp();
     await app.pump(tester, location: MeRoutes.backup);
@@ -188,6 +188,51 @@ void main() {
       final env = jsonDecode(File('env/$name.json').readAsStringSync()) as Map<String, dynamic>;
       expect(env['BACKUP_FILE'] ?? 'true', 'true', reason: 'env/$name.json');
     }
+  });
+
+  testWidgets('a new backup needs 10 characters; an older one made with 8 still '
+      'restores', (tester) async {
+    final app = TestApp();
+    await app.pump(tester, location: MeRoutes.backup);
+    tester.expectScreen('backup-screen');
+    expect(backupMinPassword, 10);
+    // At most what its key is made from: 4,096 bytes taken, one more left out.
+    await tester.enterId('backup-password', 'a' * 4097);
+    expect(fieldText(tester, 'backup-password'), isEmpty);
+    await tester.enterId('backup-password', 'a' * 4096);
+    expect(fieldText(tester, 'backup-password'), hasLength(4096));
+    await tester.enterId('backup-password', 'abcdefghi');
+    await tester.enterId('backup-again', 'abcdefghi');
+    await tester.tapId('backup-go');
+    expect(find.text(l10n.backupTooShort(10)), findsOneWidget, reason: '9 characters');
+    expect(backup.shared, isEmpty);
+    await tester.enterId('backup-password', 'abcdefghij');
+    await tester.enterId('backup-again', 'abcdefghij');
+    await tester.tap(byId('backup-go'));
+    await tester.pump();
+    await settleIo(tester, () => byId('backup-screen').evaluate().isEmpty);
+    expect(backup.shared, hasLength(1), reason: '10 characters');
+
+    // Restoring takes the password the file was made with, whatever its
+    // length: an older backup's 8 characters open it.
+    backup.picked = (
+      name: 'piggybow-backup-2026-09-30.piggybow',
+      text: await backup.file(tester, password: 'abcdefgh'),
+    );
+    tester.expectScreen('me-screen');
+    await tester.revealId('me-restore');
+    await tester.tapId('me-restore');
+    tester.expectScreen('restore-screen');
+    await tester.tapId('restore-choose');
+    await tester.enterId('restore-password', 'abcdefgh');
+    await tester.tapId('restore-go');
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.backupTooShort(10)), findsNothing);
+    expect(
+      byId('restore-replace-body').evaluate().isNotEmpty || byId('restore-done').evaluate().isNotEmpty,
+      isTrue,
+      reason: 'it opened: the replace question or done',
+    );
   });
 
   testWidgets('on a new phone, from the first screen: straight in, then Home', (

@@ -90,6 +90,7 @@ class FakeBackup {
     WidgetTester tester, {
     int schema = backupSchema,
     bool reminderOn = true,
+    String password = 'correct horse',
   }) async {
     final journal = (await tester.runAsync(() async {
       final other = await JournalStore.inMemory(clock: testClock);
@@ -118,7 +119,7 @@ class FakeBackup {
       ),
     ).toJson();
     return jsonEncode({
-      'password': 'correct horse',
+      'password': password,
       'data': {...data, 'schema': schema},
     });
   }

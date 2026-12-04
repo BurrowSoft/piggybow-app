@@ -255,7 +255,7 @@ void main() {
         'a bogus payload, then the real one': utf8.encode('$head,"payload":"AAAA","payload":"$payload"}'),
         'the real payload, then a bogus one': utf8.encode('$head,"payload":"$payload","payload":"AAAA"}'),
         'a changed payload': utf8.encode('$head,"payload":"${base64.encode(flipped)}"}'),
-        'a newer version': utf8.encode('${head.replaceFirst('"version":1', '"version":2')},"payload":"$payload"}'),
+        'a newer version': utf8.encode('${head.replaceFirst('"version":1', '"version":${backupVersion + 1}')},"payload":"$payload"}'),
         'no header at all': utf8.encode('{,"payload":"$payload"}'),
         'a header that is not an object': utf8.encode('[1,"payload":"$payload"}'),
         'not UTF-8': [...utf8.encode(head.substring(0, 20)), 0xFF, ...utf8.encode(good.substring(20))],

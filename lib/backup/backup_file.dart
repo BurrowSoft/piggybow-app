@@ -1,21 +1,29 @@
-// Feature 21, the backup file (version 1): a person's journal, sealed with a
-// password they choose, to move phones or keep a copy, with no account and no
-// server. Free, like every other way out of the app.
+// Feature 21, the backup file: a person's journal, sealed with a password
+// they choose, to move phones or keep a copy, with no account and no server.
+// Free, like every other way out of the app.
 //
-// The file is one small JSON envelope:
+// The file is one small JSON envelope. Version 2, what this build writes
+// (feature 40: the same file on Android and iPhone):
+//   {"format":"piggybow-backup","version":2,
+//    "kdf":{"name":"pbkdf2-hmac-sha256","iterations":…,"salt":"<base64>"},
+//    "cipher":{"name":"aes-256-gcm","nonce":"<base64>"},
+//    "payload":"<base64 ciphertext + 16-byte tag>"}
+// Version 1, which every build still opens:
 //   {"format":"piggybow-backup","version":1,
 //    "kdf":{"name":"argon2id","memoryKiB":…,"iterations":…,"parallelism":…,
 //           "salt":"<base64>"},
-//    "cipher":{"name":"aes-256-gcm","nonce":"<base64>"},
-//    "payload":"<base64 ciphertext + 16-byte tag>"}
-// Argon2id(password in NFC, salt) gives the AES-256-GCM key. The header (all
-// of it but the payload, in this fixed order, no spaces) is the GCM's
-// associated data, so changing any of it fails exactly as a wrong password
-// does. The payload is gzip(JSON) of whatever is sealed; nothing about the
-// journal is in the clear. A fresh random salt and nonce per file.
+//    "cipher":…, "payload":…}
+// The KDF (PBKDF2-HMAC-SHA256 made by the phone itself, or Argon2id in Dart
+// for version 1) gives the AES-256-GCM key from the password in NFC and the
+// salt. The header (all of it but the payload, in this fixed order, no
+// spaces) is the GCM's associated data, so changing any of it fails exactly
+// as a wrong password does. The payload is gzip(JSON) of whatever is sealed;
+// nothing about the journal is in the clear. A fresh random salt and nonce
+// per file.
 //
-// Opening checks the format, the version and the KDF's bounds before any key
-// is made, so a crafted file can't make the phone work for minutes.
+// Opening checks the format, the version and the KDF's bounds (exactly the
+// keys each version writes, nothing more) before any key is made, so a
+// crafted file can't make the phone work for minutes.
 
 import 'dart:convert';
 import 'dart:io'
@@ -30,7 +38,7 @@ import 'package:unorm_dart/unorm_dart.dart' as unorm;
 const backupFormat = 'piggybow-backup';
 
 /// The envelope's version this build writes and the newest it reads.
-const backupVersion = 1;
+const backupVersion = 2;
 
 /// A larger file isn't a Piggybow backup.
 const backupMaxBytes = 50 * 1024 * 1024;
@@ -39,6 +47,36 @@ const backupMaxBytes = 50 * 1024 * 1024;
 /// the format first. The picker reads no further than this into a file
 /// that starts otherwise.
 const backupHeaderPrefix = '{"format":"$backupFormat"';
+
+/// What version 2 writes: PBKDF2-HMAC-SHA256's rounds. A later change to it
+/// is this constant and a test, inside [pbkdf2MinIterations] and
+/// [pbkdf2MaxIterations], the rounds a file may ask for, checked before any
+/// key is made.
+const pbkdf2Iterations = 600000;
+const pbkdf2MinIterations = 600000;
+const pbkdf2MaxIterations = 2000000;
+
+/// The salt a file may carry, in bytes (both versions).
+const backupSaltMinBytes = 16;
+const backupSaltMaxBytes = 64;
+
+/// The longest password version 2's KDF takes, in UTF-8 bytes after NFC.
+const backupPasswordMaxBytes = 4096;
+
+/// The password as both versions' KDFs take it: Unicode NFC, then UTF-8, so
+/// "é" typed on any phone is the same bytes.
+List<int> backupPasswordBytes(String password) =>
+    utf8.encode(unorm.nfc(password));
+
+/// Version 2's KDF: PBKDF2-HMAC-SHA256 of [password] (the bytes
+/// [backupPasswordBytes] gives) and [salt], [iterations] rounds, 32 bytes.
+/// The phone's own (backup_flow.dart's nativePbkdf2), never Dart's.
+typedef Pbkdf2 =
+    Future<List<int>> Function(
+      List<int> password,
+      List<int> salt,
+      int iterations,
+    );
 
 /// Argon2id's cost, carried in each file so later versions can raise it.
 class BackupKdf {
@@ -103,42 +141,57 @@ List<int> _secureBytes(int length) => [
 
 final _aes = AesGcm.with256bits();
 
-/// The header as [version] writes it: sealing passes [backupVersion], opening
-/// the file's own version, so a later build still opens older files.
-Map<String, Object?> _header(
+/// A file's header, checked: its version, its KDF's settings (Argon2id's
+/// for version 1, PBKDF2's rounds for version 2), its salt and its nonce.
+/// What a key is made from, and what the payload opens with.
+typedef BackupParams = ({
   int version,
-  BackupKdf kdf,
-  List<int> salt,
-  List<int> nonce,
-) => {
+  BackupKdf? argon2,
+  int? rounds,
+  Uint8List salt,
+  Uint8List nonce,
+});
+
+/// The header as [params] says: sealing writes this build's, opening
+/// rebuilds the file's own from its checked values, so a later build still
+/// opens older files. Version 1's is byte for byte what version 1 wrote.
+Map<String, Object?> _header(BackupParams params) => {
   'format': backupFormat,
-  'version': version,
-      'kdf': {
-        'name': 'argon2id',
-        'memoryKiB': kdf.memoryKiB,
-        'iterations': kdf.iterations,
-        'parallelism': kdf.parallelism,
-        'salt': base64.encode(salt),
-      },
-      'cipher': {'name': 'aes-256-gcm', 'nonce': base64.encode(nonce)},
-    };
+  'version': params.version,
+  'kdf': params.version == 1
+      ? {
+          'name': 'argon2id',
+          'memoryKiB': params.argon2!.memoryKiB,
+          'iterations': params.argon2!.iterations,
+          'parallelism': params.argon2!.parallelism,
+          'salt': base64.encode(params.salt),
+        }
+      : {
+          'name': 'pbkdf2-hmac-sha256',
+          'iterations': params.rounds,
+          'salt': base64.encode(params.salt),
+        },
+  'cipher': {'name': 'aes-256-gcm', 'nonce': base64.encode(params.nonce)},
+};
 
 List<int> _aad(Map<String, Object?> header) => utf8.encode(jsonEncode(header));
 
-/// The password in Unicode NFC, so "é" typed on any phone is the same bytes.
-Future<SecretKey> _key(String password, List<int> salt, BackupKdf kdf) =>
+/// Version 1's key: Argon2id in Dart.
+Future<SecretKey> _argon2Key(String password, List<int> salt, BackupKdf kdf) =>
     Argon2id(
       parallelism: kdf.parallelism,
       memory: kdf.memoryKiB,
       iterations: kdf.iterations,
       hashLength: 32,
     ).deriveKey(
-      secretKey: SecretKey(utf8.encode(unorm.nfc(password))),
+      secretKey: SecretKey(backupPasswordBytes(password)),
       nonce: salt,
     );
 
-/// [data] (anything JSON can hold, and [BackupBytes]) as a backup file's
-/// text. The file [sealBackupToFile] writes, as one string.
+/// [data] (anything JSON can hold, and [BackupBytes]) as a version 1 backup
+/// file's text. This build writes version 2 ([sealBackupV2ToFile]); version
+/// 1 files are made only by tests, to check that they still open.
+@visibleForTesting
 Future<String> sealBackup(
   Object? data,
   String password, {
@@ -146,24 +199,78 @@ Future<String> sealBackup(
   RandomBytes randomBytes = _secureBytes,
 }) async {
   final text = BytesBuilder(copy: false);
-  await _seal(data, password, kdf, randomBytes, text.add);
+  await _sealV1(data, password, kdf, randomBytes, text.add);
   return utf8.decode(text.takeBytes());
 }
 
-/// [data] sealed as [sealBackup] does, written to the file at [path] a piece
-/// at a time: the whole file's text is never in memory, only its payload's
-/// bytes. A file left half written by a failure is deleted.
+/// [data] sealed as [sealBackup] does (version 1), written to the file at
+/// [path] a piece at a time.
+@visibleForTesting
 Future<void> sealBackupToFile(
   String path,
   Object? data,
   String password, {
   BackupKdf kdf = BackupKdf.v1,
   RandomBytes randomBytes = _secureBytes,
+}) => _toFile(path, (write) => _sealV1(data, password, kdf, randomBytes, write));
+
+/// A new version 2 file's random parts: a fresh salt and nonce.
+({Uint8List salt, Uint8List nonce}) newBackupSaltAndNonce({
+  RandomBytes randomBytes = _secureBytes,
+}) => (
+  salt: Uint8List.fromList(randomBytes(16)),
+  nonce: Uint8List.fromList(randomBytes(12)),
+);
+
+/// [data] sealed as version 2 with [key] (Pbkdf2's 32 bytes, made for
+/// [salt] at [rounds] before: the key comes from the phone, outside this
+/// isolate), written to the file at [path] a piece at a time: the whole
+/// file's text is never in memory, only its payload's bytes. A file left
+/// half written by a failure is deleted.
+Future<void> sealBackupV2ToFile(
+  String path,
+  Object? data, {
+  required List<int> key,
+  required Uint8List salt,
+  required Uint8List nonce,
+  int rounds = pbkdf2Iterations,
+}) => _toFile(
+  path,
+  (write) => _sealWith(
+    data,
+    (version: 2, argon2: null, rounds: rounds, salt: salt, nonce: nonce),
+    SecretKey(key),
+    write,
+  ),
+);
+
+/// [data] sealed as [sealBackupV2ToFile] does, as one string.
+Future<String> sealBackupV2(
+  Object? data, {
+  required List<int> key,
+  required Uint8List salt,
+  required Uint8List nonce,
+  int rounds = pbkdf2Iterations,
 }) async {
+  final text = BytesBuilder(copy: false);
+  await _sealWith(
+    data,
+    (version: 2, argon2: null, rounds: rounds, salt: salt, nonce: nonce),
+    SecretKey(key),
+    text.add,
+  );
+  return utf8.decode(text.takeBytes());
+}
+
+/// What [seal] writes, into the file at [path]; deleted if it fails.
+Future<void> _toFile(
+  String path,
+  Future<void> Function(void Function(List<int> bytes) write) seal,
+) async {
   final file = File(path);
   final out = file.openSync(mode: FileMode.writeOnly);
   try {
-    await _seal(data, password, kdf, randomBytes, out.writeFromSync);
+    await seal(out.writeFromSync);
     out.closeSync();
   } on Object {
     out.closeSync();
@@ -183,22 +290,36 @@ abstract class BackupBytes {
   String toJson() => base64.encode(read());
 }
 
-Future<void> _seal(
+Future<void> _sealV1(
   Object? data,
   String password,
   BackupKdf kdf,
   RandomBytes randomBytes,
   void Function(List<int> bytes) write,
 ) async {
-  final salt = randomBytes(16);
-  final nonce = randomBytes(12);
-  final header = _header(backupVersion, kdf, salt, nonce);
+  final salt = Uint8List.fromList(randomBytes(16));
+  final nonce = Uint8List.fromList(randomBytes(12));
   // The key first: Argon2id's memory is let go before the payload is built.
-  final key = await _key(password, salt, kdf);
+  final key = await _argon2Key(password, salt, kdf);
+  await _sealWith(
+    data,
+    (version: 1, argon2: kdf, rounds: null, salt: salt, nonce: nonce),
+    key,
+    write,
+  );
+}
+
+Future<void> _sealWith(
+  Object? data,
+  BackupParams params,
+  SecretKey key,
+  void Function(List<int> bytes) write,
+) async {
+  final header = _header(params);
   final box = await _aes.encrypt(
     gzipJson(data),
     secretKey: key,
-    nonce: nonce,
+    nonce: params.nonce,
     aad: _aad(header),
   );
   writeSealedFile(header, box.cipherText, box.mac.bytes, write);
@@ -271,8 +392,28 @@ Uint8List _bytes(Object? value) {
   }
 }
 
-/// What [file] holds, with [password]; throws a [BackupException] otherwise.
-Future<Object?> openBackup(String file, String password) async {
+/// Standard base64 only: its alphabet, whole groups, padding only at the
+/// end, and nothing the decoder would forgive (the URL-safe alphabet, no
+/// padding, bits left over), so a value reads only as it was written.
+Uint8List _strictBytes(Object? value) {
+  if (value is! String || !_base64.hasMatch(value)) throw const NotABackup();
+  final bytes = _bytes(value);
+  if (base64.encode(bytes) != value) throw const NotABackup();
+  return bytes;
+}
+
+final _base64 = RegExp(
+  r'^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$',
+);
+
+/// What [file] holds, with [password] (version 1) or [v2Key] (version 2:
+/// the phone's Pbkdf2, made for the file's own salt and rounds, which
+/// [peekBackupParams] gives); throws a [BackupException] otherwise.
+Future<Object?> openBackup(
+  String file,
+  String password, {
+  List<int>? v2Key,
+}) async {
   if (file.length > backupMaxBytes) throw const NotABackup();
   final Object? decoded;
   try {
@@ -281,13 +422,57 @@ Future<Object?> openBackup(String file, String password) async {
     throw const NotABackup();
   }
   if (decoded is! Map<String, Object?>) throw const NotABackup();
-  final params = _params(decoded);
+  final params = _params(decoded, withPayload: true);
   final sealed = _bytes(decoded['payload']);
-  return _openPayload(
-    params,
-    sealed,
-    await _key(password, params.salt, params.kdf),
-  );
+  return _openPayload(params, sealed, await _keyFor(params, password, v2Key));
+}
+
+/// The key [params] needs: Argon2id's from [password] for version 1, or
+/// [v2Key] for version 2, which only the phone makes.
+Future<SecretKey> _keyFor(
+  BackupParams params,
+  String password,
+  List<int>? v2Key,
+) async {
+  if (params.version == 1) {
+    return _argon2Key(password, params.salt, params.argon2!);
+  }
+  if (v2Key == null || v2Key.length != 32) {
+    throw StateError("a version ${params.version} file needs the phone's key");
+  }
+  return SecretKey(v2Key);
+}
+
+/// The checked header of the backup file at [path], read as [openBackupFile]
+/// reads it (its first bytes, or the whole file if laid out otherwise),
+/// without a key: what version 2's key is made from.
+Future<BackupParams> peekBackupParams(String path) async {
+  final RandomAccessFile file;
+  try {
+    file = File(path).openSync();
+  } on FileSystemException {
+    throw const NotABackup();
+  }
+  try {
+    final length = file.lengthSync();
+    if (length > backupMaxBytes) throw const NotABackup();
+    if (_laidOut(file, length) case (final header, _, _)) {
+      return _params(header, withPayload: false);
+    }
+    file.setPositionSync(0);
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(file.readSync(length)));
+    } on FormatException {
+      throw const NotABackup();
+    }
+    if (decoded is! Map<String, Object?>) throw const NotABackup();
+    return _params(decoded, withPayload: true);
+  } on FileSystemException {
+    throw const NotABackup();
+  } finally {
+    file.closeSync();
+  }
 }
 
 /// What the file at [path] holds, with [password], as [openBackup] reads
@@ -297,14 +482,18 @@ Future<Object?> openBackup(String file, String password) async {
 /// slice at a time, and its JSON decoded from the gunzipped bytes as they
 /// come. Any other file is read whole, as [openBackup] reads it, so every
 /// file that opened before still opens, and no other.
-Future<Object?> openBackupFile(String path, String password) async {
+Future<Object?> openBackupFile(
+  String path,
+  String password, {
+  List<int>? v2Key,
+}) async {
   final RandomAccessFile file;
   try {
     file = File(path).openSync();
   } on FileSystemException {
     throw const NotABackup();
   }
-  _Params? params;
+  BackupParams? params;
   SecretKey? key;
   Uint8List? sealed;
   String? whole;
@@ -312,8 +501,8 @@ Future<Object?> openBackupFile(String path, String password) async {
     final length = file.lengthSync();
     if (length > backupMaxBytes) throw const NotABackup();
     if (_laidOut(file, length) case (final header, final from, final end)) {
-      params = _params(header);
-      key = await _key(password, params.salt, params.kdf);
+      params = _params(header, withPayload: false);
+      key = await _keyFor(params, password, v2Key);
       sealed = payloadFrom(file, from, end);
     }
     if (sealed == null) {
@@ -329,7 +518,7 @@ Future<Object?> openBackupFile(String path, String password) async {
   } finally {
     file.closeSync();
   }
-  if (whole != null) return openBackup(whole, password);
+  if (whole != null) return openBackup(whole, password, v2Key: v2Key);
   return _openPayload(params!, sealed!, key!);
 }
 
@@ -435,21 +624,33 @@ Uint8List? payloadFrom(
   return written == out.length ? out : null;
 }
 
-typedef _Params = ({
-  int version,
-  BackupKdf kdf,
-  Uint8List salt,
-  Uint8List nonce,
-});
+/// Whether [map] has exactly [keys], no more and no fewer.
+bool _exactly(Map<String, Object?> map, Set<String> keys) =>
+    map.length == keys.length && map.keys.every(keys.contains);
 
 /// The header's checks, in this order, before any key is made: what the
-/// payload opens with. [BackupTooNew] for a newer version, [NotABackup] for
-/// anything else this build doesn't write or allow.
-_Params _params(Map<String, Object?> decoded) {
+/// payload opens with. Exactly the keys each version writes, at every level
+/// ([withPayload]: the whole file's, with its payload), each of its type;
+/// each version's own KDF and no other; every bound. [BackupTooNew] for a
+/// newer version, [NotABackup] for anything else this build doesn't write
+/// or allow.
+BackupParams _params(
+  Map<String, Object?> decoded, {
+  required bool withPayload,
+}) {
   if (decoded['format'] != backupFormat) throw const NotABackup();
   final version = decoded['version'];
   if (version is! int || version < 1) throw const NotABackup();
   if (version > backupVersion) throw const BackupTooNew();
+  if (!_exactly(decoded, {
+    'format',
+    'version',
+    'kdf',
+    'cipher',
+    if (withPayload) 'payload',
+  })) {
+    throw const NotABackup();
+  }
 
   final kdfField = decoded['kdf'];
   final cipherField = decoded['cipher'];
@@ -457,32 +658,72 @@ _Params _params(Map<String, Object?> decoded) {
       cipherField is! Map<String, Object?>) {
     throw const NotABackup();
   }
-  if (kdfField['name'] != 'argon2id' || cipherField['name'] != 'aes-256-gcm') {
+  if (!_exactly(cipherField, {'name', 'nonce'}) ||
+      cipherField['name'] != 'aes-256-gcm') {
     throw const NotABackup();
   }
-  final memory = kdfField['memoryKiB'];
-  final iterations = kdfField['iterations'];
-  final parallelism = kdfField['parallelism'];
-  if (memory is! int || iterations is! int || parallelism is! int) {
-    throw const NotABackup();
+
+  BackupKdf? argon2;
+  int? rounds;
+  if (version == 1) {
+    if (!_exactly(kdfField, {
+          'name',
+          'memoryKiB',
+          'iterations',
+          'parallelism',
+          'salt',
+        }) ||
+        kdfField['name'] != 'argon2id') {
+      throw const NotABackup();
+    }
+    final memory = kdfField['memoryKiB'];
+    final iterations = kdfField['iterations'];
+    final parallelism = kdfField['parallelism'];
+    if (memory is! int || iterations is! int || parallelism is! int) {
+      throw const NotABackup();
+    }
+    argon2 = BackupKdf(
+      memoryKiB: memory,
+      iterations: iterations,
+      parallelism: parallelism,
+    );
+    if (!argon2.withinBounds) throw const NotABackup();
+  } else {
+    if (!_exactly(kdfField, {'name', 'iterations', 'salt'}) ||
+        kdfField['name'] != 'pbkdf2-hmac-sha256') {
+      throw const NotABackup();
+    }
+    final iterations = kdfField['iterations'];
+    if (iterations is! int || !pbkdf2RoundsWithinBounds(iterations)) {
+      throw const NotABackup();
+    }
+    rounds = iterations;
   }
-  final kdf = BackupKdf(
-    memoryKiB: memory,
-    iterations: iterations,
-    parallelism: parallelism,
-  );
-  if (!kdf.withinBounds) throw const NotABackup();
-  final salt = _bytes(kdfField['salt']);
-  final nonce = _bytes(cipherField['nonce']);
-  if (salt.length < 16 || salt.length > 64) throw const NotABackup();
+  final salt = _strictBytes(kdfField['salt']);
+  final nonce = _strictBytes(cipherField['nonce']);
+  if (!backupSaltWithinBounds(salt.length)) throw const NotABackup();
   if (nonce.length != 12) throw const NotABackup();
-  return (version: version, kdf: kdf, salt: salt, nonce: nonce);
+  return (
+    version: version,
+    argon2: argon2,
+    rounds: rounds,
+    salt: salt,
+    nonce: nonce,
+  );
 }
+
+/// The rounds a version 2 file may ask for.
+bool pbkdf2RoundsWithinBounds(int rounds) =>
+    rounds >= pbkdf2MinIterations && rounds <= pbkdf2MaxIterations;
+
+/// The salt a file may carry, by its length in bytes.
+bool backupSaltWithinBounds(int bytes) =>
+    bytes >= backupSaltMinBytes && bytes <= backupSaltMaxBytes;
 
 /// The payload ([sealed]: the ciphertext, then the 16-byte tag) opened with
 /// [key], gunzipped and decoded.
 Future<Object?> _openPayload(
-  _Params params,
+  BackupParams params,
   Uint8List sealed,
   SecretKey key,
 ) async {
@@ -496,21 +737,20 @@ Future<Object?> _openPayload(
 }
 
 Future<List<int>> _decrypt(
-  _Params params,
+  BackupParams params,
   Uint8List sealed,
   SecretKey key,
 ) async {
-  final (:version, :kdf, :salt, :nonce) = params;
   try {
     // Views into the payload's bytes, not copies of them.
     return await _aes.decrypt(
       SecretBox(
         Uint8List.sublistView(sealed, 0, sealed.length - 16),
-        nonce: nonce,
+        nonce: params.nonce,
         mac: Mac(Uint8List.sublistView(sealed, sealed.length - 16)),
       ),
       secretKey: key,
-      aad: _aad(_header(version, kdf, salt, nonce)),
+      aad: _aad(_header(params)),
     );
   } on SecretBoxAuthenticationError {
     throw const BackupWontOpen();

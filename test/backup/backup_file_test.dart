@@ -203,7 +203,7 @@ void main() {
 
     test('made by a newer Piggybow', () async {
       await expectLater(
-        openBackup(edited(await seal(), (m) => m['version'] = 2), 'x'),
+        openBackup(edited(await seal(), (m) => m['version'] = backupVersion + 1), 'x'),
         throwsA(isA<BackupTooNew>()),
       );
     });

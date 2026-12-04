@@ -2,7 +2,9 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import '../../backup/backup_file.dart';
 import '../../backup/backup_flow.dart';
@@ -43,6 +45,7 @@ class _PasswordField extends StatelessWidget {
     this.autofocus = false,
     this.onSubmitted,
     this.toggle,
+    this.newPassword = false,
   });
 
   final String id;
@@ -55,6 +58,11 @@ class _PasswordField extends StatelessWidget {
 
   /// The show/hide eye, on the first field.
   final Widget? toggle;
+
+  /// A new backup's password: kept within what its key is made from
+  /// ([backupPasswordMaxBytes]). Restoring takes any length, as older
+  /// backups were made with any.
+  final bool newPassword;
 
   @override
   Widget build(BuildContext context) => TestId.container(
@@ -72,11 +80,27 @@ class _PasswordField extends StatelessWidget {
         autocorrect: false,
         enableSuggestions: false,
         enableIMEPersonalizedLearning: false,
+        inputFormatters: newPassword ? const [_PasswordBytesLimit()] : null,
         onSubmitted: onSubmitted,
         decoration: decoration,
       ),
     ),
   );
+}
+
+/// A new backup's password within [backupPasswordMaxBytes] (UTF-8, after
+/// NFC): an edit past it is left out whole, so nothing typed is cut in the
+/// middle.
+class _PasswordBytesLimit extends TextInputFormatter {
+  const _PasswordBytesLimit();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => backupPasswordBytes(newValue.text).length > backupPasswordMaxBytes
+      ? oldValue
+      : newValue;
 }
 
 /// A zero-width space: a line may break there, and nothing shows.
@@ -194,7 +218,7 @@ class _BackupScreenState extends State<BackupScreen> {
   Future<void> _backUp() async {
     final l10n = AppLocalizations.of(context);
     final password = _password.text;
-    final error = password.characters.length < backupMinPassword
+    final error = unorm.nfc(password).characters.length < backupMinPassword
         ? l10n.backupTooShort(backupMinPassword)
         : password != _again.text
         ? l10n.backupMismatch
@@ -262,6 +286,7 @@ class _BackupScreenState extends State<BackupScreen> {
             const SizedBox(height: 16),
             _PasswordField(
               id: 'backup-password',
+              newPassword: true,
               label: l10n.backupPassword,
               controller: _password,
               shown: _shown,
@@ -275,6 +300,7 @@ class _BackupScreenState extends State<BackupScreen> {
             const SizedBox(height: 12),
             _PasswordField(
               id: 'backup-again',
+              newPassword: true,
               label: l10n.backupPasswordAgain,
               controller: _again,
               shown: _shown,
