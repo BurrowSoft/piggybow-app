@@ -59,14 +59,18 @@ void main() {
       await tester.tapId('goal-submit');
       await tester.pumpAndSettle();
       expect(byId('goal-submit'), findsOneWidget, reason: 'still the form');
-      expect(await tester.runAsync(app.journal.activeGoal), isNull);
+      expect(await tester.runAsync(app.journal.goals), isEmpty);
 
       await tester.enterId('goal-start', '100');
       expect(find.text(aboveTarget), findsNothing);
       await tester.tapId('goal-submit');
       await settle(tester, byId('goal-card'));
-      final goal = (await tester.runAsync(app.journal.activeGoal))!;
-      expect((goal.targetMinor, goal.startMinor), (10000, 10000));
+      // Saved, and so reached at once (not the active goal any more).
+      final goals = (await tester.runAsync(app.journal.goals))!;
+      expect(
+        [for (final g in goals) (g.name, g.targetMinor, g.startMinor)],
+        [('Bike', 10000, 10000)],
+      );
     });
 
     testWidgets('setup ("Saving for something?"): the same', (tester) async {
@@ -84,7 +88,7 @@ void main() {
       await tester.tapId('onb-goal-start');
       await tester.pumpAndSettle();
       tester.expectScreen('onb-goal');
-      expect(await tester.runAsync(app.journal.activeGoal), isNull);
+      expect(await tester.runAsync(app.journal.goals), isEmpty);
     });
 
     testWidgets('the editor: a goal amount lowered below what was already '
