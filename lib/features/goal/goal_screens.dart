@@ -157,10 +157,18 @@ class _GoalEditScreenState extends State<GoalEditScreen> {
     }
     if (parsed == null) return null;
     return switch (parsed.problem) {
-      null => null,
+      null => _aboveTarget(parsed.minor!) ? l10n.goalStartAboveTarget : null,
       AmountProblem.tooBig => l10n.addAmountTooBig,
       _ => l10n.addAmountError,
     };
+  }
+
+  /// "Already saved" above the goal amount: the goal would be reached, and
+  /// read-only, the moment it's saved. The same amount is fine. Only this
+  /// form checks it: goals saved before it did still load and restore.
+  bool _aboveTarget(int start) {
+    final target = parseAmount(_target.text, _currency!).minor;
+    return target != null && start > target;
   }
 
   Future<void> _submit() async {

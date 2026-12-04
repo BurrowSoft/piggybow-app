@@ -82,7 +82,7 @@ void main() {
       expect(
         find.descendant(
           of: byId('me-pig-tips'),
-          matching: find.text("Off: your pig's built-in tips"),
+          matching: find.text("Off. Home shows your pig's built-in tips."),
         ),
         findsOneWidget,
       );

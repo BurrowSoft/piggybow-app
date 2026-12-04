@@ -358,6 +358,42 @@ void main() {
       expect(plain(await target.snapshot()), plain(backup));
     });
 
+    // The goal form refuses "Already saved" above the goal amount, but goals
+    // saved before it did are in journals and backups: the store, the
+    // snapshot and a restore keep taking them (the check is the form's only).
+    test('a goal with more already saved than its amount comes back, through '
+        'a sealed file', () async {
+      await fill(store);
+      await store.putGoal(
+        goal(
+          'g-over',
+          GoalStatus.active,
+        ).copyWith(targetMinor: 10000, startMinor: 50000),
+        allowAnother: true,
+      );
+      final before = await store.snapshot();
+      expect(
+        (
+          before.goals['g-over']!['target_minor'],
+          before.goals['g-over']!['start_minor'],
+        ),
+        (10000, 50000),
+      );
+      final file = await sealBackup(
+        BackupSnapshot(journal: before, prefs: prefs).toJson(),
+        'correct horse',
+        kdf: fast,
+      );
+      final back = BackupSnapshot.fromJson(
+        await openBackup(file, 'correct horse'),
+      );
+      final target = await other();
+      await target.replaceWith(back.journal);
+      expect(plain(await target.snapshot()), plain(before));
+      final over = (await target.goal('g-over'))!;
+      expect((over.targetMinor, over.startMinor), (10000, 50000));
+    });
+
     test('a failure halfway leaves the old journal exactly as it was', () async {
       await fill(store);
       final backup = await store.snapshot();
