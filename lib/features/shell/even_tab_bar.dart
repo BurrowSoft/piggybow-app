@@ -2,6 +2,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
 
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 
 /// One tab of [EvenTabBar].
@@ -345,6 +346,9 @@ class _EvenTabDestinationState extends State<_EvenTabDestination>
   );
   final GlobalKey _iconKey = GlobalKey();
 
+  /// The ink's focus: its ring is drawn on the indicator (F3).
+  final FocusNode _focus = FocusNode(debugLabel: 'tab');
+
   @override
   void didUpdateWidget(_EvenTabDestination old) {
     super.didUpdateWidget(old);
@@ -356,6 +360,7 @@ class _EvenTabDestinationState extends State<_EvenTabDestination>
   @override
   void dispose() {
     _selection.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -378,7 +383,10 @@ class _EvenTabDestinationState extends State<_EvenTabDestination>
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
+        FocusRing.around(
+          focusNode: _focus,
+          shape: FocusRingShape.stadium,
+          child: SizedBox(
           key: _iconKey,
           width: 64,
           height: 32,
@@ -396,6 +404,7 @@ class _EvenTabDestinationState extends State<_EvenTabDestination>
               ),
             ],
           ),
+        ),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -434,6 +443,7 @@ class _EvenTabDestinationState extends State<_EvenTabDestination>
                   excludeFromSemantics: true,
                   child: _IndicatorInk(
                     iconKey: _iconKey,
+                    focusNode: _focus,
                     customBorder: theme.indicatorShape ?? const StadiumBorder(),
                     overlayColor: theme.overlayColor,
                     onTap: widget.onTap,
@@ -486,6 +496,7 @@ class _IndicatorInk extends InkResponse {
     super.customBorder,
     super.overlayColor,
     super.onTap,
+    super.focusNode,
     super.child,
   }) : super(containedInkWell: true, highlightColor: Colors.transparent);
 

@@ -11,6 +11,7 @@ import '../../core/chip_label.dart';
 import '../../core/clock.dart' show Clock, wireDate;
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/percent.dart';
 import '../../core/plan_bar.dart';
 import '../../core/semantics_id.dart';
@@ -1049,9 +1050,18 @@ class _GoalCard extends StatelessWidget {
     return TestId(
       id,
       button: true,
-      child: Card(
+      // Card's own 4 dp margin, outside the ring, so the ring sits on the
+      // card's edge (F3).
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: FocusRing(
+        radius: 12,
+        insets: EdgeInsets.zero,
+        builder: (_, focus) => Card(
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          focusNode: focus,
           onTap: () => context.push(GoalRoutes.detail(goal.id)),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -1104,6 +1114,8 @@ class _GoalCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+      ),
       ),
     );
   }

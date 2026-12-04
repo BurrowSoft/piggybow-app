@@ -7,6 +7,7 @@ import '../../core/app_lock.dart';
 import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../core/system_bars.dart';
@@ -90,13 +91,19 @@ class _PinPadState extends State<PinPad> {
             excludeSemantics: true,
             child: SizedBox.square(
               dimension: 72,
-              child: Material(
-                color: palette.pillBackground,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: onTap,
-                  child: Center(child: child),
+              // The ring round the key (F3).
+              child: FocusRing(
+                shape: FocusRingShape.circle,
+                insets: EdgeInsets.zero,
+                builder: (_, focus) => Material(
+                  color: palette.pillBackground,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    focusNode: focus,
+                    onTap: onTap,
+                    child: Center(child: child),
+                  ),
                 ),
               ),
             ),
