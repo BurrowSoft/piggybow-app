@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+name: "PR 228 - Me, Appearance: MODE (system, light or dark) chosen, its row then checked"
+tags: [pr228]
+# env: MODE. From anywhere in the app, or with it stopped; ends on Me.
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: "add-amount|theme-sheet|plus-screen"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 20000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "me-theme-${MODE}" }
+- tapOn:
+    id: me-theme-${MODE}
+- extendedWaitUntil:
+    visible:
+      id: me-theme-${MODE}
+      checked: true
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
