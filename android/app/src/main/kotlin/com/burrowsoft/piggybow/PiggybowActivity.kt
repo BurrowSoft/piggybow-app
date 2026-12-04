@@ -1,5 +1,6 @@
 package com.burrowsoft.piggybow
 
+import android.app.UiModeManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -38,6 +39,39 @@ class PiggybowActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
         // Not on a re-creation: that start was answered the first time.
         if (savedInstanceState == null) noteLaunchAction(intent)
+        // Me → Appearance as the app's night mode, from the saved choice (a
+        // phone-backup restore or an update brings the choice, never the
+        // mode): this start's launch screen was the phone's, the next one
+        // is the app's. Nothing new, nothing set.
+        setNightMode(savedAppearance())
+    }
+
+    // Me → Appearance as saved by Flutter (LaunchNightMode), read directly:
+    // no engine, no channel. Null when there's none, or it can't be read.
+    private fun savedAppearance(): String? =
+        try {
+            getSharedPreferences(LaunchNightMode.FLUTTER_PREFS, Context.MODE_PRIVATE)
+                .getString(LaunchNightMode.APPEARANCE_KEY, null)
+        } catch (e: Exception) {
+            null
+        }
+
+    // Android 12+: [appearance] as Piggybow's own night mode, kept by Android
+    // for the next start's launch screen; only when it changes. Before
+    // Android 12, or if it fails, the launch screen follows the phone, as before.
+    private fun setNightMode(appearance: String?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        try {
+            val wanted = LaunchNightMode.modeFor(appearance)
+            val store = getSharedPreferences(LaunchNightMode.FILE, Context.MODE_PRIVATE)
+            val last = if (store.contains(LaunchNightMode.LAST)) store.getInt(LaunchNightMode.LAST, 0) else null
+            if (!LaunchNightMode.needsSet(last, wanted)) return
+            val manager = getSystemService(UiModeManager::class.java) ?: return
+            manager.setApplicationNightMode(wanted)
+            store.edit().putInt(LaunchNightMode.LAST, wanted).apply()
+        } catch (e: Exception) {
+            // Not set: tried again at the next change or start.
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -126,6 +160,10 @@ class PiggybowActivity : FlutterFragmentActivity() {
                         WidgetStore.save(this, snapshot)
                         PiggybowWidget.drawAll(this)
                     }
+                    result.success(null)
+                } else if (call.method == SET_NIGHT_MODE) {
+                    // Me → Appearance changed, or Delete everything (lib/core/device.dart).
+                    setNightMode(call.arguments as? String)
                     result.success(null)
                 } else if (call.method == APP_ICON) {
                     // The app icon on now (feature 44): the enabled launcher alias's pig.
@@ -392,6 +430,7 @@ class PiggybowActivity : FlutterFragmentActivity() {
         const val OPEN_NOTIFICATION_SETTINGS = "openNotificationSettings"
         const val ANDROID_SDK = "androidSdk"
         const val ACTION_TIMEOUT = "actionTimeout"
+        const val SET_NIGHT_MODE = "setNightMode"
         const val TAKE_LAUNCH_ACTION = "takeLaunchAction"
         const val LAUNCH_ACTION = "launchAction"
         const val ADD_SPEND = "addSpend"
