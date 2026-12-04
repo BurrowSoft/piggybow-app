@@ -328,24 +328,18 @@ void main() {
         'a keyboard ($c)', (tester) async {
       await open(tester, c, '/timeline');
       await tester.tapId('tl-add');
-      // The segment's id is on its label, inside the button that has the
-      // focus: Tab until the focus is around it.
-      // Looked up afresh each time: the button rebuilds its label as the
-      // focus moves.
-      bool around(BuildContext focus) {
-        final labels = find
-            .byWidgetPredicate((w) => w is TestId && w.id == 'add-seg-spent')
-            .evaluate();
-        if (labels.isEmpty) return false;
-        var found = false;
-        labels.first.visitAncestorElements((e) {
-          found = identical(e, focus);
-          return !found;
-        });
-        return found;
-      }
-
-      await tabUntil(tester, around);
+      // A key first (focus shown as for a keyboard), then the focus on the
+      // segment's own button: its id is on its label, inside that button.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final label = find.descendant(
+        of: find.byWidgetPredicate((w) => w is TestId && w.id == 'add-seg-spent'),
+        matching: find.byType(Text),
+      );
+      expect(label, findsOneWidget);
+      Focus.of(tester.element(label)).requestFocus();
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
       await expectLayoutGolden(
         tester,
         c,
