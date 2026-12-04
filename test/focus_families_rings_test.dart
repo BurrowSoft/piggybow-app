@@ -198,19 +198,23 @@ void main() {
       FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
       expect(side.resolve({WidgetState.focused}), isNot(ring), reason: 'by touch');
       expect(side.resolve({WidgetState.focused})?.color, theme.colorScheme.outline);
-      // By touch, Material 3's own overlays, unchanged.
+      // By touch, Material 3's own overlays, unchanged: Flutter's own
+      // arithmetic for them (its defaults use withOpacity).
       final s = theme.colorScheme;
       expect(
         overlay.resolve({WidgetState.focused}),
-        s.onSurface.withValues(alpha: 0.1),
+        // ignore: deprecated_member_use
+        s.onSurface.withOpacity(0.1),
       );
       expect(
         overlay.resolve({WidgetState.pressed, WidgetState.selected}),
-        s.onSecondaryContainer.withValues(alpha: 0.1),
+        // ignore: deprecated_member_use
+        s.onSecondaryContainer.withOpacity(0.1),
       );
       expect(
         overlay.resolve({WidgetState.hovered}),
-        s.onSurface.withValues(alpha: 0.08),
+        // ignore: deprecated_member_use
+        s.onSurface.withOpacity(0.08),
       );
       expect(overlay.resolve({}), isNull);
     });

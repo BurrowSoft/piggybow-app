@@ -350,20 +350,21 @@ ThemeData buildTheme(
         // The ring wraps the whole button (Flutter draws one outline for
         // it), so the focused segment's own cue is a fill of the text colour
         // at 12% with a key (option b, UX). Otherwise Material 3's own
-        // overlays, spelled out: a theme overlay replaces its default whole.
+        // overlays, spelled out as it computes them (an opacity rounded to
+        // an 8-bit alpha): a theme overlay replaces its default whole.
         overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (ring(states) != null) return palette.text.withValues(alpha: 0.12);
           final on = states.contains(WidgetState.selected)
               ? scheme.onSecondaryContainer
               : scheme.onSurface;
           if (states.contains(WidgetState.pressed)) {
-            return on.withValues(alpha: 0.1);
+            return on.withAlpha((255 * 0.1).round());
           }
           if (states.contains(WidgetState.hovered)) {
-            return on.withValues(alpha: 0.08);
+            return on.withAlpha((255 * 0.08).round());
           }
           if (states.contains(WidgetState.focused)) {
-            return on.withValues(alpha: 0.1);
+            return on.withAlpha((255 * 0.1).round());
           }
           return null;
         }),
