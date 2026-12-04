@@ -66,7 +66,7 @@ abstract interface class NotificationPermission {
   Future<void> openSettings();
 }
 
-/// The channel MainActivity.kt answers on, and its methods (tests check that
+/// The channel PiggybowActivity.kt answers on, and its methods (tests check that
 /// both sides use these names).
 const settingsChannel = 'com.burrowsoft.piggybow/settings';
 const openNotificationSettingsMethod = 'openNotificationSettings';
@@ -78,7 +78,7 @@ const takeLaunchActionMethod = 'takeLaunchAction';
 const launchActionMethod = 'launchAction';
 const addSpendAction = 'addSpend';
 
-/// The home-screen widget's taps (MainActivity.kt): its "+", and the widget
+/// The home-screen widget's taps (PiggybowActivity.kt): its "+", and the widget
 /// itself. Either way the app lock, if on, comes back first.
 const widgetAddSpendAction = 'widgetAddSpend';
 const widgetOpenAction = 'widgetOpen';

@@ -6,7 +6,7 @@ import '../../core/local_day.dart';
 import '../../core/local_prefs.dart';
 import '../../rating_rules/rating_rules.dart';
 
-/// The channel MainActivity.kt and AppDelegate.swift answer on, and its one
+/// The channel PiggybowActivity.kt and AppDelegate.swift answer on, and its one
 /// method (tests check that all three sides use these names).
 const reviewChannel = 'com.burrowsoft.piggybow/review';
 const requestReviewMethod = 'requestReview';
