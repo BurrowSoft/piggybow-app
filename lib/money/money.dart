@@ -73,6 +73,19 @@ ParsedAmount parseAmount(String text, String currency, {bool allowZero = false})
   return (minor: minor, problem: null);
 }
 
+/// Whether [text] is an amount of 0 or less: 0, or anything with a minus sign
+/// in front (a phone's number keypad types one: "-506"). [parseAmount] can't
+/// use either. A plan's field then asks for a plan above 0, while any other
+/// text it can't read keeps the field's own line.
+bool amountZeroOrLess(String text, String currency) {
+  final t = text.trim();
+  if (t.startsWith('-') || t.startsWith(_minusSign)) return true;
+  return parseAmount(t, currency).problem == AmountProblem.zero;
+}
+
+/// The typographic minus sign (U+2212), which some keyboards type for "-".
+final _minusSign = String.fromCharCode(0x2212);
+
 /// [minor] units of [currency] as the [locale] shows money: (123456, THB, en_US) → "฿1,234.56";
 /// (123456, EUR, de_DE) → "1.234,56 €" with a no-break space. Equal to intl's own output.
 String formatMoney(int minor, String currency, String locale) {
