@@ -187,9 +187,32 @@ void main() {
         expect(side!.resolve(states), ring, reason: '$states, with a key');
       }
       expect(side!.resolve({})?.color, theme.colorScheme.outline);
+      // The ring wraps the whole button, so the focused segment's own cue:
+      // a fill of the text colour at 12%, with a key (option b).
+      FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      final overlay = theme.segmentedButtonTheme.style?.overlayColor;
+      expect(overlay, isNotNull, reason: 'the theme sets the overlay');
+      final cue = ring.color.withValues(alpha: 0.12);
+      expect(overlay!.resolve({WidgetState.focused}), cue);
+      expect(overlay.resolve({WidgetState.focused, WidgetState.selected}), cue);
       FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
       expect(side.resolve({WidgetState.focused}), isNot(ring), reason: 'by touch');
       expect(side.resolve({WidgetState.focused})?.color, theme.colorScheme.outline);
+      // By touch, Material 3's own overlays, unchanged.
+      final s = theme.colorScheme;
+      expect(
+        overlay.resolve({WidgetState.focused}),
+        s.onSurface.withValues(alpha: 0.1),
+      );
+      expect(
+        overlay.resolve({WidgetState.pressed, WidgetState.selected}),
+        s.onSecondaryContainer.withValues(alpha: 0.1),
+      );
+      expect(
+        overlay.resolve({WidgetState.hovered}),
+        s.onSurface.withValues(alpha: 0.08),
+      );
+      expect(overlay.resolve({}), isNull);
     });
   }
 }

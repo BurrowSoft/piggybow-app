@@ -6,7 +6,8 @@
 // and its letters switch. The other families' (F3, FR8–FR14): a category
 // tile, a goal card, a key of the lock's keypad, the pill's selected
 // segment and the one beside it (decision 153: the selected one's ring
-// outside it, also in Apricot, dark: FR11a), a tab and a segmented button.
+// outside it, also in Apricot, dark: FR11a), a tab, and a segmented
+// button's selected segment and the other one (FR14b).
 @Tags(['golden'])
 library;
 
@@ -324,31 +325,47 @@ void main() {
       );
     });
 
-    testWidgets('FR14 the add sheet, Spent (a segmented button) focused with '
-        'a keyboard ($c)', (tester) async {
-      await open(tester, c, '/timeline');
-      await tester.tapId('tl-add');
-      // A key first (focus shown as for a keyboard), then the focus on the
-      // segment's own button: its id is on its label, inside that button.
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      final label = find.descendant(
-        of: find.byWidgetPredicate((w) => w is TestId && w.id == 'add-seg-spent'),
-        matching: find.byType(Text),
-      );
-      expect(label, findsOneWidget);
-      Focus.of(tester.element(label)).requestFocus();
-      await tester.pumpAndSettle();
-      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
-      await expectLayoutGolden(
-        tester,
-        c,
-        screen: 'add-sheet',
-        state: 'segmented-keyboard',
-        stateId: 'FR14',
-        keyboardFocus: true,
-      );
-    });
+    // The segmented buttons: the ring wraps the whole button, and the
+    // focused segment has its own fill (option b), whether it's the selected
+    // one (FR14) or the other (FR14b).
+    for (final (stateId, id, state, what) in const [
+      ('FR14', 'add-seg-spent', 'segmented-keyboard', 'Spent, selected,'),
+      (
+        'FR14b',
+        'add-seg-saved',
+        'segmented-unselected-keyboard',
+        'Saved, with Spent selected,',
+      ),
+    ]) {
+      testWidgets('$stateId the add sheet, $what focused with a keyboard '
+          '($c)', (tester) async {
+        await open(tester, c, '/timeline');
+        await tester.tapId('tl-add');
+        // A key first (focus shown as for a keyboard), then the focus on the
+        // segment's own button: its id is on its label, inside that button.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final label = find.descendant(
+          of: find.byWidgetPredicate((w) => w is TestId && w.id == id),
+          matching: find.byType(Text),
+        );
+        expect(label, findsOneWidget);
+        Focus.of(tester.element(label)).requestFocus();
+        await tester.pumpAndSettle();
+        expect(
+          FocusManager.instance.highlightMode,
+          FocusHighlightMode.traditional,
+        );
+        await expectLayoutGolden(
+          tester,
+          c,
+          screen: 'add-sheet',
+          state: state,
+          stateId: stateId,
+          keyboardFocus: true,
+        );
+      });
+    }
   }
 
   // Decision 153's hardest pair: the selected segment's accent in Apricot,
