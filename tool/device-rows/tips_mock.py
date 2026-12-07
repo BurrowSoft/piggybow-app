@@ -18,16 +18,31 @@ The app's side (S1, as PB Mobile Dev gave it):
                                             when tip, model and sig are the
                                             ones served; else 400
   POST /functions/v1/pig-tip/forget         deletes the anonymous user → 204
+  Suggestions (#128's client, the same endpoint as tips; its own anonymous id):
+  POST /functions/v1/suggestions/send       exactly {"body","lang"} → 201
+                                            {"id","created_at"}; 429 {"code":"used"}
+                                            past 3 a UTC day per id (a delete
+                                            never frees one, as on the server);
+                                            else per the suggest mode below
+  POST /functions/v1/suggestions/list       200 {"items":[{id, body, created_at, seen}]}
+  POST /functions/v1/suggestions/seen       204
+  POST /functions/v1/suggestions/delete     {"id"} → 204 (also for one not there)
+  POST /functions/v1/suggestions/forget     deletes the anonymous user → 204
+                                            (each: 401 without a live token)
 The rows script's side (from the runner only, 127.0.0.1):
   POST /__mock/mode?m=tip|nosig|nomodel|timeout|cap|none|error|503   pig-tip's next answers
   POST /__mock/report?m=ok|cap                                report's answers
+  POST /__mock/suggest?m=ok|used|cap|off|error|timeout        suggestions/send's answers
   GET  /__mock/log                                  every request so far, JSON lines
   POST /__mock/reset                                forget everything
 
 Every request is logged with its path, the anonymous id behind its token,
 and, for pig-tip, whether its body passed the contract. A body that fails
 gets 400 {"code":"invalid_value"} and an INVALID line: a row reading the log
-fails on any.
+fails on any. Every suggestions request is also logged with its body whole
+and its header names; "extra_headers" lists any header that is neither
+transport (Host, Content-Type, …) nor apikey, Authorization or x-region, so
+a row can prove nothing else rides along (SG-6).
 """
 import base64
 import json
@@ -44,7 +59,16 @@ CONTRACT = json.load(open(sys.argv[3], encoding="utf-8"))
 
 LOCK = threading.Lock()
 STATE = {"mode": "tip", "report_mode": "ok", "tokens": {}, "refresh": {},
-         "users": set(), "count": 0, "served": {}}  # served: tip text → sig
+         "users": set(), "count": 0, "served": {},  # served: tip text → sig
+         "sg_mode": "ok", "sg_items": {}, "sg_used": {}}  # sg_items: id → [item]; sg_used: (id, UTC day) → sends
+SG_LANGS = {"en", "de", "pt", "es", "fr"}
+SG_MAX_BODY = 1000  # Suggestion.maxBody
+SG_PER_DAY = 3      # suggestion_settings.per_person_daily's default
+# Headers any HTTP client sends on its own; anything else but apikey,
+# Authorization and x-region is "extra".
+TRANSPORT = {"host", "content-type", "content-length", "user-agent", "accept",
+             "accept-encoding", "transfer-encoding", "connection"}
+SG_ALLOWED = TRANSPORT | {"apikey", "authorization", "x-region"}
 TIPS = [
     "Try one no-spend day before the weekend.",
     "Look back at what felt worth it this week, and plan one more of those.",
@@ -189,10 +213,13 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/__mock/report" and local:
             STATE["report_mode"] = (q.get("m") or ["ok"])[0]
             return self.reply(204)
+        if u.path == "/__mock/suggest" and local:
+            STATE["sg_mode"] = (q.get("m") or ["ok"])[0]
+            return self.reply(204)
         if u.path == "/__mock/reset" and local:
             with LOCK:
                 STATE.update(tokens={}, refresh={}, users=set(), count=0, mode="tip",
-                             report_mode="ok", served={})
+                             report_mode="ok", served={}, sg_mode="ok", sg_items={}, sg_used={})
             open(LOG, "w").close()
             return self.reply(204)
         has_key = bool(self.headers.get("apikey"))
@@ -273,8 +300,85 @@ class Handler(BaseHTTPRequestHandler):
                     STATE["users"].discard(sub)
             log({"path": u.path, "id": sub, "code": 204 if sub else 401})
             return self.reply(204) if sub else self.reply(401, {"code": "unauthorized"})
+        if u.path.startswith("/functions/v1/suggestions/"):
+            return self.suggestions(u.path, sub, body, has_key)
         log({"path": u.path, "code": 404})
         self.reply(404, {"code": "not_found"})
+
+    def suggestions(self, path, sub, body, has_key):
+        names = sorted(k.lower() for k in self.headers.keys())
+        entry = {"path": path, "apikey": has_key, "id": sub, "region": self.headers.get("x-region"),
+                 "headers": names, "extra_headers": [n for n in names if n not in SG_ALLOWED],
+                 "body": body}
+        if not sub:
+            log({**entry, "code": 401})
+            return self.reply(401, {"code": "unauthorized"})
+        route = path[len("/functions/v1/suggestions/"):]
+        if route == "send":
+            probs = []
+            if not isinstance(body, dict):
+                probs.append("not an object")
+            else:
+                probs += [f"extra field {k}" for k in body if k not in ("body", "lang")]
+                probs += [f"missing {k}" for k in ("body", "lang") if k not in body]
+                text = body.get("body")
+                if "body" in body and not (isinstance(text, str) and 1 <= len(text.strip()) <= SG_MAX_BODY):
+                    probs.append("body not 1 to 1000 characters")
+                if "lang" in body and body.get("lang") not in SG_LANGS:
+                    probs.append(f"lang {body.get('lang')!r}")
+            if probs:
+                log({**entry, "code": 400, "INVALID": probs})
+                return self.reply(400, {"code": "invalid_value"})
+            mode = STATE["sg_mode"]
+            if mode == "timeout":
+                log({**entry, "mode": mode, "code": "held 20 s"})
+                time.sleep(20)
+                return self.reply(503, {"code": "off"})
+            fixed = {"used": (429, {"code": "used"}), "cap": (429, {"code": "cap"}),
+                     "off": (503, {"code": "off"}), "error": (500, {"code": "error"})}
+            if mode in fixed:
+                code, answer = fixed[mode]
+                log({**entry, "mode": mode, "code": code})
+                return self.reply(code, answer)
+            day = time.strftime("%Y-%m-%d", time.gmtime())
+            with LOCK:
+                n = STATE["sg_used"].get((sub, day), 0)
+                if n >= SG_PER_DAY:
+                    item = None
+                else:
+                    STATE["sg_used"][(sub, day)] = n + 1
+                    item = {"id": str(uuid.uuid4()), "body": body["body"].strip(),
+                            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "seen": True}
+                    STATE["sg_items"].setdefault(sub, []).insert(0, item)
+            if item is None:
+                log({**entry, "mode": mode, "code": 429, "used_today": n})
+                return self.reply(429, {"code": "used"})
+            log({**entry, "mode": mode, "code": 201, "sent_id": item["id"], "used_today": n + 1})
+            return self.reply(201, {"id": item["id"], "created_at": item["created_at"]})
+        if route == "list":
+            with LOCK:
+                items = list(STATE["sg_items"].get(sub, []))
+            log({**entry, "code": 200, "items": len(items)})
+            return self.reply(200, {"items": items})
+        if route == "seen":
+            log({**entry, "code": 204})
+            return self.reply(204)
+        if route == "delete":
+            want = body.get("id") if isinstance(body, dict) else None
+            with LOCK:
+                before = STATE["sg_items"].get(sub, [])
+                STATE["sg_items"][sub] = [i for i in before if i["id"] != want]
+                gone = len(before) - len(STATE["sg_items"][sub])
+            log({**entry, "code": 204, "deleted": gone})
+            return self.reply(204)
+        if route == "forget":
+            with LOCK:
+                STATE["users"].discard(sub)
+                STATE["sg_items"].pop(sub, None)
+            log({**entry, "code": 204})
+            return self.reply(204)
+        log({**entry, "code": 404})
+        return self.reply(404, {"code": "not_found"})
 
 
 if __name__ == "__main__":
