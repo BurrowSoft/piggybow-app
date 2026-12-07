@@ -555,6 +555,14 @@ class AppLock extends ChangeNotifier {
     return ok;
   }
 
+  /// Change PIN's first step: checks [pin] without unlocking anything. Wrong
+  /// ones count toward the same wait as the lock screen's, both ways.
+  Future<bool> checkPin(String pin) async {
+    final ok = await _checkPin(pin);
+    notifyListeners();
+    return ok;
+  }
+
   Future<bool> _checkPin(String pin) async {
     _couldNotCheck = false;
     final arming = _arming;

@@ -1,0 +1,98 @@
+@Tags(['golden'])
+library;
+
+import 'package:flutter/material.dart' show Text, TextAlign;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_lock.dart';
+
+import '../app_lock_test.dart' show FakeBiometrics;
+import '../helpers.dart';
+import '../helpers/fonts.dart';
+import 'layout_matrix.dart';
+
+/// Me → App lock with the lock on, and its Change PIN row (CP1); Change
+/// PIN's first step, the current PIN (CP2), and a wrong one (CP3). Goldens
+/// at 320 dp ×2, light and dark.
+void main() {
+  setUpAll(loadAppFonts);
+
+  /// Me → App lock, the lock on with a PIN, in case [c].
+  Future<void> open(WidgetTester tester, LayoutCase c) async {
+    setLayout(tester, c);
+    final lock = AppLock(
+      store: MemorySecretStore(),
+      biometrics: FakeBiometrics()..has = false,
+      firstRun: MemoryFirstRunMarker(),
+      iterations: 50,
+    );
+    await tester.runAsync(() => lock.setPin('2468'));
+    final app = TestApp(appLock: lock)..prefs.appearance = c.appearance;
+    await tester.runAsync(app.openJournal);
+    await app.pump(tester, location: '/me/lock');
+    for (var i = 0; i < 40 && byId('me-lock-screen').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    tester.expectScreen('me-lock-screen');
+  }
+
+  Future<void> golden(
+    WidgetTester tester,
+    LayoutCase c,
+    String screen,
+    String state,
+    String stateId,
+  ) async {
+    await expectSoundLayout(tester, reason: stateId);
+    if (c.takesGolden) {
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: screen,
+        state: state,
+        stateId: stateId,
+      );
+    }
+  }
+
+  for (final c in layoutCases) {
+    testWidgets('CP1 Me → App lock, on: Change PIN under the switch ($c)', (
+      tester,
+    ) async {
+      await open(tester, c);
+      await tester.revealId('me-lock-change');
+      expect(
+        tester.getRect(byId('me-app-lock')).bottom,
+        lessThanOrEqualTo(tester.getRect(byId('me-lock-change')).top),
+        reason: 'CP1: under the switch',
+      );
+      await golden(tester, c, 'me', 'lock-on', 'CP1');
+    });
+
+    testWidgets('CP2 Change PIN: the current PIN ($c)', (tester) async {
+      await open(tester, c);
+      await tester.tapId('me-lock-change');
+      tester.expectScreen('pin-change-screen');
+      await golden(tester, c, 'pin-change', 'current', 'CP2');
+    });
+
+    testWidgets('CP3 Change PIN: a wrong current PIN, said gently ($c)', (
+      tester,
+    ) async {
+      await open(tester, c);
+      await tester.tapId('me-lock-change');
+      for (final digit in '1111'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.tap(byId('pin-key-ok'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('Wrong PIN. Try again.')).textAlign,
+        TextAlign.center,
+      );
+      await golden(tester, c, 'pin-change', 'wrong', 'CP3');
+    });
+  }
+}

@@ -32,6 +32,8 @@
   "lockConfirmPin": "Digite de novo",
   "lockPinMismatch": "Os PINs não coincidem",
   "lockEnterPin": "Digite seu PIN",
+  "meLockChangePin": "Alterar PIN",
+  "lockPinChanged": "PIN alterado.",
   "lockForgot": "Esqueceu o PIN?",
   "lockWrongPin": "PIN incorreto. Tente de novo.",
   "lockReadRetry": "Não deu para verificar agora. Tente de novo em instantes.",
