@@ -9,6 +9,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:piggybow/features/add/entry_sheet.dart' show EntrySheet;
+import 'package:piggybow/features/goal/goal_screens.dart' show GoalDetailScreen;
+import 'package:piggybow/features/me/me_screen.dart' show MeScreen;
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/main.dart' as app;
 import 'package:piggybow/tips/tips.dart' show tipForDay, tipText;
@@ -32,7 +35,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> tap(WidgetTester tester, String id) async {
+  // A list builds only the rows near the screen, so a row further down
+  // doesn't exist until its list is scrolled: [within] is the screen or
+  // sheet whose list holds the row (the list is its first Scrollable).
+  Future<void> reach(WidgetTester tester, String id, Finder within) async {
+    await tester.scrollUntilVisible(
+      _id(id),
+      200,
+      scrollable: find.descendant(of: within, matching: find.byType(Scrollable)).first,
+    );
+  }
+
+  Future<void> tap(WidgetTester tester, String id, {Finder? within}) async {
+    if (within != null) await reach(tester, id, within);
     await tester.ensureVisible(_id(id).first);
     await tester.pumpAndSettle();
     await tester.tap(_id(id).first);
@@ -59,11 +74,11 @@ void main() {
     if (_set == 'STORE2') {
       // 2. Goal reached: the last $50.00 of "Trip to Japan".
       await tap(tester, 'goal-card');
-      await tap(tester, 'goal-add-savings');
+      await tap(tester, 'goal-add-savings', within: find.byType(GoalDetailScreen));
       await tester.enterText(_id('add-amount'), '50');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tap(tester, 'add-submit');
+      await tap(tester, 'add-submit', within: find.byType(EntrySheet));
       expect(_id('goal-done-screen'), findsOneWidget);
       await shot(tester, '02-goal-reached');
       return;
@@ -87,11 +102,13 @@ void main() {
 
     // 6. Me -> Your privacy: the iPhone's own line (2.3.10).
     await tap(tester, 'tab-me');
-    await tap(tester, 'me-privacy');
+    await tap(tester, 'me-privacy', within: find.byType(MeScreen));
     final l10n = AppLocalizations.of(tester.element(_id('me-privacy-screen')));
     expect(find.textContaining(l10n.privacy1Ios), findsOneWidget);
+    // Every text on screen is built, so this covers all the shot shows;
+    // findRichText also reads a bare RichText, not only Text widgets.
     for (final word in ['Android', 'Google', 'Play']) {
-      expect(find.textContaining(word), findsNothing, reason: word);
+      expect(find.textContaining(word, findRichText: true), findsNothing, reason: word);
     }
     await shot(tester, '06-privacy');
 
@@ -101,8 +118,10 @@ void main() {
     await tap(tester, 'tab-home');
     await tap(tester, 'home-add');
     await tester.enterText(_id('add-amount'), '18.50');
-    await tap(tester, 'add-cat-food');
-    await tap(tester, 'add-feel-worth');
+    final sheet = find.byType(EntrySheet);
+    await tap(tester, 'add-cat-food', within: sheet);
+    await tap(tester, 'add-feel-worth', within: sheet);
+    await reach(tester, 'add-note', sheet);
     await tester.enterText(_id('add-note'), 'Dinner with friends');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
