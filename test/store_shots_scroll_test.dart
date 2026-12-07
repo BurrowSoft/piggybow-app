@@ -46,10 +46,15 @@ void main() {
   testWidgets('reach fails when the list never builds the row', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpList(tester);
-    await expectLater(
-      reach(tester, find.bySemanticsIdentifier('row-500'), find.byType(Scaffold)),
-      throwsA(isA<TestFailure>()),
-    );
+    // Awaited, then checked: reach's drags must finish before the next
+    // guarded call (expectLater on its future would overlap them).
+    Object? failure;
+    try {
+      await reach(tester, find.bySemanticsIdentifier('row-500'), find.byType(Scaffold));
+    } on TestFailure catch (e) {
+      failure = e;
+    }
+    expect(failure, isA<TestFailure>());
     semantics.dispose();
   });
 }
