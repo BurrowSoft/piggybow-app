@@ -1,9 +1,12 @@
 @Tags(['golden'])
 library;
 
-import 'package:flutter/material.dart' show Text, TextAlign;
+import 'package:flutter/material.dart'
+    show Brightness, Locale, Localizations, Text, TextAlign;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
+import 'package:piggybow/l10n/gen/app_localizations.dart';
 
 import '../app_lock_test.dart' show FakeBiometrics;
 import '../helpers.dart';
@@ -12,12 +15,18 @@ import 'layout_matrix.dart';
 
 /// Me → App lock with the lock on, and its Change PIN row (CP1); Change
 /// PIN's first step, the current PIN (CP2), and a wrong one (CP3). Goldens
-/// at 320 dp ×2, light and dark.
+/// at 320 dp ×2, light and dark. German and French, the longest of the
+/// shipped languages here, are checked for a sound layout at 320 dp ×2 too.
 void main() {
   setUpAll(loadAppFonts);
 
-  /// Me → App lock, the lock on with a PIN, in case [c].
-  Future<void> open(WidgetTester tester, LayoutCase c) async {
+  /// Me → App lock, the lock on with a PIN, in case [c], with [chosen] in
+  /// Me → Language.
+  Future<void> open(
+    WidgetTester tester,
+    LayoutCase c, {
+    String? chosen,
+  }) async {
     setLayout(tester, c);
     final lock = AppLock(
       store: MemorySecretStore(),
@@ -26,7 +35,11 @@ void main() {
       iterations: 50,
     );
     await tester.runAsync(() => lock.setPin('2468'));
-    final app = TestApp(appLock: lock)..prefs.appearance = c.appearance;
+    final app = TestApp(
+      appLock: lock,
+      shippedLocales: AppConfig.shippedLanguages,
+      chosenLocale: chosen,
+    )..prefs.appearance = c.appearance;
     await tester.runAsync(app.openJournal);
     await app.pump(tester, location: '/me/lock');
     for (var i = 0; i < 40 && byId('me-lock-screen').evaluate().isEmpty; i++) {
@@ -93,6 +106,39 @@ void main() {
         TextAlign.center,
       );
       await golden(tester, c, 'pin-change', 'wrong', 'CP3');
+    });
+  }
+
+  // German and French at the narrowest width and the largest text: the
+  // row, the first step's title and the wrong-PIN line must fit.
+  const tight = LayoutCase(320, 2, Brightness.light);
+  for (final lang in ['de', 'fr']) {
+    final l10n = lookupAppLocalizations(Locale(lang));
+
+    testWidgets('CP1-CP3 in $lang: Me → App lock and Change PIN fit ($tight)',
+        (tester) async {
+      await open(tester, tight, chosen: lang);
+      expect(
+        Localizations.localeOf(tester.element(byId('me-lock-screen'))),
+        Locale(lang),
+      );
+      await tester.revealId('me-lock-change');
+      expect(find.text(l10n.meLockChangePin), findsOneWidget);
+      await expectSoundLayout(tester, reason: 'CP1 $lang');
+
+      await tester.tapId('me-lock-change');
+      tester.expectScreen('pin-change-screen');
+      expect(find.text(l10n.lockChangeCurrent), findsOneWidget);
+      await expectSoundLayout(tester, reason: 'CP2 $lang');
+
+      for (final digit in '1111'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.tap(byId('pin-key-ok'));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.lockWrongPin), findsOneWidget);
+      await expectSoundLayout(tester, reason: 'CP3 $lang');
     });
   }
 }
