@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/app_lock.dart';
@@ -45,6 +46,24 @@ class PinPad extends StatefulWidget {
 class _PinPadState extends State<PinPad> {
   String _pin = '';
 
+  /// The pad's own focus (F-KEY-1), taken as it shows, even from a control
+  /// that had it when the app locked (a note typed into).
+  final FocusNode _focus = FocusNode(debugLabel: 'pin-pad', skipTraversal: true);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_focus.hasFocus) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
   /// OK with fewer than 4 digits: pinTooShort under the
   /// dots until the next key.
   bool _tooShort = false;
@@ -64,6 +83,52 @@ class _PinPadState extends State<PinPad> {
       _tooShort = false;
     });
   }
+
+  /// Typed on a keyboard (F-KEY-1): a digit types it, Backspace or Delete
+  /// takes one off, and Enter is OK while the pad itself has the focus.
+  /// While one of its keys has the focus, Enter and Space use that key, as
+  /// they do any button: the event goes on to the app's shortcuts.
+  KeyEventResult _key(FocusNode pad, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final digit = _digitOf(event);
+    if (digit != null) {
+      _type(digit);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.backspace ||
+        key == LogicalKeyboardKey.delete) {
+      _delete();
+      return KeyEventResult.handled;
+    }
+    if (pad.hasPrimaryFocus &&
+        event is KeyDownEvent &&
+        (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter)) {
+      unawaited(_ok());
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// The digit [event] types: its character (any layout), or a digit or
+  /// number pad key.
+  static String? _digitOf(KeyEvent event) {
+    final c = event.character;
+    if (c != null && c.length == 1 && c.codeUnitAt(0) >= 0x30 && c.codeUnitAt(0) <= 0x39) {
+      return c;
+    }
+    return _digitKeys[event.logicalKey];
+  }
+
+  static final _digitKeys = {
+    for (var i = 0; i < 10; i++) ...{
+      LogicalKeyboardKey(LogicalKeyboardKey.digit0.keyId + i): '$i',
+      LogicalKeyboardKey(LogicalKeyboardKey.numpad0.keyId + i): '$i',
+    },
+  };
 
   Future<void> _ok() async {
     if (!widget.enabled) return;
@@ -116,7 +181,15 @@ class _PinPadState extends State<PinPad> {
         final gap = constraints.maxWidth.isFinite
             ? ((constraints.maxWidth - 3 * 72) / 6).clamp(2.0, 10.0)
             : 10.0;
-        return Column(
+        // The pad's own focus, for typed digits (F-KEY-1): taken as it shows
+        // ([_focus]); Tab goes on to its keys, never stops on it.
+        return Focus(
+          focusNode: _focus,
+          // Nothing for a screen reader: its keys are what it reads, as
+          // before; the pad itself is no stop.
+          includeSemantics: false,
+          onKeyEvent: _key,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -232,6 +305,7 @@ class _PinPadState extends State<PinPad> {
               ),
             ),
           ],
+        ),
         );
       },
     );
