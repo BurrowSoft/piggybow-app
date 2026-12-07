@@ -148,12 +148,12 @@ fi
 if [ -z "${KR_ONLY:-}" ]; then # the six first rows: not with KR_ONLY
 MF_NAME=227g mf flows/pb1/227g_goal.yaml || row KR-0 INFO "flow 227g (the goal for KR-2) failed"
 
-relaunch kr5 && MF_NAME=227h-kr5 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-5 tab-timeline "the tab bar's Timeline" box || row KR-5 FAIL "the relaunch to Home"
-relaunch kr2 && MF_NAME=227h-kr2 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-2 goal-card "Home's goal card" box || row KR-2 FAIL "the relaunch to Home"
-relaunch kr4w && MF_NAME=227h-kr4w mf flows/pb1/227h_home.yaml -e TAB=summary && measure KR-4w sum-week "Summary's selected Week segment" out || row KR-4w FAIL "the relaunch to Summary"
-relaunch kr4m && MF_NAME=227h-kr4m mf flows/pb1/227h_home.yaml -e TAB=summary && measure KR-4m sum-month "Summary's unselected Month segment" in || row KR-4m FAIL "the relaunch to Summary"
-relaunch kr1 && MF_NAME=227a-kr1 mf flows/pb1/227a_add.yaml && measure KR-1 add-cat-food "the Add sheet's Food & drinks tile" box || row KR-1 FAIL "the Add sheet"
-relaunch kr6 && MF_NAME=227a-kr6 mf flows/pb1/227a_add.yaml && measure KR-6 add-seg-saved "the Add sheet's Spent/Saved with Saved focused" union:add-seg-spent || row KR-6 FAIL "the Add sheet"
+want_row KR-5 && { relaunch kr5 && MF_NAME=227h-kr5 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-5 tab-timeline "the tab bar's Timeline" box || row KR-5 FAIL "the relaunch to Home" ; }
+want_row KR-2 && { relaunch kr2 && MF_NAME=227h-kr2 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-2 goal-card "Home's goal card" box || row KR-2 FAIL "the relaunch to Home" ; }
+want_row KR-4w && { relaunch kr4w && MF_NAME=227h-kr4w mf flows/pb1/227h_home.yaml -e TAB=summary && measure KR-4w sum-week "Summary's selected Week segment" out || row KR-4w FAIL "the relaunch to Summary" ; }
+want_row KR-4m && { relaunch kr4m && MF_NAME=227h-kr4m mf flows/pb1/227h_home.yaml -e TAB=summary && measure KR-4m sum-month "Summary's unselected Month segment" in || row KR-4m FAIL "the relaunch to Summary" ; }
+want_row KR-1 && { relaunch kr1 && MF_NAME=227a-kr1 mf flows/pb1/227a_add.yaml && measure KR-1 add-cat-food "the Add sheet's Food & drinks tile" box || row KR-1 FAIL "the Add sheet" ; }
+want_row KR-6 && { relaunch kr6 && MF_NAME=227a-kr6 mf flows/pb1/227a_add.yaml && measure KR-6 add-seg-saved "the Add sheet's Spent/Saved with Saved focused" union:add-seg-spent || row KR-6 FAIL "the Add sheet" ; }
 fi
 # the lock last: every start after it asks for the PIN
 want_row KR-3 || exit 0

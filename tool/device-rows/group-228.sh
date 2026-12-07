@@ -82,6 +82,15 @@ verdict(){ # verdict <row> <want cream|ink> <what>: from SEQ
 # --- set-up: a fresh start, to Home
 if ! MF_NAME=150s-228 mf flows/pb1/150s_home.yaml; then row SB-0 FAIL "the start (flow 150s)"; exit 1; fi
 
+# SB_ONLY=12 (a release pass's C-S1): SB1 and SB2 (three starts) only, then stop
+if [ "${SB_ONLY:-}" = 12 ]; then
+  phone no
+  app dark sb1 && { cold SB1; verdict SB1 ink "phone light, app Dark"; } || row SB1 FAIL "flow 228a (Dark)"
+  phone yes
+  app light sb2 && { cold SB2; verdict SB2 cream "phone dark, app Light"; cold SB2b; verdict SB2b cream "phone dark, app Light (again)"; cold SB2c; verdict SB2c cream "phone dark, app Light (a third time)"; } || row SB2 FAIL "flow 228a (Light)"
+  exit 0
+fi
+
 # the phone light
 phone no
 app system sb5 && { cold SB5; verdict SB5 cream "phone light, app System"; } || row SB5 FAIL "flow 228a (System)"
