@@ -34,6 +34,49 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #235 A PIN typed on a keyboard (F-KEY-1) — 6462dc7a — 🟢 (after landing) — 2026-12-07 11:37 UTC
+Build: staging debug built in the job from 6462dc7a (#235's landing, now master); control 1007b3b9 (master before #235) · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
+Rows: `tool/device-rows/group-235.sh` (tests/retro @ 9b4242ce). Keys go in with `input keyevent`. The digit count is read from the dots' label (`pin-dots`, its content-desc). PIN 1357
+| Row | Result | Notes |
+|---|---|---|
+| K-1: 1 and 3 typed on a fresh lock screen | 🟢 | dots 0 → 2; the control: 0 → 0 (typed digits did nothing) |
+| K-2: Backspace, then Delete | 🟢 | dots 2 → 1 → 0; the control: 0 → 0 → 0 |
+| K-3: 1 3 5 7, then Enter | 🟢 | unlocked, Home's tabs shown; the control stayed locked |
+| K-4: key 5 by touch | 🟢 | 1 dot, no focus ring round the key (dark pixels 555 → 555); the same on the control |
+Runs: control 47808621968 (3 red for the right reason, K-4 passing), head 47810390593 (4/0). #235 had already landed; these rows are its device proof after landing, not a merge gate.
+
+### #227 The keyboard focus ring — 67c5822e — 🟢 (16 rows; KR-7 ⏳) — 2026-12-07 08:33 UTC
+Build: staging debug built in the job from 67c5822e · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
+Rows: `tool/device-rows/group-227.sh` (KR-1..KR-8), `group-227k.sh` (KR-3 alone), `group-227n.sh` (KR-7, KR-8). Each row Tabs to a target and takes three raw captures: focused by key, not focused, and focused again after a touch. `ring_px.pl` counts the new dark pixels round the target's box and sets them against its perimeter. KR-<n>t: after a touch the ring is gone and the focus kept. Flutter doesn't report key focus in uiautomator dumps, so KR-3 is read by pixels over 16 Tab stops
+| Row | Result | Notes |
+|---|---|---|
+| KR-1 / 1t: the Add sheet's Food & drinks tile | 🟢 / 🟢 | a ring inside the tile (+4772, perimeter 1014) / gone after a touch (+0), focus kept; master: no ring (+11) |
+| KR-2 / 2t: Home's goal card | 🟢 / 🟢 | +12323 / +0; master +96 |
+| KR-3 / 3t: the lock keypad's key 5 | 🟢 / 🟢 | +2813 at one Tab stop / +0; master +4 (perimeter 758) |
+| KR-4w / 4wt: Summary, the selected Week | 🟢 / 🟢 | +5653, more outside the segment (4620) than inside (1178) / −187; master +0 |
+| KR-4m / 4mt: Summary, the unselected Month | 🟢 / 🟢 | +5456 inside / +0; master +49 |
+| KR-5 / 5t: the tab bar's Timeline | 🟢 / 🟢 | +2124 / +0; master +0 |
+| KR-6 / 6t: the Add sheet's Spent/Saved (Saved focused) | 🟢 / 🟢 | +11124 (the focused half's tint −31.7, recorded) / +0 |
+| KR-8 / 8t: Home's + Add | 🟢 / 🟢 | +3811 / +0 in all three runs; master kept the ring after a touch (+3801) |
+| ⏳ KR-7 / 7t: onboarding's Restore (a TextButton) | | not reached: in all three head runs the emulator launcher's own "isn't responding" dialog covered onboarding. The TextButton family is covered by #227's widget tests, with a red control; master kept the ring after a touch (+11109) |
+Runs: head 47772218694, 47777708419, 47779434453; controls master 775d1c31 (KR-1..KR-6, runs 47755763193 and 47759962055) and master 182a83b4 (KR-7/KR-8, run 47768473251), every row red for the right reason.
+History: fbfb91e2 ❌ (KR-6t: the Spent/Saved ring stayed after a touch, +11112) → 67c5822e 🟢
+
+### #228 The launch screen and status bar follow the app's theme — 7e56ddab — ❌ SB3's first frame (landed on decision 155) — 2026-12-07 07:01 UTC
+Build: staging debug (kind plus-owned) built in the job from 7e56ddab · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
+Rows: `tool/device-rows/group-228.sh`. Each cold start reads 9 raw frames, 8 to about +1.6 s and one at about +3 s. For each, `sb_read.pl` reads the status bar's background (cream or ink), whether its icons read on it, and whether the page is the flat launch screen (frames before the app's window, such as the launcher's, are skipped)
+| Row | Result | Notes |
+|---|---|---|
+| SB1: phone light, app Dark | 🟢 | ink from the first frame; master 775d1c31: cream in all 9 |
+| SB2 / SB2b / SB2c: phone dark, app Light, three cold starts | 🟢 | cream from the first frame in 3 of 3; master: ink in all 9 |
+| SB3: phone light, app Light | ❌ | the first frame: Android's own splash window, its icons not reading; later frames right. The system draws that window before the app's code runs (seen on master too on 4 Dec) |
+| SB4 / SB5 / SB6: dark Dark, light System, dark System | 🟢 | |
+| SB7: light, Light then Dark in Me, a cold start | 🟢 | ink from the start; master: cream in all 9 |
+| SB8: after SB1, Delete all my data, a cold start | 🟢 | the phone's theme again |
+| SB9: phone dark, app Light | 🟢 | the home-screen widget stays the phone's (luma 40) |
+Runs: control master 775d1c31 (run 47753637327); head run 47766250929 on 7e56ddab, 10/1.
+History: 3542ffac 🟢 (9/9; master 4ba37542 5/9) → e2f355e5 ❌ (SB2's first frame, a race) → 7e56ddab ❌ SB3's first frame only, the system splash window; landed on decision 155. The 4 Dec shots expired under the 3-day artifact retention, so the pair was re-run to get pictures.
+
 ### Release 0.3.0 (4): the pre-internal pass on the version bump (#226) — 4ba37542 — 🟢 — 2026-12-04 02:44 UTC
 Build: master d98d4cb plus `version: 0.2.1+3` → `0.3.0+4` (pubspec.yaml only). All kind prod-release (com.burrowsoft.piggybow, release, R8, not debuggable), built in each job; the build isn't byte-identical across jobs, so each run names its APK: A `0a13ccc2…`, B `fd0ca12b…`, C `4adce02a…`, RC-5c `226bf4f9…` · Device: CI emulator, Android 14, zone UTC; the clock moved by root for the reminder and the wait list
 Rows: `release-smoke-a.sh`, `release-smoke-b.sh`, `release-smoke-c.sh`, `release-smoke-c5c.sh`. No run-as on a release build: every row reads the screen or Android's own records
@@ -42,7 +85,7 @@ Rows: `release-smoke-a.sh`, `release-smoke-b.sh`, `release-smoke-c.sh`, `release
 | CI on the bump head, read per test (run 47145489217) | 🟢 | `+4386: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; no tracking dependencies |
 | The iOS compile (run 47145489186) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
 | A: R1-1, R1-1b, R1-2 (run 47145523699) | 🟢 | the core flows, a backup and the restore screen; the store build sent and received nothing (rx 0, tx 0) |
-| A: the 6c smoke (12 rows) | 🟢 | com.burrowsoft.piggybow at 0.3.0, not debuggable, INTERNET only; the smoke, journal, goal, onboarding and lock flows; the reminder posted |
+| A: the 6c smoke (12 rows) | 🟢 | com.burrowsoft.piggybow at 0.3.0, not debuggable, INTERNET requested (pig tips), no ACCESS_NETWORK_STATE; the smoke, journal, goal, onboarding and lock flows; the reminder posted |
 | B: pig tips English-only, TL ×4 + the control (run 47145567367) | 🟢 | no switch and no AI label in de, pt, es, fr; the switch in English |
 | B: the backup rows BK-1..9 | 🟢 | back up, restore, the wrong password, bad and huge files refused with no crash |
 | C: RC-1 a challenge, RC-2 a receipt photo, RC-3 the share sheet, RC-4 the language switch, RC-6 the shortcut, RC-7 the wait list (run 47151414727) | 🟢 | this release's new native paths on the store build |
