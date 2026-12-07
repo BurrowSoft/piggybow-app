@@ -32,30 +32,32 @@ trap cleanup EXIT
 install_verify || exit $?
 
 dump(){ local k; for k in 1 2 3; do rm -f "${OUT:?}/${1:?}.xml"; A shell uiautomator dump /sdcard/231t.xml >/dev/null 2>&1; A pull /sdcard/231t.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/231t.xml; [ -s "$OUT/$1.xml" ] && return 0; sleep 1; done; return 1; }
-up(){ A shell cut -d' ' -f1 /proc/uptime | tr -d '\r'; }
+up(){ A shell "cut -d' ' -f1 /proc/uptime" | tr -d '\r'; }   # quoted whole: adb joins the args and drops the quoted space (run 47781360962)
 frames(){ A shell dumpsys gfxinfo "$P" 2>/dev/null | tr -d '\r' | grep -m1 -oE 'Total frames rendered: [0-9]+' | grep -oE '[0-9]+$'; }
 anrs(){ A logcat -d -b events 2>/dev/null | tr -d '\r' | grep -E 'am_anr' | grep -c "$P"; }
 enabled_of(){ grep -oE "<node [^>]*resource-id=\"$2\"[^>]*>" "$OUT/$1.xml" | grep -oE 'enabled="[a-z]+"' | head -1 | cut -d'"' -f2; }
 timed(){ # timed <row> <button id> <end regex in the dump> <label>
-  local row=$1 id=$2 end=$3 label=$4 BB t0 t1 s i got=0 en F AN fl=""
+  local row=$1 id=$2 end=$3 label=$4 BB t0 t1 s i got=0 en F AN fl="" early=0
   dump "$row-form"; BB=$(perl "$HERE/dump_in.pl" "$OUT/$row-form.xml" "$id" bounds 2>/dev/null)
   printf '%s' "$BB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' || { row "$row" FAIL "$label: no $id in the dump ($BB)"; return; }
   set -- $BB
   A logcat -c -b events >/dev/null 2>&1; A shell dumpsys gfxinfo "$P" reset >/dev/null 2>&1
   t0=$(up); A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
   sleep 0.8; snap "231t-$row-1s"; dump "$row-1s"; en=$(enabled_of "$row-1s" "$id")
-  grep -qiE "$end" "$OUT/$row-1s.xml" && { got=1; t1=$(up); }
+  grep -qiE "$end" "$OUT/$row-1s.xml" && { got=1; early=1; t1=$(up); }
   for i in $(seq 1 40); do [ $got = 1 ] && break; dump "$row-w"; if grep -qiE "$end" "$OUT/$row-w.xml"; then got=1; t1=$(up); break; fi; [ "$(awk -v a="$t0" -v b="$(up)" 'BEGIN { print (b - a > 40) }')" = 1 ] && break; done
   F=$(frames); AN=$(anrs); snap "231t-$row-end"
-  if [ $got = 0 ]; then row "$row" FAIL "$label: the end never shown within 40 s (the last dump $row-w.xml; Back up/Restore enabled at +1 s: '$en'; frames $F; ANRs $AN; shots 231t-$row-1s, 231t-$row-end)"; return; fi
+  NEWER=$(cat "$OUT/$row-w.xml" "$OUT/$row-1s.xml" 2>/dev/null | grep -c "newer Piggybow")
+  if [ $got = 0 ]; then row "$row" FAIL "$label: the end never shown within 40 s (the last dump $row-w.xml; master's 'made by a newer Piggybow' in a dump: $NEWER (else see the end shot); Back up/Restore enabled at +1 s: '$en'; frames $F; ANRs $AN; shots 231t-$row-1s, 231t-$row-end)"; return; fi
+  { printf '%s %s' "$t0" "$t1" | grep -qE '^[0-9]+.[0-9]+ [0-9]+.[0-9]+$'; } || { row "$row" FAIL "$label: the timing not read (uptime '$t0' '$t1'): no pass by not looking"; return; }
   s=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.1f", b - a }')
   echo "$(stamp) $row: $s s from the tap to the end; at +1 s $id enabled='$en'; frames drawn ${F:-?}; ANRs $AN"
   [ "${AN:-0}" = 0 ] || fl="$fl an ANR in the event log ($AN);"
   [ -n "$F" ] && [ "$F" -ge 1 ] || fl="$fl no frames drawn during the wait (gfxinfo '${F:-unread}');"
   { [ "$(awk -v s="$s" 'BEGIN { print (s > 2) }')" = 0 ] || [ "${F:-0}" -ge 30 ]; } || fl="$fl only ${F:-0} frames in $s s (stopped drawing?);"
   [ "$(awk -v s="$s" 'BEGIN { print (s > 30) }')" = 1 ] && fl="$fl past 30 s;"
-  [ "$en" = false ] || [ "$(awk -v s="$s" 'BEGIN { print (s < 1) }')" = 1 ] || fl="$fl $id not busy at +1 s (enabled='$en');"
-  if [ -z "$fl" ]; then row "$row" PASS "$label: $s s (an upper bound by one dump), ${F} frames drawn while waiting, no ANR, $id busy at +1 s (shot 231t-$row-1s)"
+  BUSY="$id busy at +1 s"; if [ $early = 1 ]; then BUSY="done before the +1 s look (no busy state left to see)"; elif [ "$en" != false ]; then fl="$fl $id not busy at +1 s (enabled='$en');"; fi
+  if [ -z "$fl" ]; then row "$row" PASS "$label: $s s (an upper bound by one dump), ${F} frames drawn while waiting, no ANR, $BUSY (shot 231t-$row-1s)"
   else row "$row" FAIL "$label: $s s;$fl (shots 231t-$row-1s, 231t-$row-end)"; fi
   [ "$(awk -v s="$s" 'BEGIN { print (s > 10) }')" = 1 ] && row "${row}x" INFO "$label took $s s: over 10 s, flagged to PB UX & PM"
 }
