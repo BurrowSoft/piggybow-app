@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/app_config.dart';
+import 'core/focus_ring.dart';
 import 'core/services.dart';
 import 'core/system_bars.dart';
 import 'features/app_icon/app_icon.dart';
@@ -86,7 +87,10 @@ class PiggybowApp extends StatelessWidget {
                   // See-through status and navigation bars over every page (the
                   // lock screen too); the lock screen and the app-switcher cover.
                   // The home-screen widget kept in step, in builds with Plus.
-                  builder: (context, child) => WidgetSync(
+                  // Focus shown or not, in the theme: the theme ring follows
+                  // a touch on the control holding the focus (KR-6t).
+                  builder: (context, child) => FocusShownTheme(
+                  child: WidgetSync(
                     enabled: config.plusEnabled,
                     session: session,
                     services: services,
@@ -112,6 +116,7 @@ class PiggybowApp extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
                   ),
                 ),
               ),

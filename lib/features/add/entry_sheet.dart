@@ -1894,7 +1894,11 @@ class _CategoryGrid extends StatelessWidget {
             t.id,
             button: true,
             selected: t.selected,
-            child: Material(
+            // The ring flush with the tile's own corners (F3).
+            child: FocusRing(
+              radius: 12,
+              insets: EdgeInsets.zero,
+              builder: (_, focus) => Material(
               color: on
                   ? context.palette.pillBackground
                   : theme.colorScheme.surface,
@@ -1906,6 +1910,7 @@ class _CategoryGrid extends StatelessWidget {
                 ),
               ),
               child: InkWell(
+                focusNode: focus,
                 borderRadius: BorderRadius.circular(12),
                 onTap: t.onTap,
                 child: ConstrainedBox(
@@ -1927,6 +1932,7 @@ class _CategoryGrid extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
             ),
           );
         }

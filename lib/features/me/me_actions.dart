@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/device.dart' show tellNightMode;
 import '../../core/services.dart';
 import '../../data/device_backend.dart';
 import '../../export/csv_export.dart';
@@ -150,9 +151,10 @@ Future<void> _shareSheet(List<XFile> files, Rect? origin) =>
 /// Me → Delete all my data (plan §3.8, the §4.7 wipe list, decision 67):
 /// the journal; the scheduled reminders; the app lock's secure storage,
 /// every id (only after the journal is gone); every pref (the device
-/// account, its reminder, language, appearance and the rest); the app's
-/// whole cache (every export file, any copy a plugin made); the home-screen
-/// widget's last snapshot, whatever Plus says (F-WG-1); Plus's launch
+/// account, its reminder, language, appearance and the rest), and the
+/// appearance's copy Android keeps for the launch screen (Android 12+: the
+/// phone's again); the app's whole cache (every export file, any copy a
+/// plugin made); the home-screen widget's last snapshot, whatever Plus says (F-WG-1); Plus's launch
 /// hint (the store's own record of a subscription stays: erasing the app
 /// never cancels it); pig tips' anonymous id, deleted on the server now or,
 /// with no connection, at a later start. Then a fresh device account, and
@@ -216,6 +218,9 @@ Future<bool> deleteEverything(
   await step(session.prefs.clear);
   // Me → Language back to the phone's, at once (the prefs above held it).
   await step(() => session.chooseLanguage(null));
+  // And the launch screen's night mode, which Android keeps outside the
+  // prefs: the phone's again (Android 12+; quiet elsewhere).
+  await step(() => tellNightMode('system'));
   await step(() async {
     final backend = session.account;
     if (backend is DeviceBackend) {

@@ -1,7 +1,7 @@
 {
-  "source_sha": "59f5966a6d6798b120d04b0d8c3626e2e8a37bbe",
-  "ref": "tmp/40-1-render",
-  "run_id": "47753454914",
+  "source_sha": "85a44438e1201f1d6ad986c3794f1012fd6eecc6",
+  "ref": "85a44438e1201f1d6ad986c3794f1012fd6eecc6",
+  "run_id": "47781796237",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -276,6 +276,42 @@
       "height": 2340
     },
     {
+      "file": "add-sheet_segmented-keyboard_dark_320x2.png",
+      "state": "FR14",
+      "test": "FR14 the add sheet, Spent, selected, focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "cfc9759c17114e6894b21dcef9b2857076992df418d99e915ca8cf25269a133a",
+      "bytes": 134003,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_segmented-keyboard_light_320x2.png",
+      "state": "FR14",
+      "test": "FR14 the add sheet, Spent, selected, focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "e7a479183c5f78c805abdd8646014963a7a26bf17130ad8960f944057e40c319",
+      "bytes": 133828,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_segmented-unselected-keyboard_dark_320x2.png",
+      "state": "FR14b",
+      "test": "FR14b the add sheet, Saved, with Spent selected, focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "edccd53111bf1d08786b1bbb586843d96cf71d5e7ded7d1515ef8dcd54cb2d92",
+      "bytes": 134025,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_segmented-unselected-keyboard_light_320x2.png",
+      "state": "FR14b",
+      "test": "FR14b the add sheet, Saved, with Spent selected, focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "89ae058b5e1202ca502348a66f0137fde03f76a25f1ac4123e9335e290d8cd28",
+      "bytes": 133816,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "add-sheet_spent-full-end_dark_320x2.png",
       "state": "A2",
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, dark)",
@@ -308,6 +344,24 @@
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, light)",
       "sha256": "9a616acc844cecc8c999309ac6dc306b9a2d5dc3c5a6ac18100bd3a77191b209",
       "bytes": 159971,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_tile-keyboard_dark_320x2.png",
+      "state": "FR8",
+      "test": "FR8 the add sheet, a category tile focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "b7bd815b29ad64c7244121df3f374208ab8b4680ee208c42c3ba07369a3ad232",
+      "bytes": 134440,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_tile-keyboard_light_320x2.png",
+      "state": "FR8",
+      "test": "FR8 the add sheet, a category tile focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "206a6feeb276ae617edaad83d2ba9cee7e0a6c51dbcda791e123e11551327a73",
+      "bytes": 134219,
       "width": 960,
       "height": 2340
     },
@@ -2094,6 +2148,24 @@
       "height": 2340
     },
     {
+      "file": "home_goal-card-keyboard_dark_320x2.png",
+      "state": "FR9",
+      "test": "FR9 Home, the goal card focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "a6f92338f9be1a81869c868998b27581eda4567a18e16bfd43e67ae042673101",
+      "bytes": 162626,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_goal-card-keyboard_light_320x2.png",
+      "state": "FR9",
+      "test": "FR9 Home, the goal card focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "c3f66eac6524c1b33b33cf15118b273011c6e85dd1d9e8aa9faa5addf822ca2e",
+      "bytes": 164914,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_happy-end_dark_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig happy (contract C3) (320 dp, text ×2, dark)",
@@ -2526,6 +2598,24 @@
       "height": 2340
     },
     {
+      "file": "home_tab-keyboard_dark_320x2.png",
+      "state": "FR13",
+      "test": "FR13 the tabs, Timeline focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "ebe8e4dc04dc7089f9652140b4579805654272dac588f6d62af600fcc43af8c2",
+      "bytes": 169329,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_tab-keyboard_light_320x2.png",
+      "state": "FR13",
+      "test": "FR13 the tabs, Timeline focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "bc15c243fe53c993bc961361c387d694c67e603ffe3e5e6fc4778086a82a0145",
+      "bytes": 170718,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "home_tip-report_dark_320x2.png",
       "state": "TP3",
       "test": "TP3 the Report sheet (320 dp, text ×2, dark)",
@@ -2801,6 +2891,24 @@
       "test": "L2 Forgot PIN, with a phone screen lock (320 dp, text ×2, light)",
       "sha256": "7162a12266fa53fd854887b03eae4161ccba7098d5989c7a916364d690821ed0",
       "bytes": 192685,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock_key-keyboard_dark_320x2.png",
+      "state": "FR10",
+      "test": "FR10 the lock's keypad, a key focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "fe5c28d2c615a5b0cc4ebd4fd41dc8e1d58173847c0a1e668ca775506e939ab6",
+      "bytes": 116120,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock_key-keyboard_light_320x2.png",
+      "state": "FR10",
+      "test": "FR10 the lock's keypad, a key focused with a keyboard (320 dp, text ×2, light)",
+      "sha256": "803efd22ecb13c21d6bb5b7bb5861230898c46ec7dabbf1cf75f5dc2cbf6e78b",
+      "bytes": 113221,
       "width": 960,
       "height": 2340
     },
@@ -4494,6 +4602,51 @@
       "sha256": "4a0c133491f54fa95ee4b8b8c3949b0c5e000ff40894b8b35c820872318bf69b",
       "bytes": 181334,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "summary_pill-segment-keyboard_dark_320x2.png",
+      "state": "FR12",
+      "test": "FR12 Summary's pill, the segment beside the selected one focused with a keyboard: its ring inside it (320 dp, text ×2, dark)",
+      "sha256": "0b84423dd46259283ca196eb0ece2f6a6c39ad103123234b2a14bfe1a25fb713",
+      "bytes": 198144,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_pill-segment-keyboard_light_320x2.png",
+      "state": "FR12",
+      "test": "FR12 Summary's pill, the segment beside the selected one focused with a keyboard: its ring inside it (320 dp, text ×2, light)",
+      "sha256": "f4792ccc911c127528248cf8472427c3cd37bf33a08a69721e7e41690b3fced7",
+      "bytes": 199056,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_pill-selected-keyboard-apricot_dark_320x2.png",
+      "state": "FR11a",
+      "test": "FR11a Summary's pill in Apricot, the selected segment focused with a keyboard (320 dp, text ×2, dark)",
+      "sha256": "e03322c2dac499fc0cebf2bb85adac292fd647de469418cdbff705c3a11dc7b7",
+      "bytes": 196462,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_pill-selected-keyboard_dark_320x2.png",
+      "state": "FR11",
+      "test": "FR11 Summary's pill, the selected segment focused with a keyboard: its ring outside it (320 dp, text ×2, dark)",
+      "sha256": "ea775b39da5d68c0bca3bf23cd746b80a846ce8b0cc8ba2796f9d4dce8867599",
+      "bytes": 197258,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "summary_pill-selected-keyboard_light_320x2.png",
+      "state": "FR11",
+      "test": "FR11 Summary's pill, the selected segment focused with a keyboard: its ring outside it (320 dp, text ×2, light)",
+      "sha256": "9041d18c979ccec763fe660341f7249f741884584a3bf1a63b83d86dcb9ec9e1",
+      "bytes": 198176,
+      "width": 960,
       "height": 2340
     },
     {

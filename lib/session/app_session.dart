@@ -1037,6 +1037,8 @@ class AppSession extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     await prefs.setAppearance(mode.name);
     notifyListeners();
+    // The launch screen too, from the next start (Android 12+).
+    await tellNightMode(mode.name);
   }
 
   /// The pig's name (feature 1), or null: Me → Your pig → Name.
