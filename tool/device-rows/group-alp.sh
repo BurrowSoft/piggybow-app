@@ -3,7 +3,11 @@
 # #241's Change PIN row). kind=debug, zone UTC.
 #   AL-1 margins: uiautomator bounds of the switch (me-app-lock), Change PIN
 #        (me-lock-change) and the first radio (me-lock-after-immediately):
-#        each tile 16 dp (±1) from both screen edges, in dp from `wm density`
+#        each tile 16 dp (±1) from both screen edges, in dp from `wm density`.
+#        That holds only if the PR insets the tiles from outside (the
+#        ListView's padding); with the tiles' own contentPadding the id node
+#        stays full width (0 dp) on a page that looks right: check which the
+#        PR does when it opens, and measure the label's node if needed
 #   AL-2 flow alp_back: the page's back arrow, then Android back → Me
 #   AL-3 flow alp_radios: each Lock after radio, tapped in turn, the only one
 #        selected
@@ -57,9 +61,20 @@ else row AL-3 FAIL "flow alp_radios (the step is in its log)"; fi
 if mf flows/pb1/alp_back.yaml; then row AL-2 PASS "the back arrow, then Android back: each to Me (the App lock row, the Me tab), the page gone (shot alp-back-arrow)"
 else row AL-2 FAIL "flow alp_back (the step is in its log)"; fi
 
-# AL-4
+# AL-4. It needs the lock's real clock. At 2ae26a0 that's always so: main.dart
+# builds AppLock(...) with no `now:`, so AppLock uses DateTime.now
+# (app_lock.dart:308), and fake_now (the journal's Clock) can't reach it;
+# fake_now isn't in run.sh's env either, so a check on it would never fire.
+# The guard reads the head's own main.dart: an AppLock given a `now:` (which
+# could be the pinned clock) → AL-4 refuses, never a misleading verdict.
 al4=""
-if MF_NAME=alp-pick-1min mf flows/pb1/alp_pick.yaml -e CHOICE=oneMinute; then
+MAIN="${APP_DIR:-$GITHUB_WORKSPACE/app}/lib/main.dart"
+if [ ! -f "$MAIN" ]; then al4="no lib/main.dart at $MAIN to check the lock's clock;"
+elif perl -0ne 'exit(/AppLock\((?:(?!\)\s*[:;]).){0,600}?\bnow\s*:/s ? 0 : 1)' "$MAIN"; then
+  al4="the head's main.dart gives AppLock a now: (maybe the pinned clock), so the real-clock checks can't be judged;"
+fi
+if [ -n "$al4" ]; then :
+elif MF_NAME=alp-pick-1min mf flows/pb1/alp_pick.yaml -e CHOICE=oneMinute; then
   A shell am force-stop "$P"; sleep 1; resume   # a cold start
   if mf flows/pb1/alp_kept.yaml -e CHOICE=oneMinute -e OTHER1=immediately -e OTHER2=fiveMinutes; then
     A shell input keyevent KEYCODE_HOME; sleep 10; resume
