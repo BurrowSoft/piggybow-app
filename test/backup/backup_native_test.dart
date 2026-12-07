@@ -438,13 +438,30 @@ void main() {
         "made in Dart instead (the flow's own native hooks)", () async {
       await sealNative(journal, 'correct horse', path('a.piggybow'));
       expect(await openNative(path('a.piggybow'), 'correct horse'), journal);
-      fake.uninstall();
+      // A phone that would make Dart's path a key, without the native
+      // methods: Dart's own encryption could seal and open here, and must
+      // not be asked to.
+      fake
+        ..calls.clear()
+        ..keyOnly = true;
       await expectLater(
         sealNative(journal, 'correct horse', path('b.piggybow')),
         throwsA(isA<MissingPluginException>()),
       );
       expect(File(path('b.piggybow')).existsSync(), isFalse);
       expect(File(path('b.piggybow.part')).existsSync(), isFalse);
+      await expectLater(
+        openNative(path('a.piggybow'), 'correct horse'),
+        throwsA(isA<MissingPluginException>()),
+      );
+      expect(fake.calls.where((c) => c.method == pbkdf2Method), isEmpty);
+      // And no phone at all.
+      fake.uninstall();
+      await expectLater(
+        sealNative(journal, 'correct horse', path('c.piggybow')),
+        throwsA(isA<MissingPluginException>()),
+      );
+      expect(File(path('c.piggybow')).existsSync(), isFalse);
       await expectLater(
         openNative(path('a.piggybow'), 'correct horse'),
         throwsA(isA<MissingPluginException>()),

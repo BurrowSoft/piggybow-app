@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:piggybow/backup/backup_flow.dart' show backupChannel;
+import 'package:piggybow/backup/backup_flow.dart' show backupChannel, pbkdf2Method;
 import 'package:piggybow/backup/backup_native.dart';
 
 /// The iPhone's backup channel (ios/Runner/BackupChannel.swift) as a test
@@ -33,6 +33,11 @@ class FakeNativeBackup {
   /// After sealFile has written its file: a test's change to it.
   void Function(String boxPath)? afterSeal;
 
+  /// A phone that makes keys (as Android's channel does) but has none of
+  /// the native backup's methods: those are MissingPluginException, so only
+  /// Dart's own encryption could make or open a file.
+  bool keyOnly = false;
+
   var _files = 0;
   final _aes = AesGcm.with256bits();
 
@@ -54,6 +59,16 @@ class FakeNativeBackup {
 
   Future<Object?> _handle(MethodCall call) async {
     calls.add(call);
+    if (keyOnly) {
+      if (call.method != pbkdf2Method) throw MissingPluginException();
+      final a = (call.arguments as Map<Object?, Object?>).cast<String, Object?>();
+      final key = await standInKey(
+        a['password']! as List<int>,
+        a['salt']! as List<int>,
+        a['iterations']! as int,
+      );
+      return Uint8List.fromList(await key.extractBytes());
+    }
     if (call.method == failMethod) throw PlatformException(code: failCode);
     switch (call.method) {
       case createWorkFileMethod:
