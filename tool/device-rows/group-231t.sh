@@ -36,20 +36,26 @@ up(){ A shell "cut -d' ' -f1 /proc/uptime" | tr -d '\r'; }   # quoted whole: adb
 frames(){ A shell dumpsys gfxinfo "$P" 2>/dev/null | tr -d '\r' | grep -m1 -oE 'Total frames rendered: [0-9]+' | grep -oE '[0-9]+$'; }
 anrs(){ A logcat -d -b events 2>/dev/null | tr -d '\r' | grep -E 'am_anr' | grep -c "$P"; }
 enabled_of(){ grep -oE "<node [^>]*resource-id=\"$2\"[^>]*>" "$OUT/$1.xml" | grep -oE 'enabled="[a-z]+"' | head -1 | cut -d'"' -f2; }
+anim(){ # anim <x1,y1,x2,y2>: pixels changed in the box between two captures ~0.3 s apart (Flutter draws on its own surface, which gfxinfo doesn't count)
+  A shell "screencap /data/local/tmp/an0.raw; sleep 0.3; screencap /data/local/tmp/an1.raw" >/dev/null 2>&1
+  A pull /data/local/tmp/an0.raw "${T:?}/an0.raw" >/dev/null 2>&1; A pull /data/local/tmp/an1.raw "${T:?}/an1.raw" >/dev/null 2>&1
+  perl "$HERE/px_diff.pl" "${T:?}/an0.raw" "${T:?}/an1.raw" "$1"; rm -f "${T:?}/an0.raw" "${T:?}/an1.raw"; }
 timed(){ # timed <row> <button id> <end regex in the dump> <label>
   # Each look is bracketed by the device clock (/proc/uptime) before and after it (a shot and a dump take seconds): the end
   # came after the last look without it began (lo) and before the first look with it ended (hi); the gates use hi.
-  local row=$1 id=$2 end=$3 label=$4 BB t0 tb ta pb=0 lo hi i got=0 early=0 en F AN fl="" BUSY
+  local row=$1 id=$2 end=$3 label=$4 BB t0 tb ta pb=0 lo hi i got=0 early=0 en F AN fl="" BUSY BOX AM="" MOV=0 STILL=0 a
   dump "$row-form"; BB=$(perl "$HERE/dump_in.pl" "$OUT/$row-form.xml" "$id" bounds 2>/dev/null)
   printf '%s' "$BB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' || { row "$row" FAIL "$label: no $id in the dump ($BB)"; return; }
   set -- $BB
+  BOX="$1,$2,$3,$4"
   A logcat -c -b events >/dev/null 2>&1; A shell dumpsys gfxinfo "$P" reset >/dev/null 2>&1
   t0=$(up); A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-  sleep 0.8; tb=$(up); snap "231t-$row-1s"; dump "$row-1s"; ta=$(up); en=$(enabled_of "$row-1s" "$id")
+  sleep 0.8; tb=$(up); a=$(anim "$BOX"); AM="$AM $a"; snap "231t-$row-1s"; dump "$row-1s"; ta=$(up); en=$(enabled_of "$row-1s" "$id")
   if grep -qiE "$end" "$OUT/$row-1s.xml"; then got=1; early=1; lo=0; hi=$ta; else pb=$tb; fi
   for i in $(seq 1 60); do [ $got = 1 ] && break
-    tb=$(up); dump "$row-w"; ta=$(up)
+    tb=$(up); a=$(anim "$BOX"); dump "$row-w"; ta=$(up)
     if grep -qiE "$end" "$OUT/$row-w.xml"; then got=1; lo=$pb; hi=$ta; break; fi
+    AM="$AM $a"
     pb=$tb; [ "$(awk -v a="$t0" -v b="$ta" 'BEGIN { print (b - a > 40) }')" = 1 ] && break
   done
   F=$(frames); AN=$(anrs); snap "231t-$row-end"
@@ -62,11 +68,12 @@ timed(){ # timed <row> <button id> <end regex in the dump> <label>
   if [ $early = 1 ]; then BUSY="done before the first look ended (no busy state left to see)"
   else
     [ "$en" = false ] && BUSY="$id busy at the first look (shot 231t-$row-1s)" || fl="$fl $id not busy at the first look (enabled='$en');"
-    [ -n "$F" ] && [ "$F" -ge 1 ] || fl="$fl no frames drawn during the wait (gfxinfo '${F:-unread}');"
-    { [ "$(awk -v s="$LO" 'BEGIN { print (s > 2) }')" = 0 ] || [ "${F:-0}" -ge 30 ]; } || fl="$fl only ${F:-0} frames in at least $LO s (stopped drawing?);"
+    for a in $AM; do case "$a" in *[!0-9]*) fl="$fl a capture not read ($a);" ;; *) if [ "$a" -gt 30 ]; then MOV=$((MOV + 1)); else STILL=$((STILL + 1)); fi ;; esac; done
+    [ $MOV -ge 1 ] && [ $STILL = 0 ] || fl="$fl the button's box still in $STILL of $((MOV + STILL)) looks while waiting (changed px per look:$AM): stopped drawing?;"
+    BUSY="$BUSY, its spinner moving at every look while waiting (changed px:$AM)"
   fi
   [ "$(awk -v s="$HI" 'BEGIN { print (s > 30) }')" = 1 ] && fl="$fl past 30 s (at most $HI);"
-  if [ -z "$fl" ]; then row "$row" PASS "$label: the end between $LO and $HI s after the tap, ${F:-?} frames drawn, no ANR, $BUSY"
+  if [ -z "$fl" ]; then row "$row" PASS "$label: the end between $LO and $HI s after the tap, no ANR, $BUSY (gfxinfo frames ${F:-?}: Android's views only, for the record)"
   else row "$row" FAIL "$label: the end between $LO and $HI s;$fl (shots 231t-$row-1s, 231t-$row-end)"; fi
   [ "$(awk -v s="$HI" 'BEGIN { print (s > 10) }')" = 1 ] && row "${row}x" INFO "$label: the end between $LO and $HI s, its bound over 10 s: flagged to PB UX & PM"
 }
