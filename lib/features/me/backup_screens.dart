@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
-import '../../backup/backup_file.dart';
+import '../../backup/backup_format.dart';
 import '../../backup/backup_flow.dart';
 import '../../backup/backup_snapshot.dart';
 import '../../core/app_config.dart';
@@ -392,6 +392,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
     BackupWontOpen() => l10n.restoreWrongPassword,
     NotABackup() => l10n.restoreNotBackup,
     BackupTooNew() => l10n.restoreTooNew,
+    // Only an iPhone says so: Android still opens version 1.
+    BackupOlderVersion() => l10n.backupOlderVersion,
     _ => l10n.restoreNotDone,
   };
 

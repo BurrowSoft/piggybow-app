@@ -19,7 +19,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../core/local_prefs.dart';
 import '../data/models.dart' show ReminderTime;
 import '../pig/pig_name.dart' show normalizePigName;
-import 'backup_file.dart' show BackupBytes, BackupTooNew, NotABackup;
+import 'backup_format.dart' show BackupBytes, BackupTooNew, NotABackup;
 
 /// The plaintext's schema this build writes and the newest it reads. 2:
 /// repeats (E), entries in another currency with their rate and home amount

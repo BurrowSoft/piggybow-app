@@ -244,11 +244,18 @@ void main() {
     test('iOS builds take their DSN only from their env files', () {
       expect(envFiles, {'env/staging.json', 'env/prod.json'});
       expect(codemagic, isNot(contains('SENTRY_DSN')));
-      // The one define of their own: every iPhone build leaves the backup
-      // file out at compile time (Apple's encryption only), and nothing else.
+      // The two defines of their own: every iPhone build leaves the backup
+      // file out at compile time (Apple's encryption only) and names the
+      // phone's own cryptography for it, whatever BACKUP_FILE says, and
+      // nothing else.
       expect(
         RegExp(r'--dart-define=\S+').allMatches(codemagic).map((m) => m[0]),
-        List.filled(3, '--dart-define=BACKUP_FILE=false'),
+        [
+          for (var i = 0; i < 3; i++) ...[
+            '--dart-define=BACKUP_FILE=false',
+            '--dart-define=BACKUP_CRYPTO=native',
+          ],
+        ],
       );
     });
 

@@ -89,10 +89,27 @@ void main() {
           expect(m[1]!.trim(), startsWith('show '), reason: path);
         }
       }
-      if (path != 'lib/backup/backup_file.dart') {
+      // Dart's own encryption: one file, reached only through
+      // backup_file.dart (the flow's import, on Android's path).
+      if (path != 'lib/backup/backup_crypto_dart.dart') {
         expect(
           text,
           isNot(contains("import 'package:cryptography/")),
+          reason: path,
+        );
+      }
+      if (path != 'lib/backup/backup_file.dart') {
+        expect(
+          text,
+          isNot(contains(RegExp(r"^(import|export) '[^']*backup_crypto_dart\.dart'", multiLine: true))),
+          reason: path,
+        );
+      }
+      // The iPhone's native path, only from the flow's hooks.
+      if (path != 'lib/backup/backup_flow.dart') {
+        expect(
+          text,
+          isNot(contains(RegExp(r"^import '[^']*backup_native\.dart'", multiLine: true))),
           reason: path,
         );
       }

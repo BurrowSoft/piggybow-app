@@ -1,0 +1,1 @@
+{"format":"piggybow-backup","version":2,"kdf":{"name":"pbkdf2-hmac-sha256","iterations":600000,"salt":"cGlnZ3lib3ctc2FsdC0xNg=="},"cipher":{"name":"aes-256-gcm","nonce":"EBESExQVFhcYGRob"},"payload":"rX5IvsCBKQBRz7ak3RysmJx3GP9qR0EI2Rv+gVyC+jYikDzGZv8jpFGGAkfpssDy1uZapOVUJa7KPrzVGB4Gs1GD16w6BtnzQV3fJxW64E4eA/xfvNlntGFxsYo="}

@@ -30,6 +30,9 @@ void main() {
         '      - pubspec.yaml\n'
         '      - pubspec.lock\n'
         '      - ".github/actions/flutter/**"\n'
+        '      - "test/swift/**"\n'
+        '      - "test/contracts/**"\n'
+        '      - "test/fixtures/backup/**"\n'
         '      - .github/workflows/ios-compile.yaml\n',
       ),
     );
@@ -66,9 +69,11 @@ void main() {
   test('a standard macOS runner, with a time limit', () {
     // Larger runners are billed even for a public repository.
     expect(valuesOf(wf, 'runs-on'), ['macos-26']);
-    final timeout = valuesOf(wf, 'timeout-minutes');
-    expect(timeout, hasLength(1));
-    expect(int.parse(timeout.single), inInclusiveRange(1, 60));
+    // The job's, then the Swift test step's, inside it.
+    final timeout = valuesOf(wf, 'timeout-minutes').map(int.parse).toList();
+    expect(timeout, hasLength(2));
+    expect(timeout.first, inInclusiveRange(1, 60));
+    expect(timeout.last, inInclusiveRange(1, timeout.first));
   });
 
   test("the same build as codemagic.yaml's ios-compile: its Xcode, the prod "
@@ -85,8 +90,17 @@ void main() {
         .allMatches(s)
         .map((m) => m.group(0)!)
         .toSet();
-    expect(defines(wf), defines(cmCompile));
-    expect(defines(wf), contains('--dart-define=BACKUP_FILE=false'));
+    // codemagic.yaml's, with the backup file built: on its native path, so
+    // the size analysis can show it carries no Dart encryption.
+    expect(
+      defines(wf),
+      {
+        ...defines(cmCompile).difference({'--dart-define=BACKUP_FILE=false'}),
+        '--dart-define=BACKUP_FILE=true',
+      },
+    );
+    expect(defines(cmCompile), contains('--dart-define=BACKUP_FILE=false'));
+    expect(defines(wf), contains('--dart-define=BACKUP_CRYPTO=native'));
     expect(wf, contains('--analyze-size --code-size-directory='));
     // The Xcode and the SDK used, in the log.
     expect(wf, contains('xcodebuild -version'));
@@ -106,10 +120,14 @@ void main() {
   });
 
   test('after the compile: no package:cryptography in the size analysis, and '
-      "the app's own libraries there, so the check can be read; a search "
-      'that errs fails', () {
+      "the app's own libraries there and the backup's native path, so the "
+      'check can be read; a search that errs fails', () {
     final compile = wf.indexOf('flutter build ios ');
     final known = wf.indexOf(r"if ! grep -rqF 'package:piggybow/' " r'"$dir"; then');
+    final native = wf.indexOf(
+      r"if ! grep -rqF 'package:piggybow/backup/backup_native.dart' "
+      r'"$dir"; then',
+    );
     final crypto = wf.indexOf(
       r"grep -rqF 'package:cryptography/' " r'"$dir" || status=$?',
     );
@@ -118,15 +136,38 @@ void main() {
     final clean = wf.indexOf('echo "package:cryptography: not in the binary"');
     expect(compile, greaterThan(0));
     expect(known, greaterThan(compile));
-    expect(crypto, greaterThan(known));
+    expect(native, greaterThan(known));
+    expect(crypto, greaterThan(native));
     expect(found, greaterThan(crypto));
     expect(erred, greaterThan(found));
     expect(clean, greaterThan(erred));
     // Each refusal ends the step.
-    for (final at in [found, erred]) {
+    for (final at in [known, native, found, erred]) {
       expect(wf.substring(at, wf.indexOf('\n          fi\n', at)), contains('exit 1'));
     }
     expect(wf, contains(r'dir="$RUNNER_TEMP/code-size"'));
     expect(wf, contains(r'--code-size-directory="$RUNNER_TEMP/code-size"'));
+  });
+
+  test("before the build: the backup's Swift cryptography compiled from its "
+      'own place, never a copy, and its vector test run', () {
+    const core = 'ios/Runner/BackupCryptoCore.swift';
+    const main = 'test/swift/backup_crypto_core_test.swift';
+    expect(File(core).existsSync(), isTrue);
+    expect(File(main).existsSync(), isTrue);
+    final step = wf.indexOf("      - name: The backup's Swift cryptography against the vectors\n");
+    final flutter = wf.indexOf('      - uses: ./ci/.github/actions/flutter\n');
+    expect(step, greaterThan(0));
+    expect(flutter, greaterThan(step));
+    final block = wf.substring(step, flutter);
+    expect(block, contains('xcrun swiftc -O -parse-as-library \\\n'));
+    expect(block, contains('            $core $main \\\n'));
+    expect(block, contains('-o "\$RUNNER_TEMP/backup-crypto-core-test"\n'));
+    expect(block, contains('          "\$RUNNER_TEMP/backup-crypto-core-test"\n'));
+    expect(block, contains('set -euo pipefail'));
+    // Nothing copied, moved or linked anywhere in the workflow.
+    for (final never in [RegExp(r'\bcp\b'), RegExp(r'\bmv\b'), RegExp(r'\bln\b')]) {
+      expect(runBlocks(wf).where(never.hasMatch), isEmpty, reason: '$never');
+    }
   });
 }

@@ -33,6 +33,10 @@ import UserNotifications
   static let takeLaunchAmount = "takeLaunchAmount"
   static let launchAction = "launchAction"
 
+  // The backup file on iPhone (BackupChannel.swift), kept for its picker's
+  // delegate.
+  private var backupChannel: BackupChannel?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -60,6 +64,9 @@ import UserNotifications
         AppDelegate.requestReview()
         result(nil)
       }
+    }
+    if let backup = engineBridge.pluginRegistry.registrar(forPlugin: "PiggybowBackup") {
+      backupChannel = BackupChannel.register(with: backup.messenger())
     }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PiggybowSettings")
     else { return }
