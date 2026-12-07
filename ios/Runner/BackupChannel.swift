@@ -129,7 +129,7 @@ final class BackupChannel: NSObject, UIDocumentPickerDelegate {
     busy = true
     let sealing = call.method == BackupChannel.sealFile
     queue.async {
-      var error: FlutterError?
+      var answer: FlutterError?
       do {
         if sealing {
           try BackupCryptoCore.sealFile(
@@ -141,13 +141,13 @@ final class BackupChannel: NSObject, UIDocumentPickerDelegate {
             input: input, output: output)
         }
       } catch let failure as BackupCryptoError {
-        error = FlutterError(code: BackupChannel.code(failure), message: nil, details: nil)
+        answer = FlutterError(code: BackupChannel.code(failure), message: nil, details: nil)
       } catch {
-        error = FlutterError(code: "io", message: nil, details: nil)
+        answer = FlutterError(code: "io", message: nil, details: nil)
       }
       DispatchQueue.main.async {
         self.busy = false
-        result(error)
+        result(answer)
       }
     }
   }
