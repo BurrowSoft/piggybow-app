@@ -46,6 +46,24 @@ class PinPad extends StatefulWidget {
 class _PinPadState extends State<PinPad> {
   String _pin = '';
 
+  /// The pad's own focus (F-KEY-1), taken as it shows, even from a control
+  /// that had it when the app locked (a note typed into).
+  final FocusNode _focus = FocusNode(debugLabel: 'pin-pad', skipTraversal: true);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_focus.hasFocus) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
   /// OK with fewer than 4 digits: pinTooShort under the
   /// dots until the next key.
   bool _tooShort = false;
@@ -163,12 +181,13 @@ class _PinPadState extends State<PinPad> {
         final gap = constraints.maxWidth.isFinite
             ? ((constraints.maxWidth - 3 * 72) / 6).clamp(2.0, 10.0)
             : 10.0;
-        // The pad's own focus, for typed digits (F-KEY-1): it takes the
-        // focus as it shows, and Tab goes on to its keys, never stops on it.
+        // The pad's own focus, for typed digits (F-KEY-1): taken as it shows
+        // ([_focus]); Tab goes on to its keys, never stops on it.
         return Focus(
-          autofocus: true,
-          skipTraversal: true,
-          debugLabel: 'pin-pad',
+          focusNode: _focus,
+          // Nothing for a screen reader: its keys are what it reads, as
+          // before; the pad itself is no stop.
+          includeSemantics: false,
           onKeyEvent: _key,
           child: Column(
           mainAxisSize: MainAxisSize.min,
