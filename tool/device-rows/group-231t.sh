@@ -27,7 +27,7 @@ cleanup(){
   A shell rm -f "$PICS/pb-receipt-test.jpg" >/dev/null 2>&1
   A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
-  rows_exit
+  rows_exit; exit 0   # rows_exit exits 1 on a fail; else 0, not the last command's status (run 47799682445 went red with 0 fails)
 }
 trap cleanup EXIT
 install_verify || exit $?
@@ -44,12 +44,21 @@ anim(){ # anim <x1,y1,x2,y2>: pixels changed in the box between two captures ~0.
 timed(){ # timed <row> <button id> <end regex in the dump> <label>
   # Each look is bracketed by the device clock (/proc/uptime) before and after it (a shot and a dump take seconds): the end
   # came after the last look without it began (lo) and before the first look with it ended (hi); the gates use hi.
-  local row=$1 id=$2 end=$3 label=$4 BB t0 tb ta pb=0 lo hi i got=0 early=0 en F AN fl="" BUSY BOX AM="" MOV=0 STILL=0 a
+  local row=$1 id=$2 end=$3 label=$4 BB t0 tb ta pb=0 lo hi i got=0 early=0 en F AN fl="" BUSY BOX AM="" MOV=0 STILL=0 a HIN=""
   dump "$row-form"; BB=$(perl "$HERE/dump_in.pl" "$OUT/$row-form.xml" "$id" bounds 2>/dev/null)
   printf '%s' "$BB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' || { row "$row" FAIL "$label: no $id in the dump ($BB)"; return; }
   set -- $BB
   BOX="$1,$2,$3,$4"
   A logcat -c -b events >/dev/null 2>&1; A shell dumpsys gfxinfo "$P" reset >/dev/null 2>&1
+  # A fast probe (only with a 5th argument, a regex for the focused window at the end, e.g. the share sheet): a loop on the
+  # device, each pass ~0.2 s, prints the start of the last pass without the end and the end of the first pass with it (run
+  # 47799682445: the slow first look alone took 11.6 s, too coarse for the 10 s bar)
+  local FP="" FAST="" FLO FHI
+  rm -f "${T:?}/fast.txt"
+  if [ -n "${5:-}" ]; then
+    A shell 'ps=0; n=0; while [ $n -lt 300 ]; do s=$(cut -d" " -f1 /proc/uptime); if dumpsys window | grep mCurrentFocus | grep -qE "'"$5"'"; then e=$(cut -d" " -f1 /proc/uptime); echo "$ps $e"; exit 0; fi; ps=$s; n=$((n+1)); done; echo none' > "$T/fast.txt" 2>&1 &
+    FP=$!; sleep 0.3
+  fi
   t0=$(up); A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
   sleep 0.8; tb=$(up); a=$(anim "$BOX"); AM="$AM $a"; snap "231t-$row-1s"; dump "$row-1s"; ta=$(up); en=$(enabled_of "$row-1s" "$id")
   if grep -qiE "$end" "$OUT/$row-1s.xml"; then got=1; early=1; lo=0; hi=$ta; else pb=$tb; fi
@@ -64,7 +73,18 @@ timed(){ # timed <row> <button id> <end regex in the dump> <label>
   if [ $got = 0 ]; then row "$row" FAIL "$label: the end never shown within 40 s (the last dump $row-w.xml; master's 'made by a newer Piggybow' in a dump: $NEWER (else see the end shot); Back up/Restore enabled at +1 s: '$en'; frames $F; ANRs $AN; shots 231t-$row-1s, 231t-$row-end)"; return; fi
   { printf '%s %s %s' "$t0" "$hi" "$lo" | grep -qE '^[0-9]+\.[0-9]+ [0-9]+\.[0-9]+ [0-9]+(\.[0-9]+)?$'; } || { row "$row" FAIL "$label: the timing not read (uptime '$t0' '$lo' '$hi'): no pass by not looking"; return; }
   LO=$(awk -v a="$t0" -v b="$lo" 'BEGIN { d = b - a; if (b == 0 || d < 0) d = 0; printf "%.1f", d }'); HI=$(awk -v a="$t0" -v b="$hi" 'BEGIN { printf "%.1f", b - a }')
-  echo "$(stamp) $row: the end between $LO and $HI s after the tap; at the first look $id enabled='$en'; frames drawn ${F:-?}; ANRs $AN"
+  echo "$(stamp) $row: the end between $LO and $HI s after the tap (the looks); at the first look $id enabled='$en'; frames drawn ${F:-?}; ANRs $AN"
+  if [ -n "$FP" ]; then
+    wait "$FP" 2>/dev/null; FAST=$(tr -d '\r' < "$T/fast.txt" | tail -1)
+    echo "$(stamp) $row fast probe ('$5' focused): '$FAST'"
+    if printf '%s' "$FAST" | grep -qE '^[0-9]+(\.[0-9]+)? [0-9]+\.[0-9]+$'; then
+      set -- $FAST
+      FLO=$(awk -v a="$t0" -v b="$1" 'BEGIN { d = b - a; if (b == 0 || d < 0) d = 0; printf "%.1f", d }'); FHI=$(awk -v a="$t0" -v b="$2" 'BEGIN { printf "%.1f", b - a }')
+      # the probe's bracket, when tighter, is the one the gates use (both in the row)
+      if [ "$(awk -v f="$FHI" -v h="$HI" 'BEGIN { print (f < h) }')" = 1 ]; then LO="$FLO"; HI="$FHI (the fast probe; the looks' bound was $HI)"; HIN=$FHI; fi
+    else echo "$(stamp) $row fast probe: no bracket read ('$FAST'); the looks' bracket stands"; fi
+  fi
+  [ -n "$HIN" ] || HIN=$HI
   [ "${AN:-0}" = 0 ] || fl="$fl an ANR in the event log ($AN);"
   if [ $early = 1 ]; then BUSY="done before the first look ended (no busy state left to see)"
   else
@@ -73,17 +93,17 @@ timed(){ # timed <row> <button id> <end regex in the dump> <label>
     [ $MOV -ge 1 ] && [ $STILL = 0 ] || fl="$fl the button's box still in $STILL of $((MOV + STILL)) looks while waiting (changed px per look:$AM): stopped drawing?;"
     BUSY="$BUSY, its spinner moving at every look while waiting (changed px:$AM)"
   fi
-  [ "$(awk -v s="$HI" 'BEGIN { print (s > 30) }')" = 1 ] && fl="$fl past 30 s (at most $HI);"
+  [ "$(awk -v s="$HIN" 'BEGIN { print (s > 30) }')" = 1 ] && fl="$fl past 30 s (at most $HI);"
   if [ -z "$fl" ]; then row "$row" PASS "$label: the end between $LO and $HI s after the tap, no ANR, $BUSY (gfxinfo frames ${F:-?}: Android's views only, for the record)"
   else row "$row" FAIL "$label: the end between $LO and $HI s;$fl (shots 231t-$row-1s, 231t-$row-end)"; fi
-  [ "$(awk -v s="$HI" 'BEGIN { print (s > 10) }')" = 1 ] && row "${row}x" INFO "$label: the end between $LO and $HI s, its bound over 10 s: flagged to PB UX & PM"
+  [ "$(awk -v s="$HIN" 'BEGIN { print (s > 10) }')" = 1 ] && row "${row}x" INFO "$label: the end between $LO and $HI s, its bound over 10 s: flagged to PB UX & PM"; return 0
 }
 
 A push "$HERE/fixtures/receipt-test.jpg" "$PICS/pb-receipt-test.jpg" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$PICS/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
 
 # --- T-B
 if MF_NAME=150s-tb mf flows/pb1/150s_home.yaml && MF_NAME=fj-tb mf flows/pb1/fj_full.yaml -e NOTE=Round1 -e WANT=Kettle && MF_NAME=231p-tb mf flows/pb1/231p_backup_ready.yaml -e PW=$PW; then
-  timed T-B backup-go 'sharing 1 file' "Back up (release build, a full journal with a photo)"
+  timed T-B backup-go 'sharing 1 file' "Back up (release build, a full journal with a photo)" 'Chooser|Resolver'
   A shell input keyevent KEYCODE_BACK; sleep 2
 else row T-B FAIL "the seed or the backup form (flows 150s / fj_full / 231p)"; fi
 
