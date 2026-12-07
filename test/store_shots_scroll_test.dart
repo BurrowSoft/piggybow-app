@@ -29,6 +29,8 @@ void main() {
   testWidgets('reach scrolls a lazy list until a row it had not built exists', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpList(tester);
+    // The list is on screen (row 0), and row 80 is not built yet.
+    expect(find.bySemanticsIdentifier('row-0'), findsOneWidget);
     final row = find.bySemanticsIdentifier('row-80');
     expect(row, findsNothing, reason: 'row 80 is not built at first');
 
