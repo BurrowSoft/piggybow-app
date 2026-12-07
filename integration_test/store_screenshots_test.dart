@@ -38,12 +38,11 @@ void main() {
   // A list builds only the rows near the screen, so a row further down
   // doesn't exist until its list is scrolled: [within] is the screen or
   // sheet whose list holds the row (the list is its first Scrollable).
+  Finder listIn(Finder within) =>
+      find.descendant(of: within, matching: find.byType(Scrollable)).first;
+
   Future<void> reach(WidgetTester tester, String id, Finder within) async {
-    await tester.scrollUntilVisible(
-      _id(id),
-      200,
-      scrollable: find.descendant(of: within, matching: find.byType(Scrollable)).first,
-    );
+    await tester.scrollUntilVisible(_id(id).first, 200, scrollable: listIn(within));
   }
 
   Future<void> tap(WidgetTester tester, String id, {Finder? within}) async {
@@ -124,6 +123,9 @@ void main() {
     await reach(tester, 'add-note', sheet);
     await tester.enterText(_id('add-note'), 'Dinner with friends');
     FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    // Back to the sheet's top, so the amount is in the shot.
+    tester.state<ScrollableState>(listIn(sheet)).position.jumpTo(0);
     await tester.pumpAndSettle();
     await shot(tester, '03-add-sheet');
   });
