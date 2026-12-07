@@ -39,9 +39,11 @@ dump(){ local k; for k in 1 2 3; do rm -f "$OUT/$1.xml"; A shell uiautomator dum
 phone(){ A shell cmd uimode night "$1" >/dev/null 2>&1; sleep 2; echo "$(stamp) the phone's theme: $(A shell cmd uimode night | tr -d '\r')"; }
 app(){ MF_NAME="228a-$2" mf flows/pb1/228a_appearance.yaml -e MODE="$1"; }
 cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = each frame's reading
-  local i t0 f r; SEQ=""
+  local i t0 f r DG=""; SEQ=""
+  # DIAG=1 (the SB2 starts, F-SB-2): `dumpsys window` at about +0.1 s, in the background beside the burst: which window is on top then (the Splash Screen window or Piggybow's)
+  [ "${DIAG:-0}" = 1 ] && DG="(sleep 0.1; cut -d' ' -f1 /proc/uptime > /data/local/tmp/sbw.txt; dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen' >> /data/local/tmp/sbw.txt) &"
   A shell am force-stop "$P"; sleep 2
-  A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & i=0; while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
+  A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt /data/local/tmp/sbw.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & $DG i=0; while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
   A pull /data/local/tmp/sbt.txt "$T/sbt-$1.txt" >/dev/null 2>&1; t0=$(head -1 "$T/sbt-$1.txt" | tr -d '\r')
   for i in 0 1 2 3 4 5 6 7 8; do
     A pull "/data/local/tmp/sb$i.raw" "$T/sb.raw" >/dev/null 2>&1
@@ -50,6 +52,11 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
     SEQ="$SEQ+$(awk -v a="$t0" -v b="$t" 'BEGIN { printf "%.2f", b - a }')s ${r} ; "
   done
   rm -f "$T/sb.raw"; echo "$(stamp) $1: $SEQ"
+  if [ "${DIAG:-0}" = 1 ]; then
+    sleep 1; A pull /data/local/tmp/sbw.txt "$OUT/$1-diag.txt" >/dev/null 2>&1
+    DT=$(head -1 "$OUT/$1-diag.txt" 2>/dev/null | tr -d '\r')
+    echo "$(stamp) $1 F-SB-2 at +$(awk -v a="$t0" -v b="${DT:-0}" 'BEGIN { printf "%.2f", b - a }')s after the burst began: $(tail -n +2 "$OUT/$1-diag.txt" 2>/dev/null | tr -d '\r' | sed 's/^ *//' | tr '\n' '|' | cut -c1-600)"
+  fi
   A shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v p="$P" 'index($0, "Window{") && index($0, p) { on = 1 } on && /APPEARANCE|mAppearance|LIGHT_STATUS/ { print; n++ } on && n > 3 { exit }' > "$OUT/$1-window.txt"
 }
 verdict(){ # verdict <row> <want cream|ink> <what>: from SEQ
@@ -92,7 +99,7 @@ phone yes
 app system sb6 && { cold SB6; verdict SB6 ink "phone dark, app System"; } || row SB6 FAIL "flow 228a (System)"
 app dark sb4 && { cold SB4; verdict SB4 ink "phone dark, app Dark"; } || row SB4 FAIL "flow 228a (Dark)"
 # SB2 three times (a race at the first frame was seen on one start in four)
-app light sb2 && { cold SB2; verdict SB2 cream "phone dark, app Light"; cold SB2b; verdict SB2b cream "phone dark, app Light (again)"; cold SB2c; verdict SB2c cream "phone dark, app Light (a third time)"; } || row SB2 FAIL "flow 228a (Light)"
+app light sb2 && { DIAG=1 cold SB2; verdict SB2 cream "phone dark, app Light"; DIAG=1 cold SB2b; verdict SB2b cream "phone dark, app Light (again)"; DIAG=1 cold SB2c; verdict SB2c cream "phone dark, app Light (a third time)"; } || row SB2 FAIL "flow 228a (Light)"
 
 # SB9: the widget stays the phone's (phone dark, app Light)
 place_widget(){ local b a; b=$(A shell dumpsys appwidget | tr -d '\r' | grep -c "ComponentInfo{$P/")
