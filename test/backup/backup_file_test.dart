@@ -167,9 +167,11 @@ void main() {
       });
     }
 
-    test('a field added to the header changes nothing it protects', () async {
+    // Exactly the keys version 1 writes: a field more is a file this app
+    // never made (backup_v2_test.dart checks version 2 the same way).
+    test('a field added to the header: not a backup', () async {
       final file = edited(await seal(), (m) => m['note'] = 'hello');
-      expect(await openBackup(file, 'correct horse'), journal);
+      await expectLater(openBackup(file, 'correct horse'), throwsA(isA<NotABackup>()));
     });
   });
 

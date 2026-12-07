@@ -13,7 +13,7 @@ import javax.crypto.spec.SecretKeySpec
  * (lib/backup/backup_flow.dart's nativePbkdf2). Bytes in, bytes out: the
  * password is the UTF-8 of its NFC text, made in Dart, never a String here,
  * so an iPhone's CommonCrypto makes the same key from the same bytes. Not
- * PBEKeySpec, whose chars-to-bytes differs between providers. No bounds:
+ * a password-based key spec, whose chars-to-bytes differs between providers. No bounds:
  * [Pbkdf2Bounds] is checked before this is called.
  */
 object Pbkdf2 {

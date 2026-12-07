@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart' show Sha256;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/backup/backup_file.dart';
@@ -26,6 +27,20 @@ void main() {
     cache = Directory.systemTemp.createTempSync('backup_picker');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
+          // The phone's key for the real hooks: a test-only stand-in from the
+          // bytes nativePbkdf2 hands over (backup_pbkdf2_test.dart checks the
+          // real one), so another password gives another key.
+          if (call.method == pbkdf2Method) {
+            final a = call.arguments as Map<Object?, Object?>;
+            final hash = await Sha256().hash([
+              ...a['password']! as List<int>,
+              0,
+              ...a['salt']! as List<int>,
+              0,
+              ...utf8.encode('${a['iterations']}'),
+            ]);
+            return Uint8List.fromList(hash.bytes);
+          }
           asked = call;
           return answer;
         });
