@@ -11,8 +11,8 @@
 #        (fixtures/v2-node-pw9.piggybow: group-231's journal, resealed by the
 #        Node tool, password abcdefghi): from the tap on Restore to "Your
 #        journal is back"
-# Each: the seconds (from /proc/uptime round the tap and the first dump that
-# shows the end, so an upper bound by one dump), the frames the app drew
+# Each: the seconds as a bracket (/proc/uptime round each look: after the
+# last look without the end began, before the first look with it ended), the frames the app drew
 # during the wait (dumpsys gfxinfo, reset at the tap), am_anr in the event
 # log, and whether Back up / Restore read disabled at +1 s.
 # On master (the control) T-R fails: master's reader shows "made by a newer
@@ -37,29 +37,38 @@ frames(){ A shell dumpsys gfxinfo "$P" 2>/dev/null | tr -d '\r' | grep -m1 -oE '
 anrs(){ A logcat -d -b events 2>/dev/null | tr -d '\r' | grep -E 'am_anr' | grep -c "$P"; }
 enabled_of(){ grep -oE "<node [^>]*resource-id=\"$2\"[^>]*>" "$OUT/$1.xml" | grep -oE 'enabled="[a-z]+"' | head -1 | cut -d'"' -f2; }
 timed(){ # timed <row> <button id> <end regex in the dump> <label>
-  local row=$1 id=$2 end=$3 label=$4 BB t0 t1 s i got=0 en F AN fl="" early=0
+  # Each look is bracketed by the device clock (/proc/uptime) before and after it (a shot and a dump take seconds): the end
+  # came after the last look without it began (lo) and before the first look with it ended (hi); the gates use hi.
+  local row=$1 id=$2 end=$3 label=$4 BB t0 tb ta pb=0 lo hi i got=0 early=0 en F AN fl="" BUSY
   dump "$row-form"; BB=$(perl "$HERE/dump_in.pl" "$OUT/$row-form.xml" "$id" bounds 2>/dev/null)
   printf '%s' "$BB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' || { row "$row" FAIL "$label: no $id in the dump ($BB)"; return; }
   set -- $BB
   A logcat -c -b events >/dev/null 2>&1; A shell dumpsys gfxinfo "$P" reset >/dev/null 2>&1
   t0=$(up); A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-  sleep 0.8; snap "231t-$row-1s"; dump "$row-1s"; en=$(enabled_of "$row-1s" "$id")
-  grep -qiE "$end" "$OUT/$row-1s.xml" && { got=1; early=1; t1=$(up); }
-  for i in $(seq 1 40); do [ $got = 1 ] && break; dump "$row-w"; if grep -qiE "$end" "$OUT/$row-w.xml"; then got=1; t1=$(up); break; fi; [ "$(awk -v a="$t0" -v b="$(up)" 'BEGIN { print (b - a > 40) }')" = 1 ] && break; done
+  sleep 0.8; tb=$(up); snap "231t-$row-1s"; dump "$row-1s"; ta=$(up); en=$(enabled_of "$row-1s" "$id")
+  if grep -qiE "$end" "$OUT/$row-1s.xml"; then got=1; early=1; lo=0; hi=$ta; else pb=$tb; fi
+  for i in $(seq 1 60); do [ $got = 1 ] && break
+    tb=$(up); dump "$row-w"; ta=$(up)
+    if grep -qiE "$end" "$OUT/$row-w.xml"; then got=1; lo=$pb; hi=$ta; break; fi
+    pb=$tb; [ "$(awk -v a="$t0" -v b="$ta" 'BEGIN { print (b - a > 40) }')" = 1 ] && break
+  done
   F=$(frames); AN=$(anrs); snap "231t-$row-end"
   NEWER=$(cat "$OUT/$row-w.xml" "$OUT/$row-1s.xml" 2>/dev/null | grep -c "newer Piggybow")
   if [ $got = 0 ]; then row "$row" FAIL "$label: the end never shown within 40 s (the last dump $row-w.xml; master's 'made by a newer Piggybow' in a dump: $NEWER (else see the end shot); Back up/Restore enabled at +1 s: '$en'; frames $F; ANRs $AN; shots 231t-$row-1s, 231t-$row-end)"; return; fi
-  { printf '%s %s' "$t0" "$t1" | grep -qE '^[0-9]+.[0-9]+ [0-9]+.[0-9]+$'; } || { row "$row" FAIL "$label: the timing not read (uptime '$t0' '$t1'): no pass by not looking"; return; }
-  s=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.1f", b - a }')
-  echo "$(stamp) $row: $s s from the tap to the end; at +1 s $id enabled='$en'; frames drawn ${F:-?}; ANRs $AN"
+  { printf '%s %s %s' "$t0" "$hi" "$lo" | grep -qE '^[0-9]+\.[0-9]+ [0-9]+\.[0-9]+ [0-9]+(\.[0-9]+)?$'; } || { row "$row" FAIL "$label: the timing not read (uptime '$t0' '$lo' '$hi'): no pass by not looking"; return; }
+  LO=$(awk -v a="$t0" -v b="$lo" 'BEGIN { d = b - a; if (b == 0 || d < 0) d = 0; printf "%.1f", d }'); HI=$(awk -v a="$t0" -v b="$hi" 'BEGIN { printf "%.1f", b - a }')
+  echo "$(stamp) $row: the end between $LO and $HI s after the tap; at the first look $id enabled='$en'; frames drawn ${F:-?}; ANRs $AN"
   [ "${AN:-0}" = 0 ] || fl="$fl an ANR in the event log ($AN);"
-  [ -n "$F" ] && [ "$F" -ge 1 ] || fl="$fl no frames drawn during the wait (gfxinfo '${F:-unread}');"
-  { [ "$(awk -v s="$s" 'BEGIN { print (s > 2) }')" = 0 ] || [ "${F:-0}" -ge 30 ]; } || fl="$fl only ${F:-0} frames in $s s (stopped drawing?);"
-  [ "$(awk -v s="$s" 'BEGIN { print (s > 30) }')" = 1 ] && fl="$fl past 30 s;"
-  BUSY="$id busy at +1 s"; if [ $early = 1 ]; then BUSY="done before the +1 s look (no busy state left to see)"; elif [ "$en" != false ]; then fl="$fl $id not busy at +1 s (enabled='$en');"; fi
-  if [ -z "$fl" ]; then row "$row" PASS "$label: $s s (an upper bound by one dump), ${F} frames drawn while waiting, no ANR, $BUSY (shot 231t-$row-1s)"
-  else row "$row" FAIL "$label: $s s;$fl (shots 231t-$row-1s, 231t-$row-end)"; fi
-  [ "$(awk -v s="$s" 'BEGIN { print (s > 10) }')" = 1 ] && row "${row}x" INFO "$label took $s s: over 10 s, flagged to PB UX & PM"
+  if [ $early = 1 ]; then BUSY="done before the first look ended (no busy state left to see)"
+  else
+    [ "$en" = false ] && BUSY="$id busy at the first look (shot 231t-$row-1s)" || fl="$fl $id not busy at the first look (enabled='$en');"
+    [ -n "$F" ] && [ "$F" -ge 1 ] || fl="$fl no frames drawn during the wait (gfxinfo '${F:-unread}');"
+    { [ "$(awk -v s="$LO" 'BEGIN { print (s > 2) }')" = 0 ] || [ "${F:-0}" -ge 30 ]; } || fl="$fl only ${F:-0} frames in at least $LO s (stopped drawing?);"
+  fi
+  [ "$(awk -v s="$HI" 'BEGIN { print (s > 30) }')" = 1 ] && fl="$fl past 30 s (at most $HI);"
+  if [ -z "$fl" ]; then row "$row" PASS "$label: the end between $LO and $HI s after the tap, ${F:-?} frames drawn, no ANR, $BUSY"
+  else row "$row" FAIL "$label: the end between $LO and $HI s;$fl (shots 231t-$row-1s, 231t-$row-end)"; fi
+  [ "$(awk -v s="$HI" 'BEGIN { print (s > 10) }')" = 1 ] && row "${row}x" INFO "$label: the end between $LO and $HI s, its bound over 10 s: flagged to PB UX & PM"
 }
 
 A push "$HERE/fixtures/receipt-test.jpg" "$PICS/pb-receipt-test.jpg" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$PICS/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
