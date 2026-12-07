@@ -24,11 +24,14 @@ The app's side (S1, as PB Mobile Dev gave it):
                                             past 3 a UTC day per id (a delete
                                             never frees one, as on the server);
                                             else per the suggest mode below
-  POST /functions/v1/suggestions/list       200 {"items":[{id, body, created_at, seen}]}
-  POST /functions/v1/suggestions/seen       204
-  POST /functions/v1/suggestions/delete     {"id"} → 204 (also for one not there)
-  POST /functions/v1/suggestions/forget     deletes the anonymous user → 204
-                                            (each: 401 without a live token)
+  POST /functions/v1/suggestions/list       {} → 200 {"items":[{id, body, created_at, seen}]}
+  POST /functions/v1/suggestions/seen       {} → 204
+  POST /functions/v1/suggestions/delete     exactly {"id"}, a lowercase UUID → 204 (also for one not there)
+  POST /functions/v1/suggestions/forget     {} → deletes the anonymous user → 204
+                                            (each: 401 without a live token; any
+                                            other body 400 + INVALID, as the
+                                            handler; the text NFC + trimmed, times
+                                            in utcMicros' form …SS.ffffffZ)
 The rows script's side (from the runner only, 127.0.0.1):
   POST /__mock/mode?m=tip|nosig|nomodel|timeout|cap|none|error|503   pig-tip's next answers
   POST /__mock/report?m=ok|cap                                report's answers
@@ -46,10 +49,13 @@ a row can prove nothing else rides along (SG-6).
 """
 import base64
 import json
+import re
 import sys
 import threading
 import time
+import unicodedata
 import uuid
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -69,6 +75,28 @@ SG_PER_DAY = 3      # suggestion_settings.per_person_daily's default
 TRANSPORT = {"host", "content-type", "content-length", "user-agent", "accept",
              "accept-encoding", "transfer-encoding", "connection"}
 SG_ALLOWED = TRANSPORT | {"apikey", "authorization", "x-region"}
+# As the real handler (feat/suggestions-functions e8b07107, _shared/http.ts):
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")  # UUID
+
+
+def object_with(body, allowed):
+    """objectWith: an object whose keys are all in allowed, else None."""
+    if not isinstance(body, dict):
+        return None
+    return body if all(k in allowed for k in body) else None
+
+
+def clean_body(raw):
+    """cleanBody: NFC, trimmed, 1 to 1,000 code points; None otherwise."""
+    if not isinstance(raw, str):
+        return None
+    text = unicodedata.normalize("NFC", raw).strip()
+    return text if 1 <= len(text) <= SG_MAX_BODY else None
+
+
+def utc_micros():
+    """utcMicros' form: UTC, always 6 fractional digits."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 TIPS = [
     "Try one no-spend day before the weekend.",
     "Look back at what felt worth it this week, and plan one more of those.",
@@ -314,18 +342,29 @@ class Handler(BaseHTTPRequestHandler):
             log({**entry, "code": 401})
             return self.reply(401, {"code": "unauthorized"})
         route = path[len("/functions/v1/suggestions/"):]
+        # Each route's body, as the handler checks it (handler.ts:103-115, 136-146, 176):
+        # list, seen, forget: an object with no fields ({}); delete: exactly
+        # {"id"}, a lowercase UUID; send: below. Anything else 400 + INVALID.
+        probs = []
+        if not isinstance(body, dict):
+            probs.append("not an object")
+        elif route in ("list", "seen", "forget"):
+            probs += [f"extra field {k}" for k in body]
+        elif route == "delete":
+            probs += [f"extra field {k}" for k in body if k != "id"]
+            if not (isinstance(body.get("id"), str) and UUID.match(body["id"])):
+                probs.append("id not a lowercase UUID")
+        if probs:
+            log({**entry, "code": 400, "INVALID": probs})
+            return self.reply(400, {"code": "invalid_value"})
         if route == "send":
-            probs = []
-            if not isinstance(body, dict):
-                probs.append("not an object")
-            else:
-                probs += [f"extra field {k}" for k in body if k not in ("body", "lang")]
-                probs += [f"missing {k}" for k in ("body", "lang") if k not in body]
-                text = body.get("body")
-                if "body" in body and not (isinstance(text, str) and 1 <= len(text.strip()) <= SG_MAX_BODY):
-                    probs.append("body not 1 to 1000 characters")
-                if "lang" in body and body.get("lang") not in SG_LANGS:
-                    probs.append(f"lang {body.get('lang')!r}")
+            text = clean_body(body.get("body"))
+            probs += [f"extra field {k}" for k in body if k not in ("body", "lang")]
+            probs += [f"missing {k}" for k in ("body", "lang") if k not in body]
+            if "body" in body and text is None:
+                probs.append("body not 1 to 1000 characters (NFC, trimmed)")
+            if "lang" in body and body.get("lang") not in SG_LANGS:
+                probs.append(f"lang {body.get('lang')!r}")
             if probs:
                 log({**entry, "code": 400, "INVALID": probs})
                 return self.reply(400, {"code": "invalid_value"})
@@ -347,8 +386,8 @@ class Handler(BaseHTTPRequestHandler):
                     item = None
                 else:
                     STATE["sg_used"][(sub, day)] = n + 1
-                    item = {"id": str(uuid.uuid4()), "body": body["body"].strip(),
-                            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "seen": True}
+                    item = {"id": str(uuid.uuid4()), "body": text,  # kept as the server keeps it: NFC, trimmed
+                            "created_at": utc_micros(), "seen": True}
                     STATE["sg_items"].setdefault(sub, []).insert(0, item)
             if item is None:
                 log({**entry, "mode": mode, "code": 429, "used_today": n})
@@ -364,7 +403,7 @@ class Handler(BaseHTTPRequestHandler):
             log({**entry, "code": 204})
             return self.reply(204)
         if route == "delete":
-            want = body.get("id") if isinstance(body, dict) else None
+            want = body["id"]
             with LOCK:
                 before = STATE["sg_items"].get(sub, [])
                 STATE["sg_items"][sub] = [i for i in before if i["id"] != want]
