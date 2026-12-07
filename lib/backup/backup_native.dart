@@ -41,7 +41,7 @@ const notABackupCode = 'not-a-backup';
 
 /// [data] sealed as version 2 into the file at [path] by the phone: its
 /// gzip(JSON) into a work file, sealed by Swift into another (the ciphertext,
-/// then the tag), then the envelope written from that to <path>.part,
+/// then the tag), then the envelope written from that to `<path>.part`,
 /// renamed to [path] once whole. Nothing at [path] and no work file left if
 /// any step fails.
 Future<void> sealBackupNative(
