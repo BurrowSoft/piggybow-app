@@ -67,7 +67,7 @@ PY
 key(){ A shell "sendevent $KBD 1 $1 1; sendevent $KBD 0 0 0; sendevent $KBD 1 $1 0; sendevent $KBD 0 0 0"; sleep 1; }
 stab(){ A shell "sendevent $KBD 1 42 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0; sendevent $KBD 1 42 0; sendevent $KBD 0 0 0"; sleep 1; }
 cap(){ A exec-out screencap > "${T:?}/$1.raw"; }
-shot(){ A shell screencap -p /sdcard/227.png; A pull /sdcard/227.png "$OUT/shots/227-$1.png" >/dev/null 2>&1; A shell rm -f /sdcard/227.png; }
+shot(){ A exec-out screencap -p > "$OUT/shots/227-$1.png"; }   # not via /sdcard: a file there gets a MediaStore row that outlives rm, and a later photo pick in the same job took it (0.3.1 C-new, 231t T-B)
 idbox(){ perl "$HERE/dump_in.pl" "$OUT/$1.xml" "$2" bounds 2>/dev/null | tr ' ' ','; }   # x1,y1,x2,y2 or NOID/NODUMP
 relaunch(){ A shell am force-stop "$P"; MF_NAME="137a-$1" mf flows/pb1/137a_relaunch.yaml; }
 scan_ring(){ # scan_ring <row> <target id> <label> <last dump tag>: the target never shows as focused in the dump (Flutter
