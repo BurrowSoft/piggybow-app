@@ -12,11 +12,28 @@ import 'helpers/receipt_fakes.dart';
 /// (add_sheet_tab_keyboard_test pins the part from the note down with the
 /// phone's keyboard up.)
 void main() {
-  /// The id of the control that has the keyboard focus, if any.
+  /// The id of the control that has the keyboard focus, if any: the
+  /// nearest TestId inside it (a segment's id is on its label, below its
+  /// focus), else the nearest one around it.
   String? focusedId() {
     final at = FocusManager.instance.primaryFocus?.context;
+    if (at == null) return null;
+    // Inside, breadth first: the nearest.
+    var level = <Element>[];
+    at.visitChildElements(level.add);
+    while (level.isNotEmpty) {
+      for (final e in level) {
+        final w = e.widget;
+        if (w is TestId) return w.id;
+      }
+      final next = <Element>[];
+      for (final e in level) {
+        e.visitChildElements(next.add);
+      }
+      level = next;
+    }
     String? id;
-    at?.visitAncestorElements((e) {
+    at.visitAncestorElements((e) {
       final w = e.widget;
       if (w is TestId) id = w.id;
       return id == null;
@@ -80,8 +97,10 @@ void main() {
     for (var i = 0; i < expected.length + 2; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      final id = focusedId();
-      if (id == null) break;
+      // A stop with no id is listed as such (and fails the list), so a
+      // failure shows where it was.
+      final id =
+          focusedId() ?? '(no id: ${FocusManager.instance.primaryFocus})';
       stops.add(id);
       if (id == 'add-submit') break;
     }
