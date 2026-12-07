@@ -9,7 +9,8 @@
 #        salt 16, nonce 12 (its sha256 in the row)
 #   RV-2 C-B1(b): the Node tool (backup_v2_node.mjs, OpenSSL) opens the
 #        release build's own file; its parts match the seed (fj_full: entries
-#        2, goals 1, categories 1, repeats 1, wants 1) and the phone's photos
+#        2, goals 1, categories 1 with Plus and 0 without, repeats 1, wants 1)
+#        and the phone's photos
 # Control: master before #231 (a v1 build): RV-4 red (9 characters take,
 # the minimum there is 8), RV-1 red (version 1), RV-2 red (Node can't open v1).
 . "$(dirname "$0")/lib.sh"
@@ -18,7 +19,10 @@ WORK=${T:?}/group-231r; mkdir -p "$WORK"
 PICS=/sdcard/Pictures
 PW9=abcdefghi; PW=correct-horse-battery
 NODE_TOOL="$HERE/backup_v2_node.mjs"
-SEED="entries 2, goals 1, categories 1, repeats 1, wants 1"
+# fj_full adds its own category only with Plus (categories-add shows only then):
+# a plus kind seeds 1, every other kind (prod-release, the store build, no Plus) 0.
+case "${KIND:-}" in plus-*) CATS=1;; *) CATS=0;; esac
+SEED="entries 2, goals 1, categories $CATS, repeats 1, wants 1"
 cleanup(){ RC=$?
   A shell rm -f "$PICS/pb-receipt-test.jpg" >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
@@ -54,7 +58,7 @@ PY
 A push "$HERE/fixtures/receipt-test.jpg" "$PICS/pb-receipt-test.jpg" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$PICS/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
 MF_NAME=150s-rv mf flows/pb1/150s_home.yaml && MF_NAME=fj-rv mf flows/pb1/fj_full.yaml -e NOTE=Round1 -e WANT=Kettle || { row RV-0 FAIL "the seed (flows 150s / fj_full)"; exit 1; }
 PH=$(appsh ls -A files/receipt_photos 2>/dev/null | tr -d '\r' | grep -c '\.jpg$')
-echo "$(stamp) the seed: $SEED; photos on the phone $PH"
+echo "$(stamp) the seed: $SEED (kind ${KIND:-unset}: an own category only with Plus); photos on the phone $PH"
 
 # --- RV-4
 clear_exports
@@ -86,7 +90,7 @@ if MF_NAME=231b-rv mf flows/pb1/231b_backup.yaml -e PW=$PW -e TAG=rv; then
     NO=$(BACKUP_PASSWORD=$PW node "$NODE_TOOL" open "$WORK/rv.piggybow" 2>&1); echo "$(stamp) RV-2 node open: ${NO//$'\n'/ | }"
     if printf '%s' "$NO" | grep -q '^parts: '; then
       PARTS=$(printf '%s' "$NO" | grep '^parts: ' | head -1); W=""
-      for kv in "entries 2" "goals 1" "categories 1" "repeats 1" "wants 1" "photos $PH"; do
+      for kv in "entries 2" "goals 1" "categories $CATS" "repeats 1" "wants 1" "photos $PH"; do
         k=${kv% *}; want=${kv#* }; n=$(printf '%s' "$PARTS" | grep -oE "$k [0-9]+" | head -1 | cut -d' ' -f2)
         [ "$n" = "$want" ] || W="$W $k: Node '${n:-none}', expected $want;"
       done

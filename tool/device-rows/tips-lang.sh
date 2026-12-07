@@ -56,7 +56,7 @@ done
 
 echo "$(stamp) en-US before: $(set_lang en-US)"
 if mf flows/pb1/94g_tips_offered_en.yaml; then
-  row TL-en PASS "flow 94g (en-US, the control): Me's pig tips switch is there, 'Off: your pig's built-in tips.'"
+  row TL-en PASS "flow 94g (en-US, the control): Me's pig tips switch is there, 'Off. Home shows your pig's built-in tips.'"
 else
   row TL-en FAIL "flow 94g (en-US, the control): the switch isn't offered in English, so the other rows prove nothing"
 fi

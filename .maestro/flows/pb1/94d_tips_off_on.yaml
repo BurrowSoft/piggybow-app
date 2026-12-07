@@ -12,7 +12,7 @@ tags: [tips]
 - tapOn:
     id: me-pig-tips
 - assertVisible: ".*Pig tips are off\\. Your pig will share its built-in tips\\..*"
-- assertVisible: ".*Off: your pig's built-in tips.*"
+- assertVisible: ".*Off. Home shows your pig's built-in tips.*"
 - tapOn:
     id: me-pig-tips
 - extendedWaitUntil:
