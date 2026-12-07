@@ -91,7 +91,7 @@ if [ -n "${UPGRADE_APK:-}" ]; then
     S0=$(journal_all v1-before); PF0=$(prefs_travel); B0=$(snapshot)
     echo "$(stamp) V1-8 the old build's journal:"; printf '%s\n' "$S0" | sed 's/^/  /'
     if MF_NAME=231b-v1 mf flows/pb1/231b_backup.yaml -e PW=$PW8 -e TAG=v1 && SZ=$(backup_copy v1) && [ "$SZ" -gt 0 ]; then
-      H=$(header "$WORK/v1.piggybow"); echo "$(stamp) V1-8 the old build's file: $SZ bytes, $H"
+      H=$(header "$WORK/v1.piggybow"); cp "$WORK/v1.piggybow" "$OUT/v1-master-pw8.piggybow"; echo "$(stamp) V1-8 the old build's file: $SZ bytes, $H"
       A shell input keyevent KEYCODE_BACK; sleep 2; clear_exports; to_downloads "$WORK/v1.piggybow"
       if upgrade_to_head && MF_NAME=137a-v1 mf flows/pb1/137a_relaunch.yaml && MF_NAME=231c-v1 mf flows/pb1/231c_restore.yaml -e PW=$PW8 -e NOTE=Round1 -e TAG=v1; then
         S1=$(journal_all v1-after); W=$(journal_check v1-before v1-after "$PF0" "$(prefs_travel)" "$B0" "$(snapshot)")

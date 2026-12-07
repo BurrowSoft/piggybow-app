@@ -20,8 +20,9 @@
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 DL=/sdcard/Download; PICS=/sdcard/Pictures
-PW=correct-horse-battery; PW9=abcdefghi
+PW=correct-horse-battery; PW8=abcdefgh; PW9=abcdefghi
 FIX="$HERE/fixtures/v2-node-pw9.piggybow"
+FIX1="$HERE/fixtures/v1-master-pw8.piggybow"   # master's build made it (V1-8's v1 file), the same test journal
 cleanup(){
   A shell rm -f "$PICS/pb-receipt-test.jpg" >/dev/null 2>&1
   A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
@@ -97,3 +98,16 @@ if [ -s "$FIX" ]; then
     else row T-R FAIL "the v2 fixture not taken: no password field; the screen says: $(grep -oE 'text="[^"]{6,}"' "$OUT/tr-ready.xml" | head -3 | tr '\n' ' ') (tr-ready.xml)"; snap 231t-T-R-refused; fi
   else row T-R FAIL "flow 231q (onboarding's Restore with the fixture)"; fi
 else row T-R FAIL "no fixture at fixtures/v2-node-pw9.piggybow"; fi
+
+# --- T-R1: the same timing for master's v1 fixture (Argon2id, 8 characters),
+# so Restore compares on both builds
+if [ -s "$FIX1" ]; then
+  A uninstall "$P" >/dev/null 2>&1; echo "$(stamp) T-R1 a fresh install: $(A install "$APK" | tail -1)"
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  N=piggybow-backup-$(date -u +%F).piggybow; A push "$FIX1" "$DL/$N" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DL/$N" >/dev/null 2>&1; sleep 1
+  if MF_NAME=231q-tr1 mf flows/pb1/231q_restore_ready.yaml -e PW=$PW8; then
+    dump tr1-ready
+    if grep -q 'resource-id="restore-go"' "$OUT/tr1-ready.xml"; then timed T-R1 restore-go 'Your journal is back\.' "Restore of master's v1 fixture (release build, a fresh install)"
+    else row T-R1 FAIL "the v1 fixture not taken: no password field; the screen says: $(grep -oE 'text="[^"]{6,}"' "$OUT/tr1-ready.xml" | head -3 | tr '\n' ' ') (tr1-ready.xml)"; snap 231t-T-R1-refused; fi
+  else row T-R1 FAIL "flow 231q (onboarding's Restore with the v1 fixture)"; fi
+else row T-R1 INFO "no fixture at fixtures/v1-master-pw8.piggybow yet"; fi
