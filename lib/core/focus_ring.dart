@@ -138,6 +138,80 @@ class _FocusRingState extends State<FocusRing> {
   }
 }
 
+/// Whether focus is shown (a keyboard or a D-pad) or not (touch), in the
+/// theme: it changes the theme when the highlight mode changes, so every
+/// control drawn from it (the segmented buttons, Text buttons, the +
+/// button) is rebuilt and takes the theme's ring again. Their ring reads the
+/// mode, but a touch changes none of their states (a control keeps
+/// WidgetState.focused while it holds the focus), so nothing else would
+/// rebuild them, and the ring drawn with a key stayed (KR-6t).
+@immutable
+class FocusShown extends ThemeExtension<FocusShown> {
+  const FocusShown(this.shown);
+
+  final bool shown;
+
+  @override
+  FocusShown copyWith({bool? shown}) => FocusShown(shown ?? this.shown);
+
+  @override
+  FocusShown lerp(FocusShown? other, double t) =>
+      other != null && t >= 0.5 ? other : this;
+
+  @override
+  bool operator ==(Object other) => other is FocusShown && other.shown == shown;
+
+  @override
+  int get hashCode => shown.hashCode;
+}
+
+/// The app's theme, with [FocusShown] kept in step with the highlight mode
+/// (once, under MaterialApp: no theme animation, as the look itself doesn't
+/// change).
+class FocusShownTheme extends StatefulWidget {
+  const FocusShownTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<FocusShownTheme> createState() => _FocusShownThemeState();
+}
+
+class _FocusShownThemeState extends State<FocusShownTheme> {
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addHighlightModeListener(_modeChanged);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_modeChanged);
+    super.dispose();
+  }
+
+  void _modeChanged(FocusHighlightMode mode) {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shown =
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    return Theme(
+      data: theme.copyWith(
+        extensions: [
+          for (final e in theme.extensions.values)
+            if (e is! FocusShown) e,
+          FocusShown(shown),
+        ],
+      ),
+      child: widget.child,
+    );
+  }
+}
+
 /// The ring's shape: [shape] (rounded with [radius] corners, a circle or a
 /// stadium), [insets] from the control's edges (in when positive, out when
 /// negative). The stroke is drawn inside that outline, so nothing is
