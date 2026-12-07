@@ -115,6 +115,7 @@ measure(){ # measure <row> <target id> <label> <box|out|in|union:<other id>>
 }
 
 if ! MF_NAME=150s-227 mf flows/pb1/150s_home.yaml; then row KR-0 FAIL "the start (flow 150s)"; exit 1; fi
+if [ -z "${KR_ONLY:-}" ]; then # KR_ONLY=KR-3 (group-227k.sh): the lock rows alone
 MF_NAME=227g mf flows/pb1/227g_goal.yaml || row KR-0 INFO "flow 227g (the goal for KR-2) failed"
 
 relaunch kr5 && MF_NAME=227h-kr5 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-5 tab-timeline "the tab bar's Timeline" box || row KR-5 FAIL "the relaunch to Home"
@@ -123,6 +124,7 @@ relaunch kr4w && MF_NAME=227h-kr4w mf flows/pb1/227h_home.yaml -e TAB=summary &&
 relaunch kr4m && MF_NAME=227h-kr4m mf flows/pb1/227h_home.yaml -e TAB=summary && measure KR-4m sum-month "Summary's unselected Month segment" in || row KR-4m FAIL "the relaunch to Summary"
 relaunch kr1 && MF_NAME=227a-kr1 mf flows/pb1/227a_add.yaml && measure KR-1 add-cat-food "the Add sheet's Food & drinks tile" box || row KR-1 FAIL "the Add sheet"
 relaunch kr6 && MF_NAME=227a-kr6 mf flows/pb1/227a_add.yaml && measure KR-6 add-seg-saved "the Add sheet's Spent/Saved with Saved focused" union:add-seg-spent || row KR-6 FAIL "the Add sheet"
+fi
 # the lock last: every start after it asks for the PIN
 if A shell am force-stop "$P" && MF_NAME=137a-kr3 mf flows/pb1/137a_relaunch.yaml && MF_NAME=114l-kr3 mf flows/pb1/114l_lock_on.yaml; then
   A shell am force-stop "$P"
