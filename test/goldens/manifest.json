@@ -1,7 +1,7 @@
 {
-  "source_sha": "85a44438e1201f1d6ad986c3794f1012fd6eecc6",
-  "ref": "85a44438e1201f1d6ad986c3794f1012fd6eecc6",
-  "run_id": "47781796237",
+  "source_sha": "04cab2fbf990c5d4d4791727524bae558b0059c6",
+  "ref": "04cab2fbf990c5d4d4791727524bae558b0059c6",
+  "run_id": "47921053308",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3417,6 +3417,24 @@
       "height": 2340
     },
     {
+      "file": "me_lock-on_dark_320x2.png",
+      "state": "CP1",
+      "test": "CP1 Me → App lock, on: Change PIN under the switch (320 dp, text ×2, dark)",
+      "sha256": "2564be6f59a240a1abd4cfb0219de8d9df02b2f9421cc2234fa075a24348e8e2",
+      "bytes": 174756,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_lock-on_light_320x2.png",
+      "state": "CP1",
+      "test": "CP1 Me → App lock, on: Change PIN under the switch (320 dp, text ×2, light)",
+      "sha256": "29cc965a36c995cb7064078931c62c83898e327ea878648ac10ed744f4495ab5",
+      "bytes": 175267,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "me_no-plan-end_dark_320x2.png",
       "state": "M1",
       "test": "M1 Me, no plan (320 dp, text ×2, dark)",
@@ -3892,6 +3910,42 @@
       "bytes": 20371,
       "width": 600,
       "height": 600
+    },
+    {
+      "file": "pin-change_current_dark_320x2.png",
+      "state": "CP2",
+      "test": "CP2 Change PIN: the current PIN (320 dp, text ×2, dark)",
+      "sha256": "3f53508c9269210214536d591bb2fe967a2a396f7a69fdfe00fb352505e41c84",
+      "bytes": 119712,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_current_light_320x2.png",
+      "state": "CP2",
+      "test": "CP2 Change PIN: the current PIN (320 dp, text ×2, light)",
+      "sha256": "901344a3208b820b4a944881b948ac6210fab7164e96f480d99c0683a9d6674d",
+      "bytes": 117182,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_wrong_dark_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Change PIN: a wrong current PIN, said gently (320 dp, text ×2, dark)",
+      "sha256": "825432b5bc13d7c9b043edbd51f51af15fcead68b731644774b59a3770c4ab23",
+      "bytes": 136837,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_wrong_light_320x2.png",
+      "state": "CP3",
+      "test": "CP3 Change PIN: a wrong current PIN, said gently (320 dp, text ×2, light)",
+      "sha256": "53fd2d4bf7a5a1efb1d3ac984428f427d53ce69425ee93071310a53625d315c2",
+      "bytes": 134540,
+      "width": 960,
+      "height": 2340
     },
     {
       "file": "plus_offer-end_dark_320x2.png",
