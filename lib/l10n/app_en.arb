@@ -475,7 +475,7 @@
   "backupHidePassword": "Hide password",
   "backupHint": "Longer is safer: a few words work well.",
   "@backupHint": {"description": "Under the backup password fields: making a new backup takes at least backupMinPassword (10) characters."},
-  "backupOlderVersion": "This backup was made by an older Piggybow. Update Piggybow on the phone that made it, make a new backup there, then restore that one.",
+  "backupOlderVersion": "This backup was made by an older version of Piggybow. Update Piggybow on the phone that made it, make a new backup there, then restore that one.",
   "@backupOlderVersion": {"description": "Restore on an iPhone (feature 40, shown from its native backup part on): the file is a version 1 backup, which only an Android phone opens."},
   "backupPhotosIncluded": "Receipt photos are included, newest first, up to a size limit.",
   "@backupPhotosIncluded": {"description": "On the Back up screen, under the password hint: the backup file holds the receipt photos, the newest first, up to a size limit (left unsaid so it can change)."},
