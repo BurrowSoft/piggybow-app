@@ -19,12 +19,13 @@ import 'layout_matrix.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  /// Me → App lock, the lock on with a PIN, in case [c], with [chosen] in
-  /// Me → Language.
+  /// Me → App lock, the lock on with a PIN (or off, [on] false), in case
+  /// [c], with [chosen] in Me → Language.
   Future<void> open(
     WidgetTester tester,
     LayoutCase c, {
     String? chosen,
+    bool on = true,
   }) async {
     setLayout(tester, c);
     final lock = AppLock(
@@ -33,7 +34,7 @@ void main() {
       firstRun: MemoryFirstRunMarker(),
       iterations: 50,
     );
-    await tester.runAsync(() => lock.setPin('2468'));
+    if (on) await tester.runAsync(() => lock.setPin('2468'));
     final app = TestApp(
       appLock: lock,
       shippedLocales: AppConfig.shippedLanguages,
@@ -77,6 +78,24 @@ void main() {
     await tester.pumpAndSettle();
     tester.expectScreen('me-screen');
     expect(byId('me-lock-screen'), findsNothing);
+  });
+
+  testWidgets("AL5 turning the lock on: the setup's back names App lock, "
+      'where it returns', (tester) async {
+    await open(tester, const LayoutCase(360, 1, Brightness.light), on: false);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.tapId('me-app-lock');
+    await tester.pumpAndSettle();
+    tester.expectScreen('pin-setup-screen');
+    expect(byId('pin-setup-back'), findsOneWidget);
+    expect(
+      find.byTooltip(l10n.navBackTo(l10n.meLock)),
+      findsOneWidget,
+      reason: 'Back to App lock',
+    );
+    await tester.tapId('pin-setup-back');
+    await tester.pumpAndSettle();
+    tester.expectScreen('me-lock-screen');
   });
 
   // German and French at the narrowest width and the largest text: the

@@ -171,7 +171,7 @@ class PinSetupPage extends StatelessWidget {
           leadingWidth: 64,
           leading: PiggybowBack(
             id: 'pin-setup-back',
-            to: l10n.tabMe,
+            to: l10n.meLock,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
