@@ -39,7 +39,7 @@ dump(){ local k; for k in 1 2 3; do rm -f "$OUT/$1.xml"; A shell uiautomator dum
 phone(){ A shell cmd uimode night "$1" >/dev/null 2>&1; sleep 2; echo "$(stamp) the phone's theme: $(A shell cmd uimode night | tr -d '\r')"; }
 app(){ MF_NAME="228a-$2" mf flows/pb1/228a_appearance.yaml -e MODE="$1"; }
 cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = each frame's reading
-  local i t0 f r DG="" D0=""; SEQ=""
+  local i t0 f r R0="" DG="" D0=""; SEQ=""
   # DIAG=1 (the SB2 starts, F-SB-2): `dumpsys window` at about +0.1 s, in the background beside the burst: which window is on top then (the Splash Screen window or Piggybow's)
   [ "${DIAG:-0}" = 1 ] && DG="(sleep 0.1; cut -d' ' -f1 /proc/uptime > /data/local/tmp/sbw.txt; dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen' >> /data/local/tmp/sbw.txt) &"
   # DIAG=1, frame 0 (F-SB-PROOF): a second `dumpsys window`, started in the burst's
@@ -48,14 +48,15 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
   # way (Android's splash, then the app's, never back), so a splash still focused
   # after frame 0 was taken proves the splash at frame 0; anything else is "not proven".
   # Single quotes: $i is the phone's shell's, not this one's.
-  [ "${DIAG:-0}" = 1 ] && D0='[ $i = 0 ] && (cut -d" " -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen" >> /data/local/tmp/sbw0.txt; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) & '
+  [ "${DIAG:-0}" = 1 ] && D0='[ $i = 0 ] && (sleep 0.05; cut -d" " -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen" >> /data/local/tmp/sbw0.txt; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) & '
   A shell am force-stop "$P"; sleep 2
   A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt /data/local/tmp/sbw.txt /data/local/tmp/sbw0.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & $DG i=0; while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; $D0 i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
   A pull /data/local/tmp/sbt.txt "$T/sbt-$1.txt" >/dev/null 2>&1; t0=$(head -1 "$T/sbt-$1.txt" | tr -d '\r')
+  [ "${DIAG:-0}" = 1 ] && cp "$T/sbt-$1.txt" "$OUT/$1-frame-stamps.txt" 2>/dev/null   # F-SB-PROOF: the raw stamps (uptime) beside the dumps
   for i in 0 1 2 3 4 5 6 7 8; do
     A pull "/data/local/tmp/sb$i.raw" "$T/sb.raw" >/dev/null 2>&1
     f=""; [ "$i" = 0 ] && f="$OUT/shots/$1-first.png"; [ "$i" = 8 ] && f="$OUT/shots/$1-3s.png"
-    r=$($SBR "$T/sb.raw" $f); t=$(sed -n "$((i + 1))p" "$T/sbt-$1.txt" | tr -d '\r')
+    r=$($SBR "$T/sb.raw" $f); [ "$i" = 0 ] && R0=$r; t=$(sed -n "$((i + 1))p" "$T/sbt-$1.txt" | tr -d '\r')
     SEQ="$SEQ+$(awk -v a="$t0" -v b="$t" 'BEGIN { printf "%.2f", b - a }')s ${r} ; "
   done
   rm -f "$T/sb.raw"; echo "$(stamp) $1: $SEQ"
@@ -69,7 +70,7 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
       tail -1 "$W0" 2>/dev/null | tr -d '\r' | grep -qE '^[0-9]+\.[0-9]+$' && [ "$(wc -l < "$W0" | tr -d ' ')" -ge 2 ] && break
       sleep 0.5
     done
-    echo "$(stamp) $1 F-SB-PROOF frame 0: $(bash "$HERE/sb_proof.sh" "$W0" "$t0" "$(sed -n 2p "$T/sbt-$1.txt" | tr -d '\r')" "$P")"
+    echo "$(stamp) $1 F-SB-PROOF frame 0: $(bash "$HERE/sb_proof.sh" "$W0" "$t0" "$(sed -n 2p "$T/sbt-$1.txt" | tr -d '\r')" "$P" "$R0")"
   fi
   A shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v p="$P" 'index($0, "Window{") && index($0, p) { on = 1 } on && /APPEARANCE|mAppearance|LIGHT_STATUS/ { print; n++ } on && n > 3 { exit }' > "$OUT/$1-window.txt"
 }
