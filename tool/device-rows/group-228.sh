@@ -51,11 +51,11 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
   # Single quotes: $i is the phone's shell's, not this one's.
   [ "${DIAG:-0}" = 1 ] && D0='[ $i = 0 ] && (sleep 0.05; cut -d" " -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen" >> /data/local/tmp/sbw0.txt; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) & '
   A shell am force-stop "$P"; sleep 2
-  local RL=""   # DIAG=1: the launcher's own pixels, read just before am start (what's on top then is printed too)
+  local RL="" LF=""   # DIAG=1: the launcher's own pixels, read just before am start, and what had focus just before that screencap (sb_proof uses RL only if LF is the launcher)
   if [ "${DIAG:-0}" = 1 ]; then
-    A shell "rm -f /data/local/tmp/sbl.raw; screencap /data/local/tmp/sbl.raw" >/dev/null 2>&1
+    LF=$(A shell "rm -f /data/local/tmp/sbl.raw; dumpsys window | grep -m1 mCurrentFocus; screencap /data/local/tmp/sbl.raw" 2>/dev/null | tr -d '\r' | grep -m1 'mCurrentFocus' | sed 's/^ *//')
     A pull /data/local/tmp/sbl.raw "$T/sbl.raw" >/dev/null 2>&1; RL=$($SBR "$T/sbl.raw" "$OUT/shots/$1-launcher.png"); rm -f "$T/sbl.raw"
-    echo "$(stamp) $1 F-SB-PROOF before am start: $RL; on top: $(A shell dumpsys window | tr -d '\r' | grep -m1 'mCurrentFocus' | sed 's/^ *//')"
+    echo "$(stamp) $1 F-SB-PROOF before am start: $RL; on top just before it: ${LF:-none}"
   fi
   A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt /data/local/tmp/sbw.txt /data/local/tmp/sbw0.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & $DG i=0; while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; $D0 i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
   A pull /data/local/tmp/sbt.txt "$T/sbt-$1.txt" >/dev/null 2>&1; t0=$(head -1 "$T/sbt-$1.txt" | tr -d '\r')
@@ -77,7 +77,7 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
       tail -1 "$W0" 2>/dev/null | tr -d '\r' | grep -qE '^[0-9]+\.[0-9]+$' && [ "$(wc -l < "$W0" | tr -d ' ')" -ge 2 ] && break
       sleep 0.5
     done
-    echo "$(stamp) $1 F-SB-PROOF frame 0: $(bash "$HERE/sb_proof.sh" "$W0" "$t0" "$(sed -n 2p "$T/sbt-$1.txt" | tr -d '\r')" "$P" "$R0" "$RL")"
+    echo "$(stamp) $1 F-SB-PROOF frame 0: $(bash "$HERE/sb_proof.sh" "$W0" "$t0" "$(sed -n 2p "$T/sbt-$1.txt" | tr -d '\r')" "$P" "$R0" "$RL" "$LF")"
   fi
   A shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v p="$P" 'index($0, "Window{") && index($0, p) { on = 1 } on && /APPEARANCE|mAppearance|LIGHT_STATUS/ { print; n++ } on && n > 3 { exit }' > "$OUT/$1-window.txt"
 }

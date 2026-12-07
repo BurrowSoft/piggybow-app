@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sb_proof.sh <frame0-window.txt> <t0> <t1> <package> [frame 0's reading] [the launcher's reading]:
+# sb_proof.sh <frame0-window.txt> <t0> <t1> <package> [frame 0's reading] [the launcher's reading] [the focus line just before the launcher's screencap]:
 # F-SB-PROOF's verdict on which window was on top at frame 0 of a cold start
 # (group-228, DIAG=1). Host-tested by sb_proof_test.sh.
 # The file: line 1 the dump's start (/proc/uptime), then dumpsys window's
@@ -20,11 +20,12 @@
 #     frame 0's pixels flat cream or ink (the splash's background), and the
 #     launcher's own pixels, measured before am start, NOT flat cream or ink
 #       → "splash (system window, not the app; …)"
-#     no launcher reading, or one that looks like the splash's
+#     no launcher reading, a reading taken while the focus wasn't the
+#     launcher (a dialog, say), or one that looks like the splash's
 #       → "system window (…)" with the reason
 #   the app's own window on top and end <= t0 → "app proven"
 #   anything else → "not proven (<why>)", never inferred
-f=$1 t0=$2 t1=$3 p=$4 r0=${5:-} rl=${6:-} num='^[0-9]+\.[0-9]+$'
+f=$1 t0=$2 t1=$3 p=$4 r0=${5:-} rl=${6:-} lf=${7:-} num='^[0-9]+\.[0-9]+$'
 s0=$(head -1 "$f" 2>/dev/null | tr -d '\r'); e0=$(tail -1 "$f" 2>/dev/null | tr -d '\r')
 off(){ awk -v a="$t0" -v b="$1" 'BEGIN { printf "%+.2f", b - a }'; }
 if ! printf '%s' "$t0" | grep -qE "$num" || ! printf '%s' "$t1" | grep -qE "$num"; then echo "not proven (no frame stamps: t0 '$t0', t1 '$t1')"; exit 0; fi
@@ -47,8 +48,10 @@ if [ "$W" = splash ] || [ "$W" = launcher ]; then
   if [ "$W" = launcher ]; then echo "system window (not the app; the launcher on top after frame 1: ${r0:-no reading}; $AT)"
   elif ! splashlike "$r0"; then echo "system window (not the app; frame 0's pixels don't single out the splash: ${r0:-no reading}; $AT)"
   elif ! reading "$rl"; then echo "system window (not the app; no launcher reading to tell the splash from it: ${rl:-none}; frame 0: $r0; $AT)"
+  elif ! printf '%s' "$lf" | grep -qE 'mCurrentFocus=Window\{.*[Ll]auncher'; then
+    echo "system window (not the app; no launcher reading to tell the splash from it: the focus before that screencap wasn't the launcher: ${lf:-none}; frame 0: $r0; $AT)"
   elif splashlike "$rl"; then echo "system window (not the app; the launcher's own pixels look like the splash's: $rl; frame 0: $r0; $AT)"
-  else echo "splash (system window, not the app; frame 0's pixels flat with the splash's background: $r0; the launcher's before am start: $rl; $AT)"; fi
+  else echo "splash (system window, not the app; frame 0's pixels flat with the splash's background: $r0; the launcher's before am start: $rl, focus $lf; $AT)"; fi
 elif [ "$W" = app ]; then
   if awk -v e="$e0" -v t="$t0" 'BEGIN { exit !(e <= t) }'; then echo "app proven ($AT)"
   else echo "not proven (the app on top, but the dump ended after frame 0's stamp: $AT)"; fi
