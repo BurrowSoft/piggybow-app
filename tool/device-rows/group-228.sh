@@ -41,7 +41,7 @@ app(){ MF_NAME="228a-$2" mf flows/pb1/228a_appearance.yaml -e MODE="$1"; }
 cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = each frame's reading
   local i t0 f r R0="" DG="" D0=""; SEQ=""
   # DIAG=1 (the SB2 starts, F-SB-2): `dumpsys window` at about +0.1 s, in the background beside the burst: which window is on top then (the Splash Screen window or Piggybow's)
-  [ "${DIAG:-0}" = 1 ] && DG="(sleep 0.1; cut -d' ' -f1 /proc/uptime > /data/local/tmp/sbw.txt; dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen' >> /data/local/tmp/sbw.txt) &"
+  [ "${DIAG:-0}" = 1 ] && DG="(sleep 0.1; cut -d' ' -f1 /proc/uptime > /data/local/tmp/sbw.txt; dumpsys window | grep -E 'WINDOW MANAGER|Display: mDisplayId=|mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen' >> /data/local/tmp/sbw.txt) &"
   # DIAG=1, frame 0 (F-SB-PROOF): a second `dumpsys window`, started in the burst's
   # first pass right after screencap 0 returns, with its start and end (/proc/uptime).
   # sb_proof.sh judges it against frame 0's and frame 1's stamps (the launcher, then
@@ -49,7 +49,7 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
   # top after frame 1's stamp → "system window (not the app)"; "splash" also needs
   # frame 0's pixels and the launcher's (read before am start). See sb_proof.sh.
   # Single quotes: $i is the phone's shell's, not this one's.
-  [ "${DIAG:-0}" = 1 ] && D0='[ $i = 0 ] && (sleep 0.05; cut -d" " -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen" >> /data/local/tmp/sbw0.txt; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) & '
+  [ "${DIAG:-0}" = 1 ] && D0='[ $i = 0 ] && (sleep 0.05; cut -d" " -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E "WINDOW MANAGER|Display: mDisplayId=|mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen" >> /data/local/tmp/sbw0.txt; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) & '
   A shell am force-stop "$P"; sleep 2
   local RL="" LF=""   # DIAG=1: the launcher's own pixels, read just before am start, and what had focus just before that screencap (sb_proof uses RL only if LF is the launcher)
   if [ "${DIAG:-0}" = 1 ]; then

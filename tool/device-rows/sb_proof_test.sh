@@ -21,6 +21,19 @@ w app_late 99.90 100.10 "mCurrentFocus=Window{c u0 $P/$P.MainActivity}"
 w other 100.30 100.40 "$NUL" 'mTopFullscreenOpaqueWindowState=Window{e u0 com.android.systemui}'
 w nostamp x 100.40 "$NUL" "$SPL"
 printf '100.30\n' > "$T/onlystart"
+# run 47936304004's frame-0 dump shape: a launcher focus block, then focus null with the splash on top
+w two_blocks 100.30 100.40 \
+  '  mCurrentFocus=Window{19aa13d u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}' \
+  '  mFocusedApp=ActivityRecord{e7cc619 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}' \
+  '    mTopFullscreenOpaqueWindowState=Window{19aa13d u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}' \
+  '      Window #3: WindowStateAnimator{d3d3bbe Splash Screen com.burrowsoft.piggybow}' \
+  '  mCurrentFocus=null' \
+  '  mFocusedApp=ActivityRecord{6859f4f u0 com.burrowsoft.piggybow/.MainActivity t9}' \
+  '    mTopFullscreenOpaqueWindowState=Window{d8ff237 u0 Splash Screen com.burrowsoft.piggybow}'
+# the same splash state printed twice (two sections that agree): not a disagreement
+w same_twice 100.30 100.40 "$NUL" "$SPL" "$NUL" "$SPL"
+# focus agrees (null twice) but the top fullscreen windows don't
+w top_differ 100.30 100.40 "$NUL" "$SPL" "$NUL" "$LAU"
 CREAM='bg=cream(246) icons=white(310) flat=yes'; INK='bg=ink(30) icons=white(300) flat=yes'
 OTHER='bg=other(140) icons=white(200) flat=no'; CNF='bg=cream(246) icons=dark(90) flat=no'
 LWALL='bg=other(120) icons=white(260) flat=no'   # a launcher with a picture wallpaper
@@ -65,7 +78,14 @@ ok  "not proven (the dump has no start or end stamp"                onlystart 10
 ok  "not proven (the dump has no start or end stamp"                missing 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
 ok  "splash (system window"                                         spl_late 100.00 100.30 $P "$CREAM" "$LWALL" "$LFOC"
 ok  "not proven (the splash on top, but the dump began before"      spl_late 100.00 100.31 $P "$CREAM" "$LWALL" "$LFOC"
+# blocks that disagree (interim rule: nothing inferred)
+ok  "not proven (the dump has 2 mCurrentFocus blocks that disagree: mCurrentFocus=Window{19aa13d" two_blocks 100.00 100.20 $P "$OTHER" "$LWALL" "$LFOC"
+ok  "not proven (the dump has 2 mTopFullscreenOpaqueWindowState blocks that disagree"          top_differ 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
+ok  "splash (system window"                                         same_twice 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
 # red controls: each would be a wrong verdict
+red "system window"  two_blocks 100.00 100.20 $P "$OTHER" "$LWALL" "$LFOC"
+red "splash"         top_differ 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
+red "not proven"     same_twice 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
 red "app proven"     spl_late 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
 red "splash"         lau_late 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
 red "splash"         spl_late 100.00 100.20 $P "$OTHER" "$LWALL" "$LFOC"

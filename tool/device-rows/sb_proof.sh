@@ -24,6 +24,10 @@
 #     launcher (a dialog, say), or one that looks like the splash's
 #       → "system window (…)" with the reason
 #   the app's own window on top and end <= t0 → "app proven"
+#   a dump whose focus blocks, or top-fullscreen blocks, name different
+#     windows → "not proven (… blocks that disagree …)" (interim, run
+#     47936304004: dumpsys prints these per section; the section and display
+#     headers are now in the dump, to pick the live block later)
 #   anything else → "not proven (<why>)", never inferred
 f=$1 t0=$2 t1=$3 p=$4 r0=${5:-} rl=${6:-} lf=${7:-} num='^[0-9]+\.[0-9]+$'
 s0=$(head -1 "$f" 2>/dev/null | tr -d '\r'); e0=$(tail -1 "$f" 2>/dev/null | tr -d '\r')
@@ -31,6 +35,14 @@ off(){ awk -v a="$t0" -v b="$1" 'BEGIN { printf "%+.2f", b - a }'; }
 if ! printf '%s' "$t0" | grep -qE "$num" || ! printf '%s' "$t1" | grep -qE "$num"; then echo "not proven (no frame stamps: t0 '$t0', t1 '$t1')"; exit 0; fi
 if ! printf '%s' "$s0" | grep -qE "$num" || ! printf '%s' "$e0" | grep -qE "$num" || [ "$(wc -l < "$f" 2>/dev/null | tr -d ' ')" -lt 2 ]; then
   echo "not proven (the dump has no start or end stamp: start '${s0:-none}', end '${e0:-none}')"; exit 0; fi
+# More than one focus block, or top-fullscreen block, naming different windows
+# (run 47936304004: the launcher's, then focus null with the splash on top):
+# which one is the live state isn't known, so nothing is inferred.
+for k in mCurrentFocus mTopFullscreenOpaqueWindowState; do
+  ALL=$(sed '1d;$d' "$f" | tr -d '\r' | grep "$k=" | sed 's/^ *//' | awk '!seen[$0]++')
+  N=$(printf '%s\n' "$ALL" | grep -c "$k=")
+  if [ "$N" -gt 1 ]; then echo "not proven (the dump has $N $k blocks that disagree: $(printf '%s' "$ALL" | tr '\n' '|' | sed 's/|/ | /g'); dump $(off "$s0")s..$(off "$e0")s, frame 1 at $(off "$t1")s)"; exit 0; fi
+done
 FOC=$(sed '1d;$d' "$f" | tr -d '\r' | grep -m1 'mCurrentFocus' | sed 's/^ *//')
 BY=focus; WIN=$FOC
 if [ -z "$FOC" ] || printf '%s' "$FOC" | grep -q 'mCurrentFocus=null'; then
