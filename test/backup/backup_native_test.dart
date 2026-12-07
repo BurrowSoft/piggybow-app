@@ -334,6 +334,41 @@ void main() {
         expect(File(path('a.piggybow.part')).existsSync(), isFalse, reason: what);
         expect(fake.left, isEmpty, reason: what);
       }
+      // The part file written whole, then the rename refused (a folder holds
+      // the name): what was there stays, and the part file goes.
+      fake.afterSeal = null;
+      Directory(path('a.piggybow')).createSync();
+      File(path('a.piggybow/kept')).writeAsStringSync('kept');
+      await expectLater(
+        sealBackupNative(journal, 'correct horse', path('a.piggybow'), channel: channel),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(File(path('a.piggybow/kept')).readAsStringSync(), 'kept');
+      expect(File(path('a.piggybow.part')).existsSync(), isFalse);
+      expect(fake.left, isEmpty);
+    });
+
+    test("opening turns each photo into its bytes off the UI's isolate, as "
+        "Dart's path does", () async {
+      await sealBackupNative(
+        {
+          'journal': {
+            'photos': [
+              {'id': 'p', 'jpeg': base64.encode([1, 2, 3])},
+            ],
+          },
+        },
+        'correct horse',
+        path('photos.piggybow'),
+        channel: channel,
+      );
+      final opened = (await openBackupNative(path('photos.piggybow'), 'correct horse', channel: channel))!
+          as Map<String, Object?>;
+      final photo = ((opened['journal']! as Map<String, Object?>)['photos']! as List<Object?>).single!
+          as Map<String, Object?>;
+      expect(photo['jpeg'], isA<Uint8List>());
+      expect(photo['jpeg'], [1, 2, 3]);
+      expect(fake.left, isEmpty);
     });
 
     testWidgets('through backUpToFile on the native hooks: a failure shares '
