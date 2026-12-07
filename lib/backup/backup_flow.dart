@@ -3,11 +3,13 @@
 // the share sheet alone) and restore (a file read and checked whole, then
 // the journal replaced in one go and the settings that travel applied).
 //
-// The key comes from the phone itself (nativePbkdf2: PBKDF2-HMAC-SHA256 on
-// the platform's own thread, the same bytes on Android and iPhone), asked
-// for from this isolate. Sealing and opening then run off the UI's isolate
-// with that key, and the screen keeps moving meanwhile. A version 1 file
-// (Argon2id) is still opened in Dart there.
+// On Android the key comes from the phone itself (nativePbkdf2:
+// PBKDF2-HMAC-SHA256 on the platform's own thread), asked for from this
+// isolate; sealing and opening then run in Dart off the UI's isolate with
+// that key, and the screen keeps moving meanwhile. A version 1 file
+// (Argon2id) is still opened in Dart there. On iPhone (BACKUP_CRYPTO=native)
+// the phone does all of the cryptography (backup_native.dart), and Dart's
+// own is never built in.
 
 import 'dart:convert';
 import 'dart:io';
@@ -21,6 +23,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../pig/pig_outfit.dart';
+import '../core/app_config.dart' show kBackupCryptoNative;
 import '../core/services.dart';
 import '../data/models.dart' show ReminderTime;
 import '../journal/journal_store.dart';
@@ -28,6 +31,7 @@ import '../pig/pig_name.dart' show normalizePigName;
 import '../session/app_session.dart';
 import '../theme/palettes.dart';
 import 'backup_file.dart';
+import 'backup_native.dart';
 import 'backup_snapshot.dart';
 
 /// The shortest password a new backup takes, in characters of its NFC text:
@@ -47,8 +51,8 @@ String backupFileName(DateTime localToday) {
 /// the share sheet and the cache folder. Tests swap them ([current]).
 class BackupHooks {
   const BackupHooks({
-    this.seal = _sealInIsolate,
-    this.open = _openInIsolate,
+    this.seal = kBackupCryptoNative ? _sealNative : _sealInIsolate,
+    this.open = kBackupCryptoNative ? _openNative : _openInIsolate,
     this.pickFile = pickBackupFile,
     this.share = _shareSheet,
     this.cache = getTemporaryDirectory,
@@ -98,6 +102,18 @@ Future<void> _sealInIsolate(Object? data, String password, String path) =>
 
 Future<Object?> _openInIsolate(String path, String password) =>
     openBackupNow(path, password);
+
+// The iPhone's: the phone's own AES-GCM and PBKDF2 (backup_native.dart).
+Future<void> _sealNative(Object? data, String password, String path) =>
+    sealBackupNative(
+      data,
+      password,
+      path,
+      channel: const MethodChannel(backupChannel),
+    );
+
+Future<Object?> _openNative(String path, String password) =>
+    openBackupNative(path, password, channel: const MethodChannel(backupChannel));
 
 /// [data] sealed as version 2 into the file at [path]: a fresh salt and
 /// nonce, the key from [pbkdf2] (the phone's) on this isolate, then an

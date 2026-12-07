@@ -18,9 +18,10 @@ import '../../session/app_session.dart';
 import '../widget/widget_bridge.dart' show WidgetBridge;
 
 /// The folders in the app's own cache that hold export files: ours, the
-/// one share_plus copies a file into for the share sheet, and the one
-/// MainActivity copies a backup file picked to restore into.
-const _exportFolders = ['export', 'share_plus', 'restore'];
+/// one share_plus copies a file into for the share sheet, the one
+/// MainActivity (and the iPhone's picker) copies a backup file picked to
+/// restore into, and the iPhone's backup work folder (backup_native.dart).
+const _exportFolders = ['export', 'share_plus', 'restore', 'backup-work'];
 
 /// A folder named by a random id (8-4-4-4-12 hex), as plugins name the copy
 /// they make of a picked or shared file.

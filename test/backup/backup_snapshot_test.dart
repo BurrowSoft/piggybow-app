@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/backup/backup_file.dart';
+import 'package:piggybow/backup/backup_native.dart';
 import 'package:piggybow/backup/backup_snapshot.dart';
 import 'package:piggybow/challenges/challenges.dart';
 import 'package:piggybow/core/clock.dart';
@@ -17,6 +18,8 @@ import 'package:piggybow/money/rate.dart';
 import 'package:piggybow/pig/pig_mood.dart' show HappyPick;
 import 'package:piggybow/repeat/repeat.dart' show RepeatSchedule;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/fake_native_backup.dart';
 
 /// Feature 21, what a backup carries: the whole journal comes back exactly,
 /// in one transaction or not at all, checked before anything is touched;
@@ -33,6 +36,41 @@ void main() {
     reminderWasOn: true,
   );
   final stamp = DateTime.utc(2026, 11, 20, 3);
+
+  // The two ways a file is sealed and opened: Dart's, as on
+  // Android, and the iPhone's native path, through test/'s stand-in for its
+  // channel (helpers/fake_native_backup.dart).
+  TestWidgetsFlutterBinding.ensureInitialized();
+  Future<Object?> throughDart(Object? data) async => openBackup(
+    await sealBackup(data, 'correct horse', kdf: fast),
+    'correct horse',
+  );
+  Future<Object?> throughNative(Object? data) async {
+    final dir = Directory.systemTemp.createTempSync('pb_native');
+    final fake = FakeNativeBackup(Directory('${dir.path}/backup-work'))
+      ..install();
+    try {
+      final path = '${dir.path}/backup.piggybow';
+      await sealBackupNative(
+        data,
+        'correct horse',
+        path,
+        channel: FakeNativeBackup.channel,
+      );
+      final opened = await openBackupNative(
+        path,
+        'correct horse',
+        channel: FakeNativeBackup.channel,
+      );
+      expect(fake.left, isEmpty, reason: 'no work file left');
+      return opened;
+    } finally {
+      fake.uninstall();
+      dir.deleteSync(recursive: true);
+    }
+  }
+
+  final ways = [('', throughDart), (", on the iPhone's native path", throughNative)];
 
   late JournalStore store;
   var ids = 0;
@@ -224,8 +262,9 @@ void main() {
   ).toJson()['journal']! as Map<String, Object?>;
 
   group('a restore', () {
+    for (final (way, roundTrip) in ways) {
     test('as the backup makes it (photosForBackup), every part of the journal '
-        'comes back through a sealed file: only the photos are its own', () async {
+        'comes back through a sealed file: only the photos are its own$way', () async {
       await fill(store);
       final before = await store.snapshot();
 
@@ -251,17 +290,14 @@ void main() {
       }
 
       final made = await store.photosForBackup(before);
-      final file = await sealBackup(
-        BackupSnapshot(
-          journal: made.journal,
-          photoFiles: made.photos,
-          prefs: prefs,
-        ).toJson(),
-        'correct horse',
-        kdf: fast,
-      );
       final back = BackupSnapshot.fromJson(
-        await openBackup(file, 'correct horse'),
+        await roundTrip(
+          BackupSnapshot(
+            journal: made.journal,
+            photoFiles: made.photos,
+            prefs: prefs,
+          ).toJson(),
+        ),
       );
       final got = parts(back.journal);
       for (final key in expected.keys) {
@@ -270,7 +306,7 @@ void main() {
       expect(got.keys.toSet(), expected.keys.toSet());
     });
 
-    test('brings the journal back exactly, through a sealed file', () async {
+    test('brings the journal back exactly, through a sealed file$way', () async {
       await fill(store);
       final before = await store.snapshot();
       expect(before.entries, hasLength(8));
@@ -297,13 +333,8 @@ void main() {
         reason: 'the save stamped a band',
       );
 
-      final file = await sealBackup(
-        BackupSnapshot(journal: before, prefs: prefs).toJson(),
-        'correct horse',
-        kdf: fast,
-      );
       final back = BackupSnapshot.fromJson(
-        await openBackup(file, 'correct horse'),
+        await roundTrip(BackupSnapshot(journal: before, prefs: prefs).toJson()),
       );
       final target = await other();
       await target.replaceWith(back.journal);
@@ -313,6 +344,7 @@ void main() {
       expect(back.prefs.appearance, 'dark');
       expect(back.prefs.palette, isNull);
     });
+    }
 
     test("the pig's name comes back, and none is none", () {
       Map<String, Object?> file(String? name) =>
