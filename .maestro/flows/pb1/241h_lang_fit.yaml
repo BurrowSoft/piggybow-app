@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 name: "PR 241 CP-8 - Change PIN in ${LANG_TAG}: the row's label, the first step's title and \"PIN changed.\" from the app's own ARB, whole; the English title absent (the language took); shots for UX"
-tags: [pr241, lock, lang]
+tags: [pr241]   # only via group-241.sh: no shared tag, so a tag run never picks it up
 # Run by group-241.sh after pm clear + the app's language set. All strings
 # come in regex-escaped from the ARB (anchor in the script): ROW
 # (meLockChangePin), CURRENT (lockChangeCurrent), SETPIN (lockSetPin),

@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 name: "PR 241 CP-1 - Change PIN: no row while the lock is off; with the lock on (1357), the row shows under the switch"
-tags: [pr241, lock]
+tags: [pr241]   # only via group-241.sh: no shared tag, so a tag run never picks it up
 # Run by group-241.sh (en).
 ---
 - runFlow: ../../subflows/fresh_launch.yaml

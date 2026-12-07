@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 name: "PR 241 CP-7 - Back from Change PIN: its arrow on the current-PIN step, its arrow on the new-PIN step, and Android back each return to the App lock page; the PIN stays 1357"
-tags: [pr241, lock]
+tags: [pr241]   # only via group-241.sh: no shared tag, so a tag run never picks it up
 # Run by group-241.sh (en). A fresh install, the lock on with 1357.
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
