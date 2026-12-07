@@ -33,7 +33,7 @@ final class BackupChannel: NSObject, UIDocumentPickerDelegate {
   static let openBackupFile = "openBackupFile"
   static let workFolderName = "backup-work"
 
-  private let queue = DispatchQueue(label: "com.burrowsoft.piggybow.backup")
+  private let queue = DispatchQueue(label: "piggybow-backup-crypto")
   // Main thread only.
   private var busy = false
   private var pendingPick: FlutterResult?
