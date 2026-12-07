@@ -140,7 +140,7 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
                       selected: lock.lockAfter == v,
                       child: RadioListTile<LockAfter>(
                         value: v,
-                        title: Text(label),
+                        title: WholeWordsText(label),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),

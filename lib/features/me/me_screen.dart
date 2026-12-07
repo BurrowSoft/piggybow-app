@@ -30,6 +30,7 @@ import '../../tips/pig_tips.dart';
 import '../app_icon/app_icon.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
+import '../shell/piggybow_back.dart';
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
 import '../challenges/challenges_screen.dart' show openChallenges;
@@ -901,8 +902,17 @@ class MeLockPage extends StatelessWidget {
     return TestId.container(
       'me-lock-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.meLock)),
-        body: ListView(children: const [MeAppLockSection()]),
+        appBar: AppBar(
+          title: AppBarTitle(l10n.meLock),
+          leadingWidth: 64,
+          leading: PiggybowBack(id: 'me-lock-back', to: l10n.tabMe),
+        ),
+        // The page's own margin: its rows have none (they sat in Me's list
+        // before the lock had a page).
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: const [MeAppLockSection()],
+        ),
       ),
     );
   }
