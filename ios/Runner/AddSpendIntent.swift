@@ -46,7 +46,7 @@ struct PiggybowShortcuts: AppShortcutsProvider {
   }
 }
 
-/// The action waiting for Flutter, as MainActivity.kt keeps Android's: taken
+/// The action waiting for Flutter, as PiggybowActivity.kt keeps Android's: taken
 /// once with takeLaunchAction, its amount with takeLaunchAmount
 /// (AppDelegate.swift). An action asked while Flutter runs is announced at
 /// once; one asked before it starts waits for Flutter's first take.

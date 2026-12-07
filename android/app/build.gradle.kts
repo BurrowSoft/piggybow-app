@@ -190,7 +190,7 @@ configurations.all {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    // The store's rating prompt (MainActivity.kt): Play In-App Review, the
+    // The store's rating prompt (PiggybowActivity.kt): Play In-App Review, the
     // store's own dialog. Pinned exactly.
     implementation("com.google.android.play:review:2.0.2")
     // The widget's logic, tested on the JVM (src/test): JUnit, and the JSON
