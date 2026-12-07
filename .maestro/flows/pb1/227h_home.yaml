@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "PR 227 - Home (TAB: home or summary), settled"
+tags: [pr227]
+# env: TAB
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 20000
+- tapOn:
+    id: tab-${TAB}
+- waitForAnimationToEnd:
+    timeout: 3000

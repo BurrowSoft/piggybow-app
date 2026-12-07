@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "PR 227 - Home's Add: the Add sheet open (its first tile in view)"
+tags: [pr227]
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 20000
+- tapOn:
+    id: tab-home
+- tapOn:
+    id: home-add
+- extendedWaitUntil:
+    visible:
+      id: add-cat-food
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000

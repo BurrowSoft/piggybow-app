@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "PR 227 - a start with the lock on: the lock screen and its keypad"
+tags: [pr227]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: pin-key-5
+    timeout: 20000
+- assertVisible:
+    id: lock-screen

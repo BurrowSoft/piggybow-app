@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# #227 (F3: the app's keyboard focus ring on the other families), kind debug,
+# zone UTC. As group-158/217: Tab as the emulator's hardware keyboard's own
+# events (`input keyevent` leaves Flutter out of its keyboard highlight mode).
+# For each target, three raw screen captures (ring_px.pl): a = the target
+# focused by Tab; c = one Tab on (the target not focused); b = Shift+Tab back
+# to it, then a touch on a blank spot (the left margin). The ring counts when
+# the dark pixels (luma < 90) round the target rise from c to a by at least
+# its box's perimeter; it goes on touch when b falls back to c's level (within
+# a quarter of the perimeter) while the dump still has the target focused.
+#   KR-1 the Add sheet's category tile (add-cat-food)
+#   KR-2 Home's goal card (goal-card; a goal Bike, 500, 0)
+#   KR-3 the lock's keypad key (pin-key-5; the lock on, PIN 1357)
+#   KR-4w Summary's period pill, the SELECTED segment (sum-week): its ring
+#        OUTSIDE it, in the gutter (the new dark pixels more outside the
+#        segment than inside)
+#   KR-4m the UNSELECTED segment (sum-month): its ring INSIDE it
+#   KR-5 the tab bar (tab-timeline)
+#   KR-6 the Add sheet's Spent/Saved with SAVED focused (Spent selected): the
+#        ring round the whole button (both halves' box); the focused half's
+#        tint recorded (info, with the shot)
+#   KR-<n>t each: a touch, then the ring gone and the focus kept (only after
+#        its ring was seen: no pass by not looking)
+# Run on master first (the control: no ring anywhere, only Flutter's faint
+# overlay), then on the PR's landing head.
+. "$(dirname "$0")/lib.sh"
+guard_emulator
+SHOW_IME=$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')
+cleanup(){
+  [ -n "$SHOW_IME" ] && [ "$SHOW_IME" != null ] && A shell settings put secure show_ime_with_hard_keyboard "$SHOW_IME" >/dev/null 2>&1
+  rm -f "$OUT"/fr-*.raw
+  echo "$(stamp) END: $PASSES pass, $FAILS fail"
+  rows_exit
+}
+trap cleanup EXIT
+install_verify || exit $?
+A shell settings put secure show_ime_with_hard_keyboard 0
+KBD=$(A shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ { dev = $NF } /name:/ && /AT Translated Set 2 keyboard/ { print dev; exit }')
+echo "$(stamp) the keyboard device: '${KBD:-none found}'"
+[ -n "$KBD" ] || { row FR-0 FAIL "no hardware keyboard device: the ring can't be shown with input keyevent"; exit 1; }
+tab(){ A shell "sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0"; sleep 1; }
+dump(){ A shell uiautomator dump /sdcard/158.xml >/dev/null 2>&1; A pull /sdcard/158.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/158.xml; }
+focused(){ # focused <tag>: "<id or desc> <x1,y1,x2,y2>" of the focused node (not the window)
+  python3 - "$OUT/$1.xml" <<'PY'
+import re, sys, html
+x = open(sys.argv[1], encoding="utf-8").read()
+for m in re.finditer(r"<node [^>]*>", x):
+    n = m.group(0)
+    if 'focused="true"' not in n: continue
+    rid = re.search(r'resource-id="([^"]*)"', n); rid = rid.group(1) if rid else ""
+    d = re.search(r'content-desc="([^"]*)"', n); d = html.unescape(d.group(1)) if d else ""
+    c = re.search(r'class="([^"]*)"', n); c = c.group(1) if c else ""
+    t = re.search(r' text="([^"]*)"', n); t = html.unescape(t.group(1)) if t else ""
+    if c == "android.widget.FrameLayout" and not rid and not d: continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    print("%s %s" % ((rid or d or t or c).replace(" ", "_"), ",".join(b.groups()) if b else "0,0,0,0")); break
+else:
+    print("none 0,0,0,0")
+PY
+}
+key(){ A shell "sendevent $KBD 1 $1 1; sendevent $KBD 0 0 0; sendevent $KBD 1 $1 0; sendevent $KBD 0 0 0"; sleep 1; }
+stab(){ A shell "sendevent $KBD 1 42 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 1; sendevent $KBD 0 0 0; sendevent $KBD 1 15 0; sendevent $KBD 0 0 0; sendevent $KBD 1 42 0; sendevent $KBD 0 0 0"; sleep 1; }
+cap(){ A exec-out screencap > "${T:?}/$1.raw"; }
+shot(){ A shell screencap -p /sdcard/227.png; A pull /sdcard/227.png "$OUT/shots/227-$1.png" >/dev/null 2>&1; A shell rm -f /sdcard/227.png; }
+idbox(){ perl "$HERE/dump_in.pl" "$OUT/$1.xml" "$2" bounds 2>/dev/null | tr ' ' ','; }   # x1,y1,x2,y2 or NOID/NODUMP
+relaunch(){ A shell am force-stop "$P"; MF_NAME="137a-$1" mf flows/pb1/137a_relaunch.yaml; }
+measure(){ # measure <row> <target id> <label> <box|out|in|union:<other id>>
+  local row=$1 want=$2 label=$3 mode=$4 t F B B2 FT M RG BK PE IN OU TI ok=1 why=""
+  for t in $(seq 1 40); do tab; dump "$row-t$t"; F=$(focused "$row-t$t"); [ "${F%% *}" = "$want" ] && break; done
+  if [ "${F%% *}" != "$want" ]; then row "$row" FAIL "$label: Tab never reached $want in 40 presses (last focus: ${F%% *})"; row "${row}t" FAIL "not reached"; return; fi
+  B=${F#* }; cap "$row-a"; shot "$row-focused"
+  tab; dump "$row-next"; cap "$row-c"
+  stab; dump "$row-back"; F=$(focused "$row-back")
+  if [ "${F%% *}" != "$want" ]; then row "$row" FAIL "$label: Shift+Tab didn't come back to $want (focus: ${F%% *})"; row "${row}t" FAIL "not reached"; return; fi
+  A shell input tap 6 1300; sleep 1.2; cap "$row-b"; dump "$row-touched"; FT=$(focused "$row-touched"); shot "$row-touched"
+  local box=$B tbox=""
+  case "$mode" in union:*) B2=$(idbox "$row-t$t" "${mode#union:}"); if printf '%s' "$B2" | grep -qE '^[0-9]+,[0-9]+,[0-9]+,[0-9]+$'; then
+      box=$(awk -v a="$B" -v b="$B2" 'BEGIN { split(a, p, ","); split(b, q, ","); printf "%d,%d,%d,%d", (p[1]<q[1]?p[1]:q[1]), (p[2]<q[2]?p[2]:q[2]), (p[3]>q[3]?p[3]:q[3]), (p[4]>q[4]?p[4]:q[4]) }'); tbox=$B
+    else row "$row" FAIL "$label: the other half (${mode#union:}) not in the dump ($B2)"; row "${row}t" FAIL "not reached"; return; fi ;; esac
+  M=$(perl "$HERE/ring_px.pl" "${T:?}/$row-a.raw" "${T:?}/$row-c.raw" "${T:?}/$row-b.raw" "$box" $tbox)
+  rm -f "${T:?}/${row:?}-"[acb].raw
+  echo "$(stamp) $row: $want at $B (measured box $box) after $t Tab(s); $M; after the touch the focus on '${FT%% *}'"
+  RG=$(printf '%s' "$M" | grep -oE 'ring=-?[0-9]+' | cut -d= -f2); BK=$(printf '%s' "$M" | grep -oE 'back=-?[0-9]+' | cut -d= -f2)
+  PE=$(printf '%s' "$M" | grep -oE 'perim=[0-9]+' | cut -d= -f2); IN=$(printf '%s' "$M" | grep -oE 'in=[0-9]+' | cut -d= -f2); OU=$(printf '%s' "$M" | grep -oE 'out=[0-9]+' | cut -d= -f2)
+  TI=$(printf '%s' "$M" | grep -oE 'tint=[-0-9.?]+' | cut -d= -f2)
+  [ -n "$RG" ] || { row "$row" FAIL "$label: the captures not read ($M)"; row "${row}t" FAIL "not read"; return; }
+  [ "$RG" -ge "$PE" ] || { ok=0; why="no ring: dark px rose by $RG round it, its perimeter $PE (only Flutter's faint overlay?)"; }
+  if [ $ok = 1 ] && [ "$mode" = out ] && [ "$OU" -le "$IN" ]; then ok=0; why="the ring not outside the selected segment: new dark px inside $IN, outside $OU"; fi
+  if [ $ok = 1 ] && [ "$mode" = in ] && [ "$IN" -le "$OU" ]; then ok=0; why="the ring not inside the unselected segment: new dark px inside $IN, outside $OU"; fi
+  if [ $ok = 1 ]; then row "$row" PASS "$label focused by Tab ($t): a ring (dark px +$RG round it, perimeter $PE; inside $IN, outside $OU; shot 227-$row-focused)"
+  else row "$row" FAIL "$label focused by Tab ($t): $why (shot 227-$row-focused)"; fi
+  [ -n "$TI" ] && row "${row}i" INFO "$label: the focused half's mean luma, focused against not: $TI (a tint is a negative number on a light page; shot 227-$row-focused)"
+  if [ $ok = 0 ]; then row "${row}t" FAIL "not judged: no ring was seen to go"
+  elif [ "$BK" -le $((PE / 4)) ] && [ "${FT%% *}" = "$want" ]; then row "${row}t" PASS "$label: after a touch the ring is gone (dark px +$BK over the unfocused, under a quarter of $PE) and the focus is still on it (shot 227-$row-touched)"
+  else row "${row}t" FAIL "$label: after a touch dark px +$BK over the unfocused (the ring stays?), the focus on '${FT%% *}' (shot 227-$row-touched)"; fi
+}
+
+if ! MF_NAME=150s-227 mf flows/pb1/150s_home.yaml; then row KR-0 FAIL "the start (flow 150s)"; exit 1; fi
+MF_NAME=227g mf flows/pb1/227g_goal.yaml || row KR-0 INFO "flow 227g (the goal for KR-2) failed"
+
+relaunch kr5 && MF_NAME=227h-kr5 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-5 tab-timeline "the tab bar's Timeline" box || row KR-5 FAIL "the relaunch to Home"
+relaunch kr2 && MF_NAME=227h-kr2 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-2 goal-card "Home's goal card" box || row KR-2 FAIL "the relaunch to Home"
+relaunch kr4w && MF_NAME=227h-kr4w mf flows/pb1/227h_home.yaml -e TAB=summary && measure KR-4w sum-week "Summary's selected Week segment" out || row KR-4w FAIL "the relaunch to Summary"
+relaunch kr4m && MF_NAME=227h-kr4m mf flows/pb1/227h_home.yaml -e TAB=summary && measure KR-4m sum-month "Summary's unselected Month segment" in || row KR-4m FAIL "the relaunch to Summary"
+relaunch kr1 && MF_NAME=227a-kr1 mf flows/pb1/227a_add.yaml && measure KR-1 add-cat-food "the Add sheet's Food & drinks tile" box || row KR-1 FAIL "the Add sheet"
+relaunch kr6 && MF_NAME=227a-kr6 mf flows/pb1/227a_add.yaml && measure KR-6 add-seg-saved "the Add sheet's Spent/Saved with Saved focused" union:add-seg-spent || row KR-6 FAIL "the Add sheet"
+# the lock last: every start after it asks for the PIN
+if A shell am force-stop "$P" && MF_NAME=137a-kr3 mf flows/pb1/137a_relaunch.yaml && MF_NAME=114l-kr3 mf flows/pb1/114l_lock_on.yaml; then
+  A shell am force-stop "$P"
+  MF_NAME=227l mf flows/pb1/227l_locked.yaml && measure KR-3 pin-key-5 "the lock's keypad key 5" box || row KR-3 FAIL "the lock screen after a start (flow 227l)"
+else row KR-3 FAIL "the lock on (flow 114l)"; fi

@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 227 - a goal (Bike, 500, 0) started, then Home with its goal card"
+tags: [pr227]
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/create_goal.yaml
+    env: { NAME: "Bike", AMOUNT: "500", START: "0" }
+- back
+- extendedWaitUntil:
+    visible:
+      id: goal-card
+    timeout: 10000
