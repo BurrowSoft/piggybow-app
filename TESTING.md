@@ -34,6 +34,19 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #233 Backup on iPhone: the phone's own cryptography for version 2 — a29848b4 — 🟢 (Android side; iPhone ⏳, waiver) — 2026-12-07 15:48 UTC
+Build: staging debug (plus-owned) built in the job from a29848b4, upgrade from master 80654135 (a v1 build) · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
+Rows: `tool/device-rows/group-231.sh` (tests/retro @ dccebca0), the same rows as #231, run again on #233's head to show the Android side unchanged
+| Row | Result | Notes |
+|---|---|---|
+| V1-8: a v1 backup from the old build, the head installed over it, Delete all my data, Restore | 🟢 | the whole journal, the prefs and the photo the same |
+| V2-4: 9 characters refused for a new backup | 🟢 | "Use at least 10 characters.", no file, no share sheet, the new hint shown |
+| V2-1: a new backup's header | 🟢 | version 2, pbkdf2-hmac-sha256, 600000 rounds, salt 16, nonce 12 |
+| V2-2: Android → Node | 🟢 | Node opened the app's file, every part's count right |
+| V2-3: Node → Android, resealed under 9 characters | 🟢 | the whole journal, the prefs and the photo the same |
+| ⏳ the iPhone's own v2 cryptography | | not reachable on this emulator; covered by a written waiver on the PR |
+Runs: 47854144041 (5/0). PR comment 7487542332 (🟢).
+
 ### #231 Backup format v2: the key made by the phone — 1e885527 — 🟢 (carried from 1a7083b9) — 2026-12-07 12:04 UTC
 Build: staging debug (plus-owned, upgrade from master) and staging release (R8) built in the job from 1a7083b9; 1e885527 merges master into it and its diff over 1a7083b9 is TESTING.md only, so the 🟢 carries · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
 Rows: `tool/device-rows/group-231.sh` (data, kind plus-owned) and `group-231t.sh` (timing, kind release). A third implementation of v2, `backup_v2_node.mjs` (Node's crypto, none of the app's code), opens and reseals the app's file on the runner. Passwords are dummies
