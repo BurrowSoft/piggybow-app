@@ -1,7 +1,7 @@
 {
-  "source_sha": "04cab2fbf990c5d4d4791727524bae558b0059c6",
-  "ref": "04cab2fbf990c5d4d4791727524bae558b0059c6",
-  "run_id": "47921053308",
+  "source_sha": "a91c409ddcbbe9af529b508dd17279f9ff8d6678",
+  "ref": "a91c409ddcbbe9af529b508dd17279f9ff8d6678",
+  "run_id": "47923267695",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3915,8 +3915,8 @@
       "file": "pin-change_current_dark_320x2.png",
       "state": "CP2",
       "test": "CP2 Change PIN: the current PIN (320 dp, text ×2, dark)",
-      "sha256": "3f53508c9269210214536d591bb2fe967a2a396f7a69fdfe00fb352505e41c84",
-      "bytes": 119712,
+      "sha256": "c027424ca68cf2c38821125679b529da54b79ceb32d9e3bfd52ead5cf4a53da0",
+      "bytes": 128285,
       "width": 960,
       "height": 2340
     },
@@ -3924,8 +3924,8 @@
       "file": "pin-change_current_light_320x2.png",
       "state": "CP2",
       "test": "CP2 Change PIN: the current PIN (320 dp, text ×2, light)",
-      "sha256": "901344a3208b820b4a944881b948ac6210fab7164e96f480d99c0683a9d6674d",
-      "bytes": 117182,
+      "sha256": "2eca91ef00f1f4fe9ee2d1bc8ff01801f46c77db171707a096e978cfe793f774",
+      "bytes": 125953,
       "width": 960,
       "height": 2340
     },
@@ -3933,8 +3933,8 @@
       "file": "pin-change_wrong_dark_320x2.png",
       "state": "CP3",
       "test": "CP3 Change PIN: a wrong current PIN, said gently (320 dp, text ×2, dark)",
-      "sha256": "825432b5bc13d7c9b043edbd51f51af15fcead68b731644774b59a3770c4ab23",
-      "bytes": 136837,
+      "sha256": "4fc9abc46721a6dbbe111836d9db60a814bd1d5e7d8422879407f2a4dabf191f",
+      "bytes": 145566,
       "width": 960,
       "height": 2340
     },
@@ -3942,8 +3942,8 @@
       "file": "pin-change_wrong_light_320x2.png",
       "state": "CP3",
       "test": "CP3 Change PIN: a wrong current PIN, said gently (320 dp, text ×2, light)",
-      "sha256": "53fd2d4bf7a5a1efb1d3ac984428f427d53ce69425ee93071310a53625d315c2",
-      "bytes": 134540,
+      "sha256": "3683e2a5f37c201eb1945946d09c1c523bbf6e9449b8f016e5cfdce86afcd70f",
+      "bytes": 143375,
       "width": 960,
       "height": 2340
     },
