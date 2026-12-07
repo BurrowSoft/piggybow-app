@@ -179,6 +179,8 @@ class _CategoryPlanDialogState extends State<_CategoryPlanDialog> {
       setState(
         () => _error = parsed.problem == AmountProblem.tooBig
             ? l10n.addAmountTooBig
+            : amountZeroOrLess(_amount.text, widget.currency)
+            ? l10n.planAboveZero
             : l10n.catPlanNeeded,
       );
       return;
