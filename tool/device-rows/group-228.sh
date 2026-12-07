@@ -8,10 +8,12 @@
 # (/proc/uptime beside each). Each frame is read for the status bar's
 # background (cream or ink, at the bar's centre) and whether its icons read on
 # it (sb_read.pl); the first frame and +3 s are kept as PNGs for a look.
+# Frames before the app's window (the launcher: its wallpaper isn't one flat
+# colour, sb_read flat=no) are skipped, not counted.
 # A row is green when every frame's icons read, the +3 s frame is the app's
 # choice, and the app's choice, once shown, stays (at most the first frame
 # may still be the phone's: Android's own preview, noted).
-#   SB1 phone light, app Dark     SB2 phone dark, app Light
+#   SB1 phone light, app Dark     SB2 phone dark, app Light (x3: SB2b, SB2c)
 #   SB3 light, Light   SB4 dark, Dark   SB5 light, System   SB6 dark, System
 #   SB7 phone light, app Light, then Dark in Me, then the cold start
 #   SB8 after SB1's set-up: Me → Delete all my data, then a cold start: the
@@ -51,17 +53,21 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
   A shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v p="$P" 'index($0, "Window{") && index($0, p) { on = 1 } on && /APPEARANCE|mAppearance|LIGHT_STATUS/ { print; n++ } on && n > 3 { exit }' > "$OUT/$1-window.txt"
 }
 verdict(){ # verdict <row> <want cream|ink> <what>: from SEQ
-  local want=$2 bad=0 lead=0 seen=0 flip=0 last="" note="" fr bg ic
+  local want=$2 bad=0 lead=0 seen=0 flip=0 last="" note="" fr bg ic fl app=0 skip=0
   IFS=';' read -r -a FR <<<"$SEQ"
   for fr in "${FR[@]}"; do
     fr=$(printf '%s' "$fr" | sed 's/^ *//; s/ *$//'); [ -n "$fr" ] || continue
     bg=$(printf '%s' "$fr" | grep -oE 'bg=[a-z]+' | cut -d= -f2); ic=$(printf '%s' "$fr" | grep -oE 'icons=[a-z]+' | cut -d= -f2)
+    fl=$(printf "%s" "$fr" | grep -oE "flat=[a-z]+" | cut -d= -f2)
+    # before the app's first flat frame, a frame that isn't flat is the launcher (its wallpaper), not the app
+    if [ $app = 0 ] && [ "$fl" = no ]; then skip=$((skip + 1)); continue; fi; app=1
     [ "$bg" = other ] && continue
     { [ "$bg" = cream ] && [ "$ic" != dark ]; } || { [ "$bg" = ink ] && [ "$ic" != white ]; } && bad=$((bad + 1))
     if [ "$bg" = "$want" ]; then seen=1; elif [ $seen = 0 ]; then lead=$((lead + 1)); else flip=1; fi
     last=$bg
   done
   [ $lead -gt 0 ] && note=" (the first $lead frame(s) the phone's: Android's preview)"
+  [ $skip -gt 0 ] && note="$note (the first $skip frame(s) the launcher, before the app's window: not counted)"
   if [ $bad = 0 ] && [ "$last" = "$want" ] && [ $lead -le 1 ] && [ $flip = 0 ]; then row "$1" PASS "$3: every frame's icons read; from the start, the $want background stays$note (frames: $SEQ; shots $1-first, $1-3s)"
   else row "$1" FAIL "$3: frames with icons that don't read: $bad; frames before the app's $want: $lead; back to the other after it: $flip; at +3 s: $last (frames: $SEQ; shots $1-first, $1-3s)"; fi
 }
@@ -85,7 +91,8 @@ else row SB7 FAIL "flows 228a (Light, then Dark)"; fi
 phone yes
 app system sb6 && { cold SB6; verdict SB6 ink "phone dark, app System"; } || row SB6 FAIL "flow 228a (System)"
 app dark sb4 && { cold SB4; verdict SB4 ink "phone dark, app Dark"; } || row SB4 FAIL "flow 228a (Dark)"
-app light sb2 && { cold SB2; verdict SB2 cream "phone dark, app Light"; } || row SB2 FAIL "flow 228a (Light)"
+# SB2 three times (a race at the first frame was seen on one start in four)
+app light sb2 && { cold SB2; verdict SB2 cream "phone dark, app Light"; cold SB2b; verdict SB2b cream "phone dark, app Light (again)"; cold SB2c; verdict SB2c cream "phone dark, app Light (a third time)"; } || row SB2 FAIL "flow 228a (Light)"
 
 # SB9: the widget stays the phone's (phone dark, app Light)
 place_widget(){ local b a; b=$(A shell dumpsys appwidget | tr -d '\r' | grep -c "ComponentInfo{$P/")

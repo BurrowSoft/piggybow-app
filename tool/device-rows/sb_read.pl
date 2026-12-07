@@ -6,6 +6,8 @@
 # as the pixels in the clock's region (x 30..330, y 20..110) at least 60 luma
 # from that background, dark or white by their side of it. "none" means no
 # icon pixel stands out: icons that don't read on what's under them.
+# flat=yes when three points of the page match the bar's background (the
+# launch screen is one colour; the launcher's wallpaper isn't).
 # With a second argument, also writes the frame as a PNG (for a look).
 use strict;
 use warnings;
@@ -24,8 +26,10 @@ my $bgc = $bg > 200 ? 'cream' : $bg < 90 ? 'ink' : 'other';
 my ($dark, $white) = (0, 0);
 my ($x1, $x2, $y1, $y2) = (int(30 * $w / 1080), int(330 * $w / 1080), int(20 * $h / 2400), int(110 * $h / 2400));
 for my $y ($y1 .. $y2) { for my $x ($x1 .. $x2) { my $l = luma($x, $y); if ($l < $bg - 60) { $dark++ } elsif ($l > $bg + 60) { $white++ } } }
+my @pg = map { luma(int($_->[0] * $w), int($_->[1] * $h)) } ([0.5, 0.125], [0.15, 0.7], [0.85, 0.3]);
+my $flat = (grep { abs($_ - $bg) > 8 } @pg) ? "no" : "yes";   # the launch screen is one flat colour; the launcher's wallpaper isn't
 my $ic = ($dark > 50 && $dark >= $white) ? 'dark' : ($white > 50) ? 'white' : 'none';
-printf "bg=%s(%d) icons=%s(%d)\n", $bgc, $bg, $ic, $ic eq 'dark' ? $dark : $white;
+printf "bg=%s(%d) icons=%s(%d) flat=%s\n", $bgc, $bg, $ic, $ic eq 'dark' ? $dark : $white, $flat;
 if ($png) {
   my $raw = '';
   for my $y (0 .. $h - 1) { $raw .= "\0" . substr($d, $head + $y * $w * 4, $w * 4); }
