@@ -84,6 +84,10 @@ jobs:
           xcrun simctl status_bar "$udid" override --time 9:41 \
             --batteryState charged --batteryLevel 100 --cellularBars 4
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      # BACKUP_FILE=false as in the store build, so no backup surface is shot.
+      # The backup crypto define is left out: it only picks how a backup is
+      # sealed and opened, which changes no screen, and backup_native_test
+      # keeps it to the iPhone builds (it may not even be named here).
       - name: Render, one fixture per install
         env:
           UDID: ${{ steps.sim.outputs.udid }}
@@ -97,7 +101,6 @@ jobs:
               --dart-define-from-file="$RUNNER_TEMP/shots.json" \
               --dart-define=SHOT_SET=$set \
               --dart-define=BACKUP_FILE=false \
-              --dart-define=BACKUP_CRYPTO=native \
               -d "$UDID"
           done
       # Every shot, and only App Store Connect's 6.9" size.
@@ -119,4 +122,4 @@ jobs:
         with:
           name: ios-store-shots
           path: build/store-shots/*.png
-          retention-days: 7
+          retention-days: 3
