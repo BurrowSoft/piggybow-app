@@ -150,6 +150,69 @@ void main() {
     });
   }
 
+  /// Paints [ring]'s colour: the theme's ring drawn on the control.
+  Matcher ringed(BorderSide ring) => paints
+    ..something(
+      (method, args) => args.any((a) => a is Paint && a.color == ring.color),
+    );
+
+  // KR-6t: a theme ring (the segmented buttons, TextButton, the + button)
+  // goes when focus stops being shown, though the control keeps the focus:
+  // the touch changes none of its states, so the app's theme rebuilds it.
+  for (final (what, open, id, control) in <(
+    String,
+    Future<void> Function(WidgetTester),
+    String,
+    Finder Function(),
+  )>[
+    (
+      "the Add sheet's Spent/Saved",
+      addSheet,
+      'add-seg-saved',
+      () => find.ancestor(
+        of: byId('add-seg-saved'),
+        matching: find.byWidgetPredicate((w) => w is SegmentedButton),
+      ),
+    ),
+    (
+      "the lock's Forgot (a TextButton)",
+      locked,
+      'lock-forgot',
+      () => find.descendant(of: byId('lock-forgot'), matching: find.byType(TextButton)),
+    ),
+    (
+      "Home's + Add (the + button)",
+      (t) => at(t, '/'),
+      'home-add',
+      () => find.descendant(
+        of: byId('home-add'),
+        matching: find.byType(FloatingActionButton),
+      ),
+    ),
+  ]) {
+    testWidgets('$what: the theme ring with a key; after a touch, none, though '
+        'it keeps the focus (KR-6t)', (tester) async {
+      await open(tester);
+      await tester.revealId(id);
+      expect(byId(id), findsOneWidget);
+      expect(control(), findsOneWidget);
+      final ring = keyboardFocusSide(tester.element(byId(id)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      final node = ownFocus(tester, id)..requestFocus();
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(control(), ringed(ring), reason: 'the ring with a key');
+
+      await touch(tester);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(control(), isNot(ringed(ring)), reason: 'none after a touch');
+    });
+  }
+
   for (final brightness in Brightness.values) {
     testWidgets('the segmented buttons (${brightness.name}): the ring from the '
         'theme with a key, Material\'s outline otherwise', (tester) async {
