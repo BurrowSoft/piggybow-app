@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: "PR 168 - a fresh start, the pig named Mochi, a goal started already reached (Rainy day, 100, 120): the goal-reached moment and its Share this goal (shot 168-done)"
+name: "PR 168 - a fresh start, the pig named Mochi, a goal started already reached (Rainy day, 100, 100: the same amount reaches it; above is refused since 10465fb): the goal-reached moment and its Share this goal (shot 168-done)"
 tags: [pr168]
 # The row script reads the moment's three buttons and their order from a dump.
 ---
@@ -24,7 +24,7 @@ tags: [pr168]
     id: tab-home
 - runFlow:
     file: ../../subflows/create_goal.yaml
-    env: { NAME: "Rainy day", AMOUNT: "100", START: "120" }
+    env: { NAME: "Rainy day", AMOUNT: "100", START: "100" }
 - extendedWaitUntil:
     visible:
       id: goal-done-screen

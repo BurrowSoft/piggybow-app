@@ -9,7 +9,7 @@
 #   GS-2  the preview, amounts off: the card says "Rainy day" and "Reached in
 #         <Month YYYY> with Mochi", and no amount and no day: the only number
 #         in it is the year; the switch reads off
-#   GS-2a "Show amounts" on: "$120.00 saved" on the card, the switch on
+#   GS-2a "Show amounts" on: "$100.00 saved" on the card, the switch on
 #   GS-3  Share: Android's share sheet over the app; while it's open,
 #         cache/export holds piggybow-goal.png, a PNG with no text, date or
 #         Exif chunk; Back: the preview again, and the file gone
@@ -126,8 +126,8 @@ fi
 if MF_NAME=168m mf flows/pb1/168m_amounts.yaml && dump gs2a; then
   CARD2A=$($DI "$OUT/gs2a.xml" goal-share-card); SW2A=$($DI "$OUT/gs2a.xml" goal-share-amounts checked)
   echo "$(stamp) GS-2a card '$CARD2A'; switch $SW2A"
-  if printf '%s' "$CARD2A" | grep -q '\$120\.00 saved' && printf '%s' "$CARD2A" | grep -q 'Rainy day' && [ "$SW2A" = true ]; then
-    row GS-2a PASS "Show amounts on: '\$120.00 saved' on the card ('$CARD2A'), the switch on (shot 168-card-amounts)"
+  if printf '%s' "$CARD2A" | grep -q '\$100\.00 saved' && printf '%s' "$CARD2A" | grep -q 'Rainy day' && [ "$SW2A" = true ]; then
+    row GS-2a PASS "Show amounts on: '\$100.00 saved' on the card ('$CARD2A'), the switch on (shot 168-card-amounts)"
   else row GS-2a FAIL "Show amounts on: card '$CARD2A', switch $SW2A (gs2a.xml)"; fi
 else
   row GS-2a FAIL "flow 168m (Show amounts) or its dump"

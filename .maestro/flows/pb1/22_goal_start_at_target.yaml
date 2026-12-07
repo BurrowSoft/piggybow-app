@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: PR 3 Already saved at or above the target counts as reached - one celebration at creation, none after a relaunch
+name: PR 3 Already saved at the target counts as reached (above it is refused since 10465fb) - one celebration at creation, none after a relaunch
 tags: [pb1, goal]
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
@@ -9,7 +9,7 @@ tags: [pb1, goal]
     env:
       NAME: "Rainy day"
       AMOUNT: "100"
-      START: "120"
+      START: "100"
 - extendedWaitUntil:
     visible:
       id: goal-done-screen
