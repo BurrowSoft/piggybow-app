@@ -64,10 +64,29 @@ cap(){ A exec-out screencap > "${T:?}/$1.raw"; }
 shot(){ A shell screencap -p /sdcard/227.png; A pull /sdcard/227.png "$OUT/shots/227-$1.png" >/dev/null 2>&1; A shell rm -f /sdcard/227.png; }
 idbox(){ perl "$HERE/dump_in.pl" "$OUT/$1.xml" "$2" bounds 2>/dev/null | tr ' ' ','; }   # x1,y1,x2,y2 or NOID/NODUMP
 relaunch(){ A shell am force-stop "$P"; MF_NAME="137a-$1" mf flows/pb1/137a_relaunch.yaml; }
+scan_ring(){ # scan_ring <row> <target id> <label> <last dump tag>: the target never shows as focused in the dump (Flutter
+  # gives it focus without saying so): Tab once round, a capture per stop; a ring is the box gaining at least its
+  # perimeter of dark px at one stop over the box's least dark one
+  local row=$1 want=$2 label=$3 B k n mx=-1 mn=999999 km=0 ns="" PE x1 y1 x2 y2 BK
+  B=$(idbox "$4" "$want"); printf '%s' "$B" | grep -qE '^[0-9]+,[0-9]+,[0-9]+,[0-9]+$' || { row "$row" FAIL "$label: Tab never showed $want focused in 40 presses, and it's not in the dump ($B)"; row "${row}t" FAIL "not reached"; return; }
+  IFS=, read -r x1 y1 x2 y2 <<<"$B"; PE=$(( 2 * ((x2 - x1) + (y2 - y1)) ))
+  for k in $(seq 1 16); do tab; cap "$row-s$k"; n=$(perl "$HERE/ring_px.pl" --count "${T:?}/$row-s$k.raw" "$B"); ns="$ns $n"
+    [ "$n" -gt "$mx" ] && { mx=$n; km=$k; }; [ "$n" -lt "$mn" ] && mn=$n; done
+  echo "$(stamp) $row: $want never focused in the dump; dark px in its box per Tab stop:$ns (most at stop $km)"
+  if [ $((mx - mn)) -lt "$PE" ]; then row "$row" FAIL "$label: Flutter doesn't report its focus, so 16 Tab stops scanned (one cycle and more): the box's dark px never rose by its perimeter $PE at any stop (most +$((mx - mn)), stop $km): no ring"; row "${row}t" FAIL "not judged: no ring was seen to go"
+  else cp "${T:?}/$row-s$km.raw" "${T:?}/$row-a.raw"
+    for k in $(seq 1 16); do tab; cap "$row-a2"; n=$(perl "$HERE/ring_px.pl" --count "${T:?}/$row-a2.raw" "$B"); [ "$n" -ge $((mx - PE / 4)) ] && break; done
+    shot "$row-focused"; A shell input tap 6 1300; sleep 1.2; cap "$row-b"; shot "$row-touched"
+    BK=$(( $(perl "$HERE/ring_px.pl" --count "${T:?}/$row-b.raw" "$B") - mn ))
+    row "$row" PASS "$label: Flutter doesn't report its focus, so 16 Tab stops scanned: at stop $km its box gained +$((mx - mn)) dark px over the least (perimeter $PE): a ring (shot 227-$row-focused)"
+    if [ "$BK" -le $((PE / 4)) ]; then row "${row}t" PASS "$label: after a touch the ring is gone (+$BK over the unfocused, under a quarter of $PE; the focus can't be read from the dump; shot 227-$row-touched)"
+    else row "${row}t" FAIL "$label: after a touch +$BK dark px over the unfocused (the ring stays?; shot 227-$row-touched)"; fi; fi
+  rm -f "${T:?}/${row:?}-"s*.raw "${T:?}/${row:?}-"[ab].raw "${T:?}/${row:?}-a2.raw"
+}
 measure(){ # measure <row> <target id> <label> <box|out|in|union:<other id>>
   local row=$1 want=$2 label=$3 mode=$4 t F B B2 FT M RG BK PE IN OU TI ok=1 why=""
   for t in $(seq 1 40); do tab; dump "$row-t$t"; F=$(focused "$row-t$t"); [ "${F%% *}" = "$want" ] && break; done
-  if [ "${F%% *}" != "$want" ]; then row "$row" FAIL "$label: Tab never reached $want in 40 presses (last focus: ${F%% *})"; row "${row}t" FAIL "not reached"; return; fi
+  if [ "${F%% *}" != "$want" ]; then echo "$(stamp) $row: Tab never showed $want focused in 40 presses (last focus: ${F%% *})"; scan_ring "$row" "$want" "$label" "$row-t40"; return; fi
   B=${F#* }; cap "$row-a"; shot "$row-focused"
   tab; dump "$row-next"; cap "$row-c"
   stab; dump "$row-back"; F=$(focused "$row-back")

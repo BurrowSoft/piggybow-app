@@ -12,6 +12,13 @@
 use strict;
 use warnings;
 
+if (@ARGV && $ARGV[0] eq '--count') { # ring_px.pl --count <raw> <x1,y1,x2,y2>: dark px in the box grown by 10
+  my $F = load($ARGV[1]) or do { print "unread\n"; exit 2 };
+  my ($W, $H) = ($F->[1], $F->[2]); my ($x1, $y1, $x2, $y2) = split /,/, $ARGV[2]; my $n = 0;
+  for my $y (($y1 - 10 < 0 ? 0 : $y1 - 10) .. ($y2 + 10 >= $H ? $H - 1 : $y2 + 10)) { for my $x (($x1 - 10 < 0 ? 0 : $x1 - 10) .. ($x2 + 10 >= $W ? $W - 1 : $x2 + 10)) {
+    my ($r, $g, $b) = unpack('C3', substr($F->[0], $F->[3] + ($y * $W + $x) * 4, 3)); $n++ if 0.299 * $r + 0.587 * $g + 0.114 * $b < 90; } }
+  print "$n\n"; exit 0;
+}
 my ($fa, $fc, $fb, $box, $tbox) = @ARGV;
 sub load { my $p = shift; open(my $f, '<:raw', $p) or return; local $/; my $d = <$f>; return unless defined $d && length($d) > 16;
   my ($w, $h) = unpack('V V', substr($d, 0, 8)); my $o = length($d) - $w * $h * 4; return unless $w > 0 && $h > 0 && $o >= 8 && $o <= 32; return [$d, $w, $h, $o]; }
