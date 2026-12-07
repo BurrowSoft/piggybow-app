@@ -1,0 +1,117 @@
+name: iOS store screenshots
+
+# The App Store's iPhone screenshots, 6.9" (1320 x 2868), rendered on an iOS
+# simulator on GitHub's own macOS runner (a standard runner: free for a public
+# repository). By hand only. It reads no secret, runs in no environment, and
+# signs, uploads and publishes nothing: the PNGs are this run's artifact, and
+# a person checks each one before anything goes near App Store Connect.
+#
+# The staging flavor, because only it compiles the launch fixtures (the store
+# fixtures STORE1 and STORE2: test data, never anyone's own journal), with
+# prod's values for every define that changes what a screen shows, so no shot
+# shows anything the store build lacks. One fixture per app install
+# (a fixture is written only into a blank journal).
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "A full commit sha to render (empty: this run's own commit)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: iOS store screenshots (simulator, nothing uploaded)
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # codemagic.yaml's Xcode; a runner image without it fails here.
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      # The 6.9" iPhone in this Xcode: 440 x 956 points at 3x.
+      SIM_DEVICE: iPhone 17 Pro Max
+      SHOTS_DIR: ${{ github.workspace }}/build/store-shots
+    steps:
+      - name: Inputs
+        id: in
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SHA" ] && ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha: a full 40-character commit sha, or empty"
+            exit 2
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.in.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+          sparse-checkout: .github/actions/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ./ci/.github/actions/flutter
+      - run: flutter pub get --enforce-lockfile
+      # staging.json with prod's values for what a screen shows.
+      - name: The defines
+        run: |
+          set -euo pipefail
+          echo "rendering $(git rev-parse HEAD)"
+          jq '.AI_TIPS_ENABLED = "true" | .PLUS_ENABLED = "false"
+              | .THAI_OFFERED = "false" | .IT_OFFERED = "false"
+              | .DISABLE_ANIMATIONS = "true" | .FAKE_NOW = ""' \
+            env/staging.json > "$RUNNER_TEMP/shots.json"
+          for k in PLUS_ENABLED THAI_OFFERED IT_OFFERED AI_TIPS_ENABLED; do
+            a=$(jq -r ".$k" "$RUNNER_TEMP/shots.json"); b=$(jq -r ".$k" env/prod.json)
+            [ "$a" = "$b" ] || { echo "::error::$k is $a, prod has $b"; exit 1; }
+          done
+      - name: The simulator (light, English, UTC)
+        id: sim
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl create shots "$SIM_DEVICE")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          xcrun simctl ui "$udid" appearance light
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Render, one fixture per install
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          set -euo pipefail
+          for set in STORE1 STORE2; do
+            xcrun simctl uninstall "$UDID" com.burrowsoft.piggybow.staging || true
+            TZ=UTC SIMCTL_CHILD_TZ=UTC flutter drive --flavor staging \
+              --driver test_driver/screenshots.dart \
+              --target integration_test/store_screenshots_test.dart \
+              --dart-define-from-file="$RUNNER_TEMP/shots.json" \
+              --dart-define=SHOT_SET=$set \
+              --dart-define=BACKUP_FILE=false \
+              --dart-define=BACKUP_CRYPTO=native \
+              -d "$UDID"
+          done
+      # Every shot, and only App Store Connect's 6.9" size.
+      - name: Six PNGs at 1320 x 2868
+        run: |
+          set -euo pipefail
+          cd "$SHOTS_DIR"
+          ls -l
+          n=0
+          for f in *.png; do
+            w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/ {print $2}')
+            h=$(sips -g pixelHeight "$f" | awk '/pixelHeight/ {print $2}')
+            echo "$f ${w}x${h} $(shasum -a 256 "$f" | cut -c1-16)"
+            [ "$w" = 1320 ] && [ "$h" = 2868 ] || { echo "::error::$f is ${w}x${h}"; exit 1; }
+            n=$((n + 1))
+          done
+          [ "$n" = 6 ] || { echo "::error::$n shots, not 6"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-store-shots
+          path: build/store-shots/*.png
+          retention-days: 7
