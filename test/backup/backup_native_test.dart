@@ -161,6 +161,7 @@ void main() {
       expect(channelSwift, contains('let output = BackupChannel.inWorkFolder(args["outPath"])'));
       // The picker reads the file where it is, never a whole system copy.
       expect(channelSwift, contains('forOpeningContentTypes: [.item], asCopy: false'));
+      expect(channelSwift, contains('picker.isModalInPresentation = true'));
       expect(channelSwift, contains('url.startAccessingSecurityScopedResource()'));
       expect(channelSwift, contains('url.stopAccessingSecurityScopedResource()'));
       // One at a time, off the main thread, answered on it.

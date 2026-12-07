@@ -182,6 +182,9 @@ final class BackupChannel: NSObject, UIDocumentPickerDelegate {
     let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: false)
     picker.allowsMultipleSelection = false
     picker.delegate = self
+    // No swipe away: only Cancel or a pick, each answering the call once
+    // (a swipe would leave it waiting, and the next pick "busy").
+    picker.isModalInPresentation = true
     top.present(picker, animated: true)
   }
 
