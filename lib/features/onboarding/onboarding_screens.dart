@@ -247,11 +247,14 @@ class _HappyScreenState extends State<HappyScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final currency = _currency;
     final planError = _planTooBig
         ? l10n.addAmountTooBig
-        : _problem == PicksProblem.planNeeded
-        ? l10n.happyPlanNeeded
-        : null;
+        : _problem != PicksProblem.planNeeded
+        ? null
+        : currency != null && amountZeroOrLess(_plan.text, currency)
+        ? l10n.planAboveZero
+        : l10n.happyPlanNeeded;
     final inMe = widget.inMe;
     return TestId.container(
       inMe ? 'me-happy' : 'onb-happy',
