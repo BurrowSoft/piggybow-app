@@ -14,7 +14,8 @@ import 'layout_matrix.dart';
 
 /// Me → App lock as a page of its own: a margin at the sides, the round
 /// back to Me, and every word whole in German and French at 320 dp, text ×2
-/// (AL1). Its golden with the lock on is CP1 (pin_change_layout_test).
+/// (AL1, a golden of its top in each). Its English golden with the lock on
+/// is CP1 (pin_change_layout_test).
 void main() {
   setUpAll(loadAppFonts);
 
@@ -92,6 +93,13 @@ void main() {
       );
       expect(find.text(l10n.meLock), findsWidgets, reason: 'the title');
       await expectSoundLayout(tester, reason: 'AL1 $lang, top');
+      await expectLayoutGolden(
+        tester,
+        tight,
+        screen: 'me',
+        state: 'lock-on-$lang',
+        stateId: 'AL1',
+      );
       await tester.revealId('me-lock-after-fiveMinutes');
       expect(find.text(l10n.lock5Min), findsOneWidget);
       await expectSoundLayout(tester, reason: 'AL1 $lang, end');
