@@ -19,10 +19,16 @@
 #   KR-6 the Add sheet's Spent/Saved with SAVED focused (Spent selected): the
 #        ring round the whole button (both halves' box); the focused half's
 #        tint recorded (info, with the shot)
+#   KR-7 onboarding's TextButton (onb-restore, a fresh install): its ring
+#        inside its stadium
+#   KR-8 Home's + Add (home-add, the FAB): its ring inside its shape
 #   KR-<n>t each: a touch, then the ring gone and the focus kept (only after
 #        its ring was seen: no pass by not looking)
 # Run on master first (the control: no ring anywhere, only Flutter's faint
-# overlay), then on the PR's landing head.
+# overlay), then on the PR's landing head. KR-7 and KR-8 (added for #227's
+# fix d1c59369): on master their ring is there but STAYS after a touch, so
+# their control is KR-7t and KR-8t red (group-227n: those two alone).
+# KR_ONLY="<rows>" runs only those (KR-3, KR-7, KR-8).
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 SHOW_IME=$(A shell settings get secure show_ime_with_hard_keyboard | tr -d '\r')
@@ -114,8 +120,19 @@ measure(){ # measure <row> <target id> <label> <box|out|in|union:<other id>>
   else row "${row}t" FAIL "$label: after a touch dark px +$BK over the unfocused (the ring stays?), the focus on '${FT%% *}' (shot 227-$row-touched)"; fi
 }
 
+want_row(){ [ -z "${KR_ONLY:-}" ] || [[ " $KR_ONLY " == *" $1 "* ]]; }   # KR_ONLY (group-227k / 227n): only the rows named
+
+# KR-7 first: onboarding's TextButton, on the fresh install before any start
+if want_row KR-7; then
+  A shell am start -n "$P/com.burrowsoft.piggybow.MainActivity" >/dev/null 2>&1; sleep 8; dump kr7-start
+  if grep -q 'resource-id="onb-restore"' "$OUT/kr7-start.xml"; then measure KR-7 onb-restore "onboarding's TextButton 'Moving from another phone?'" box
+  else row KR-7 FAIL "onboarding's onb-restore not on the first screen (kr7-start.xml)"; row KR-7t FAIL "not reached"; fi
+fi
 if ! MF_NAME=150s-227 mf flows/pb1/150s_home.yaml; then row KR-0 FAIL "the start (flow 150s)"; exit 1; fi
-if [ -z "${KR_ONLY:-}" ]; then # KR_ONLY=KR-3 (group-227k.sh): the lock rows alone
+if want_row KR-8; then
+  relaunch kr8 && MF_NAME=227h-kr8 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-8 home-add "Home's + Add button (FAB)" box || row KR-8 FAIL "the relaunch to Home"
+fi
+if [ -z "${KR_ONLY:-}" ]; then # the six first rows: not with KR_ONLY
 MF_NAME=227g mf flows/pb1/227g_goal.yaml || row KR-0 INFO "flow 227g (the goal for KR-2) failed"
 
 relaunch kr5 && MF_NAME=227h-kr5 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-5 tab-timeline "the tab bar's Timeline" box || row KR-5 FAIL "the relaunch to Home"
@@ -126,6 +143,7 @@ relaunch kr1 && MF_NAME=227a-kr1 mf flows/pb1/227a_add.yaml && measure KR-1 add-
 relaunch kr6 && MF_NAME=227a-kr6 mf flows/pb1/227a_add.yaml && measure KR-6 add-seg-saved "the Add sheet's Spent/Saved with Saved focused" union:add-seg-spent || row KR-6 FAIL "the Add sheet"
 fi
 # the lock last: every start after it asks for the PIN
+want_row KR-3 || exit 0
 if A shell am force-stop "$P" && MF_NAME=137a-kr3 mf flows/pb1/137a_relaunch.yaml && MF_NAME=114l-kr3 mf flows/pb1/114l_lock_on.yaml; then
   A shell am force-stop "$P"
   MF_NAME=227l mf flows/pb1/227l_locked.yaml && measure KR-3 pin-key-5 "the lock's keypad key 5" box || row KR-3 FAIL "the lock screen after a start (flow 227l)"
