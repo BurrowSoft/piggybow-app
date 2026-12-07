@@ -145,8 +145,8 @@ if ! MF_NAME=150s-227 mf flows/pb1/150s_home.yaml; then row KR-0 FAIL "the start
 if want_row KR-8; then
   relaunch kr8 && MF_NAME=227h-kr8 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-8 home-add "Home's + Add button (FAB)" box || row KR-8 FAIL "the relaunch to Home"
 fi
-if [ -z "${KR_ONLY:-}" ]; then # the six first rows: not with KR_ONLY
-MF_NAME=227g mf flows/pb1/227g_goal.yaml || row KR-0 INFO "flow 227g (the goal for KR-2) failed"
+if [ -z "${KR_ONLY:-}" ] || [[ " $KR_ONLY " == *" KR-"[1-6]* ]]; then # the six first rows: all, or those KR_ONLY names (group-227c)
+want_row KR-2 && { MF_NAME=227g mf flows/pb1/227g_goal.yaml || row KR-0 INFO "flow 227g (the goal for KR-2) failed" ; }
 
 want_row KR-5 && { relaunch kr5 && MF_NAME=227h-kr5 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-5 tab-timeline "the tab bar's Timeline" box || row KR-5 FAIL "the relaunch to Home" ; }
 want_row KR-2 && { relaunch kr2 && MF_NAME=227h-kr2 mf flows/pb1/227h_home.yaml -e TAB=home && measure KR-2 goal-card "Home's goal card" box || row KR-2 FAIL "the relaunch to Home" ; }
