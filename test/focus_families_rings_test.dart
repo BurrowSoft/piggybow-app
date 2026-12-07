@@ -181,6 +181,20 @@ void main() {
       () => find.descendant(of: byId('lock-forgot'), matching: find.byType(TextButton)),
     ),
     (
+      "a dialog's TextButton (the lock's Forgot PIN → Cancel)",
+      (t) async {
+        await locked(t);
+        await t.tapId('lock-forgot');
+        await t.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+      },
+      'lock-forgot-cancel',
+      () => find.descendant(
+        of: byId('lock-forgot-cancel'),
+        matching: find.byType(TextButton),
+      ),
+    ),
+    (
       "Home's + Add (the + button)",
       (t) => at(t, '/'),
       'home-add',
