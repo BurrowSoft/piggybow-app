@@ -16,7 +16,7 @@ import 'layout_matrix.dart';
 /// Me → App lock with the lock on, and its Change PIN row (CP1); Change
 /// PIN's first step, the current PIN (CP2), and a wrong one (CP3). Goldens
 /// at 320 dp ×2, light and dark. German and French, the longest of the
-/// shipped languages here, are checked for a sound layout at 320 dp ×2 too.
+/// shipped languages here, are checked on Change PIN at 320 dp ×2 too.
 void main() {
   setUpAll(loadAppFonts);
 
@@ -109,13 +109,14 @@ void main() {
     });
   }
 
-  // German and French at the narrowest width and the largest text: the
-  // row, the first step's title and the wrong-PIN line must fit.
+  // German and French at the narrowest width and the largest text: Change
+  // PIN's first step and the wrong-PIN line must fit. (Me → App lock's own
+  // fit in these languages is checked with that page's layout.)
   const tight = LayoutCase(320, 2, Brightness.light);
   for (final lang in ['de', 'fr']) {
     final l10n = lookupAppLocalizations(Locale(lang));
 
-    testWidgets('CP1-CP3 in $lang: Me → App lock and Change PIN fit ($tight)',
+    testWidgets('CP2-CP3 in $lang: Change PIN fits ($tight)',
         (tester) async {
       await open(tester, tight, chosen: lang);
       expect(
@@ -124,7 +125,6 @@ void main() {
       );
       await tester.revealId('me-lock-change');
       expect(find.text(l10n.meLockChangePin), findsOneWidget);
-      await expectSoundLayout(tester, reason: 'CP1 $lang');
 
       await tester.tapId('me-lock-change');
       tester.expectScreen('pin-change-screen');

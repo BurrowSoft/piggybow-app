@@ -103,6 +103,7 @@ void main() {
       'unlocked; the new PIN opens, the old one no longer', (tester) async {
     final lock = await onMeLock(tester);
     await openChange(tester);
+    tester.expectScreen('pin-change-screen');
     expect(find.text('Forgot PIN?'), findsNothing, reason: 'no Forgot PIN here');
 
     await type(tester, '1111');
