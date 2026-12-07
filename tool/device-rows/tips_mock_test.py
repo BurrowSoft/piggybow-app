@@ -167,6 +167,7 @@ class SuggestionsMock(unittest.TestCase):
         code, ans = self.m.send(self.h, {"body": "Idea", "lang": "en"})
         d = "/functions/v1/suggestions/delete"
         for bad in ({"id": "not-a-uuid"}, {"id": ans["id"].upper()}, {"id": ans["id"], "note": "x"},
+                    {"id": ans["id"] + "\n"},  # Python's $ would pass it; JS's doesn't
                     {}, {"id": 7}):
             self.assertEqual(self.m.post(d, bad, self.h), (400, {"code": "invalid_value"}), bad)
         self.assertEqual(self.m.post(d, {"id": ans["id"]}, self.h)[0], 204)
@@ -176,7 +177,7 @@ class SuggestionsMock(unittest.TestCase):
         self.assertEqual(self.m.post(f, {"note": "x"}, self.h), (400, {"code": "invalid_value"}))
         self.assertEqual(self.m.post(f, {}, self.h)[0], 204)
         invalid = [x for x in self.m.lines() if "INVALID" in x]
-        self.assertEqual(len(invalid), 2 * 3 + 5 + 1)
+        self.assertEqual(len(invalid), 2 * 3 + 6 + 1)
 
     def test_extra_header_is_logged(self):
         self.m.send({**self.h, "x-device-id": "abc"}, {"body": "Idea", "lang": "en"})

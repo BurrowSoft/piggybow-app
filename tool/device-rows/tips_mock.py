@@ -90,6 +90,8 @@ def clean_body(raw):
     """cleanBody: NFC, trimmed, 1 to 1,000 code points; None otherwise."""
     if not isinstance(raw, str):
         return None
+    # Python's strip() also strips U+001C to U+001F, which JS trim() keeps: only a
+    # body made of those controls differs (the Reviewer: no need to match).
     text = unicodedata.normalize("NFC", raw).strip()
     return text if 1 <= len(text) <= SG_MAX_BODY else None
 
@@ -352,7 +354,7 @@ class Handler(BaseHTTPRequestHandler):
             probs += [f"extra field {k}" for k in body]
         elif route == "delete":
             probs += [f"extra field {k}" for k in body if k != "id"]
-            if not (isinstance(body.get("id"), str) and UUID.match(body["id"])):
+            if not (isinstance(body.get("id"), str) and UUID.fullmatch(body["id"])):
                 probs.append("id not a lowercase UUID")
         if probs:
             log({**entry, "code": 400, "INVALID": probs})
