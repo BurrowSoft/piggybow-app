@@ -42,10 +42,15 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
   local i t0 f r DG="" D0=""; SEQ=""
   # DIAG=1 (the SB2 starts, F-SB-2): `dumpsys window` at about +0.1 s, in the background beside the burst: which window is on top then (the Splash Screen window or Piggybow's)
   [ "${DIAG:-0}" = 1 ] && DG="(sleep 0.1; cut -d' ' -f1 /proc/uptime > /data/local/tmp/sbw.txt; dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen' >> /data/local/tmp/sbw.txt) &"
-  # DIAG=1, frame 0 (F-SB-PROOF): a second `dumpsys window`, started in the same shell line as the burst with no sleep, beside screencap 0. Its start and end (/proc/uptime) are set against frame 0's own stamp, so the window on top at frame 0 is read, not inferred
-  [ "${DIAG:-0}" = 1 ] && D0="(cut -d' ' -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen' >> /data/local/tmp/sbw0.txt; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) &"
+  # DIAG=1, frame 0 (F-SB-PROOF): a second `dumpsys window`, started in the burst's
+  # first pass right after screencap 0 returns, with its start and end (/proc/uptime).
+  # sb_proof.sh judges it against frame 0's and frame 1's stamps. The windows go one
+  # way (Android's splash, then the app's, never back), so a splash still focused
+  # after frame 0 was taken proves the splash at frame 0; anything else is "not proven".
+  # Single quotes: $i is the phone's shell's, not this one's.
+  [ "${DIAG:-0}" = 1 ] && D0='[ $i = 0 ] && (cut -d" " -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen" >> /data/local/tmp/sbw0.txt; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) & '
   A shell am force-stop "$P"; sleep 2
-  A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt /data/local/tmp/sbw.txt /data/local/tmp/sbw0.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & $D0 $DG i=0; while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
+  A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt /data/local/tmp/sbw.txt /data/local/tmp/sbw0.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & $DG i=0; while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; $D0 i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
   A pull /data/local/tmp/sbt.txt "$T/sbt-$1.txt" >/dev/null 2>&1; t0=$(head -1 "$T/sbt-$1.txt" | tr -d '\r')
   for i in 0 1 2 3 4 5 6 7 8; do
     A pull "/data/local/tmp/sb$i.raw" "$T/sb.raw" >/dev/null 2>&1
@@ -58,12 +63,13 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
     sleep 1; A pull /data/local/tmp/sbw.txt "$OUT/$1-diag.txt" >/dev/null 2>&1
     DT=$(head -1 "$OUT/$1-diag.txt" 2>/dev/null | tr -d '\r')
     echo "$(stamp) $1 F-SB-2 at +$(awk -v a="$t0" -v b="${DT:-0}" 'BEGIN { printf "%.2f", b - a }')s after the burst began: $(tail -n +2 "$OUT/$1-diag.txt" 2>/dev/null | tr -d '\r' | sed 's/^ *//' | tr '\n' '|' | cut -c1-600)"
-    A pull /data/local/tmp/sbw0.txt "$OUT/$1-frame0-window.txt" >/dev/null 2>&1
-    local W0="$OUT/$1-frame0-window.txt" s0 e0 t1
-    s0=$(head -1 "$W0" 2>/dev/null | tr -d '\r'); e0=$(tail -1 "$W0" 2>/dev/null | tr -d '\r'); t1=$(sed -n 2p "$T/sbt-$1.txt" | tr -d '\r')
-    if [ -n "$s0" ] && [ -n "$e0" ] && [ "$s0" != "$e0" ]; then
-      echo "$(stamp) $1 F-SB-PROOF frame 0 at +0.00s (frame 1 at +$(awk -v a="$t0" -v b="${t1:-0}" 'BEGIN { printf "%.2f", b - a }')s); the window dump ran from +$(awk -v a="$t0" -v b="$s0" 'BEGIN { printf "%.2f", b - a }')s to +$(awk -v a="$t0" -v b="$e0" 'BEGIN { printf "%.2f", b - a }')s: $(sed '1d;$d' "$W0" | tr -d '\r' | sed 's/^ *//' | tr '\n' '|' | cut -c1-600)"
-    else echo "$(stamp) $1 F-SB-PROOF frame 0: no window dump came back ($W0): not proven"; fi
+    local W0="$OUT/$1-frame0-window.txt" k
+    for k in 1 2 3 4 5 6; do   # up to about 3 s for the dump's end stamp
+      A pull /data/local/tmp/sbw0.txt "$W0" >/dev/null 2>&1
+      tail -1 "$W0" 2>/dev/null | tr -d '\r' | grep -qE '^[0-9]+\.[0-9]+$' && [ "$(wc -l < "$W0" | tr -d ' ')" -ge 2 ] && break
+      sleep 0.5
+    done
+    echo "$(stamp) $1 F-SB-PROOF frame 0: $(bash "$HERE/sb_proof.sh" "$W0" "$t0" "$(sed -n 2p "$T/sbt-$1.txt" | tr -d '\r')" "$P")"
   fi
   A shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v p="$P" 'index($0, "Window{") && index($0, p) { on = 1 } on && /APPEARANCE|mAppearance|LIGHT_STATUS/ { print; n++ } on && n > 3 { exit }' > "$OUT/$1-window.txt"
 }
