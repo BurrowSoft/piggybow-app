@@ -124,13 +124,21 @@ want_row(){ [ -z "${KR_ONLY:-}" ] || [[ " $KR_ONLY " == *" $1 "* ]]; }   # KR_ON
 
 # KR-7 first: onboarding's TextButton, on the fresh install before any start
 if want_row KR-7; then
-  A shell am start -n "$P/com.burrowsoft.piggybow.MainActivity" >/dev/null 2>&1; sleep 8; dump kr7-start
-  # the emulator's own "<app> isn't responding" (the launcher's, run 47772218694): Wait, as flow dismiss_system_anr does
-  for k in 1 2 3; do grep -q 'resource-id="android:id/aerr_wait"' "$OUT/kr7-start.xml" || break
-    WB=$(perl "$HERE/dump_in.pl" "$OUT/kr7-start.xml" android:id/aerr_wait bounds 2>/dev/null); echo "$(stamp) KR-7: a system 'isn't responding' dialog: $(grep -oE 'text="[^"]*responding[^"]*"' "$OUT/kr7-start.xml" | head -1); Wait"
-    if printf '%s' "$WB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$'; then set -- $WB; A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); fi
-    sleep 4; A shell am start -n "$P/com.burrowsoft.piggybow.MainActivity" >/dev/null 2>&1; sleep 4; dump kr7-start; done
-  if grep -q 'resource-id="onb-restore"' "$OUT/kr7-start.xml"; then measure KR-7 onb-restore "onboarding's TextButton 'Moving from another phone?'" box
+  A shell am start -n "$P/com.burrowsoft.piggybow.MainActivity" >/dev/null 2>&1; sleep 6
+  # up to ~30 s for onboarding: a dump can come back empty while the app starts (run 47777708419); the emulator's
+  # own "<app> isn't responding" (the launcher's, run 47772218694) is answered Wait, as flow dismiss_system_anr does
+  for k in $(seq 1 10); do
+    dump kr7-start; [ -s "$OUT/kr7-start.xml" ] || { echo "$(stamp) KR-7: an empty dump ($k)"; sleep 2; continue; }
+    grep -q 'resource-id="onb-restore"' "$OUT/kr7-start.xml" && break
+    if grep -q 'resource-id="android:id/aerr_wait"' "$OUT/kr7-start.xml"; then
+      WB=$(perl "$HERE/dump_in.pl" "$OUT/kr7-start.xml" android:id/aerr_wait bounds 2>/dev/null); echo "$(stamp) KR-7: a system dialog: $(grep -oE 'text="[^"]*responding[^"]*"' "$OUT/kr7-start.xml" | head -1); Wait"
+      if printf '%s' "$WB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$'; then set -- $WB; A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); fi
+      sleep 2; A shell am start -n "$P/com.burrowsoft.piggybow.MainActivity" >/dev/null 2>&1
+    fi
+    sleep 2
+  done
+  snap 227-KR-7-start
+  if grep -q 'resource-id="onb-restore"' "$OUT/kr7-start.xml" 2>/dev/null; then measure KR-7 onb-restore "onboarding's TextButton 'Moving from another phone?'" box
   else row KR-7 FAIL "onboarding's onb-restore not on the first screen (kr7-start.xml)"; row KR-7t FAIL "not reached"; fi
 fi
 if ! MF_NAME=150s-227 mf flows/pb1/150s_home.yaml; then row KR-0 FAIL "the start (flow 150s)"; exit 1; fi
