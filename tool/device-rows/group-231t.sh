@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# #231 timed (backup format v2 on a release build), kind release (staging
+# release: R8, the same Kotlin as the store's), zone UTC. No run-as here: the
+# journal is made in the UI (flow fj_full), the waits are read from the
+# screen. The bar (PB UX & PM, 7 Dec): a FAIL past 30 s, or an ANR, or frames
+# that stop drawing; over 10 s flagged (INFO); a shot at about +1 s into each
+# wait that shows it's working (the button busy, not a frozen form).
+#   T-B  Me → Back up (a 21-character dummy password): from the tap on Back
+#        up to the share sheet
+#   T-R  a fresh install, onboarding's Restore of the v2 fixture
+#        (fixtures/v2-node-pw9.piggybow: group-231's journal, resealed by the
+#        Node tool, password abcdefghi): from the tap on Restore to "Your
+#        journal is back"
+# Each: the seconds (from /proc/uptime round the tap and the first dump that
+# shows the end, so an upper bound by one dump), the frames the app drew
+# during the wait (dumpsys gfxinfo, reset at the tap), am_anr in the event
+# log, and whether Back up / Restore read disabled at +1 s.
+# On master (the control) T-R fails: master's reader shows "made by a newer
+# Piggybow" for a v2 file. T-B there is master's v1 (Argon2id) time, recorded.
+. "$(dirname "$0")/lib.sh"
+guard_emulator
+DL=/sdcard/Download; PICS=/sdcard/Pictures
+PW=correct-horse-battery; PW9=abcdefghi
+FIX="$HERE/fixtures/v2-node-pw9.piggybow"
+cleanup(){
+  A shell rm -f "$PICS/pb-receipt-test.jpg" >/dev/null 2>&1
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  echo "$(stamp) END: $PASSES pass, $FAILS fail"
+  rows_exit
+}
+trap cleanup EXIT
+install_verify || exit $?
+
+dump(){ local k; for k in 1 2 3; do rm -f "${OUT:?}/${1:?}.xml"; A shell uiautomator dump /sdcard/231t.xml >/dev/null 2>&1; A pull /sdcard/231t.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/231t.xml; [ -s "$OUT/$1.xml" ] && return 0; sleep 1; done; return 1; }
+up(){ A shell cut -d' ' -f1 /proc/uptime | tr -d '\r'; }
+frames(){ A shell dumpsys gfxinfo "$P" 2>/dev/null | tr -d '\r' | grep -m1 -oE 'Total frames rendered: [0-9]+' | grep -oE '[0-9]+$'; }
+anrs(){ A logcat -d -b events 2>/dev/null | tr -d '\r' | grep -E 'am_anr' | grep -c "$P"; }
+enabled_of(){ grep -oE "<node [^>]*resource-id=\"$2\"[^>]*>" "$OUT/$1.xml" | grep -oE 'enabled="[a-z]+"' | head -1 | cut -d'"' -f2; }
+timed(){ # timed <row> <button id> <end regex in the dump> <label>
+  local row=$1 id=$2 end=$3 label=$4 BB t0 t1 s i got=0 en F AN fl=""
+  dump "$row-form"; BB=$(perl "$HERE/dump_in.pl" "$OUT/$row-form.xml" "$id" bounds 2>/dev/null)
+  printf '%s' "$BB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' || { row "$row" FAIL "$label: no $id in the dump ($BB)"; return; }
+  set -- $BB
+  A logcat -c -b events >/dev/null 2>&1; A shell dumpsys gfxinfo "$P" reset >/dev/null 2>&1
+  t0=$(up); A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+  sleep 0.8; snap "231t-$row-1s"; dump "$row-1s"; en=$(enabled_of "$row-1s" "$id")
+  grep -qiE "$end" "$OUT/$row-1s.xml" && { got=1; t1=$(up); }
+  for i in $(seq 1 40); do [ $got = 1 ] && break; dump "$row-w"; if grep -qiE "$end" "$OUT/$row-w.xml"; then got=1; t1=$(up); break; fi; [ "$(awk -v a="$t0" -v b="$(up)" 'BEGIN { print (b - a > 40) }')" = 1 ] && break; done
+  F=$(frames); AN=$(anrs); snap "231t-$row-end"
+  if [ $got = 0 ]; then row "$row" FAIL "$label: the end never shown within 40 s (the last dump $row-w.xml; Back up/Restore enabled at +1 s: '$en'; frames $F; ANRs $AN; shots 231t-$row-1s, 231t-$row-end)"; return; fi
+  s=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.1f", b - a }')
+  echo "$(stamp) $row: $s s from the tap to the end; at +1 s $id enabled='$en'; frames drawn ${F:-?}; ANRs $AN"
+  [ "${AN:-0}" = 0 ] || fl="$fl an ANR in the event log ($AN);"
+  [ -n "$F" ] && [ "$F" -ge 1 ] || fl="$fl no frames drawn during the wait (gfxinfo '${F:-unread}');"
+  { [ "$(awk -v s="$s" 'BEGIN { print (s > 2) }')" = 0 ] || [ "${F:-0}" -ge 30 ]; } || fl="$fl only ${F:-0} frames in $s s (stopped drawing?);"
+  [ "$(awk -v s="$s" 'BEGIN { print (s > 30) }')" = 1 ] && fl="$fl past 30 s;"
+  [ "$en" = false ] || [ "$(awk -v s="$s" 'BEGIN { print (s < 1) }')" = 1 ] || fl="$fl $id not busy at +1 s (enabled='$en');"
+  if [ -z "$fl" ]; then row "$row" PASS "$label: $s s (an upper bound by one dump), ${F} frames drawn while waiting, no ANR, $id busy at +1 s (shot 231t-$row-1s)"
+  else row "$row" FAIL "$label: $s s;$fl (shots 231t-$row-1s, 231t-$row-end)"; fi
+  [ "$(awk -v s="$s" 'BEGIN { print (s > 10) }')" = 1 ] && row "${row}x" INFO "$label took $s s: over 10 s, flagged to PB UX & PM"
+}
+
+A push "$HERE/fixtures/receipt-test.jpg" "$PICS/pb-receipt-test.jpg" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$PICS/pb-receipt-test.jpg" >/dev/null 2>&1; sleep 2
+
+# --- T-B
+if MF_NAME=150s-tb mf flows/pb1/150s_home.yaml && MF_NAME=fj-tb mf flows/pb1/fj_full.yaml -e NOTE=Round1 -e WANT=Kettle && MF_NAME=231p-tb mf flows/pb1/231p_backup_ready.yaml -e PW=$PW; then
+  timed T-B backup-go 'sharing 1 file' "Back up (release build, a full journal with a photo)"
+  A shell input keyevent KEYCODE_BACK; sleep 2
+else row T-B FAIL "the seed or the backup form (flows 150s / fj_full / 231p)"; fi
+
+# --- T-R
+if [ -s "$FIX" ]; then
+  A uninstall "$P" >/dev/null 2>&1; echo "$(stamp) T-R a fresh install: $(A install "$APK" | tail -1)"
+  A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
+  N=piggybow-backup-$(date -u +%F).piggybow; A push "$FIX" "$DL/$N" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DL/$N" >/dev/null 2>&1; sleep 1
+  if MF_NAME=231q-tr mf flows/pb1/231q_restore_ready.yaml -e PW=$PW9; then
+    dump tr-ready
+    if grep -q 'resource-id="restore-go"' "$OUT/tr-ready.xml"; then timed T-R restore-go 'Your journal is back\.' "Restore of the v2 fixture (release build, a fresh install)"
+    else row T-R FAIL "the v2 fixture not taken: no password field; the screen says: $(grep -oE 'text="[^"]{6,}"' "$OUT/tr-ready.xml" | head -3 | tr '\n' ' ') (tr-ready.xml)"; snap 231t-T-R-refused; fi
+  else row T-R FAIL "flow 231q (onboarding's Restore with the fixture)"; fi
+else row T-R FAIL "no fixture at fixtures/v2-node-pw9.piggybow"; fi

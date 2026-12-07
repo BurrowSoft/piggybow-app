@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+name: "PR 231 - Me, Back up, both password fields filled with PW, Back up shown but NOT tapped (the row script taps it and times the wait)"
+tags: [pr231]
+# env: PW
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 30000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-backup }
+- tapOn:
+    id: me-backup
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-password, TEXT: "${PW}", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-again, TEXT: "${PW}", EXPECT: ".*" }
+- hideKeyboard
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: backup-go }

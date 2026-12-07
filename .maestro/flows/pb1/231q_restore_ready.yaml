@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+name: "PR 231 - a fresh install: onboarding's Restore, the backup in Downloads chosen, the password PW typed, Restore shown but NOT tapped (the row script taps it and times the wait)"
+tags: [pr231]
+# env: PW
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 60000
+- tapOn:
+    id: onb-restore
+- extendedWaitUntil:
+    visible:
+      id: restore-screen
+    timeout: 10000
+- tapOn:
+    id: restore-choose
+- runFlow:
+    file: ../../subflows/pick_download.yaml
+    env: { FILE: "piggybow-backu" }
+- extendedWaitUntil:
+    visible:
+      id: "restore-password|restore-error"
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: restore-password
+    commands:
+      - runFlow:
+          file: ../../subflows/paste_into.yaml
+          env: { ID: restore-password, TEXT: "${PW}", EXPECT: ".*" }
+      - hideKeyboard
+      - runFlow:
+          file: ../../subflows/reveal.yaml
+          env: { ID: restore-go }
