@@ -135,7 +135,7 @@ if want_row KR-7; then
       # dialog came back in all three runs on 67c5822e; a closed launcher restarts without it
       AB=close; grep -q 'resource-id="android:id/aerr_close"' "$OUT/kr7-start.xml" || AB=wait
       DN=$(grep -oE 'text="[^"]*responding[^"]*"' "$OUT/kr7-start.xml" | head -1)
-      if printf '%s' "$DN" | grep -qi 'piggybow'; then AB=wait; APPANR="$DN"; fi   # the app's own ANR: never closed, only waited; an INFO row below
+      if printf '%s' "$DN" | grep -qi 'piggybow'; then AB=wait; APPANR="$DN"; fi   # the app's own ANR: never closed, only waited; a FAIL row (KR-7a) below
       WB=$(perl "$HERE/dump_in.pl" "$OUT/kr7-start.xml" "android:id/aerr_$AB" bounds 2>/dev/null); echo "$(stamp) KR-7: a system dialog: $DN; $AB"
       if printf '%s' "$WB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$'; then set -- $WB; A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); fi
       sleep 2; A shell am start -n "$P/com.burrowsoft.piggybow.MainActivity" >/dev/null 2>&1
@@ -143,7 +143,7 @@ if want_row KR-7; then
     sleep 2
   done
   snap 227-KR-7-start
-  [ -n "${APPANR:-}" ] && row KR-7a INFO "the app's own ANR dialog at the start ($APPANR): waited, flagged to PB UX & PM"
+  [ -n "${APPANR:-}" ] && row KR-7a FAIL "the app's own ANR dialog at the start ($APPANR): waited, never closed; an ANR from the app is a defect (shot 227-KR-7-start)"
   if grep -q 'resource-id="onb-restore"' "$OUT/kr7-start.xml" 2>/dev/null; then measure KR-7 onb-restore "onboarding's TextButton 'Moving from another phone?'" box
   else row KR-7 FAIL "onboarding's onb-restore not on the first screen (kr7-start.xml)"; row KR-7t FAIL "not reached"; fi
 fi
