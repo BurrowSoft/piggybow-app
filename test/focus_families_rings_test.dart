@@ -151,7 +151,7 @@ void main() {
   }
 
   /// Paints [ring]'s colour: the theme's ring drawn on the control.
-  Matcher ringed(BorderSide ring) => paints
+  PaintPattern ringed(BorderSide ring) => paints
     ..something(
       (method, args) => args.any((a) => a is Paint && a.color == ring.color),
     );
