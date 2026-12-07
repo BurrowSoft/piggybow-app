@@ -150,11 +150,20 @@ void main() {
     });
   }
 
-  /// Paints [ring]'s colour: the theme's ring drawn on the control.
-  PaintPattern ringed(BorderSide ring) => paints
-    ..something(
-      (method, args) => args.any((a) => a is Paint && a.color == ring.color),
-    );
+  /// The colours [control] paints with (each Paint's, as 8-bit ARGB: a Paint
+  /// keeps its colour in single precision, so it can differ from the theme's
+  /// in the last bits), recorded from its render object down.
+  Set<int> painted(WidgetTester tester, Finder control) {
+    final canvas = TestRecordingCanvas();
+    tester.renderObject(control).paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    return {
+      for (final call in canvas.invocations)
+        for (final a in call.invocation.positionalArguments)
+          if (a is Paint) a.color.toARGB32(),
+    };
+  }
+
+  String hex(int argb) => '0x${argb.toRadixString(16).padLeft(8, '0')}';
 
   // KR-6t: a theme ring (the segmented buttons, TextButton, the + button)
   // goes when focus stops being shown, though the control keeps the focus:
@@ -217,13 +226,26 @@ void main() {
       final node = ownFocus(tester, id)..requestFocus();
       await tester.pumpAndSettle();
       expect(node.hasPrimaryFocus, isTrue);
-      expect(control(), ringed(ring), reason: 'the ring with a key');
+      final argb = ring.color.toARGB32();
+      final withKey = painted(tester, control());
+      expect(
+        withKey,
+        contains(argb),
+        reason: 'the ring with a key: ring ${hex(argb)}, painted '
+            '${withKey.map(hex).join(', ')}',
+      );
 
       await touch(tester);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
       expect(node.hasPrimaryFocus, isTrue);
-      expect(control(), isNot(ringed(ring)), reason: 'none after a touch');
+      final touched = painted(tester, control());
+      expect(
+        touched,
+        isNot(contains(argb)),
+        reason: 'none after a touch: ring ${hex(argb)}, painted '
+            '${touched.map(hex).join(', ')}',
+      );
     });
   }
 
