@@ -310,7 +310,7 @@
   "backupShowPassword": "Mostrar senha",
   "backupHidePassword": "Ocultar senha",
   "backupHint": "Quanto mais longa, mais segura: algumas palavras funcionam bem.",
-  "backupOlderVersion": "Este backup foi feito por uma versão anterior do Piggybow. Atualize o Piggybow no celular que o fez, faça um novo backup lá e depois restaure esse.",
+  "backupOlderVersion": "Este backup foi feito por uma versão anterior do Piggybow. Atualize o Piggybow no celular que o fez, faça um novo backup lá e depois restaure o novo.",
   "backupPhotosIncluded": "As fotos de recibos são incluídas, começando pelas mais recentes, até um limite de tamanho.",
   "backupNoRecovery": "O Piggybow não consegue recuperar esta senha. Sem ela, não é possível abrir este backup.",
   "backupTooShort": "{count, plural, one{Use pelo menos {count} caractere.} other{Use pelo menos {count} caracteres.}}",

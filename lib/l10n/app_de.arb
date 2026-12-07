@@ -313,7 +313,7 @@
   "backupShowPassword": "Passwort anzeigen",
   "backupHidePassword": "Passwort verbergen",
   "backupHint": "Länger ist sicherer: Ein paar Wörter funktionieren gut.",
-  "backupOlderVersion": "Diese Sicherung wurde von einer älteren Piggybow-Version erstellt. Aktualisiere Piggybow auf dem Handy, das sie erstellt hat, mach dort eine neue Sicherung und stelle dann diese wieder her.",
+  "backupOlderVersion": "Diese Sicherung wurde von einer älteren Piggybow-Version erstellt. Aktualisiere Piggybow auf dem Handy, das sie erstellt hat, mach dort eine neue Sicherung und stelle dann die neue wieder her.",
   "backupPhotosIncluded": "Belegfotos sind enthalten, die neuesten zuerst, bis zu einer Größengrenze.",
   "backupNoRecovery": "Piggybow kann dieses Passwort nicht wiederherstellen – ohne das Passwort lässt sich diese Sicherung nicht öffnen.",
   "backupTooShort": "{count, plural, one{Verwende mindestens {count} Zeichen.} other{Verwende mindestens {count} Zeichen.}}",
