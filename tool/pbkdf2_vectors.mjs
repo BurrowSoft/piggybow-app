@@ -36,6 +36,15 @@ const vectors = [
     salt: range(64),
     c: 2000000,
   },
+  // HMAC's key: a password up to SHA-256's block (64 bytes) is the key as
+  // it is; a longer one is hashed first. Both sides of that line, and the
+  // longest a version 2 password may be. Few rounds: the key is the point.
+  ...[64, 65, 4096].map((n) => ({
+    name: `a ${n.toLocaleString('en-US')}-byte password`,
+    text: Array.from({ length: n }, (_, i) => 'piggybow'[i % 8]).join(''),
+    salt: range(64),
+    c: 1000,
+  })),
 ];
 
 const out = {

@@ -119,9 +119,17 @@ void main() {
       expect(key, contains('MIN_SALT_BYTES = $backupSaltMinBytes'));
       expect(key, contains('MAX_SALT_BYTES = $backupSaltMaxBytes'));
       expect(key, contains('MAX_PASSWORD_BYTES = $backupPasswordMaxBytes'));
-      // Bytes, never text, and a manual HMAC, never PBEKeySpec.
-      expect(key, contains('Mac.getInstance("HmacSHA256")'));
-      expect(key, isNot(contains('PBEKeySpec')));
+      // Bytes, never text: its own HMAC over its own SHA-256 (two
+      // compressions a round, nothing through the platform's provider),
+      // never PBEKeySpec. The platform's Mac and MessageDigest stay in the
+      // unit test, as its references.
+      for (final platform in ['PBEKeySpec', 'SecretKeyFactory', 'Mac.getInstance', 'javax.crypto', 'MessageDigest']) {
+        expect(key, isNot(contains(platform)), reason: platform);
+      }
+      expect(key, contains('object Sha256'));
+      expect(key, contains('0x428a2f98'));
+      expect(key, contains('0xc67178f2'));
+      expect(key, contains('require(length == KEY_BYTES)'));
     });
   });
 
