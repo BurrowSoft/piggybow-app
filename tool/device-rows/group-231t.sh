@@ -44,7 +44,7 @@ anim(){ # anim <x1,y1,x2,y2>: pixels changed in the box between two captures ~0.
 timed(){ # timed <row> <button id> <end regex in the dump> <label>
   # Each look is bracketed by the device clock (/proc/uptime) before and after it (a shot and a dump take seconds): the end
   # came after the last look without it began (lo) and before the first look with it ended (hi); the gates use hi.
-  local row=$1 id=$2 end=$3 label=$4 BB t0 tb ta pb=0 lo hi i got=0 early=0 en F AN fl="" BUSY BOX AM="" MOV=0 STILL=0 a HIN=""
+  local row=$1 id=$2 end=$3 label=$4 BB t0 tb ta pb=0 lo hi i got=0 early=0 en F AN fl="" BUSY BOX AM="" MOV=0 STILL=0 a HIN="" PR=${5:-}   # the probe regex, kept: set -- below takes the positional args
   dump "$row-form"; BB=$(perl "$HERE/dump_in.pl" "$OUT/$row-form.xml" "$id" bounds 2>/dev/null)
   printf '%s' "$BB" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' || { row "$row" FAIL "$label: no $id in the dump ($BB)"; return; }
   set -- $BB
@@ -55,8 +55,8 @@ timed(){ # timed <row> <button id> <end regex in the dump> <label>
   # 47799682445: the slow first look alone took 11.6 s, too coarse for the 10 s bar)
   local FP="" FAST="" FLO FHI
   rm -f "${T:?}/fast.txt"
-  if [ -n "${5:-}" ]; then
-    A shell 'ps=0; n=0; while [ $n -lt 300 ]; do s=$(cut -d" " -f1 /proc/uptime); if dumpsys window | grep mCurrentFocus | grep -qE "'"$5"'"; then e=$(cut -d" " -f1 /proc/uptime); echo "$ps $e"; exit 0; fi; ps=$s; n=$((n+1)); done; echo none' > "$T/fast.txt" 2>&1 &
+  if [ -n "$PR" ]; then
+    A shell 'ps=0; n=0; while [ $n -lt 300 ]; do s=$(cut -d" " -f1 /proc/uptime); if dumpsys window | grep mCurrentFocus | grep -qE "'"$PR"'"; then e=$(cut -d" " -f1 /proc/uptime); echo "$ps $e"; exit 0; fi; ps=$s; n=$((n+1)); done; echo none' > "$T/fast.txt" 2>&1 &
     FP=$!; sleep 0.3
   fi
   t0=$(up); A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
@@ -76,7 +76,7 @@ timed(){ # timed <row> <button id> <end regex in the dump> <label>
   echo "$(stamp) $row: the end between $LO and $HI s after the tap (the looks); at the first look $id enabled='$en'; frames drawn ${F:-?}; ANRs $AN"
   if [ -n "$FP" ]; then
     wait "$FP" 2>/dev/null; FAST=$(tr -d '\r' < "$T/fast.txt" | tail -1)
-    echo "$(stamp) $row fast probe ('$5' focused): '$FAST'"
+    echo "$(stamp) $row fast probe ('$PR' focused): '$FAST'"
     if printf '%s' "$FAST" | grep -qE '^[0-9]+(\.[0-9]+)? [0-9]+\.[0-9]+$'; then
       set -- $FAST
       FLO=$(awk -v a="$t0" -v b="$1" 'BEGIN { d = b - a; if (b == 0 || d < 0) d = 0; printf "%.1f", d }'); FHI=$(awk -v a="$t0" -v b="$2" 'BEGIN { printf "%.1f", b - a }')
