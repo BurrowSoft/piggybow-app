@@ -114,7 +114,7 @@ if [ -s "$FIX" ]; then
   N=piggybow-backup-$(date -u +%F).piggybow; A push "$FIX" "$DL/$N" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DL/$N" >/dev/null 2>&1; sleep 1
   if MF_NAME=231q-tr mf flows/pb1/231q_restore_ready.yaml -e PW=$PW9; then
     dump tr-ready
-    if grep -q 'resource-id="restore-go"' "$OUT/tr-ready.xml"; then timed T-R restore-go 'Your journal is back\.' "Restore of the v2 fixture (release build, a fresh install)"
+    if grep -q 'resource-id="restore-go"' "$OUT/tr-ready.xml"; then timed T-R restore-go 'Your journal is back\.' "Restore of the v2 fixture (release build, a fresh install; file sha256 $(sha256sum "$FIX" | cut -c1-64))"
     else row T-R FAIL "the v2 fixture not taken: no password field; the screen says: $(grep -oE 'text="[^"]{6,}"' "$OUT/tr-ready.xml" | head -3 | tr '\n' ' ') (tr-ready.xml)"; snap 231t-T-R-refused; fi
   else row T-R FAIL "flow 231q (onboarding's Restore with the fixture)"; fi
 else row T-R FAIL "no fixture at fixtures/v2-node-pw9.piggybow"; fi
@@ -127,7 +127,7 @@ if [ -s "$FIX1" ]; then
   N=piggybow-backup-$(date -u +%F).piggybow; A push "$FIX1" "$DL/$N" >/dev/null; A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DL/$N" >/dev/null 2>&1; sleep 1
   if MF_NAME=231q-tr1 mf flows/pb1/231q_restore_ready.yaml -e PW=$PW8; then
     dump tr1-ready
-    if grep -q 'resource-id="restore-go"' "$OUT/tr1-ready.xml"; then timed T-R1 restore-go 'Your journal is back\.' "Restore of master's v1 fixture (release build, a fresh install)"
+    if grep -q 'resource-id="restore-go"' "$OUT/tr1-ready.xml"; then timed T-R1 restore-go 'Your journal is back\.' "Restore of master's v1 fixture (release build, a fresh install; file sha256 $(sha256sum "$FIX1" | cut -c1-64))"
     else row T-R1 FAIL "the v1 fixture not taken: no password field; the screen says: $(grep -oE 'text="[^"]{6,}"' "$OUT/tr1-ready.xml" | head -3 | tr '\n' ' ') (tr1-ready.xml)"; snap 231t-T-R1-refused; fi
   else row T-R1 FAIL "flow 231q (onboarding's Restore with the v1 fixture)"; fi
 else row T-R1 INFO "no fixture at fixtures/v1-master-pw8.piggybow yet"; fi
