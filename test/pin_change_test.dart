@@ -117,6 +117,10 @@ void main() {
     await type(tester, '1357');
 
     tester.expectScreen('me-lock-screen');
+    // Reachable, not just there: no lock screen over it, and its rows take
+    // a tap (under the lock the app is IgnorePointer).
+    expect(byId('lock-screen'), findsNothing, reason: 'not locked');
+    expect(byId('me-lock-change').hitTestable(), findsOneWidget);
     expect(byId('pin-change-screen'), findsNothing);
     expect(find.text(l10n.lockPinChanged), findsOneWidget);
     expect(lock.locked, isFalse, reason: 'changing never locks');
