@@ -284,7 +284,7 @@ class _PinChangePageState extends State<PinChangePage> {
           leadingWidth: 64,
           leading: PiggybowBack(
             id: 'pin-change-back',
-            to: l10n.tabMe,
+            to: l10n.meLock,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
