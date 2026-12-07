@@ -19,10 +19,10 @@ PICS=/sdcard/Pictures
 PW9=abcdefghi; PW=correct-horse-battery
 NODE_TOOL="$HERE/backup_v2_node.mjs"
 SEED="entries 2, goals 1, categories 1, repeats 1, wants 1"
-cleanup(){
+cleanup(){ RC=$?
   A shell rm -f "$PICS/pb-receipt-test.jpg" >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
-  rows_exit; exit 0
+  rows_exit_want 3   # RV-4, RV-1, RV-2
 }
 trap cleanup EXIT
 if [ "$(A shell id -u | tr -d '\r')" = 0 ]; then
@@ -35,7 +35,7 @@ echo "$(stamp) the app's files read as $HOW; node: $(node --version 2>&1); the t
 
 dump(){ local k; for k in 1 2 3; do rm -f "${OUT:?}/${1:?}.xml"; A shell uiautomator dump /sdcard/231r.xml >/dev/null 2>&1; A pull /sdcard/231r.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/231r.xml; [ -s "$OUT/$1.xml" ] && return 0; sleep 2; done; return 1; }
 exports(){ appsh ls cache/export 2>/dev/null | tr -d '\r' | grep -E '\.piggybow$'; }
-clear_exports(){ appsh "rm -f cache/export/*.piggybow" >/dev/null 2>&1; }
+clear_exports(){ if [ "$HOW" = root ]; then appsh "rm -f cache/export/*.piggybow"; else A shell run-as "$P" sh -c "'rm -f cache/export/*.piggybow'"; fi >/dev/null 2>&1; }   # run-as: the glob in the app's sh (Reviewer's nit)
 header(){ # the same reader as group-231's
   python3 - "$1" <<'PY'
 import json, sys, base64

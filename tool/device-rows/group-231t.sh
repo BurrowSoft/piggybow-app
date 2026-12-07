@@ -23,11 +23,11 @@ DL=/sdcard/Download; PICS=/sdcard/Pictures
 PW=correct-horse-battery; PW8=abcdefgh; PW9=abcdefghi
 FIX="$HERE/fixtures/v2-node-pw9.piggybow"
 FIX1="$HERE/fixtures/v1-master-pw8.piggybow"   # master's build made it (V1-8's v1 file), the same test journal
-cleanup(){
+cleanup(){ RC=$?
   A shell rm -f "$PICS/pb-receipt-test.jpg" >/dev/null 2>&1
   A shell "rm -f $DL/piggybow-backup-*.piggybow" >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
-  rows_exit; exit 0   # rows_exit exits 1 on a fail; else 0, not the last command's status (run 47799682445 went red with 0 fails)
+  rows_exit_want 3   # T-B, T-R, T-R1 (run 47799682445: the last command's status made a red with 0 fails)
 }
 trap cleanup EXIT
 install_verify || exit $?

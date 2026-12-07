@@ -217,3 +217,13 @@ PY
 # prefs_travel: the device prefs a backup carries (language, appearance,
 # theme, the pig's name, the outfit), as sorted "key=value" lines
 prefs_travel(){ A shell run-as "$P" cat shared_prefs/FlutterSharedPreferences.xml 2>/dev/null | tr -d '\r' | grep -oE 'name="flutter\.device\.(language|appearance|palette|pig_name|outfit)">[^<]*' | sed -E 's/name="flutter\.device\.([a-z_]+)">/\1=/' | sort; }
+
+# rows_exit_want <n> (an EXIT trap's last call, with the trap's entry status in RC): a fail → 1; fewer than <n> PASS/FAIL
+# rows written (an early exit, a failed install) → the entry status, or 1 if that was 0; else 0, whatever the last
+# command returned (F-RV-1: a bare `exit 0` turned a row-less early exit into a pass)
+rows_exit_want(){
+  rows_exit
+  local got=$((PASSES + FAILS))
+  if [ "$got" -lt "$1" ]; then echo "$(stamp) only $got of $1 rows written: not a pass"; [ "${RC:-1}" = 0 ] && exit 1; exit "${RC:-1}"; fi
+  exit 0
+}

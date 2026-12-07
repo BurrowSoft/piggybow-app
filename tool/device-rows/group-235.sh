@@ -12,10 +12,10 @@
 # lock screen staying; K-4 passes on both builds (a guard: touch stays as it was).
 . "$(dirname "$0")/lib.sh"
 guard_emulator
-cleanup(){
+cleanup(){ RC=$?
   rm -f "${OUT:?}"/k4-*.raw
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
-  rows_exit; exit 0
+  rows_exit_want 4   # K-1..K-4
 }
 trap cleanup EXIT
 install_verify || exit $?
