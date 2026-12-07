@@ -83,7 +83,7 @@ void main() {
   Future<void> openChange(WidgetTester tester) async {
     await tester.tapId('me-lock-change');
     tester.expectScreen('pin-change-screen');
-    expect(find.text(l10n.lockEnterPin), findsOneWidget);
+    expect(find.text(l10n.lockChangeCurrent), findsOneWidget);
   }
 
   testWidgets('the row: only while the lock is on', (tester) async {
@@ -107,7 +107,7 @@ void main() {
 
     await type(tester, '1111');
     expect(find.text(l10n.lockWrongPin), findsOneWidget, reason: 'a wrong one says so');
-    expect(find.text(l10n.lockEnterPin), findsOneWidget, reason: 'still the current PIN');
+    expect(find.text(l10n.lockChangeCurrent), findsOneWidget, reason: 'still the current PIN');
 
     await type(tester, '2468');
     expect(find.text(l10n.lockSetPin), findsOneWidget, reason: 'the new one next');

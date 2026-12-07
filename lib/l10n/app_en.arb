@@ -48,6 +48,8 @@
   "lockEnterPin": "Enter your PIN",
   "meLockChangePin": "Change PIN",
   "@meLockChangePin": {"description": "Me → App lock, a row under the switch (only while the lock is on), and the title of its page: change the PIN (the current one first, then the new one twice)."},
+  "lockChangeCurrent": "Enter your current PIN",
+  "@lockChangeCurrent": {"description": "Change PIN, first step: the title over the pad. The PIN in use now, before choosing a new one (not the new PIN)."},
   "lockPinChanged": "PIN changed.",
   "@lockPinChanged": {"description": "A short message at the bottom of Me after Change PIN: the new PIN is saved."},
   "lockForgot": "Forgot PIN?",

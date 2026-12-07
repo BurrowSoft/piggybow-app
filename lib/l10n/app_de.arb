@@ -33,6 +33,7 @@
   "lockPinMismatch": "Die PINs stimmen nicht überein",
   "lockEnterPin": "Gib deine PIN ein",
   "meLockChangePin": "PIN ändern",
+  "lockChangeCurrent": "Gib deine aktuelle PIN ein",
   "lockPinChanged": "PIN geändert.",
   "lockForgot": "PIN vergessen?",
   "lockWrongPin": "Falsche PIN. Versuche es noch einmal.",

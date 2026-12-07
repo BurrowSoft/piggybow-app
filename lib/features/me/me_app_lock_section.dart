@@ -294,7 +294,7 @@ class _PinChangePageState extends State<PinChangePage> {
             child: _checked
                 ? NewPinPad(onChosen: _chosen)
                 : PinPad(
-                    title: l10n.lockEnterPin,
+                    title: l10n.lockChangeCurrent,
                     enabled: wait == null,
                     error: wait != null ? l10n.lockWait(wait.inSeconds + 1) : _error,
                     onDone: _current,
