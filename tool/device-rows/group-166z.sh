@@ -39,7 +39,7 @@ if MF_NAME=166z-open mf flows/pb1/166o_open.yaml; then
     case "$B" in "focused=add-feel-worth "*) break ;; esac
   done
   echo "$(stamp) KF-Z after $t Tab(s): $B; the focus went:$SEEN"
-  A shell screencap -p /sdcard/166z.png && A pull /sdcard/166z.png "$OUT/shots/166-kfz-worth-focused.png" >/dev/null 2>&1
+  A exec-out screencap -p > "$OUT/shots/166-kfz-worth-focused.png"
   case "$B" in
     "focused=add-feel-worth "*"clear=1"*) row KF-Z PASS "320 dp, text x2: Tab ($t) to Worth it, its bottom plus 8 dp clear of the bar and Add ($B; shot 166-kfz-worth-focused)" ;;
     "focused=add-feel-worth "*) row KF-Z FAIL "320 dp, text x2: Worth it focused, its ring not clear of the bar ($B; shot 166-kfz-worth-focused)" ;;

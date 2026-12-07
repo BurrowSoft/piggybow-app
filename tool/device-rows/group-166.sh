@@ -50,7 +50,7 @@ if MF_NAME=166s-1 mf flows/pb1/166s_sheet.yaml; then
     B=$(box "kf1-tab$t"); case "$B" in "focused=add-feel-worth "*) break ;; esac
   done
   echo "$(stamp) KF-1 after $t Tab(s): $B"
-  A shell screencap -p "/sdcard/166.png" && A pull /sdcard/166.png "$OUT/shots/166-kf1-worth-focused.png" >/dev/null 2>&1
+  A exec-out screencap -p > "$OUT/shots/166-kf1-worth-focused.png"
   case "$B" in
     "focused=add-feel-worth "*"clear=1"*) row KF-1 PASS "Tab ($t) to Worth it: the chip and 8 dp around it above the pinned bar and Add ($B; shot 166-kf1-worth-focused)" ;;
     "focused=add-feel-worth "*) row KF-1 FAIL "Worth it focused, but its ring not clear of the pinned bar: $B (shot 166-kf1-worth-focused)" ;;
@@ -77,7 +77,7 @@ for t in $(seq 1 12); do
   case "$R" in "focused=add-feel-worth "*) break ;; esac
 done
 echo "$(stamp) KF-1r after $t Shift+Tab(s): $R; the focus went:$RSEEN"
-A shell screencap -p "/sdcard/166r.png" && A pull /sdcard/166r.png "$OUT/shots/166-kf1r-worth-focused.png" >/dev/null 2>&1
+A exec-out screencap -p > "$OUT/shots/166-kf1r-worth-focused.png"
 case "$R" in
   "focused=add-feel-worth "*"clear=1"*) row KF-1r PASS "Shift+Tab ($t) back from Add to Worth it: the chip and 8 dp around it above the pinned bar and Add ($R; the focus went:$RSEEN; shot 166-kf1r-worth-focused)" ;;
   "focused=add-feel-worth "*) row KF-1r FAIL "Shift+Tab to Worth it, its ring not clear of the pinned bar: $R" ;;
@@ -132,7 +132,7 @@ if MF_NAME=166h-1h mf flows/pb1/166h_sheet.yaml; then
     case "$B" in "focused=add-feel-worth "*) break ;; esac
   done
   echo "$(stamp) KF-1h after $t Tab(s): $B; the focus went:$SEEN; at the note: $ATNOTE"
-  A shell screencap -p "/sdcard/166h.png" && A pull /sdcard/166h.png "$OUT/shots/166-kf1h-worth-focused.png" >/dev/null 2>&1
+  A exec-out screencap -p > "$OUT/shots/166-kf1h-worth-focused.png"
   case "$B" in
     "focused=add-feel-worth "*"clear=1"*) row KF-1h PASS "no soft keyboard (at the note: $ATNOTE): Tab ($t) to Worth it, the chip and 8 dp around it above the pinned bar and Add ($B; shot 166-kf1h-worth-focused)" ;;
     "focused=add-feel-worth "*) row KF-1h FAIL "no soft keyboard: Worth it focused, its ring not clear of the pinned bar: $B" ;;

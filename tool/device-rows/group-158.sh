@@ -73,7 +73,7 @@ ring_row(){ # ring_row <row> <target (id or desc)> <label>
   done
   if ! echo "${F%% *}" | grep -qE "^($want)$"; then row "$row" FAIL "$label: Tab never reached it in 40 presses (last focus: ${F%% *})"; return; fi
   B=${F#* }
-  A shell screencap -p /sdcard/158.png; A pull /sdcard/158.png "$OUT/shots/158-$row.png" >/dev/null 2>&1; A shell rm -f /sdcard/158.png
+  A exec-out screencap -p > "$OUT/shots/158-$row.png"
   A exec-out screencap > "$OUT/fr-$row-on.raw"
   tab; dump "$row-next"; B2=$(focused "$row-next")
   A exec-out screencap > "$OUT/fr-$row-off.raw"

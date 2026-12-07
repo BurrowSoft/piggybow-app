@@ -39,7 +39,7 @@ if ! MF_NAME=179s mf flows/pb1/179s_summary.yaml; then
   row CP-2 FAIL "flow 179s (Summary's card)"; exit 1
 fi
 A shell uiautomator dump /sdcard/179.xml >/dev/null 2>&1; A pull /sdcard/179.xml "$OUT/cp.xml" >/dev/null 2>&1; A shell rm -f /sdcard/179.xml
-A shell screencap -p /sdcard/179.png; A pull /sdcard/179.png "$OUT/shots/179-card.png" >/dev/null 2>&1; A shell rm -f /sdcard/179.png
+A exec-out screencap -p > "$OUT/shots/179-card.png"
 A exec-out screencap > "$OUT/179-card.raw"
 # the texts inside each sum-plan-<id>'s bounds, and the card's bounds
 python3 - "$OUT/cp.xml" > "$T/cp.txt" <<'PY'
