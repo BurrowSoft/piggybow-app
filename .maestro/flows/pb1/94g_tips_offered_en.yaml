@@ -12,5 +12,5 @@ tags: [tips, lang]
     env: { ID: me-pig-tips }
 - assertVisible:
     id: me-pig-tips
-- assertVisible: ".*Off. Home shows your pig's built-in tips.*"
+- assertVisible: ".*Off\\. Home shows your pig's built-in tips\\..*"
 - takeScreenshot: 94g-me-en

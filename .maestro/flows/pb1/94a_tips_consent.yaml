@@ -30,7 +30,7 @@ tags: [tips]
 - runFlow:
     file: ../../subflows/reveal.yaml
     env: { ID: me-pig-tips }
-- assertVisible: ".*Off. Home shows your pig's built-in tips.*"
+- assertVisible: ".*Off\\. Home shows your pig's built-in tips\\..*"
 - tapOn:
     id: me-pig-tips
 - extendedWaitUntil:
@@ -45,4 +45,4 @@ tags: [tips]
     notVisible:
       id: tips-sheet
     timeout: 10000
-- assertVisible: ".*Off. Home shows your pig's built-in tips.*"
+- assertVisible: ".*Off\\. Home shows your pig's built-in tips\\..*"

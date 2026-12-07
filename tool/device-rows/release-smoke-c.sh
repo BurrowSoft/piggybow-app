@@ -21,11 +21,11 @@
 #   RC-7 the wait list: a want for 1 day; the next day Home asks about it
 . "$(dirname "$0")/lib.sh"
 guard_emulator
-cleanup(){
+cleanup(){ RC=$?
   A shell cmd statusbar collapse >/dev/null 2>&1
   A shell settings put global auto_time 1 >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
-  rows_exit
+  rows_exit_want 7   # RC-1..RC-7: a short run is not a pass
 }
 trap cleanup EXIT
 install_verify || exit $?
