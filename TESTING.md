@@ -34,6 +34,24 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #231 Backup format v2: the key made by the phone — 1e885527 — 🟢 (carried from 1a7083b9) — 2026-12-07 12:04 UTC
+Build: staging debug (plus-owned, upgrade from master) and staging release (R8) built in the job from 1a7083b9; 1e885527 merges master into it and its diff over 1a7083b9 is TESTING.md only, so the 🟢 carries · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
+Rows: `tool/device-rows/group-231.sh` (data, kind plus-owned) and `group-231t.sh` (timing, kind release). A third implementation of v2, `backup_v2_node.mjs` (Node's crypto, none of the app's code), opens and reseals the app's file on the runner. Passwords are dummies
+| Row | Result | Notes |
+|---|---|---|
+| V1-8: a v1 backup (argon2id, 8-character password) from the old build, the head installed over it, Delete all my data, Restore | 🟢 | the whole journal the same, record by record; the control: n/a (needs upgrade_from) |
+| V2-1: a new backup's header | 🟢 | version 2, pbkdf2-hmac-sha256, 600000 rounds, salt 16, nonce 12; the control: version 1 |
+| V2-2: Android → Node, the Node tool opens the app's file | 🟢 | every part's count right; the control: Node refuses a v1 file |
+| V2-3: Node → Android, a file resealed by Node (9 characters) restores | 🟢 | the whole journal, the prefs and the photo the same; the control: nothing to reseal |
+| V2-4: 9 characters refused for a new backup | 🟢 | "Use at least 10 characters.", no file, no share sheet; the control took them |
+| T-B: Back up, a full journal with a photo, tap → share sheet | 🟢 | 5.1–5.7 s; master 7e56ddab 2.0–2.4 s; 0fc481d5 before the fix 8.0–23.3 s. Bar: FAIL past 30 s or on an ANR, over 10 s flagged |
+| T-R: Restore of fixtures/v2-node-pw9.piggybow on a fresh install | 🟢 | ≤4.6–5.9 s; master refuses it ("made by a newer Piggybow"), as expected |
+| T-R1: Restore of fixtures/v1-master-pw8.piggybow (made by master's build) | 🟢 | ≤4.0–5.0 s; master ≤4.2 s |
+| ⏳ a phone's timing | | one sample per build on the CI emulator; a phone may differ |
+Timing: each wait is bracketed by the device clock (/proc/uptime) before and after each look; for T-B a fast probe (every ~0.2 s, the share sheet focused) gives a ±0.2 s bracket.
+Runs: data head 47796131112, control master 4547d4d7 47764170337; timing head 47812132755 and 47802693181, master 47805466351. PR comments 7479872446 (🟢), 7481275405 (timing), 7481432622 (carried to 1e885527).
+History: 0fc481d5 ❌ (T-B 8.0–23.3 s, the key step slow) → 1a7083b9 🟢 → 1e885527 🟢 (carried)
+
 ### #235 A PIN typed on a keyboard (F-KEY-1) — 6462dc7a — 🟢 (after landing) — 2026-12-07 11:37 UTC
 Build: staging debug built in the job from 6462dc7a (#235's landing, now master); control 1007b3b9 (master before #235) · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
 Rows: `tool/device-rows/group-235.sh` (tests/retro @ 9b4242ce). Keys go in with `input keyevent`. The digit count is read from the dots' label (`pin-dots`, its content-desc). PIN 1357
@@ -45,7 +63,7 @@ Rows: `tool/device-rows/group-235.sh` (tests/retro @ 9b4242ce). Keys go in with 
 | K-4: key 5 by touch | 🟢 | 1 dot, no focus ring round the key (dark pixels 555 → 555); the same on the control |
 Runs: control 47808621968 (3 red for the right reason, K-4 passing), head 47810390593 (4/0). #235 had already landed; these rows are its device proof after landing, not a merge gate.
 
-### #227 The keyboard focus ring — 67c5822e — 🟢 (16 rows; KR-7 ⏳) — 2026-12-07 08:33 UTC
+### #227 The keyboard focus ring — 67c5822e — 🟢 (16 rows; KR-7 closed on master) — 2026-12-07 08:33 UTC
 Build: staging debug built in the job from 67c5822e · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
 Rows: `tool/device-rows/group-227.sh` (KR-1..KR-8), `group-227k.sh` (KR-3 alone), `group-227n.sh` (KR-7, KR-8). Each row Tabs to a target and takes three raw captures: focused by key, not focused, and focused again after a touch. `ring_px.pl` counts the new dark pixels round the target's box and sets them against its perimeter. KR-<n>t: after a touch the ring is gone and the focus kept. Flutter doesn't report key focus in uiautomator dumps, so KR-3 is read by pixels over 16 Tab stops
 | Row | Result | Notes |
@@ -61,6 +79,7 @@ Rows: `tool/device-rows/group-227.sh` (KR-1..KR-8), `group-227k.sh` (KR-3 alone)
 | ⏳ KR-7 / 7t: onboarding's Restore (a TextButton) | | not reached: in all three head runs the emulator launcher's own "isn't responding" dialog covered onboarding. The TextButton family is covered by #227's widget tests, with a red control; master kept the ring after a touch (+11109) |
 Runs: head 47772218694, 47777708419, 47779434453; controls master 775d1c31 (KR-1..KR-6, runs 47755763193 and 47759962055) and master 182a83b4 (KR-7/KR-8, run 47768473251), every row red for the right reason.
 History: fbfb91e2 ❌ (KR-6t: the Spent/Saved ring stayed after a touch, +11112) → 67c5822e 🟢
+KR-7 closed (2026-12-07 13:02 UTC) on master 80654135, after landing: `group-227n.sh` (debug, tests/retro @ dccebca0), run 47824379317: KR-7 🟢 (+11109 inside, perimeter 2160), KR-7t 🟢 (+0, focus kept), KR-8 / 8t 🟢. The control: master 182a83b4, run 47768473251 (KR-7t kept the ring, +11109). The harness can now close the launcher's "isn't responding" dialog, but no dialog came up in this run, so that path wasn't exercised.
 
 ### #228 The launch screen and status bar follow the app's theme — 7e56ddab — ❌ SB3's first frame (landed on decision 155) — 2026-12-07 07:01 UTC
 Build: staging debug (kind plus-owned) built in the job from 7e56ddab · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
