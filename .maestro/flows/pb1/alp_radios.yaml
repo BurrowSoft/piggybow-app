@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+name: "App lock page AL-3 - Lock after: each radio tapped in turn is the only one selected (all three read each time)"
+tags: [applock]
+# Run by group-alp.sh on the open page (lock on).
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock-after-fiveMinutes }
+# The default: Immediately
+- assertVisible: { id: me-lock-after-immediately, selected: true }
+- assertVisible: { id: me-lock-after-oneMinute, selected: false }
+- assertVisible: { id: me-lock-after-fiveMinutes, selected: false }
+- tapOn: { id: me-lock-after-oneMinute }
+- extendedWaitUntil: { visible: { id: me-lock-after-oneMinute, selected: true }, timeout: 5000 }
+- assertVisible: { id: me-lock-after-immediately, selected: false }
+- assertVisible: { id: me-lock-after-fiveMinutes, selected: false }
+- tapOn: { id: me-lock-after-fiveMinutes }
+- extendedWaitUntil: { visible: { id: me-lock-after-fiveMinutes, selected: true }, timeout: 5000 }
+- assertVisible: { id: me-lock-after-immediately, selected: false }
+- assertVisible: { id: me-lock-after-oneMinute, selected: false }
+- tapOn: { id: me-lock-after-immediately }
+- extendedWaitUntil: { visible: { id: me-lock-after-immediately, selected: true }, timeout: 5000 }
+- assertVisible: { id: me-lock-after-oneMinute, selected: false }
+- assertVisible: { id: me-lock-after-fiveMinutes, selected: false }
+- takeScreenshot: alp-radios

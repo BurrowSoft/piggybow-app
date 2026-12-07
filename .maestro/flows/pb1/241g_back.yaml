@@ -1,0 +1,70 @@
+appId: ${APP_ID}
+name: "PR 241 CP-7 - Back from Change PIN: its arrow on the current-PIN step, its arrow on the new-PIN step, and Android back each return to the App lock page; the PIN stays 1357"
+tags: [pr241, lock]
+# Run by group-241.sh (en). A fresh install, the lock on with 1357.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+# 1: the arrow, on the current-PIN step
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- tapOn:
+    id: pin-change-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertNotVisible:
+    id: pin-change-screen
+# 2: the arrow, on the new-PIN step (after the right current PIN)
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "Enter it again"   # half way through the new PIN
+    timeout: 10000
+- tapOn:
+    id: pin-change-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertNotVisible: ".*PIN changed\\..*"
+# 3: Android back, on the current-PIN step
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertNotVisible:
+    id: pin-change-screen
+# The PIN is still 1357
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 10000
+- assertNotVisible:
+    id: lock-screen

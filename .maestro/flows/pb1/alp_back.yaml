@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+name: "App lock page AL-2 - its back arrow, then Android back: each returns to Me (the App lock row, the Me tab), the page gone"
+tags: [applock]
+# Run by group-alp.sh on the open page. The arrow: by its id when the page
+# has one (me-lock-back), else by the default back button's label "Back".
+---
+- runFlow:
+    when:
+      visible:
+        id: me-lock-back
+    commands:
+      - tapOn: { id: me-lock-back }
+      - waitForAnimationToEnd: { timeout: 3000 }
+- runFlow:
+    when:
+      visible:
+        id: me-lock-screen
+    commands:
+      - tapOn: "Back"
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- assertNotVisible: { id: me-lock-screen }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- assertVisible: { id: me-lock }
+- takeScreenshot: alp-back-arrow
+# Android back
+- tapOn: { id: me-lock }
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- assertNotVisible: { id: me-lock-screen }
+- assertVisible: { id: me-lock }

@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+name: "App lock page - a fresh install, the lock on with 1357, the page open with the switch, Change PIN and the first radio on screen"
+tags: [applock]
+# Run by group-alp.sh before AL-1's measurement (uiautomator bounds).
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: me-lock-after-immediately
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: me-app-lock
+- assertVisible:
+    id: me-lock-change
+- assertVisible:
+    id: me-lock-after-immediately

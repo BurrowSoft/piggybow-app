@@ -1,0 +1,33 @@
+# With the lock on and the app unlocked: Change PIN (#241), its first step
+# (the current PIN). From Me → App lock (its own screen) when that page isn't
+# already open (set_lock_1357 ends on it); else straight from it.
+# env: CURRENT = the first step's title, regex-escaped (lockChangeCurrent;
+# "Enter your current PIN" in en)
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      notVisible:
+        id: me-lock-screen
+    commands:
+      - tapOn:
+          id: tab-me
+      - runFlow:
+          file: reveal.yaml
+          env: { ID: me-lock }
+      - tapOn:
+          id: me-lock
+      - extendedWaitUntil:
+          visible:
+            id: me-lock-screen
+          timeout: 10000
+- runFlow:
+    file: reveal.yaml
+    env: { ID: me-lock-change }
+- tapOn:
+    id: me-lock-change
+- extendedWaitUntil:
+    visible:
+      id: pin-change-screen
+    timeout: 10000
+- assertVisible: ".*${CURRENT}.*"

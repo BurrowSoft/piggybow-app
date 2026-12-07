@@ -1,0 +1,73 @@
+appId: ${APP_ID}
+name: "PR 241 CP-6 - a right PIN clears the count (AppLock._checkPin): 4 wrong on the lock screen then 1357 → Change PIN starts afresh (4 wrong, no wait; the 5th waits); after the wait, a right current PIN then Back (no new PIN saved) → the lock screen starts afresh too"
+tags: [pr241, lock]
+# Run by group-241.sh (en). A fresh install, the lock on with 1357.
+# The rule (lib/core/app_lock.dart at #241's head 0288a496): _checkPin, used
+# by both unlockWithPin (lock screen, line 551) and checkPin (Change PIN,
+# line 560), does `_saveFails(0, null)` on a right PIN (line 601); setPin
+# (line 539) and a biometric unlock (line 628) clear it too. Part B uses
+# Back on the new-PIN step, so no setPin: only checkPin's clear is left.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+# Part A: the lock screen's wrong PINs are cleared by the unlock
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 1
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 2
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 3
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 4
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 1 (not 5: cleared)
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 2
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 3
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 4: the pad still works
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wait } }    # 5: the wait
+# Part B: after the wait, a right current PIN on Change PIN, then Back before a new PIN
+- extendedWaitUntil:
+    visible:
+      id: pin-key-1
+      enabled: true
+    timeout: 45000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"   # lockSetPin: the right current PIN took
+    timeout: 10000
+- tapOn:
+    id: pin-change-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+# Not cleared, this 1st wrong PIN would be the 6th: an immediate 60 s wait
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }
+- takeScreenshot: 241-cleared
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 10000

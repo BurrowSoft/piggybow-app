@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+name: "PR 241 CP-3 - Change PIN: the new PIN entered twice but different starts over at the new PIN's first entry; then 2468 twice saves it"
+tags: [pr241, lock]
+# Run by group-241.sh (en). A fresh install, the lock on with 1357.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"   # lockSetPin
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "Enter it again"   # lockConfirmPin
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "8", D2: "6", D3: "4", D4: "2" }
+# Starts over: the first entry's title again, still on Change PIN (the current PIN isn't asked again)
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"
+    timeout: 10000
+- assertVisible:
+    id: pin-change-screen
+- assertNotVisible: ".*Enter your current PIN.*"
+- assertNotVisible: ".*PIN changed\\..*"
+- takeScreenshot: 241-mismatch
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "Enter it again"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: ".*PIN changed\\..*"
+    timeout: 10000

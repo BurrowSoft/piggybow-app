@@ -1,0 +1,15 @@
+# If the lock screen shows, unlock with the test PIN 1357 and wait for the tabs.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible:
+        id: lock-screen
+    commands:
+      - runFlow:
+          file: pin.yaml
+          env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+      - extendedWaitUntil:
+          visible:
+            id: "home-pig|tab-me|me-lock-screen"
+          timeout: 10000

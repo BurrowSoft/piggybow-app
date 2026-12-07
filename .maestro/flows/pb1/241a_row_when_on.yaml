@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+name: "PR 241 CP-1 - Change PIN: no row while the lock is off; with the lock on (1357), the row shows under the switch"
+tags: [pr241, lock]
+# Run by group-241.sh (en).
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: false
+    timeout: 10000
+- assertNotVisible:
+    id: me-lock-change
+- takeScreenshot: 241-lock-off
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: pin-setup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Enter it again"   # lockConfirmPin
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock-change }
+- assertVisible:
+    id: me-lock-change
+    below:
+      id: me-app-lock
+- assertVisible: ".*Change PIN.*"   # meLockChangePin
+- takeScreenshot: 241-lock-on

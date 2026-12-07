@@ -1,0 +1,35 @@
+# One wrong PIN (2468, never the PIN in these flows while it's 1357) on any
+# pad that is still counting: the pad takes it, and either "Wrong PIN" shows
+# (pin-error) or, on the attempt that starts the wait, the countdown.
+# env: WANT = "wrong" (pin-error with lockWrongPin) or "wait" (the countdown,
+# the pad disabled)
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: pin-key-1
+      enabled: true
+    timeout: 5000
+- runFlow:
+    file: pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- runFlow:
+    when:
+      true: ${WANT == "wrong"}
+    commands:
+      - extendedWaitUntil:
+          visible: ".*Wrong PIN\\. Try again\\..*"   # lockWrongPin
+          timeout: 5000
+      - assertVisible:
+          id: pin-key-1
+          enabled: true
+- runFlow:
+    when:
+      true: ${WANT == "wait"}
+    commands:
+      - extendedWaitUntil:
+          visible: ".*Try again in [0-9]+ seconds?.*"   # lockWait
+          timeout: 5000
+      - assertVisible:
+          id: pin-key-1
+          enabled: false

@@ -1,0 +1,70 @@
+appId: ${APP_ID}
+name: "PR 241 CP-8 - Change PIN in ${LANG_TAG}: the row's label, the first step's title and \"PIN changed.\" from the app's own ARB, whole; the English title absent (the language took); shots for UX"
+tags: [pr241, lock, lang]
+# Run by group-241.sh after pm clear + the app's language set. All strings
+# come in regex-escaped from the ARB (anchor in the script): ROW
+# (meLockChangePin), CURRENT (lockChangeCurrent), SETPIN (lockSetPin),
+# CONFIRM (lockConfirmPin), CHANGED (lockPinChanged).
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- runFlow: ../../subflows/to_home.yaml
+# The lock on with 1357, by ids and this language's strings
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+    timeout: 10000
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible: "${SETPIN}"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "${CONFIRM}"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock-change }
+- assertVisible: "${ROW}"
+- takeScreenshot: 241-me-lock-${LANG_TAG}
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "${CURRENT}" }
+- assertNotVisible: ".*Enter your current PIN.*"   # en: the language took
+- takeScreenshot: 241-change-${LANG_TAG}
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "${SETPIN}"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "${CONFIRM}"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: ".*${CHANGED}.*"
+    timeout: 10000
+- takeScreenshot: 241-changed-${LANG_TAG}

@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "App lock page AL-4 - after a cold start (unlocked with 1357), Lock after still reads ${CHOICE}, the only one selected"
+tags: [applock]
+# Run by group-alp.sh after it force-stopped and started the app.
+# env: CHOICE = oneMinute (the one chosen), OTHER1, OTHER2 = the two others
+---
+- runFlow: alp_page.yaml
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock-after-fiveMinutes }
+- assertVisible: { id: "me-lock-after-${CHOICE}", selected: true }
+- assertVisible: { id: "me-lock-after-${OTHER1}", selected: false }
+- assertVisible: { id: "me-lock-after-${OTHER2}", selected: false }

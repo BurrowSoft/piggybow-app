@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+name: "App lock page - open it: unlock with 1357 if the lock screen shows, then Me → App lock"
+tags: [applock]
+# Run by group-alp.sh, with the app running (no launch, no clear).
+---
+- runFlow: ../../subflows/unlock_1357.yaml
+- runFlow:
+    when:
+      notVisible:
+        id: me-lock-screen
+    commands:
+      - tapOn:
+          id: tab-me
+      - runFlow:
+          file: ../../subflows/reveal.yaml
+          env: { ID: me-lock }
+      - tapOn:
+          id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 10000

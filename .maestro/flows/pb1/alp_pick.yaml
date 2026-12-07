@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "App lock page - choose Lock after ${CHOICE} (unlocking with 1357 first if needed) and read it back selected"
+tags: [applock]
+# Run by group-alp.sh. env: CHOICE = immediately | oneMinute | fiveMinutes
+---
+- runFlow: alp_page.yaml
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "me-lock-after-${CHOICE}" }
+- tapOn: { id: "me-lock-after-${CHOICE}" }
+- extendedWaitUntil:
+    visible:
+      id: "me-lock-after-${CHOICE}"
+      selected: true
+    timeout: 5000

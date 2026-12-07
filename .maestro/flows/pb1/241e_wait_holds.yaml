@@ -1,0 +1,58 @@
+appId: ${APP_ID}
+name: "PR 241 CP-5 - 5 wrong current PINs on Change PIN start the wait there; it holds after Back and coming in again, and on the lock screen after a cold start; then 1357 opens"
+tags: [pr241, lock]
+# Run by group-241.sh (en). A fresh install, the lock on with 1357.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 1
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 2
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 3
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 4
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wait } }    # 5: the wait, on Change PIN
+- takeScreenshot: 241-wait-on-change
+- tapOn:
+    id: pin-change-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- tapOn:
+    id: me-lock-change
+- extendedWaitUntil:
+    visible:
+      id: pin-change-screen
+    timeout: 10000
+- assertVisible: ".*Try again in [0-9]+ seconds?.*"   # still waiting
+- assertVisible:
+    id: pin-key-1
+    enabled: false
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertVisible: ".*Try again in [0-9]+ seconds?.*"   # and on the lock screen
+- assertVisible:
+    id: pin-key-1
+    enabled: false
+- takeScreenshot: 241-wait-on-lock
+- extendedWaitUntil:
+    visible:
+      id: pin-key-1
+      enabled: true
+    timeout: 45000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 10000
+- assertNotVisible:
+    id: lock-screen
