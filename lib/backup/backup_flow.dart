@@ -51,8 +51,8 @@ String backupFileName(DateTime localToday) {
 /// the share sheet and the cache folder. Tests swap them ([current]).
 class BackupHooks {
   const BackupHooks({
-    this.seal = kBackupCryptoNative ? _sealNative : _sealInIsolate,
-    this.open = kBackupCryptoNative ? _openNative : _openInIsolate,
+    this.seal = kBackupCryptoNative ? sealNative : _sealInIsolate,
+    this.open = kBackupCryptoNative ? openNative : _openInIsolate,
     this.pickFile = pickBackupFile,
     this.share = _shareSheet,
     this.cache = getTemporaryDirectory,
@@ -104,7 +104,10 @@ Future<Object?> _openInIsolate(String path, String password) =>
     openBackupNow(path, password);
 
 // The iPhone's: the phone's own AES-GCM and PBKDF2 (backup_native.dart).
-Future<void> _sealNative(Object? data, String password, String path) =>
+// Visible to tests, which reach them through a stand-in on the same channel:
+// a failure here is the backup's, never a turn to Dart's own encryption.
+@visibleForTesting
+Future<void> sealNative(Object? data, String password, String path) =>
     sealBackupNative(
       data,
       password,
@@ -112,7 +115,8 @@ Future<void> _sealNative(Object? data, String password, String path) =>
       channel: const MethodChannel(backupChannel),
     );
 
-Future<Object?> _openNative(String path, String password) =>
+@visibleForTesting
+Future<Object?> openNative(String path, String password) =>
     openBackupNative(path, password, channel: const MethodChannel(backupChannel));
 
 /// [data] sealed as version 2 into the file at [path]: a fresh salt and

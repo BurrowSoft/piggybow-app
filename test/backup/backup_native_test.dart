@@ -64,8 +64,8 @@ void main() {
         ),
       );
       final flow = read('lib/backup/backup_flow.dart');
-      expect(flow, contains('this.seal = kBackupCryptoNative ? _sealNative : _sealInIsolate,'));
-      expect(flow, contains('this.open = kBackupCryptoNative ? _openNative : _openInIsolate,'));
+      expect(flow, contains('this.seal = kBackupCryptoNative ? sealNative : _sealInIsolate,'));
+      expect(flow, contains('this.open = kBackupCryptoNative ? openNative : _openInIsolate,'));
       // Tests build without it: Dart's path, as Android.
       expect(kBackupCryptoNative, isFalse);
     });
@@ -379,8 +379,8 @@ void main() {
       fake.afterSeal = (box) => File(box).writeAsBytesSync(const []);
       var shared = 0;
       final hooks = BackupHooks(
-        seal: (data, password, p) => sealBackupNative(data, password, p, channel: channel),
-        open: (p, password) => openBackupNative(p, password, channel: channel),
+        seal: sealNative,
+        open: openNative,
         cache: () async => dir,
         share: (XFile file) async {
           shared++;
@@ -434,17 +434,18 @@ void main() {
     });
 
     test('no phone at the other end: no backup, no restore, and nothing '
-        "made in Dart instead", () async {
-      await sealBackupNative(journal, 'correct horse', path('a.piggybow'), channel: channel);
+        "made in Dart instead (the flow's own native hooks)", () async {
+      await sealNative(journal, 'correct horse', path('a.piggybow'));
+      expect(await openNative(path('a.piggybow'), 'correct horse'), journal);
       fake.uninstall();
       await expectLater(
-        sealBackupNative(journal, 'correct horse', path('b.piggybow'), channel: channel),
+        sealNative(journal, 'correct horse', path('b.piggybow')),
         throwsA(isA<MissingPluginException>()),
       );
       expect(File(path('b.piggybow')).existsSync(), isFalse);
       expect(File(path('b.piggybow.part')).existsSync(), isFalse);
       await expectLater(
-        openBackupNative(path('a.piggybow'), 'correct horse', channel: channel),
+        openNative(path('a.piggybow'), 'correct horse'),
         throwsA(isA<MissingPluginException>()),
       );
     });
