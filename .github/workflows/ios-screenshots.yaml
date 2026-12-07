@@ -70,7 +70,7 @@ jobs:
             a=$(jq -r ".$k" "$RUNNER_TEMP/shots.json"); b=$(jq -r ".$k" env/prod.json)
             [ "$a" = "$b" ] || { echo "::error::$k is $a, prod has $b"; exit 1; }
           done
-      - name: The simulator (light, English, UTC)
+      - name: The simulator (light, English, UTC, 9:41)
         id: sim
         run: |
           set -euo pipefail
@@ -78,6 +78,9 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
           xcrun simctl ui "$udid" appearance light
+          # The store's usual status bar: 9:41, full bars, full battery.
+          xcrun simctl status_bar "$udid" override --time 9:41 \
+            --batteryState charged --batteryLevel 100 --cellularBars 4
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Render, one fixture per install
         env:
