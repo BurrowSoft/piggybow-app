@@ -16,6 +16,8 @@ import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/main.dart' as app;
 import 'package:piggybow/tips/tips.dart' show tipForDay, tipText;
 
+import 'scroll_to.dart';
+
 const _set = String.fromEnvironment('SHOT_SET');
 
 Finder _id(String id) => find.bySemanticsIdentifier(id);
@@ -35,18 +37,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // A list builds only the rows near the screen, so a row further down
-  // doesn't exist until its list is scrolled: [within] is the screen or
-  // sheet whose list holds the row (the list is its first Scrollable).
-  Finder listIn(Finder within) =>
-      find.descendant(of: within, matching: find.byType(Scrollable)).first;
-
-  Future<void> reach(WidgetTester tester, String id, Finder within) async {
-    await tester.scrollUntilVisible(_id(id).first, 200, scrollable: listIn(within));
-  }
-
+  // A row inside a list ([within]: the screen or sheet holding it) may not be
+  // built yet, so it's scrolled to first (scroll_to.dart).
   Future<void> tap(WidgetTester tester, String id, {Finder? within}) async {
-    if (within != null) await reach(tester, id, within);
+    if (within != null) await reach(tester, _id(id), within);
     await tester.ensureVisible(_id(id).first);
     await tester.pumpAndSettle();
     await tester.tap(_id(id).first);
@@ -120,7 +114,7 @@ void main() {
     final sheet = find.byType(EntrySheet);
     await tap(tester, 'add-cat-food', within: sheet);
     await tap(tester, 'add-feel-worth', within: sheet);
-    await reach(tester, 'add-note', sheet);
+    await reach(tester, _id('add-note'), sheet);
     await tester.enterText(_id('add-note'), 'Dinner with friends');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
