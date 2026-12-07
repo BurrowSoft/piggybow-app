@@ -93,18 +93,19 @@ if [ -n "${UPGRADE_APK:-}" ]; then
     if MF_NAME=231b-v1 mf flows/pb1/231b_backup.yaml -e PW=$PW8 -e TAG=v1 && SZ=$(backup_copy v1) && [ "$SZ" -gt 0 ]; then
       H=$(header "$WORK/v1.piggybow"); echo "$(stamp) V1-8 the old build's file: $SZ bytes, $H"
       A shell input keyevent KEYCODE_BACK; sleep 2; clear_exports; to_downloads "$WORK/v1.piggybow"
-      if upgrade_to_head && MF_NAME=231c-v1 mf flows/pb1/231c_restore.yaml -e PW=$PW8 -e NOTE=Round1 -e TAG=v1; then
+      if upgrade_to_head && MF_NAME=137a-v1 mf flows/pb1/137a_relaunch.yaml && MF_NAME=231c-v1 mf flows/pb1/231c_restore.yaml -e PW=$PW8 -e NOTE=Round1 -e TAG=v1; then
         S1=$(journal_all v1-after); W=$(journal_check v1-before v1-after "$PF0" "$(prefs_travel)" "$B0" "$(snapshot)")
         printf '%s' "$H" | grep -q '^version=1 ' || W="$W the old build's file isn't v1 ($H);"
         if [ -z "$W" ]; then row V1-8 PASS "a v1 backup from the old build ($H), 8-character password, the head installed over it, Delete all my data, Restore with the 8 characters: the whole journal the same ($(printf '%s\n' "$S1" | awk '{ printf "%s %s, ", $1, $2 }')), the prefs and the photo the same"
         else row V1-8 FAIL "$W"; fi
-      else row V1-8 FAIL "the update to the head, or the restore with 8 characters (flow 231c)"; fi
+      else row V1-8 FAIL "the update to the head, its first start (flow 137a), or the restore with 8 characters (flow 231c)"; fi
     else row V1-8 FAIL "the old build's backup with 8 characters (flow 231b)"; fi
   else row V1-8 FAIL "the seed on the old build (flows 150s / fj_full)"; fi
 else
   row V1-8 INFO "no upgrade_from: the v1 restore not run here"
   seed v2 || { row V2-0 FAIL "the seed (flows 150s / fj_full)"; exit 1; }
 fi
+[ "${V_ONLY:-}" = V1-8 ] && exit 0   # group-231v: V1-8 alone
 S0=$(journal_all v2-before); PF0=$(prefs_travel); B0=$(snapshot)
 echo "$(stamp) the journal before the v2 backup:"; printf '%s\n' "$S0" | sed 's/^/  /'; echo "  the photo $B0"
 
