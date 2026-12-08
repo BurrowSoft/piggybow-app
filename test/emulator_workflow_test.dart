@@ -830,12 +830,11 @@ steps:
     /// stop.sh with a fake adb whose `emu kill` runs [onKill].
     Future<(ProcessResult, int?)> stopWith(String onKill) async {
       final emu = await Process.start(fakeEmulator, ['300']);
-      File('${tmp.path}/bin/adb')
-        ..writeAsStringSync(
-          '#!/bin/sh\n'
-          'echo "adb \$*" >> "${tmp.path}/adb.log"\n'
-          '$onKill\n',
-        );
+      File('${tmp.path}/bin/adb').writeAsStringSync(
+        '#!/bin/sh\n'
+        'echo "adb \$*" >> "${tmp.path}/adb.log"\n'
+        '$onKill\n',
+      );
       Process.runSync('chmod', ['+x', '${tmp.path}/bin/adb']);
       final r = Process.runSync('bash', ['tool/emulator/stop.sh'], environment: {
         'PATH': '${tmp.path}/bin:${Platform.environment['PATH']}',
