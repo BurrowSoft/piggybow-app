@@ -818,10 +818,13 @@ steps:
     late String fakeEmulator;
     setUp(() {
       tmp = Directory.systemTemp.createTempSync('emu-stop');
-      // A stand-in emulator: a copy of sleep, under the SDK's emulator/.
+      // A stand-in emulator: a copy of bash under the SDK's emulator/, which
+      // waits in a builtin (no child process). Not a copy of sleep: a
+      // multi-call coreutils binary picks its tool by its name.
       Directory('${tmp.path}/sdk/emulator/qemu').createSync(recursive: true);
       fakeEmulator = '${tmp.path}/sdk/emulator/qemu/qemu-system-x86_64-headless';
-      File('/bin/sleep').copySync(fakeEmulator);
+      final bash = (Process.runSync('bash', ['-c', 'command -v bash']).stdout as String).trim();
+      File(File(bash).resolveSymbolicLinksSync()).copySync(fakeEmulator);
       Process.runSync('chmod', ['+x', fakeEmulator]);
       Directory('${tmp.path}/bin').createSync();
     });
@@ -829,7 +832,7 @@ steps:
 
     /// stop.sh with a fake adb whose `emu kill` runs [onKill].
     Future<(ProcessResult, int?)> stopWith(String onKill) async {
-      final emu = await Process.start(fakeEmulator, ['300']);
+      final emu = await Process.start(fakeEmulator, ['-c', 'read -r -t 300 _; :']);
       File('${tmp.path}/bin/adb').writeAsStringSync(
         '#!/bin/sh\n'
         'echo "adb \$*" >> "${tmp.path}/adb.log"\n'
