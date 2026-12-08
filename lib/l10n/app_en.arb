@@ -548,6 +548,8 @@
   "@outfitSantaHat": {"description":"An outfit: a Santa Claus hat, offered only from 1 December to 6 January."},
   "outfitComesBack": "None for now · {outfitId, select, sunglasses{{outfit} come back with Plus} other{{outfit} comes back with Plus}}",
   "@outfitComesBack": {"description":"Me → Outfit's subtitle while Plus is off with an outfit chosen: the pig wears none until Plus is back. {outfit} is the outfit's name; {outfitId} its id (scarf, beanie, bow, sunglasses, party_hat, santa_hat), so the verb can agree with a plural name (sunglasses).","placeholders":{"outfit":{"type":"String"},"outfitId":{"type":"String"}}},
+  "outfitMore": "More outfits arrive with app updates. 🐷",
+  "@outfitMore": {"description":"The outfit sheet's last line, quiet, under the tiles: more outfits come with app updates (no date, no promise of which). Keep the pig emoji."},
   "pigNameTitle": "Your pig's name",
   "@pigNameTitle": {"description": "The name dialog's title."},
   "pigNameHint": "For example, Mochi",

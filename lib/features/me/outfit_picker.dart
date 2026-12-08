@@ -100,6 +100,21 @@ class _OutfitSheet extends StatelessWidget {
                   );
                 },
               ),
+              const SizedBox(height: 16),
+              // One quiet line: the set grows with updates (F-OUTFIT-MORE).
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: TestId(
+                  'outfit-more',
+                  child: WholeWordsText(
+                    l10n.outfitMore,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

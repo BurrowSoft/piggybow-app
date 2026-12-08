@@ -119,6 +119,30 @@ void main() {
     expect(layer(PigOutfit.scarf), findsOneWidget, reason: "Home's pig");
   });
 
+  testWidgets('the sheet ends with one quiet line: more outfits come with '
+      'updates; below every tile, and not a button (F-OUTFIT-MORE)', (
+    tester,
+  ) async {
+    await open(tester);
+    await openSheet(tester);
+    expect(textIn('outfit-more', en.outfitMore), findsOneWidget);
+    expect(en.outfitMore, 'More outfits arrive with app updates. 🐷');
+    final line = tester.getRect(byId('outfit-more'));
+    for (final id in ['none', 'scarf', 'beanie', 'bow', 'sunglasses',
+        'party_hat']) {
+      final tile = tester.getRect(byId('outfit-$id'));
+      expect(line.top, greaterThanOrEqualTo(tile.bottom), reason: id);
+    }
+    expect(
+      tester.getSemantics(byId('outfit-more')),
+      isNot(isSemantics(isButton: true)),
+    );
+    // Tapping it does nothing: the sheet stays, the pig wears what it did.
+    await tester.tapId('outfit-more');
+    await tester.pumpAndSettle();
+    expect(byId('outfit-sheet'), findsOneWidget);
+  });
+
   testWidgets('without Plus on, an outfit opens the paywall; None stays',
       (tester) async {
     final o = await open(tester, plusOn: false);

@@ -369,6 +369,7 @@
   "outfitPartyHat": "Chapeau de fête",
   "outfitSantaHat": "Bonnet de Père Noël",
   "outfitComesBack": "Aucune pour l'instant · {outfitId, select, sunglasses{{outfit} reviennent avec Plus} other{{outfit} revient avec Plus}}",
+  "outfitMore": "D'autres tenues arrivent avec les mises à jour de l'app. 🐷",
   "pigNameTitle": "Le nom de ton petit cochon",
   "pigNameHint": "Par exemple, Mochi",
   "themeSystem": "Comme l'appareil",
