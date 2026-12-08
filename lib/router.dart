@@ -100,9 +100,6 @@ abstract final class MeRoutes {
   static const restore = '/me/restore';
 }
 
-/// A category of your own, made or edited (Plus), over everything: the Add
-/// sheet, itself over the tabs, opens it too. The id is encoded ("c:…"),
-/// and go_router decodes it.
 /// A page with more than one way in (F-BACK-MULTI): the caller names
 /// where back goes, as go_router's extra; anything else, the default back.
 String? _backTo(GoRouterState state) {
@@ -110,6 +107,9 @@ String? _backTo(GoRouterState state) {
   return extra is String ? extra : null;
 }
 
+/// A category of your own, made or edited (Plus), over everything: the Add
+/// sheet, itself over the tabs, opens it too. The id is encoded ("c:…"),
+/// and go_router decodes it.
 abstract final class CategoryRoutes {
   static const create = '/category/new';
   static String edit(String id) => '/category/${Uri.encodeComponent(id)}';
