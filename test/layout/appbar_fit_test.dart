@@ -66,23 +66,24 @@ void main() {
     return app;
   }
 
-  /// The pages with an app bar: where each is, its screen id, its title.
-  /// The currency picker is pushed from Me's row, not a route.
-  final pages = <({String id, String? location, String Function(AppLocalizations) title})>[
-    (id: 'home-screen', location: '/home', title: (l) => l.tabHome),
-    (id: 'categories-screen', location: '/me/categories', title: (l) => l.categoriesTitle),
-    (id: 'category-edit-screen', location: '/category/new', title: (l) => l.categoryNewTitle),
-    (id: 'category-edit-screen', location: '/category/c%3Abubble', title: (l) => l.categoryEditTitle),
-    (id: 'currency-screen', location: null, title: (l) => l.currencyTitle),
-    (id: 'me-privacy-screen', location: '/me/privacy', title: (l) => l.privacyTitle),
-    (id: 'reached-goals-screen', location: '/me/reached', title: (l) => l.reachedGoalsTitle),
-    (id: 'patterns-screen', location: '/summary/patterns', title: (l) => l.sumPatterns),
+  /// The pages with an app bar: where each is (a route, then a tap on
+  /// [tap] there when it's pushed from a row, as a person reaches it: a
+  /// pushed page has something to go back to), its screen id, its title.
+  final pages = <({String id, String location, String? tap, String Function(AppLocalizations) title})>[
+    (id: 'home-screen', location: '/home', tap: null, title: (l) => l.tabHome),
+    (id: 'categories-screen', location: '/me/categories', tap: null, title: (l) => l.categoriesTitle),
+    (id: 'category-edit-screen', location: '/me/categories', tap: 'categories-add', title: (l) => l.categoryNewTitle),
+    (id: 'category-edit-screen', location: '/me/categories', tap: 'categories-custom-1', title: (l) => l.categoryEditTitle),
+    (id: 'currency-screen', location: '/me', tap: 'me-currency', title: (l) => l.currencyTitle),
+    (id: 'me-privacy-screen', location: '/me/privacy', tap: null, title: (l) => l.privacyTitle),
+    (id: 'reached-goals-screen', location: '/me/reached', tap: null, title: (l) => l.reachedGoalsTitle),
+    (id: 'patterns-screen', location: '/summary/patterns', tap: null, title: (l) => l.sumPatterns),
   ];
 
-  /// Me → Currency: the picker, pushed from Me's row.
-  Future<void> openCurrency(WidgetTester tester) async {
-    await tester.tapId('me-currency');
-    for (var i = 0; i < 40 && byId('currency-screen').evaluate().isEmpty; i++) {
+  /// [tap], then [screen] let open (Me's store works on real time).
+  Future<void> push(WidgetTester tester, String tap, String screen) async {
+    await tester.tapId(tap);
+    for (var i = 0; i < 40 && byId(screen).evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await tester.pumpAndSettle();
@@ -91,11 +92,11 @@ void main() {
   Future<void> show(
     WidgetTester tester,
     LayoutCase c,
-    ({String id, String? location, String Function(AppLocalizations) title}) p, {
+    ({String id, String location, String? tap, String Function(AppLocalizations) title}) p, {
     String? lang,
   }) async {
-    await open(tester, c, p.location ?? '/me', lang: lang);
-    if (p.location == null) await openCurrency(tester);
+    await open(tester, c, p.location, lang: lang);
+    if (p.tap case final tap?) await push(tester, tap, p.id);
     tester.expectScreen(p.id);
   }
 
@@ -142,7 +143,7 @@ void main() {
   for (final lang in ['de', 'fr']) {
     final l10n = lookupAppLocalizations(Locale(lang));
     for (final p in pages) {
-      testWidgets('AF0 in $lang: ${p.location ?? 'Me → Currency'}, its title '
+      testWidgets('AF0 in $lang: ${p.location}${p.tap == null ? '' : ' → ${p.tap}'}, its title '
           'on one line ($tight)', (tester) async {
         await show(tester, tight, p, lang: lang);
         titleFits(tester, p.id, p.title(l10n), '$lang ${p.id}');
@@ -157,13 +158,14 @@ void main() {
 
     testWidgets('AF2 in $lang: Me → Currency ($tight)', (tester) async {
       await open(tester, tight, '/me', lang: lang);
-      await openCurrency(tester);
+      await push(tester, 'me-currency', 'currency-screen');
       tester.expectScreen('currency-screen');
       await expectLayoutGolden(tester, tight, screen: 'currency', state: lang, stateId: 'AF2');
     });
 
     testWidgets('AF3 in $lang: a category of your own, edited ($tight)', (tester) async {
-      await open(tester, tight, '/category/c%3Abubble', lang: lang);
+      await open(tester, tight, '/me/categories', lang: lang);
+      await push(tester, 'categories-custom-1', 'category-edit-screen');
       tester.expectScreen('category-edit-screen');
       expect(find.text(l10n.categoryEditTitle), findsOneWidget);
       await expectLayoutGolden(tester, tight, screen: 'category-edit', state: 'edit-$lang', stateId: 'AF3');
@@ -197,13 +199,13 @@ void main() {
 
   // The two with several ways in keep the plain back (F-BACK-MULTI).
   for (final p in [
-    (location: '/category/new', screen: 'category-edit-screen'),
-    (location: null, screen: 'currency-screen'),
+    (location: '/me/categories', tap: 'categories-add', screen: 'category-edit-screen'),
+    (location: '/me', tap: 'me-currency', screen: 'currency-screen'),
   ]) {
-    testWidgets('AF5 ${p.location ?? 'Me → Currency'}: the plain back, for now',
+    testWidgets('AF5 ${p.location} → ${p.tap}: the plain back, for now',
         (tester) async {
-      await open(tester, wide, p.location ?? '/me');
-      if (p.location == null) await openCurrency(tester);
+      await open(tester, wide, p.location);
+      await push(tester, p.tap, p.screen);
       tester.expectScreen(p.screen);
       expect(
         find.descendant(of: byId(p.screen), matching: find.byType(BackButton)),
