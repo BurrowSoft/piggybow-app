@@ -86,7 +86,7 @@ run_row LO-4 lo4_back.yaml \
   "the page's arrow, then Android back: App lock, the switch on, no snack; after the background and after a cold start, the lock screen (1357 opened)" \
   "Back changing nothing"
 run_row LO-5 lo5_wait.yaml \
-  "5 wrong here: the countdown, the pad off; again after Back and in; after the background the lock screen waits too, 1357 typed in it left the dots at 0 and the lock screen up; after it 1357 opened; the switch still on (shots lo-wait-on-page, lo-wait-on-lock)" \
+  "5 wrong here: the countdown, the pad off; again after Back and in; after the background the lock screen waits too; 1357 typed in it: each digit left the dots at 0, and after OK and a 5 s settle the lock screen and the countdown were still there; after it 1357 opened; the switch still on (shots lo-wait-on-page, lo-wait-on-lock)" \
   "the wait from the Turn off page"
 run_row LO-6 lo6_shared.yaml \
   "3 wrong here, then on the lock screen the 4th plain 'Wrong PIN' and the 5th the countdown; after it 1357 opened (shot lo-shared-wait)" \
@@ -116,7 +116,11 @@ for tag in de-DE fr-FR; do
 done
 A shell cmd locale set-app-locales "$P" --locales en-US >/dev/null 2>&1
 
-# The emulator's fingerprint: from here on the phone has a print.
+# The emulator's fingerprint: from here on the phone has a print, and a
+# device PIN (1111). The screen stays on, so the device's own keyguard can't
+# come up mid-row (as group-186n does).
+A shell svc power stayon true >/dev/null 2>&1
+A shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
 if fp_enroll; then
   echo "$(stamp) finger 1 enrolled"
   REASON_SETUP='Unlock Piggybow'      # lockBiometricReason (en): the setup's prompt
