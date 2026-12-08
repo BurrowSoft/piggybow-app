@@ -1,12 +1,16 @@
 appId: ${APP_ID}
-name: "#260 PC - a cold start (no clear): the lock screen"
+name: "#260 PC - a cold start (no clear): the lock screen, or the fingerprint prompt it opens over itself"
 tags: [pr260]   # only via group-pincorrupt.sh
 # The script stops the app and damages the PIN before this; it answers the
-# lock screen's fingerprint prompt after it.
+# lock screen's fingerprint prompt after it (fp_prompt_up checks it reads
+# "Unlock Piggybow", the lock screen's own reason). The lock screen opens
+# that prompt as it mounts; once it's up, the system window hides the app's
+# tree (and screenshots go black), so waiting for lock-screen alone raced it:
+# run 48167333324, PC-2 and PC-4, the prompt up, lock-screen "not visible".
 ---
 - launchApp:
     stopApp: true
 - extendedWaitUntil:
     visible:
-      id: lock-screen
+      id: "lock-screen|com.android.systemui:id/biometric_scrollview"   # id matching is a regex
     timeout: 120000
