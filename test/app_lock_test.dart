@@ -102,8 +102,9 @@ void main() {
       expect(lock.enabled, isTrue);
       expect(lock.locked, isFalse, reason: 'just set: not locked');
       expect(store.values.values.join(), isNot(contains('2468')));
-      // Salt and hash in one value (row 19).
-      expect(store.values['app_lock.pin_hash'], startsWith('v2:'));
+      // Salt and hash in one value (row 19), the length in front of them
+      // (F-PIN-AUTOSUBMIT).
+      expect(store.values['app_lock.pin_hash'], startsWith('v3:4:'));
       expect(store.values['app_lock.pin_salt'], isNull);
     },
   );
@@ -225,7 +226,7 @@ void main() {
       expect(await lock.unlockWithPin('9999'), isFalse);
       expect(await lock.unlockWithPin('2468'), isTrue);
       await lock.setPin('1357');
-      expect(store.values['app_lock.pin_hash'], startsWith('v2:'));
+      expect(store.values['app_lock.pin_hash'], startsWith('v3:4:'));
       expect(store.values['app_lock.pin_salt'], isNull);
       lock
         ..wentAway()
@@ -329,6 +330,31 @@ void main() {
     bio.pass = true;
     expect(await lock.unlockWithBiometrics('Unlock'), isTrue);
     expect(lock.locked, isFalse);
+  });
+
+  test('checkBiometrics: only when turned on; a pass clears the wrong tries '
+      'and never unlocks or locks', () async {
+    final lock = make();
+    await lock.setPin('2468');
+    expect(await lock.checkBiometrics('Turn off'), isFalse, reason: 'off');
+    expect(bio.asked, 0);
+    await lock.setBiometrics(on: true);
+    for (var i = 0; i < AppLock.maxTries; i++) {
+      await lock.checkPin('1111');
+    }
+    expect(lock.waitRemaining, isNotNull, reason: 'a wait first');
+    bio.pass = false;
+    expect(await lock.checkBiometrics('Turn off'), isFalse);
+    expect(lock.waitRemaining, isNotNull, reason: 'a failed check clears nothing');
+    bio.pass = true;
+    expect(await lock.checkBiometrics('Turn off'), isTrue);
+    expect(bio.asked, 2);
+    expect(lock.waitRemaining, isNull, reason: 'a pass clears the wrong tries');
+    expect(lock.locked, isFalse, reason: 'open before, open after');
+    // Locked: a check still doesn't unlock.
+    lock.lockNow();
+    expect(await lock.checkBiometrics('Turn off'), isTrue);
+    expect(lock.locked, isTrue, reason: 'checking never unlocks');
   });
 
   test('a lock left by an earlier install (iOS Keychain) is cleared on the '

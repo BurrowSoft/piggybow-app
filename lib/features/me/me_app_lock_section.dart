@@ -64,8 +64,11 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
               ),
               contentPadding: EdgeInsets.zero,
               onChanged: (on) async {
+                // Off asks first: the PIN, or the fingerprint or face.
                 if (!on) {
-                  await lock.clear();
+                  await Navigator.of(context).push<void>(
+                    MaterialPageRoute(builder: (_) => LockOffPage(lock: lock)),
+                  );
                   return;
                 }
                 await Navigator.of(context).push<void>(
@@ -261,10 +264,18 @@ class _PinChangePageState extends State<PinChangePage> {
 /// and share its wait, which it counts down; "couldn't check" is never a
 /// wrong try. [onRight] runs once the PIN is right.
 class CurrentPinStep extends StatefulWidget {
-  const CurrentPinStep({super.key, required this.lock, required this.onRight});
+  const CurrentPinStep({
+    super.key,
+    required this.lock,
+    required this.onRight,
+    this.extra,
+  });
 
   final AppLock lock;
   final VoidCallback onRight;
+
+  /// Shown above the pad (the fingerprint or face button).
+  final Widget? extra;
 
   @override
   State<CurrentPinStep> createState() => _CurrentPinStepState();
@@ -325,8 +336,111 @@ class _CurrentPinStepState extends State<CurrentPinStep> {
     return PinPad(
       title: l10n.lockChangeCurrent,
       enabled: wait == null,
-      error: wait != null ? l10n.lockWait(wait.inSeconds + 1) : _error,
+      error: wait != null ? l10n.lockWait(waitSeconds(wait)) : _error,
       onDone: _current,
+      length: widget.lock.pinLength,
+      extra: widget.extra,
+    );
+  }
+}
+
+/// Me → App lock → the switch turned off: the current PIN first, or the
+/// fingerprint or face when they're on (asked once as the page shows, and
+/// again from the button). Then the lock is cleared, and back on the App
+/// lock page "App lock is off.". Back, or a failed check, changes nothing.
+/// Wrong PINs count with the lock screen's and share its wait
+/// ([CurrentPinStep]). No Forgot PIN: the app is open, and Delete
+/// everything still clears the lock.
+class LockOffPage extends StatefulWidget {
+  const LockOffPage({super.key, required this.lock});
+
+  final AppLock lock;
+
+  @override
+  State<LockOffPage> createState() => _LockOffPageState();
+}
+
+class _LockOffPageState extends State<LockOffPage> {
+  late final Future<BiometricKind> _kind = widget.lock.biometrics.kind();
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.lock.biometricsOn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _biometrics());
+    }
+  }
+
+  Future<void> _biometrics() async {
+    if (!mounted) return;
+    final reason = AppLocalizations.of(context).lockOffTitle;
+    if (await widget.lock.checkBiometrics(reason)) await _off();
+  }
+
+  Future<void> _off() async {
+    if (_done || !mounted) return;
+    _done = true;
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await widget.lock.clear();
+    if (!mounted) return;
+    navigator.pop();
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.lockOffDone)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lock = widget.lock;
+    return TestId.container(
+      'lock-off-screen',
+      child: Scaffold(
+        appBar: AppBar(
+          title: AppBarTitle(l10n.lockOffTitle),
+          leadingWidth: 64,
+          leading: PiggybowBack(
+            id: 'lock-off-back',
+            to: l10n.meLock,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: CurrentPinStep(
+              lock: lock,
+              onRight: _off,
+              extra: lock.biometricsOn
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TestId(
+                        'lock-off-biometrics',
+                        button: true,
+                        child: FutureBuilder(
+                          future: _kind,
+                          builder: (context, kind) => IconButton.filledTonal(
+                            onPressed: _biometrics,
+                            tooltip: lockUseLabel(
+                              l10n,
+                              kind.data,
+                              Theme.of(context).platform,
+                            ),
+                            icon: Icon(
+                              kind.data == BiometricKind.faceId
+                                  ? Icons.face_rounded
+                                  : Icons.fingerprint_rounded,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

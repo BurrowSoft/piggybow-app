@@ -19,8 +19,17 @@ import '../../session/app_session.dart';
 import '../../theme/theme.dart';
 import '../me/delete_dialogs.dart';
 
+/// The seconds a wait shows: rounded up, so a wait of exactly 30 s reads
+/// 30, and 29.4 s left reads 30 too (F-WAIT-ROUND).
+int waitSeconds(Duration wait) =>
+    (wait.inMicroseconds + Duration.microsecondsPerSecond - 1) ~/
+    Duration.microsecondsPerSecond;
+
 /// The PIN's dots and a 12-key pad (digits, delete, OK). [onDone] gets the
-/// typed PIN when OK is pressed with 4–6 digits.
+/// typed PIN when OK is pressed with 4–6 digits, or as soon as the
+/// [length]th digit is typed when the PIN's length is known
+/// (F-PIN-AUTOSUBMIT). While [onDone] runs the pad takes no digit and no
+/// OK, so nothing is checked twice and nothing typed then is kept.
 class PinPad extends StatefulWidget {
   const PinPad({
     super.key,
@@ -29,9 +38,14 @@ class PinPad extends StatefulWidget {
     this.error,
     this.enabled = true,
     this.extra,
+    this.length,
   });
 
   final String title;
+
+  /// The PIN's length when it's known (4–6): that many dots, and the PIN is
+  /// checked as its last digit is typed. Null: 6 dots, and OK checks it.
+  final int? length;
   final Future<void> Function(String pin) onDone;
   final String? error;
   final bool enabled;
@@ -68,12 +82,18 @@ class _PinPadState extends State<PinPad> {
   /// dots until the next key.
   bool _tooShort = false;
 
+  /// [PinPad.onDone] is running: digits and OK do nothing until it's done.
+  bool _checking = false;
+
   void _type(String d) {
-    if (!widget.enabled || _pin.length >= 6) return;
+    if (!widget.enabled || _checking || _pin.length >= (widget.length ?? 6)) {
+      return;
+    }
     setState(() {
       _pin += d;
       _tooShort = false;
     });
+    if (_pin.length == widget.length) unawaited(_submit());
   }
 
   void _delete() {
@@ -131,15 +151,30 @@ class _PinPadState extends State<PinPad> {
   };
 
   Future<void> _ok() async {
-    if (!widget.enabled) return;
+    if (!widget.enabled || _checking) return;
     if (_pin.length < 4) {
       setState(() => _tooShort = true);
       return;
     }
     if (!AppLock.validPin(_pin)) return;
+    await _submit();
+  }
+
+  Future<void> _submit() async {
     final pin = _pin;
-    setState(() => _pin = '');
-    await widget.onDone(pin);
+    setState(() {
+      _pin = '';
+      _checking = true;
+    });
+    try {
+      await widget.onDone(pin);
+    } finally {
+      if (mounted) {
+        setState(() => _checking = false);
+      } else {
+        _checking = false;
+      }
+    }
   }
 
   @override
@@ -220,7 +255,7 @@ class _PinPadState extends State<PinPad> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (var i = 0; i < 6; i++)
+                    for (var i = 0; i < (widget.length ?? 6); i++)
                       Container(
                         margin: const EdgeInsets.symmetric(horizontal: 6),
                         width: 14,
@@ -371,6 +406,9 @@ class _NewPinPadState extends State<NewPinPad> {
       title: _first == null ? l10n.lockSetPin : l10n.lockConfirmPin,
       error: _error,
       onDone: _done,
+      // The confirm step knows the length: checked at its last digit. The
+      // first entry is OK only (any length 4–6).
+      length: _first?.length,
     );
   }
 }
@@ -530,8 +568,9 @@ class _LockBodyState extends State<_LockBody> {
         PinPad(
           title: l10n.lockEnterPin,
           enabled: wait == null && !lock.erasing,
-          error: wait != null ? l10n.lockWait(wait.inSeconds + 1) : _error,
+          error: wait != null ? l10n.lockWait(waitSeconds(wait)) : _error,
           onDone: _pin,
+          length: lock.pinLength,
           extra: lock.biometricsOn
               ? Padding(
                   padding: const EdgeInsets.only(bottom: 8),

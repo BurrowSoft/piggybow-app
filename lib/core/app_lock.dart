@@ -295,6 +295,62 @@ List<int> pbkdf2(List<int> password, List<int> salt, int iterations) {
   return out;
 }
 
+/// Whether [a] and [b] hold the same bytes, in a time that depends only on
+/// their lengths, never on where they first differ. Different lengths are
+/// simply false.
+@visibleForTesting
+bool constantTimeEquals(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff == 0;
+}
+
+/// The stored PIN, read: its salt and hash (base64, as stored, and
+/// decoded), and its length when the value says it (v3).
+@visibleForTesting
+class StoredPin {
+  StoredPin._(this.saltB64, this.hashB64, this.length)
+    : salt = base64Decode(saltB64),
+      hash = base64Decode(hashB64) {
+    if (salt.isEmpty || hash.length != 32) {
+      throw const FormatException('not a stored PIN');
+    }
+  }
+
+  /// `v3:<length>:<salt>:<hash>` (F-PIN-AUTOSUBMIT), `v2:<salt>:<hash>`
+  /// (row 19), or before row 19 the hash alone with the salt in its own key
+  /// ([ownSalt]). Anything else throws [FormatException].
+  factory StoredPin.parse(String stored, String? ownSalt) {
+    if (stored.startsWith(AppLock._v3)) {
+      final parts = stored.substring(AppLock._v3.length).split(':');
+      if (parts.length != 3) throw const FormatException('not a stored PIN');
+      final length = int.tryParse(parts[0]);
+      if (length == null || length < 4 || length > 6 || parts[0] != '$length') {
+        throw const FormatException('not a stored PIN');
+      }
+      return StoredPin._(parts[1], parts[2], length);
+    }
+    if (stored.startsWith(AppLock._v2)) {
+      final parts = stored.substring(AppLock._v2.length).split(':');
+      if (parts.length != 2) throw const FormatException('not a stored PIN');
+      return StoredPin._(parts[0], parts[1], null);
+    }
+    if (ownSalt == null) throw const FormatException('not a stored PIN');
+    return StoredPin._(ownSalt, stored, null);
+  }
+
+  final String saltB64;
+  final String hashB64;
+  final List<int> salt;
+  final List<int> hash;
+
+  /// The PIN's length (v3); null for an older value, which doesn't say.
+  final int? length;
+}
+
 class AppLock extends ChangeNotifier {
   AppLock({
     required this.store,
@@ -330,6 +386,12 @@ class AppLock extends ChangeNotifier {
   /// The stored PIN since row 19: `v2:<salt b64>:<hash b64>` in pin_hash.
   static const _v2 = 'v2:';
 
+  /// Since F-PIN-AUTOSUBMIT: `v3:<length>:<salt b64>:<hash b64>`, the same
+  /// salt, rounds and hash as v2 with the PIN's length in front, so the pad
+  /// can check it as its last digit is typed. A v1 or v2 PIN becomes v3
+  /// after the first right PIN ([_migrate]).
+  static const _v3 = 'v3:';
+
   /// 5 wrong PINs → a 30 s wait, doubling after each further wrong one.
   static const maxTries = 5;
   static const firstWait = Duration(seconds: 30);
@@ -349,6 +411,39 @@ class AppLock extends ChangeNotifier {
   Future<void>? _arming;
 
   bool get enabled => _enabled;
+
+  /// The stored PIN's length, for the pad to check it as its last digit is
+  /// typed (F-PIN-AUTOSUBMIT); null when the stored value doesn't say (a PIN
+  /// from before it, until its first right entry) or there's no PIN.
+  int? get pinLength => _pinLength;
+  int? _pinLength;
+
+  /// Every write of the PIN's own key goes through here, one after the
+  /// other: setPin, clear(), eraseAll() and the v3 rewrite ([_migrate]), so
+  /// a rewrite that runs late can never undo a PIN changed or a lock turned
+  /// off just before it.
+  ///
+  /// No future is kept while nothing is queued: a job then starts at once,
+  /// in its caller's zone (a future made in one zone and waited on from
+  /// another can wait forever: a test's fake clock against real async).
+  Future<void>? _writes;
+
+  Future<T> _serial<T>(Future<T> Function() job) {
+    final before = _writes;
+    final run = before == null ? Future<T>.sync(job) : before.then((_) => job());
+    late final Future<void> tail;
+    tail = run
+        .then<void>((_) {}, onError: (Object _) {})
+        .whenComplete(() {
+          if (identical(_writes, tail)) _writes = null;
+        });
+    _writes = tail;
+    return run;
+  }
+
+  /// Done when every queued write is (tests).
+  @visibleForTesting
+  Future<void> get writesDone => _writes ?? Future<void>.value();
 
   /// The last PIN check couldn't read the stored PIN, or couldn't keep its
   /// count (a locked iPhone): "try again in a moment", never
@@ -405,7 +500,7 @@ class AppLock extends ChangeNotifier {
   /// PIN, setting and count this lock kept in secure storage. The lock is
   /// off afterwards.
   Future<void> eraseAll() async {
-    await store.deleteAll();
+    await _serial(store.deleteAll);
     await _mirrorOn(false);
     _resetMemory();
     notifyListeners();
@@ -413,6 +508,7 @@ class AppLock extends ChangeNotifier {
 
   void _resetMemory() {
     _enabled = false;
+    _pinLength = null;
     _biometricsOn = false;
     _mayResetPin = false;
     _lockAfter = LockAfter.immediately;
@@ -440,6 +536,7 @@ class AppLock extends ChangeNotifier {
     _unreadable = false;
     final pin = hash != null;
     _enabled = pin;
+    _pinLength = _lengthOf(hash);
     await _checkRestore(pin: pin);
     if (settings != null) {
       final s = jsonDecode(settings) as Map<String, dynamic>;
@@ -503,17 +600,29 @@ class AppLock extends ChangeNotifier {
     }
   }
 
+  /// The length [stored] says (v3); null for anything else.
+  static int? _lengthOf(String? stored) {
+    if (stored == null || !stored.startsWith(_v3)) return null;
+    try {
+      return StoredPin.parse(stored, null).length;
+    } on FormatException {
+      return null;
+    }
+  }
+
   static bool validPin(String pin) => RegExp(r'^\d{4,6}$').hasMatch(pin);
 
   /// Off the UI isolate at the real round count (#50 review); inline for
   /// the small counts tests use.
-  Future<String> _hash(String pin, List<int> salt) async {
+  Future<String> _hash(String pin, List<int> salt) async =>
+      base64Encode(await _hashBytes(pin, salt));
+
+  Future<List<int>> _hashBytes(String pin, List<int> salt) async {
     final password = utf8.encode(pin);
     final rounds = iterations;
-    final key = rounds > 1000
+    return rounds > 1000
         ? await Isolate.run(() => pbkdf2(password, salt, rounds))
         : pbkdf2(password, salt, rounds);
-    return base64Encode(key);
   }
 
   /// Turns the lock on (or changes the PIN). Unlocked afterwards, unless
@@ -530,12 +639,18 @@ class AppLock extends ChangeNotifier {
       // Salt and hash in one value, one write (row 19): a new salt stored
       // before a failed hash write made the old PIN never match again.
       final hash = await _hash(pin, salt);
-      await store.write(_kHash, '$_v2${base64Encode(salt)}:$hash');
-      try {
-        await store.delete(_kSalt); // the pre-row-19 separate salt
-      } on Object {
-        // Unused from now on; a later setPin or clear() removes it.
-      }
+      await _serial(() async {
+        await store.write(
+          _kHash,
+          '$_v3${pin.length}:${base64Encode(salt)}:$hash',
+        );
+        _pinLength = pin.length;
+        try {
+          await store.delete(_kSalt); // the pre-row-19 separate salt
+        } on Object {
+          // Unused from now on; a later setPin or clear() removes it.
+        }
+      });
       await _saveFails(0, null);
       _enabled = true;
       await _saveSettings();
@@ -572,7 +687,9 @@ class AppLock extends ChangeNotifier {
     final String? ownSalt;
     try {
       stored = await store.read(_kHash);
-      ownSalt = stored == null || stored.startsWith(_v2) ? null : await store.read(_kSalt);
+      ownSalt = stored == null || stored.startsWith(_v2) || stored.startsWith(_v3)
+          ? null
+          : await store.read(_kSalt);
     } on SecretUnavailable {
       // Closed just now (a locked iPhone): "try again in a moment", never
       // a wrong attempt.
@@ -580,20 +697,20 @@ class AppLock extends ChangeNotifier {
       return false;
     }
     if (stored == null) return false;
-    // "v2:<salt>:<hash>" since row 19; before it, the salt had its own key.
-    final String? salt;
-    final String hash;
-    if (stored.startsWith(_v2)) {
-      final parts = stored.substring(_v2.length).split(':');
-      if (parts.length != 2) return false;
-      salt = parts[0];
-      hash = parts[1];
-    } else {
-      salt = ownSalt;
-      hash = stored;
+    final StoredPin saved;
+    try {
+      saved = StoredPin.parse(stored, ownSalt);
+    } on FormatException {
+      // A value this app can't read (damaged, or from a newer version):
+      // "try again", never a wrong attempt, never open. Forgot PIN on the
+      // lock screen is the way out.
+      _couldNotCheck = true;
+      return false;
     }
-    if (salt == null) return false;
-    final ok = await _hash(pin, base64Decode(salt)) == hash;
+    // A v3 length that isn't the typed one is a plain wrong PIN.
+    final ok =
+        constantTimeEquals(await _hashBytes(pin, saved.salt), saved.hash) &&
+        (saved.length == null || saved.length == pin.length);
     final failsBefore = _fails;
     final waitBefore = _waitUntil;
     try {
@@ -618,8 +735,42 @@ class AppLock extends ChangeNotifier {
         _couldNotCheck = true;
       }
     }
+    if (ok && saved.length == null) {
+      unawaited(_migrate(stored, saved, pin.length, ownSalt: ownSalt != null));
+    }
     return ok;
   }
+
+  /// A v1 or v2 PIN, just entered right, stored again as v3 with its length:
+  /// the same salt and hash, one write, through [_serial], and only if the
+  /// stored value is still the one just checked (a PIN changed or a lock
+  /// turned off meanwhile stays as it is). A write that fails leaves the
+  /// older value, which still opens.
+  Future<void> _migrate(
+    String checked,
+    StoredPin saved,
+    int length, {
+    required bool ownSalt,
+  }) => _serial(() async {
+    try {
+      if (await store.read(_kHash) != checked) return;
+      await store.write(
+        _kHash,
+        '$_v3$length:${saved.saltB64}:${saved.hashB64}',
+      );
+    } on Object {
+      return;
+    }
+    _pinLength = length;
+    if (ownSalt) {
+      try {
+        await store.delete(_kSalt);
+      } on Object {
+        // Unused from now on; a later setPin or clear() removes it.
+      }
+    }
+    notifyListeners();
+  });
 
   Future<bool> unlockWithBiometrics(String reason) async {
     if (!_biometricsOn) return false;
@@ -629,6 +780,16 @@ class AppLock extends ChangeNotifier {
       _locked = false;
       notifyListeners();
     }
+    return ok;
+  }
+
+  /// The fingerprint or face, checked without unlocking: for a change made
+  /// while the app is open (turning the lock off). A pass clears the wrong
+  /// tries, as [unlockWithBiometrics] does; [locked] is left as it is.
+  Future<bool> checkBiometrics(String reason) async {
+    if (!_biometricsOn) return false;
+    final ok = await biometrics.authenticate(reason);
+    if (ok) await _saveFails(0, null);
     return ok;
   }
 
@@ -690,9 +851,11 @@ class AppLock extends ChangeNotifier {
     // could follow the erase and turn the lock back on (review N5).
     final arming = _arming;
     if (arming != null) await arming;
-    for (final k in [_kHash, _kSalt, _kSettings, _kFails]) {
-      await store.delete(k);
-    }
+    await _serial(() async {
+      for (final k in [_kHash, _kSalt, _kSettings, _kFails]) {
+        await store.delete(k);
+      }
+    });
     await _mirrorOn(false);
     _resetMemory();
     notifyListeners();
