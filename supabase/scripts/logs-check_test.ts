@@ -215,7 +215,8 @@ Deno.test("a read: the JSON on a 2xx, the refusal line otherwise, the token only
   assertEquals(ok, { json: [{ slug: "pig-tip" }] });
   assertEquals(seen[0], { url: "https://api.example/f", auth: "Bearer tok" });
   assertEquals(await getJson("x", "https://api.example/x", "tok", fake(200, "not json")), { json: null });
-  assertEquals(await getJson("the logs query", "https://api.example/l", "tok", fake(403, REFUSAL)), {
+  const refusal = JSON.stringify({ missing_permissions: ["analytics_logs_read"] });
+  assertEquals(await getJson("the logs query", "https://api.example/l", "tok", fake(403, refusal)), {
     failure: "the logs query: HTTP 403; missing permissions: analytics_logs_read",
   });
 });

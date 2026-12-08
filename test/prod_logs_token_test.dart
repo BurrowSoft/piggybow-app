@@ -30,6 +30,13 @@ void main() {
     expect(text, isNot(contains('echo')));
   });
 
+  test('no secret in a workflow-level or job-level env: each step gets its own', () {
+    final preamble = workflow.substring(0, workflow.indexOf('\n      - name: '));
+    expect(preamble, contains('    environment: supabase-prod'), reason: 'the job header was found');
+    expect(preamble, contains('PROJECT_REF'), reason: 'the job env was found');
+    expect(preamble, isNot(contains('secrets.')));
+  });
+
   test('no other step gets the logs token', () {
     final holders = steps.where((s) => s.text.contains('SUPABASE_PROD_LOGS_TOKEN')).map((s) => s.name).toList();
     expect(holders, hasLength(1), reason: '$holders');
