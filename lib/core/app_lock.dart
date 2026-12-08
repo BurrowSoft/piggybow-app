@@ -632,6 +632,16 @@ class AppLock extends ChangeNotifier {
     return ok;
   }
 
+  /// The fingerprint or face, checked without unlocking: for a change made
+  /// while the app is open (turning the lock off). A pass clears the wrong
+  /// tries, as [unlockWithBiometrics] does; [locked] is left as it is.
+  Future<bool> checkBiometrics(String reason) async {
+    if (!_biometricsOn) return false;
+    final ok = await biometrics.authenticate(reason);
+    if (ok) await _saveFails(0, null);
+    return ok;
+  }
+
   Future<void> setBiometrics({required bool on}) async {
     _biometricsOn = on;
     await _saveSettings();

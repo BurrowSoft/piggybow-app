@@ -331,6 +331,31 @@ void main() {
     expect(lock.locked, isFalse);
   });
 
+  test('checkBiometrics: only when turned on; a pass clears the wrong tries '
+      'and never unlocks or locks', () async {
+    final lock = make();
+    await lock.setPin('2468');
+    expect(await lock.checkBiometrics('Turn off'), isFalse, reason: 'off');
+    expect(bio.asked, 0);
+    await lock.setBiometrics(on: true);
+    for (var i = 0; i < AppLock.maxTries; i++) {
+      await lock.checkPin('1111');
+    }
+    expect(lock.waitRemaining, isNotNull, reason: 'a wait first');
+    bio.pass = false;
+    expect(await lock.checkBiometrics('Turn off'), isFalse);
+    expect(lock.waitRemaining, isNotNull, reason: 'a failed check clears nothing');
+    bio.pass = true;
+    expect(await lock.checkBiometrics('Turn off'), isTrue);
+    expect(bio.asked, 2);
+    expect(lock.waitRemaining, isNull, reason: 'a pass clears the wrong tries');
+    expect(lock.locked, isFalse, reason: 'open before, open after');
+    // Locked: a check still doesn't unlock.
+    lock.lockNow();
+    expect(await lock.checkBiometrics('Turn off'), isTrue);
+    expect(lock.locked, isTrue, reason: 'checking never unlocks');
+  });
+
   test('a lock left by an earlier install (iOS Keychain) is cleared on the '
       'first run', () async {
     await make().setPin('2468');
