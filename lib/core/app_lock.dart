@@ -422,17 +422,28 @@ class AppLock extends ChangeNotifier {
   /// other: setPin, clear(), eraseAll() and the v3 rewrite ([_migrate]), so
   /// a rewrite that runs late can never undo a PIN changed or a lock turned
   /// off just before it.
-  Future<void> _writes = Future<void>.value();
+  ///
+  /// No future is kept while nothing is queued: a job then starts at once,
+  /// in its caller's zone (a future made in one zone and waited on from
+  /// another can wait forever: a test's fake clock against real async).
+  Future<void>? _writes;
 
   Future<T> _serial<T>(Future<T> Function() job) {
-    final run = _writes.then((_) => job());
-    _writes = run.then<void>((_) {}, onError: (Object _) {});
+    final before = _writes;
+    final run = before == null ? Future<T>.sync(job) : before.then((_) => job());
+    late final Future<void> tail;
+    tail = run
+        .then<void>((_) {}, onError: (Object _) {})
+        .whenComplete(() {
+          if (identical(_writes, tail)) _writes = null;
+        });
+    _writes = tail;
     return run;
   }
 
   /// Done when every queued write is (tests).
   @visibleForTesting
-  Future<void> get writesDone => _writes;
+  Future<void> get writesDone => _writes ?? Future<void>.value();
 
   /// The last PIN check couldn't read the stored PIN, or couldn't keep its
   /// count (a locked iPhone): "try again in a moment", never

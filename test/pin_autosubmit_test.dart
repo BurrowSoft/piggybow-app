@@ -244,7 +244,8 @@ void main() {
       await tester.tap(byId('pin-key-ok'));
       await settle(tester);
       expect(lock.locked, isFalse);
-      await tester.runAsync(() => lock.writesDone);
+      // The rewrite ran in the pumps above (a memory store).
+      await tester.pump();
       expect(secrets.values['app_lock.pin_hash'], startsWith('v3:4:'));
 
       lock.lockNow();
