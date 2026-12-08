@@ -1,4 +1,7 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_lock.dart';
 import 'package:piggybow/l10n/gen/app_localizations.dart';
@@ -64,8 +67,8 @@ void main() {
       expect(node('pin-key-$d'), findsOne, reason: 'pin-key-$d in the tree');
       final k = data('pin-key-$d');
       expect(k.label, '$d');
-      expect(k.hasFlag(SemanticsFlag.isButton), isTrue, reason: '$d');
-      expect(k.hasFlag(SemanticsFlag.isEnabled), isTrue, reason: '$d');
+      expect(k.flagsCollection.isButton, isTrue, reason: '$d');
+      expect(k.flagsCollection.isEnabled, Tristate.isTrue, reason: '$d');
       expect(k.hasAction(SemanticsAction.tap), isTrue, reason: '$d: a tap');
     }
     final delete = data('pin-key-delete');
@@ -106,11 +109,10 @@ void main() {
     );
     for (var d = 0; d < 10; d++) {
       final k = data('pin-key-$d');
-      expect(k.hasFlag(SemanticsFlag.hasEnabledState), isTrue, reason: '$d');
-      expect(k.hasFlag(SemanticsFlag.isEnabled), isFalse, reason: '$d: off');
+      expect(k.flagsCollection.isEnabled, Tristate.isFalse, reason: '$d: off');
       expect(k.hasAction(SemanticsAction.tap), isFalse, reason: '$d: no tap');
     }
-    expect(data('pin-key-ok').hasFlag(SemanticsFlag.isEnabled), isFalse);
+    expect(data('pin-key-ok').flagsCollection.isEnabled, Tristate.isFalse);
     expect(data('pin-key-delete').hasAction(SemanticsAction.tap), isTrue);
     // The ticking countdown stops with the screen.
     await tester.pumpWidget(const SizedBox());
