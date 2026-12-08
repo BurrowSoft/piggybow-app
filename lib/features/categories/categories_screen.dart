@@ -105,7 +105,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   /// A new category of your own, or another name or icon for one: Plus's.
   Future<void> _open(String location) async {
     if (!await requirePlus(context) || !mounted) return;
-    await context.push<String>(location);
+    // Back from it says "Back to Categories" (F-BACK-MULTI).
+    await context.push<String>(
+      location,
+      extra: AppLocalizations.of(context).categoriesTitle,
+    );
   }
 
   @override
