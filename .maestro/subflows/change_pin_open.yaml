@@ -1,6 +1,6 @@
 # With the lock on and the app unlocked: Change PIN (#241), its first step
 # (the current PIN). From Me → App lock (its own screen) when that page isn't
-# already open (set_lock_1357 ends on it); else straight from it.
+# already open (set_lock_1357 ends on Me, its row "On"); else straight from it.
 # env: CURRENT = the first step's title, regex-escaped (lockChangeCurrent;
 # "Enter your current PIN" in en)
 appId: ${APP_ID}
