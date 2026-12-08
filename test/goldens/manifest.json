@@ -1,7 +1,7 @@
 {
-  "source_sha": "bc57c1b17946e693792c7897fb0fd06b27017a6b",
-  "ref": "bc57c1b17946e693792c7897fb0fd06b27017a6b",
-  "run_id": "48021819908",
+  "source_sha": "e371b6fa4c957585983dae3ac7f090554b7c3786",
+  "ref": "e371b6fa4c957585983dae3ac7f090554b7c3786",
+  "run_id": "48071185643",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -2880,8 +2880,8 @@
       "file": "lock-off_current-de_light_320x2.png",
       "state": "LO1",
       "test": "LO1 in de: Turn off app lock fits (320 dp, text ×2, light)",
-      "sha256": "822aeb59b41c0a5dc329d4259f6f9f8d626b7ba847073592be2d41d8ac3a4ddc",
-      "bytes": 136607,
+      "sha256": "1f6e6a1dc7886d28cbc0572028af8ffa5fbad1cda52f4ea63668181c33b43343",
+      "bytes": 136369,
       "width": 960,
       "height": 2340
     },
@@ -2889,8 +2889,8 @@
       "file": "lock-off_current-fr_light_320x2.png",
       "state": "LO1",
       "test": "LO1 in fr: Turn off app lock fits (320 dp, text ×2, light)",
-      "sha256": "b1b0ab1815fc3b6aa6ea6583f40bd9773290ce84e56e9322a2ff659b8a730416",
-      "bytes": 144765,
+      "sha256": "171fb2a00cf0a4c0c7a07f43c3852347c376860b4cd83bb71b8bcce8f6df9760",
+      "bytes": 144542,
       "width": 960,
       "height": 2340
     },
@@ -2898,8 +2898,8 @@
       "file": "lock-off_current_dark_320x2.png",
       "state": "LO1",
       "test": "LO1 Turn off app lock: the current PIN first (320 dp, text ×2, dark)",
-      "sha256": "058458e3bcddc175b171f5bdb49c26b42abb4ad5c867ae2c85b9deb9d4fd8553",
-      "bytes": 129117,
+      "sha256": "b69a26e3727a874108dc916d01e12041456127c1b01d083e6f0ed8438643dbee",
+      "bytes": 128921,
       "width": 960,
       "height": 2340
     },
@@ -2907,8 +2907,8 @@
       "file": "lock-off_current_light_320x2.png",
       "state": "LO1",
       "test": "LO1 Turn off app lock: the current PIN first (320 dp, text ×2, light)",
-      "sha256": "885a68d5c652c07abe346edaf188827a6558ebf6fea51f8d21fee42ce5959d87",
-      "bytes": 126932,
+      "sha256": "6e266e4e9c0cee6b432c04c5fdf6eb453a35f036caffb944b5347d6a56e50c3f",
+      "bytes": 126719,
       "width": 960,
       "height": 2340
     },
@@ -2916,8 +2916,8 @@
       "file": "lock-off_wait_dark_320x2.png",
       "state": "LO3",
       "test": "LO3 Turn off app lock: the wait after five wrong (320 dp, text ×2, dark)",
-      "sha256": "b352824cf8c42ab0bd732650bb1c980a12d7b7e654efce04ab48344da4a2053a",
-      "bytes": 148907,
+      "sha256": "b212aba93d3a58e5729d5f6ea2da9d684faf19144357fa86bba6766fae071063",
+      "bytes": 150610,
       "width": 960,
       "height": 2340
     },
@@ -2925,8 +2925,8 @@
       "file": "lock-off_wait_light_320x2.png",
       "state": "LO3",
       "test": "LO3 Turn off app lock: the wait after five wrong (320 dp, text ×2, light)",
-      "sha256": "a026ead382e92ddc26d3f6c7fabb1bd9b727428a8fee58ed59a99c455f754cc1",
-      "bytes": 146988,
+      "sha256": "f806575d26f471aee53c33005da350c8d9ce8cc09a6f51ea8f80426de1146949",
+      "bytes": 148601,
       "width": 960,
       "height": 2340
     },
@@ -2934,8 +2934,8 @@
       "file": "lock-off_wrong_dark_320x2.png",
       "state": "LO2",
       "test": "LO2 Turn off app lock: a wrong PIN (320 dp, text ×2, dark)",
-      "sha256": "6b88fe943a2d486b065cdc7c27194fc2dfb78ff0219250ef1d46ffcfb6205564",
-      "bytes": 146446,
+      "sha256": "ae0f17a74b573e2aa60847765ba66ed6750f9e1f33687a766151ab098f1b4def",
+      "bytes": 146226,
       "width": 960,
       "height": 2340
     },
@@ -2943,8 +2943,8 @@
       "file": "lock-off_wrong_light_320x2.png",
       "state": "LO2",
       "test": "LO2 Turn off app lock: a wrong PIN (320 dp, text ×2, light)",
-      "sha256": "55d82a6caaef7be458a7a8b188e00ed521e7d6dfe9a13da18c6d6fc422e4b5f1",
-      "bytes": 144379,
+      "sha256": "b0d171d111582cf7dd1299e1e2953eda14363af369f68c6120fa7850b62945bf",
+      "bytes": 144150,
       "width": 960,
       "height": 2340
     },
@@ -3006,8 +3006,8 @@
       "file": "lock_key-keyboard_dark_320x2.png",
       "state": "FR10",
       "test": "FR10 the lock's keypad, a key focused with a keyboard (320 dp, text ×2, dark)",
-      "sha256": "fe5c28d2c615a5b0cc4ebd4fd41dc8e1d58173847c0a1e668ca775506e939ab6",
-      "bytes": 116120,
+      "sha256": "58b545aa41dc898718b89160b3ccba1bcc5b976d4fe263d372295f92255c74c4",
+      "bytes": 115906,
       "width": 960,
       "height": 2340
     },
@@ -3015,8 +3015,8 @@
       "file": "lock_key-keyboard_light_320x2.png",
       "state": "FR10",
       "test": "FR10 the lock's keypad, a key focused with a keyboard (320 dp, text ×2, light)",
-      "sha256": "803efd22ecb13c21d6bb5b7bb5861230898c46ec7dabbf1cf75f5dc2cbf6e78b",
-      "bytes": 113221,
+      "sha256": "c81fa59b4d610e4847ed06e033c24205eea85f7e3e2eb8fe1cf5e0f4a905b60a",
+      "bytes": 112981,
       "width": 960,
       "height": 2340
     },
@@ -3039,11 +3039,29 @@
       "height": 2340
     },
     {
+      "file": "lock_pin-v2-typed_dark_320x2.png",
+      "state": "L1c",
+      "test": "L1c a PIN from before: 6 dots, and OK checks it (320 dp, text ×2, dark)",
+      "sha256": "c062870a275285bc4d87d1b92d618b944bf606cb3525348763c4b13afc570dab",
+      "bytes": 109055,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock_pin-v2-typed_light_320x2.png",
+      "state": "L1c",
+      "test": "L1c a PIN from before: 6 dots, and OK checks it (320 dp, text ×2, light)",
+      "sha256": "c683398690403cad210f65fe55e3557c3011f6263c5796d621174c957f68ec48",
+      "bytes": 106417,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "lock_pin-wrong_dark_320x2.png",
       "state": "L1b",
       "test": "L1b a wrong PIN, said gently (320 dp, text ×2, dark)",
-      "sha256": "99824118edddc5d2e613efc15c42aea4465090beb8da65b220bc627cd075c8c5",
-      "bytes": 125304,
+      "sha256": "0beee0cac6fd78609ff618c59396b11616e50262190312e307e9407379b7820b",
+      "bytes": 125072,
       "width": 960,
       "height": 2340
     },
@@ -3051,8 +3069,8 @@
       "file": "lock_pin-wrong_light_320x2.png",
       "state": "L1b",
       "test": "L1b a wrong PIN, said gently (320 dp, text ×2, light)",
-      "sha256": "9b23e1fc2cd607d45dc1bf3a57cd17fef3a2a480644add2c784fd72280d94566",
-      "bytes": 122994,
+      "sha256": "753246c3cb7ccd1500310829248ccf3cc35f0fc2736bf319ca8cad493ebb603a",
+      "bytes": 122739,
       "width": 960,
       "height": 2340
     },
@@ -3060,8 +3078,8 @@
       "file": "lock_pin_dark_320x2.png",
       "state": "L1",
       "test": "L1 the lock screen (320 dp, text ×2, dark)",
-      "sha256": "0522c03a022a00553c2a30a5754f6a73a48305e1be8fd348c487e9380422f76d",
-      "bytes": 108382,
+      "sha256": "1eb38e8b8e22e0fe67ab45d008278346d294d237f499e95bf753f748b3803e70",
+      "bytes": 108176,
       "width": 960,
       "height": 2340
     },
@@ -3069,8 +3087,8 @@
       "file": "lock_pin_light_320x2.png",
       "state": "L1",
       "test": "L1 the lock screen (320 dp, text ×2, light)",
-      "sha256": "eaaa386cd7ec769af9b3f6cdb3d3b44e1889e53a7f2fb15bfab00b8aea42e9f3",
-      "bytes": 105581,
+      "sha256": "b910cba335ca989343d4a8b11afa1c465c612addb9633386d338455450239a33",
+      "bytes": 105347,
       "width": 960,
       "height": 2340
     },
@@ -4056,11 +4074,29 @@
       "height": 600
     },
     {
+      "file": "pin-change_confirm_dark_320x2.png",
+      "state": "CP4",
+      "test": "CP4 Change PIN: the new PIN again, as many dots as the first entry (320 dp, text ×2, dark)",
+      "sha256": "98dabb766934993e175d827abaf7b605726185b218bb3ad87a75cee4d71f43db",
+      "bytes": 121849,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_confirm_light_320x2.png",
+      "state": "CP4",
+      "test": "CP4 Change PIN: the new PIN again, as many dots as the first entry (320 dp, text ×2, light)",
+      "sha256": "086815a90c8e83d7926f288593540641fb27c3299b247851e4f4c0367896b4bc",
+      "bytes": 119114,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "pin-change_current_dark_320x2.png",
       "state": "CP2",
       "test": "CP2 Change PIN: the current PIN (320 dp, text ×2, dark)",
-      "sha256": "c027424ca68cf2c38821125679b529da54b79ceb32d9e3bfd52ead5cf4a53da0",
-      "bytes": 128285,
+      "sha256": "6a11d3cc26ee17ced612a68448d6bab078378d5cda19aa38dd8ae88b472d14bd",
+      "bytes": 128082,
       "width": 960,
       "height": 2340
     },
@@ -4068,8 +4104,8 @@
       "file": "pin-change_current_light_320x2.png",
       "state": "CP2",
       "test": "CP2 Change PIN: the current PIN (320 dp, text ×2, light)",
-      "sha256": "2eca91ef00f1f4fe9ee2d1bc8ff01801f46c77db171707a096e978cfe793f774",
-      "bytes": 125953,
+      "sha256": "737e60d0876cad333b77256f62f1c818f48cb1b42374a2e638dd83b9f47e5534",
+      "bytes": 125731,
       "width": 960,
       "height": 2340
     },
@@ -4077,8 +4113,8 @@
       "file": "pin-change_wrong_dark_320x2.png",
       "state": "CP3",
       "test": "CP3 Change PIN: a wrong current PIN, said gently (320 dp, text ×2, dark)",
-      "sha256": "4fc9abc46721a6dbbe111836d9db60a814bd1d5e7d8422879407f2a4dabf191f",
-      "bytes": 145566,
+      "sha256": "07d4b7560bfacdbefd5339b13d271ae943463452dd4d78b486b548d4761fd9c2",
+      "bytes": 145351,
       "width": 960,
       "height": 2340
     },
@@ -4086,8 +4122,8 @@
       "file": "pin-change_wrong_light_320x2.png",
       "state": "CP3",
       "test": "CP3 Change PIN: a wrong current PIN, said gently (320 dp, text ×2, light)",
-      "sha256": "3683e2a5f37c201eb1945946d09c1c523bbf6e9449b8f016e5cfdce86afcd70f",
-      "bytes": 143375,
+      "sha256": "a470e69fc5a1af20a1620c0b88870f6ff4f3f1da2d689a16e84da29327dafbba",
+      "bytes": 143157,
       "width": 960,
       "height": 2340
     },
