@@ -1,19 +1,33 @@
 import AppIntents
 import Foundation
 
-/// Siri's "Add a spend in Piggybow" (iOS 16+): Siri asks "How much?", then
-/// the app opens on the Add sheet, Spent, with the amount said filled in.
-/// Nothing is saved by voice: the person checks the sheet and taps Save.
-/// Nothing leaves the phone through it: the amount goes to Flutter as said
-/// (text), and Dart reads it in the journal's currency, never as a float
-/// (lib/core/launch_actions.dart, lib/features/shell/home_shell.dart). An
-/// answer that isn't an amount opens the sheet empty.
+/// Siri's "Add a spend in Piggybow" (iOS 16+): Siri asks "How much?" with
+/// the app still in the background, then the app opens on the Add sheet,
+/// Spent, with the amount said filled in. Nothing is saved by voice: the
+/// person checks the sheet and taps Save. Nothing leaves the phone through
+/// it: the amount goes to Flutter as said (text), and Dart reads it in the
+/// journal's currency, never as a float (lib/core/launch_actions.dart,
+/// lib/features/shell/home_shell.dart). An answer that isn't an amount
+/// opens the sheet empty.
+///
+/// The app opens only once the amount is known, so nothing of it shows
+/// while Siri asks (with the app lock on, an empty cover did). iOS may ask
+/// first whether to continue in Piggybow: its own words, not the app's.
+/// Before iOS 16.4 there's no way to open it from here: the Add waits, and
+/// the sheet shows the next time the app opens.
 @available(iOS 16.0, *)
 struct AddSpendIntent: AppIntent {
   static var title: LocalizedStringResource = "Add a spend"
 
-  // The app opens to run it, after Siri's question.
-  static var openAppWhenRun: Bool = true
+  // Siri's question first, with the app in the background; perform() then
+  // brings it to the front.
+  static var openAppWhenRun: Bool = false
+
+  // iOS 26 and later: in the background, then to the front from perform().
+  @available(iOS 26.0, *)
+  static var supportedModes: IntentModes {
+    [.background, .foreground(.dynamic)]
+  }
 
   // The phone unlocked first; the app's own lock, if on, comes after.
   static var authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
@@ -23,10 +37,24 @@ struct AddSpendIntent: AppIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult {
+    if #available(iOS 26.0, *) {
+      try await continueInForeground(alwaysConfirm: false)
+      LaunchAction.ask(LaunchAction.voiceAddSpend, amount: amount)
+      return .result()
+    }
+    // Handed over first: it waits in LaunchAction for Flutter, which takes
+    // it once the app is in front.
     LaunchAction.ask(LaunchAction.voiceAddSpend, amount: amount)
+    if #available(iOS 16.4, *) {
+      throw needsToContinueInForegroundError()
+    }
     return .result()
   }
 }
+
+/// iOS 16.4 to 18: how perform() brings the app to the front.
+@available(iOS 16.4, *)
+extension AddSpendIntent: ForegroundContinuableIntent {}
 
 /// The phrases Siri knows, each with the app's name (AppShortcuts.strings
 /// has them in each language).
