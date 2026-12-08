@@ -135,7 +135,7 @@ void main() {
       await tester.revealId('me-categories');
       await tester.tapId('me-categories');
       tester.expectScreen('categories-screen');
-      await tabUntil(tester, (f) => f.findAncestorWidgetOfExactType<BackButton>() != null);
+      await tabUntil(tester, (f) => inTestId(f, 'categories-back'));
       await expectLayoutGolden(
         tester,
         c,

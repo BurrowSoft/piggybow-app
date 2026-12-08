@@ -10,6 +10,7 @@ import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
 import '../plus/plus_screen.dart';
+import '../shell/piggybow_back.dart';
 
 /// Me → Categories: what the Add sheet offers for a spend. The built-ins can
 /// be hidden and shown again, by everyone, and never renamed. Your own (Plus,
@@ -117,7 +118,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     return TestId.container(
       'categories-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.categoriesTitle)),
+        appBar: AppBar(
+          title: AppBarTitle(l10n.categoriesTitle),
+          leadingWidth: 64,
+          leading: PiggybowBack(id: 'categories-back', to: l10n.tabMe),
+        ),
         body: hidden == null
             ? const SizedBox.shrink()
             : ListView(

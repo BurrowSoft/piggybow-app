@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/app_dates.dart';
 import '../../core/clock.dart';
+import '../../core/fit_text.dart';
 import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -10,6 +11,7 @@ import '../../journal/goal.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
+import '../shell/piggybow_back.dart';
 
 /// Me → Reached goals: every goal reached, the latest first, each with the
 /// day it was reached; a tap opens its read-only detail. For everyone, in
@@ -58,7 +60,11 @@ class _ReachedGoalsScreenState extends State<ReachedGoalsScreen> {
     return TestId.container(
       'reached-goals-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.reachedGoalsTitle)),
+        appBar: AppBar(
+          title: AppBarTitle(l10n.reachedGoalsTitle),
+          leadingWidth: 64,
+          leading: PiggybowBack(id: 'reached-goals-back', to: l10n.tabMe),
+        ),
         body: goals == null
             ? const SizedBox.shrink()
             : ListView(

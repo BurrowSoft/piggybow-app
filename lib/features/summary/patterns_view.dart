@@ -14,6 +14,7 @@ import '../../session/session_scope.dart';
 import '../../summary/patterns.dart';
 import '../../summary/summary.dart';
 import '../plus/plus_screen.dart';
+import '../shell/piggybow_back.dart';
 
 // Feature 20, Patterns (a Plus perk; specs/insights-plan.md): the card at
 // the end of Summary and its own screen. With Plus, how spends felt over the
@@ -314,7 +315,11 @@ class _PatternsScreenState extends State<PatternsScreen> {
     return TestId.container(
       'patterns-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.sumPatterns)),
+        appBar: AppBar(
+          title: AppBarTitle(l10n.sumPatterns),
+          leadingWidth: 64,
+          leading: PiggybowBack(id: 'patterns-back', to: l10n.tabSummary),
+        ),
         body: entries == null
             ? const SizedBox.shrink()
             : ListenableBuilder(
