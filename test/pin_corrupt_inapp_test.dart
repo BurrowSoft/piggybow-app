@@ -138,7 +138,7 @@ void main() {
 
   for (final MapEntry(key: page, value: open) in pages.entries) {
     group(page, () {
-      testWidgets('a damaged stored PIN: "couldn\'t check", and then the '
+      testWidgets('a damaged stored PIN: "can\'t be read", and then the '
           'lock screen\'s "Forgot PIN?"', (tester) async {
         final store = MemorySecretStore();
         final s = await onMeLock(tester, store: store, bio: FakeBiometrics()..has = false);
@@ -146,7 +146,8 @@ void main() {
         expect(byId('pin-forgot'), findsNothing, reason: 'nothing checked yet');
         store.values[_hashKey] = _damaged;
         await typePin(tester, '2468');
-        expect(find.text(l10n.lockReadRetry), findsOneWidget);
+        expect(find.text(l10n.lockPinUnreadable), findsOneWidget);
+        expect(find.text(l10n.lockReadRetry), findsNothing, reason: 'not "in a moment"');
         expect(byId('pin-forgot'), findsOneWidget);
         expect(
           find.descendant(of: byId('pin-forgot'), matching: find.text(l10n.lockForgot)),
@@ -170,6 +171,7 @@ void main() {
             await typePin(tester, '1111');
           }
           expect(find.text(l10n.lockReadRetry), findsOneWidget);
+          expect(find.text(l10n.lockPinUnreadable), findsNothing);
           expect(byId('pin-forgot'), findsNothing);
           expect(find.text(l10n.lockForgot), findsNothing);
         });

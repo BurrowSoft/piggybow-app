@@ -490,9 +490,12 @@ class _LockBodyState extends State<_LockBody> {
     if (!mounted || ok) return;
     final l10n = AppLocalizations.of(context);
     setState(
-      // The PIN couldn't be checked just now (a locked iPhone): not a
+      // A stored PIN that can't be read says so (Forgot PIN is the way
+      // out); one that couldn't be checked just now (a locked iPhone): not a
       // wrong attempt, so no "Wrong PIN".
-      () => _error = widget.lock.couldNotCheck
+      () => _error = widget.lock.pinDamaged
+          ? l10n.lockPinUnreadable
+          : widget.lock.couldNotCheck
           ? l10n.lockReadRetry
           : widget.lock.waitRemaining == null
           ? l10n.lockWrongPin

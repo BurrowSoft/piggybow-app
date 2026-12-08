@@ -40,6 +40,7 @@
   "lockForgot": "PIN vergessen?",
   "lockWrongPin": "Falsche PIN. Versuche es noch einmal.",
   "lockReadRetry": "Konnte gerade nicht prüfen. Versuche es gleich noch einmal.",
+  "lockPinUnreadable": "Deine gespeicherte PIN kann nicht gelesen werden.",
   "lockWait": "{seconds, plural, =1{Versuche es in 1 Sekunde noch einmal} other{Versuche es in {seconds} Sekunden noch einmal}}",
   "lockUseBiometrics": "Fingerabdruck oder Gesicht verwenden",
   "lockUseFaceId": "Face ID verwenden",

@@ -329,7 +329,9 @@ class _CurrentPinStepState extends State<CurrentPinStep> {
     setState(() {
       // As on the lock screen: not a wrong attempt when it couldn't be
       // checked; the countdown instead of "Wrong PIN" once it waits.
-      _error = lock.couldNotCheck
+      _error = lock.pinDamaged
+          ? l10n.lockPinUnreadable
+          : lock.couldNotCheck
           ? l10n.lockReadRetry
           : lock.waitRemaining == null
           ? l10n.lockWrongPin

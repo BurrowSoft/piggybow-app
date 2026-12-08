@@ -159,7 +159,7 @@ void main() {
     });
   }
 
-  // F-PIN-CORRUPT-INAPP: a stored PIN this app can't read. "Couldn't check",
+  // F-PIN-CORRUPT-INAPP: a stored PIN this app can't read: "can't be read",
   // and under the pad the lock screen's "Forgot PIN?" (LO5), English at
   // 320 dp ×2, light.
   testWidgets('LO5 a damaged PIN: "Forgot PIN?" under the pad ($tight)', (
@@ -169,7 +169,7 @@ void main() {
     (lock.store as MemorySecretStore).values['app_lock.pin_hash'] =
         'v9:not-a-pin';
     await enter(tester, '2468');
-    expect(find.text(en.lockReadRetry), findsOneWidget);
+    expect(find.text(en.lockPinUnreadable), findsOneWidget);
     await tester.revealId('pin-forgot');
     expect(
       find.descendant(of: byId('pin-forgot'), matching: find.text(en.lockForgot)),

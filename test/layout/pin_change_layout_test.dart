@@ -181,7 +181,7 @@ void main() {
     });
   }
 
-  // F-PIN-CORRUPT-INAPP: a stored PIN this app can't read. "Couldn't check",
+  // F-PIN-CORRUPT-INAPP: a stored PIN this app can't read: "can't be read",
   // and under the pad the lock screen's "Forgot PIN?" (CP5): English, German
   // and French at 320 dp ×2, light.
   for (final lang in ['en', 'de', 'fr']) {
@@ -203,7 +203,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       await tester.pumpAndSettle();
-      expect(find.text(l10n.lockReadRetry), findsOneWidget);
+      expect(find.text(l10n.lockPinUnreadable), findsOneWidget);
       await tester.revealId('pin-forgot');
       expect(
         find.descendant(of: byId('pin-forgot'), matching: find.text(l10n.lockForgot)),
