@@ -101,8 +101,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The App lock switch's value; the App lock page may be under the
+  /// lock-off page (offstage), so it's found there too.
+  bool switchValue(WidgetTester tester) => tester
+      .widget<SwitchListTile>(
+        find.descendant(
+          of: find.bySemanticsIdentifier('me-app-lock', skipOffstage: false),
+          matching: find.byType(SwitchListTile, skipOffstage: false),
+        ),
+      )
+      .value;
+
   void expectStillOn(WidgetTester tester, AppLock lock) {
     expect(lock.enabled, isTrue, reason: 'the lock is still on');
+    expect(switchValue(tester), isTrue, reason: 'the switch still shows on');
     expect(find.text(l10n.lockOffDone), findsNothing);
   }
 
@@ -111,13 +123,7 @@ void main() {
     expect(byId('lock-off-screen'), findsNothing);
     expect(lock.enabled, isFalse, reason: 'the lock is off');
     expect(find.text(l10n.lockOffDone), findsOneWidget, reason: 'the snack');
-    expect(
-      tester.widget<SwitchListTile>(
-        find.descendant(of: byId('me-app-lock'), matching: find.byType(SwitchListTile)),
-      ).value,
-      isFalse,
-      reason: 'the switch shows off',
-    );
+    expect(switchValue(tester), isFalse, reason: 'the switch shows off');
   }
 
   testWidgets('1. the switch off asks for the current PIN; the lock stays '
@@ -143,10 +149,17 @@ void main() {
 
   testWidgets('3. the right PIN: off, "App lock is off.", the switch off; '
       'never locked on the way', (tester) async {
-    final lock = await onMeLock(tester);
+    final store = MemorySecretStore();
+    final lock = await onMeLock(tester, store: store);
+    expect(store.values.keys, contains('app_lock.pin_hash'), reason: 'presence first');
     await switchOff(tester);
     await type(tester, '2468');
     expectOff(tester, lock);
+    expect(
+      store.values.keys.where((k) => k.startsWith('app_lock.')),
+      isEmpty,
+      reason: 'nothing of the lock left in the store',
+    );
     expect(lock.locked, isFalse);
     expect(byId('me-lock-change'), findsNothing, reason: 'Change PIN only while on');
   });
@@ -236,6 +249,8 @@ void main() {
     final bio = FakeBiometrics();
     final lock = await onMeLock(tester, bio: bio);
     await switchOff(tester);
+    tester.expectScreen('lock-off-screen');
+    expect(byId('pin-dots'), findsOneWidget, reason: 'presence first: the pad');
     expect(bio.asked, 0);
     expect(byId('lock-off-biometrics'), findsNothing);
     expectStillOn(tester, lock);
