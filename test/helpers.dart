@@ -532,11 +532,12 @@ Future<void> useV2Pin(AppLock lock, String pin) async {
 }
 
 /// How many digits the PIN pad's dots hold: their label, the count (never
-/// the digits). Read from the widget, so it works with semantics off too.
+/// the digits). Read from the widget, so it works with semantics off too;
+/// the pad on top when two are up (a step switching, a route below).
 String pinDotsHeld(WidgetTester tester) => tester
     .widget<Semantics>(
       find.descendant(
-        of: byId('pin-dots'),
+        of: byId('pin-dots').last,
         matching: find.byWidgetPredicate(
           (w) => w is Semantics && w.properties.label != null,
         ),
