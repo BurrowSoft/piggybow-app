@@ -1,0 +1,83 @@
+appId: ${APP_ID}
+name: "PR 254 LO-5 - 5 wrong PINs on Turn off app lock start the wait there; it holds after Back and in again, and on the lock screen after the background (the right PIN refused in it); after it 1357 opens and the lock is still on"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 1
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 2
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 3
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 4
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wait } }    # 5: the wait, on this page
+- takeScreenshot: lo-wait-on-page
+- tapOn:
+    id: lock-off-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertVisible:
+    id: me-app-lock
+    selected: true
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow: ../../subflows/pad_waits.yaml   # still waiting, in again
+- runFlow: ../../subflows/away_and_back.yaml
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow: ../../subflows/pad_waits.yaml   # the lock screen waits too
+# The right PIN, typed in the wait, opens nothing: the dots stay at 0 and
+# the lock screen stays.
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- assertVisible:
+    id: pin-dots
+    text: "0"
+- assertVisible:
+    id: lock-screen
+- takeScreenshot: lo-wait-on-lock
+- runFlow: ../../subflows/wait_over.yaml
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me|me-lock-screen|lock-off-screen"
+    timeout: 10000
+- assertNotVisible:
+    id: lock-screen
+# Still on: the App lock page's switch
+- runFlow:
+    when:
+      visible:
+        id: lock-off-screen
+    commands:
+      - tapOn:
+          id: lock-off-back
+- runFlow:
+    when:
+      notVisible:
+        id: me-lock-screen
+    commands:
+      - tapOn:
+          id: tab-me
+      - runFlow:
+          file: ../../subflows/reveal.yaml
+          env: { ID: me-lock }
+      - tapOn:
+          id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+    timeout: 10000
+- assertVisible:
+    id: me-app-lock
+    selected: true

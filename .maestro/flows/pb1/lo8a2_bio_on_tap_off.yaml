@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 254 LO-8/9 start, part 2 - back on App lock: the lock on, the fingerprint switch on; App lock's switch tapped off (Turn off app lock and its prompt follow)"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Ends right after the tap: the page's fingerprint prompt opens over it, and
+# the script reads and answers it from a dump.
+---
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 10000
+- assertVisible:
+    id: me-lock-biometrics
+    selected: true
+- tapOn:
+    id: me-app-lock

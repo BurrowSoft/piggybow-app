@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: "PR 254 LO-2 - a wrong PIN on Turn off app lock: Wrong PIN, the lock stays on (the switch, then a cold start)"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }
+- takeScreenshot: lo-wrong
+- tapOn:
+    id: lock-off-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertVisible:
+    id: me-app-lock
+    selected: true                              # still on
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow: ../../subflows/unlock_1357.yaml
+- assertNotVisible:
+    id: lock-screen

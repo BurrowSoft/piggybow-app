@@ -1,0 +1,56 @@
+appId: ${APP_ID}
+name: "PR 254 LO-10 - Turn off app lock in ${LANG_TAG}: the page title and the snack from the app's own ARB, whole; the English title absent (the language took); shots for UX"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Run by group-lockoff.sh after pm clear + the app's language set. All strings
+# come in regex-escaped from the ARB: SETPIN (lockSetPin), CONFIRM
+# (lockConfirmPin), CURRENT (lockChangeCurrent), TITLE (lockOffTitle), DONE
+# (lockOffDone).
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+    timeout: 10000
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible: "${SETPIN}"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "${CONFIRM}"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:                            # back on App lock, the lock on
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "${CURRENT}" }
+- assertVisible: "${TITLE}"
+- assertNotVisible: "Turn off app lock"        # en: the language took
+- takeScreenshot: lo-page-${LANG_TAG}
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: ".*${DONE}.*"
+    timeout: 10000
+- takeScreenshot: lo-off-${LANG_TAG}
+- assertVisible:
+    id: me-app-lock
+    selected: false

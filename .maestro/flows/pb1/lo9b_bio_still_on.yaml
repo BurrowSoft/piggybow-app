@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+name: "PR 254 LO-9 middle - after a finger that isn't enrolled and the prompt cancelled: still on Turn off app lock, nothing typed, the fingerprint button there; tapped, it asks again"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Ends with the prompt asked again: the script reads it from a dump and
+# cancels it.
+---
+- extendedWaitUntil:
+    visible:
+      id: lock-off-screen
+    timeout: 10000
+- assertNotVisible: "App lock is off\\."
+- assertVisible:
+    id: pin-dots
+    text: "0"
+- assertVisible:
+    id: lock-off-biometrics
+- takeScreenshot: lo-bio-failed
+- tapOn:
+    id: lock-off-biometrics

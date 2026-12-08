@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+name: "PR 254 LO-9 end - the prompt cancelled again: Back leaves the lock on; the app's fingerprint switch off asks nothing; then Turn off app lock has no prompt and no fingerprint button, and 1357 turns the lock off"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+---
+- extendedWaitUntil:
+    visible:
+      id: lock-off-screen
+    timeout: 10000
+- tapOn:
+    id: lock-off-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertVisible:
+    id: me-app-lock
+    selected: true                             # the failed and cancelled prompts changed nothing
+- tapOn:
+    id: me-lock-biometrics                     # off: stricter, so straight through
+- assertVisible:
+    id: me-lock-biometrics
+    selected: false
+- assertNotVisible:
+    id: lock-off-screen
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- assertNotVisible:
+    id: lock-off-biometrics
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "App lock is off\\."
+    timeout: 5000
+- assertVisible:
+    id: me-app-lock
+    selected: false

@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+name: "PR 254 LO-3 - the right PIN turns the lock off: back on App lock, App lock is off., the switch off; no lock screen after the background or a cold start"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "App lock is off\\."               # lockOffDone, the snack
+    timeout: 5000
+- takeScreenshot: lo-off-snack
+- assertVisible:
+    id: me-app-lock
+    selected: false
+- assertNotVisible:
+    id: me-lock-change                          # only while the lock is on
+- runFlow: ../../subflows/away_and_back.yaml
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertNotVisible:
+    id: lock-screen
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 20000
+- assertNotVisible:
+    id: lock-screen

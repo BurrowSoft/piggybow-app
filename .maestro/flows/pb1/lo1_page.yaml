@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "PR 254 LO-1 - the switch tapped off opens Turn off app lock: the current-PIN pad, no Forgot PIN"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Run by group-lockoff.sh (en). A fresh install, the lock on with 1357. Ends
+# on the page: the script then dumps it for LO-11.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- assertVisible: "Turn off app lock"            # lockOffTitle
+- assertNotVisible: ".*Forgot PIN\\?.*"         # no Forgot PIN on this page
+- assertVisible:
+    id: lock-off-back
+- assertVisible:
+    id: pin-dots
+    text: "0"
+- assertNotVisible:
+    id: lock-off-biometrics                     # the app's biometrics are off
+- takeScreenshot: lo-page

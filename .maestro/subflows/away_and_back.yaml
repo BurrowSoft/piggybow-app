@@ -1,0 +1,7 @@
+# The app to the background (Home) and back, without a cold start: the
+# lock's own resume rule decides (Lock after, Immediately by default).
+appId: ${APP_ID}
+---
+- pressKey: Home
+- launchApp:
+    stopApp: false

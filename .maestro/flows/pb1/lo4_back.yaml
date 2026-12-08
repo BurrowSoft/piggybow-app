@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+name: "PR 254 LO-4 - Back from Turn off app lock (its arrow, then Android back) changes nothing: the switch on, no snack; the background and a cold start still lock"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- tapOn:
+    id: lock-off-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertVisible:
+    id: me-app-lock
+    selected: true
+- assertNotVisible: "App lock is off\\."
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- assertVisible:
+    id: me-app-lock
+    selected: true
+- assertNotVisible: "App lock is off\\."
+- runFlow: ../../subflows/away_and_back.yaml
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow: ../../subflows/unlock_1357.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow: ../../subflows/unlock_1357.yaml
+- assertNotVisible:
+    id: lock-screen

@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+name: "PR 254 LO-6 - 3 wrong PINs on Turn off app lock and 2 on the lock screen add up to the 5 that start the wait (the 4th still just Wrong PIN); after it 1357 opens"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 1
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 2
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 3
+- tapOn:
+    id: lock-off-back
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 4: still a plain Wrong PIN
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wait } }    # 5: the wait
+- takeScreenshot: lo-shared-wait
+- runFlow: ../../subflows/wait_over.yaml
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 10000
+- assertNotVisible:
+    id: lock-screen

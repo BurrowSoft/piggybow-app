@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "PR 254 LO-0 control - master's APK: App lock's switch tapped off turns the lock off at once, no Turn off page"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Run by group-lockoff.sh on the master APK (upgrade_from). This is the
+# behaviour #254 replaces; LO-1 asserts the page on the head.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 10000
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: false
+    timeout: 5000
+- assertNotVisible:
+    id: lock-off-screen
+- takeScreenshot: lo0-master-off

@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+name: "PR 254 LO-8/9 start - a fresh install, App lock's switch on, 1357 twice: with a print on the phone, the setup then asks for the fingerprint"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Run by group-lockoff.sh after it enrolled finger 1 on the emulator. Ends
+# right after the second 1357: the setup's system prompt (PinSetupPage, when
+# biometrics are available) is answered by the script with finger 1, which
+# turns the app's fingerprint switch on.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+    timeout: 10000
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: pin-setup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Enter it again"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }

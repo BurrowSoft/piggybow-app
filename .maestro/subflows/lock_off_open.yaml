@@ -1,0 +1,37 @@
+# With the lock on and the app unlocked: Me → App lock (its own page) when
+# that page isn't already open, then its switch tapped off → the Turn off
+# page (lock-off-screen, #254) with its PIN pad. Ends on that page.
+# set_lock_1357 ends on Me (its row "On"); after this subflow's Back the
+# App lock page is open, so both starts are handled.
+# env: CURRENT = the pad's title, regex-escaped (lockChangeCurrent;
+# "Enter your current PIN" in en)
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      notVisible:
+        id: me-lock-screen
+    commands:
+      - tapOn:
+          id: tab-me
+      - runFlow:
+          file: reveal.yaml
+          env: { ID: me-lock }
+      - tapOn:
+          id: me-lock
+      - extendedWaitUntil:
+          visible:
+            id: me-lock-screen
+          timeout: 10000
+- assertVisible:
+    id: me-app-lock
+    selected: true                       # on before the tap
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: lock-off-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible: ".*${CURRENT}.*"
+    timeout: 5000

@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+name: "PR 254 LO-7 - changes that make the lock stricter ask nothing: Lock after back to Immediately goes straight through (no Turn off page)"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Biometrics off (the other stricter change) is checked in LO-9, where the
+# emulator has a fingerprint and the app shows that switch.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock-after-oneMinute }
+- tapOn:
+    id: me-lock-after-oneMinute                # looser: asks nothing either, for now
+- assertVisible: { id: me-lock-after-oneMinute, selected: true }
+- assertNotVisible:
+    id: lock-off-screen
+- tapOn:
+    id: me-lock-after-immediately              # stricter: straight through
+- assertVisible: { id: me-lock-after-immediately, selected: true }
+- assertNotVisible:
+    id: lock-off-screen
+- assertVisible:
+    id: me-app-lock
+    selected: true

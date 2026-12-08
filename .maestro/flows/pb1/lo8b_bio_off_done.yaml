@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+name: "PR 254 LO-8 end - after the enrolled finger: back on App lock, App lock is off., the switch off; a cold start opens with no lock screen"
+tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+---
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "App lock is off\\."               # lockOffDone
+    timeout: 5000
+- takeScreenshot: lo-bio-off-snack
+- assertVisible:
+    id: me-app-lock
+    selected: false
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 20000
+- assertNotVisible:
+    id: lock-screen
