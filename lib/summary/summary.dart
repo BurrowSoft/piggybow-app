@@ -1,6 +1,6 @@
 // The Summary's numbers for one week (Monday to Sunday) or one calendar month (plan §3.7,
-// decision 29): totals, the category rows with whole percents that add up to 100 (largest
-// remainder; a share under 1% shows as "<1%"), the worth counts, the
+// decision 29): totals, the category rows with whole percents (largest remainder, each its
+// share rounded down or up; a share under 1% shows as "<1%"), the worth counts, the
 // plan bar (current week only), the period's label and whether the arrows can move.
 //
 // All maths is integers. Local dates are "YYYY-MM-DD" strings, so they compare as text.
@@ -74,7 +74,7 @@ class SummaryEntry {
 }
 
 /// A "By category" row: the category's spends in the period and its whole percent, by
-/// largest remainder (see [summarize]); 0 for a share under 1% ([underOne]).
+/// largest remainder (see [_sharePercents]); 0 for a share under 1% ([underOne]).
 class CategoryRow {
   const CategoryRow(this.id, this.amountMinor, this.percent);
 
@@ -207,15 +207,17 @@ int _floorPercent(int part, int whole) =>
     (BigInt.from(part) * BigInt.from(100) ~/ BigInt.from(whole)).toInt();
 
 /// Whole percents of [whole] for [parts] (in display order), by largest
-/// remainder, in exact integers (BigInt: right past 2^53).
+/// remainder, in exact integers (BigInt: right past 2^53). Every percent is
+/// its own share rounded down or up, never more (decision 185).
 ///
 /// A part under 1% of [whole] (part × 100 < whole) gets 0: the screen shows it
-/// as "<1%", so no small share is ever rounded up to look bigger. The others
-/// start at their floor, and the points still missing to the categorised total
-/// (100 when every spend has a category) go one each to the largest remainders;
-/// equal remainders go by display order. Only with about 100 or more tiny
-/// categories can the missing points outnumber the rows of 1% or more: then
-/// they go round and round in the same order until none is left.
+/// as "<1%". The others start at their floor, and the points missing to
+/// round(the sum of their shares), half up, go one each to the largest
+/// remainders; equal remainders go by display order. That target is at most
+/// the floors plus the number of non-zero remainders, so no row gets more
+/// than one point, and an exact whole share never moves. With no "<1%" row
+/// (and every spend in a category) the percents add up to exactly 100; with
+/// some, the total can be under 100, and the "<1%" rows are the gap.
 List<int> _sharePercents(List<int> parts, int whole) {
   if (whole == 0) return [for (final _ in parts) 0];
   final w = BigInt.from(whole);
@@ -223,10 +225,9 @@ List<int> _sharePercents(List<int> parts, int whole) {
   final percents = <int>[];
   final remainders = <BigInt>[];
   final big = <int>[];
-  var categorised = BigInt.zero;
+  var bigSum = BigInt.zero;
   for (final (i, part) in parts.indexed) {
     final scaled = BigInt.from(part) * hundred;
-    categorised += BigInt.from(part);
     if (scaled < w) {
       percents.add(0);
       remainders.add(BigInt.zero);
@@ -234,21 +235,21 @@ List<int> _sharePercents(List<int> parts, int whole) {
       percents.add((scaled ~/ w).toInt());
       remainders.add(scaled.remainder(w));
       big.add(i);
+      bigSum += BigInt.from(part);
     }
   }
-  if (big.isEmpty) return percents;
-  var missing = (categorised * hundred ~/ w).toInt() - percents.fold<int>(0, (t, p) => t + p);
+  final two = BigInt.two;
+  final target = ((two * bigSum * hundred + w) ~/ (two * w)).toInt();
+  var missing = target - percents.fold<int>(0, (t, p) => t + p);
   // Largest remainder first; equal remainders in display order.
   final byRemainder = [...big]..sort((a, b) {
       final c = remainders[b].compareTo(remainders[a]);
       return c != 0 ? c : a.compareTo(b);
     });
-  while (missing > 0) {
-    for (final i in byRemainder) {
-      if (missing == 0) break;
-      percents[i]++;
-      missing--;
-    }
+  for (final i in byRemainder) {
+    if (missing <= 0) break;
+    percents[i]++;
+    missing--;
   }
   return percents;
 }

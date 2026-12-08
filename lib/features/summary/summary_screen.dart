@@ -635,8 +635,8 @@ class _PlansCard extends StatelessWidget {
 }
 
 /// Spending by category, largest first: each with its total and its whole
-/// share of the period's spending (adding up to 100; "<1%" under 1%); the bars
-/// are scaled to the largest.
+/// share of the period's spending (rounded down or up, never more; "<1%" under
+/// 1%); the bars are scaled to the largest.
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.rows,

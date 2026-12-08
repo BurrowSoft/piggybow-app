@@ -314,8 +314,7 @@ void main() {
   });
 
   testWidgets(
-    'a share under 1%: "<1%" on screen, "less than 1%" read aloud; the '
-    'shown percents add up to 100',
+    'a share under 1%: "<1%" on screen, "less than 1%" read aloud',
     (tester) async {
       await open(
         tester,

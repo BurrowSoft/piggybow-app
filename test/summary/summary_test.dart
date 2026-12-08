@@ -234,7 +234,7 @@ void main() {
       expect(run([spend('gifts', 7)]).categories, const [CategoryRow('gifts', 7, 100)]);
     });
 
-    test('shares under 1% show as "<1%" (percent 0); the rest add up to 100', () {
+    test('shares under 1% show as "<1%" (percent 0); their points go to no one', () {
       // 40.00 home, 30.01 food, then seven categories of 0.20 each: about
       // 0.3% of 71.41 each.
       final s = run([
@@ -245,61 +245,82 @@ void main() {
       final under = s.categories.where((r) => r.underOne).toList();
       expect(under.map((r) => r.id), ['fun', 'gifts', 'groceries', 'health', 'other', 'shopping', 'transport']);
       expect(under.map((r) => r.percent).toSet(), {0});
-      // Exact 56.01 and 42.02: floors 56 and 42, the 2 missing points one each.
-      expect(s.categories.take(2), const [CategoryRow('home', 4000, 57), CategoryRow('food', 3001, 43)]);
-      expect(total(s), 100);
+      // Exact 56.01 and 42.02, round(98.04) = 98: nothing missing; the "<1%"
+      // rows are the gap to 100.
+      expect(s.categories.take(2), const [CategoryRow('home', 4000, 56), CategoryRow('food', 3001, 42)]);
+      expect(total(s), 98);
       // Exactly 1% is not under 1%.
       final one = run([spend('home', 99), spend('food', 1)]);
       expect(one.categories, const [CategoryRow('home', 99, 99), CategoryRow('food', 1, 1)]);
       expect(one.categories.last.underOne, isFalse);
     });
 
-    test('more missing points than rows of 1% or more: round and round in remainder order', () {
-      // 30.00 and 20.00, then 150 categories of 0.50: 24% and 16% exactly,
-      // 150 × 0.4% under 1%, so 60 points to share between 2 rows.
-      final ids = ['big-a', 'big-b', for (var i = 0; i < 150; i++) 'tiny-${i.toString().padLeft(3, '0')}'];
-      final s = summarize(
-        period: periodContaining(PeriodKind.week, s1Today),
-        today: s1Today,
-        entries: [spend('big-a', 3000), spend('big-b', 2000), for (final id in ids.skip(2)) spend(id, 50)],
-        planMinor: null,
-        locale: 'en_US',
-        categoryLabel: (id) => id,
-      );
-      expect(s.categories.take(2), const [CategoryRow('big-a', 3000, 54), CategoryRow('big-b', 2000, 46)]);
+    test('48.3% and 48.2% next to seven "<1%": 49 and 48, never 50 and 50', () {
+      final s = run([
+        spend('home', 483),
+        spend('food', 482),
+        for (final id in ['groceries', 'transport', 'shopping', 'fun', 'health', 'gifts', 'other']) spend(id, 5),
+      ]);
+      // round(96.5) = 97: one point missing, to the larger remainder.
+      expect(s.categories.take(2), const [CategoryRow('home', 483, 49), CategoryRow('food', 482, 48)]);
       expect(s.categories.skip(2).every((r) => r.underOne), isTrue);
-      expect(total(s), 100);
+      expect(s.categories.skip(2), hasLength(7));
+      expect(total(s), 97);
     });
 
-    test('the shown percents add up to 100, never below the floor, the missing points spread evenly; exact past 2^53', () {
+    test('an exact whole share never moves, even with "<1%" rows beside it', () {
+      // 50%, 30% and 19% exactly, then six shares of under 0.2%: 50 + 30 + 19.
+      final s = run([
+        spend('home', 5000),
+        spend('food', 3000),
+        spend('groceries', 1900),
+        for (final (id, minor) in [('transport', 16), ('shopping', 16), ('fun', 17), ('health', 17), ('gifts', 17), ('other', 17)])
+          spend(id, minor),
+      ]);
+      expect(s.categories.take(3), const [
+        CategoryRow('home', 5000, 50),
+        CategoryRow('food', 3000, 30),
+        CategoryRow('groceries', 1900, 19),
+      ]);
+      expect(total(s), 99);
+    });
+
+    test('every percent is its share rounded down or up; 100 in all without "<1%" rows; exact past 2^53', () {
       final r = Random(33);
+      var withTiny = 0;
       for (var i = 0; i < 2000; i++) {
         final entries = [
           for (final id in labels.keys)
-            if (r.nextBool()) spend(id, 1 + r.nextInt(1 << 30) * 1000),
+            if (r.nextBool())
+              // One in four is a few cents beside amounts of millions: under 1%.
+              spend(id, r.nextInt(4) == 0 ? 1 + r.nextInt(50) : 1 + r.nextInt(1 << 30) * 1000),
         ];
         final s = run(entries);
         if (entries.isEmpty) {
           expect(s.categories, isEmpty);
           continue;
         }
-        expect(total(s), 100, reason: '$entries');
         final spent = BigInt.from(s.spentMinor);
-        int floor(CategoryRow row) => (BigInt.from(row.amountMinor) * BigInt.from(100) ~/ spent).toInt();
-        final shown = s.categories.where((row) => !row.underOne).toList();
-        final missing = 100 - shown.fold<int>(0, (t, row) => t + floor(row));
-        // One point each, and round again only if more are missing than rows.
-        final most = (missing + shown.length - 1) ~/ shown.length;
         for (final row in s.categories) {
-          expect(row.underOne, BigInt.from(row.amountMinor) * BigInt.from(100) < spent, reason: '$row');
-          if (row.underOne) continue;
-          expect(row.percent - floor(row), inInclusiveRange(0, most), reason: '$row of ${s.spentMinor}');
+          final scaled = BigInt.from(row.amountMinor) * BigInt.from(100);
+          final floor = (scaled ~/ spent).toInt();
+          final ceil = scaled.remainder(spent) == BigInt.zero ? floor : floor + 1;
+          expect(row.underOne, scaled < spent, reason: '$row of ${s.spentMinor}');
+          expect(row.percent, row.underOne ? 0 : inInclusiveRange(floor, ceil), reason: '$row of ${s.spentMinor}');
+        }
+        if (s.categories.any((row) => row.underOne)) {
+          withTiny++;
+          expect(total(s), lessThanOrEqualTo(100), reason: '$entries');
+        } else {
+          expect(total(s), 100, reason: '$entries');
         }
       }
+      expect(withTiny, greaterThan(100), reason: 'the sweep reaches "<1%" rows');
       final huge = run([
         for (var i = 0; i < 9000; i++) spend('home', 999999999999),
         spend('food', 999999999999),
       ]);
+      // 99.99%: round(99.99) = 100.
       expect(huge.categories.map((r) => r.percent), [100, 0]);
       expect(huge.categories.map((r) => r.underOne), [false, true]);
     });
