@@ -161,6 +161,8 @@ void main() {
       reason: 'nothing of the lock left in the store',
     );
     expect(lock.locked, isFalse);
+    tester.expectScreen('me-lock-screen');
+    expect(byId('me-app-lock'), findsOneWidget, reason: 'presence first: the switch');
     expect(byId('me-lock-change'), findsNothing, reason: 'Change PIN only while on');
   });
 
@@ -282,11 +284,13 @@ void main() {
 
     await tester.tapId('me-lock-biometrics');
     await tester.pumpAndSettle();
+    tester.expectScreen('me-lock-screen');
     expect(byId('lock-off-screen'), findsNothing);
     expect(lock.biometricsOn, isFalse);
 
     await tester.tapId('me-lock-after-immediately');
     await tester.pumpAndSettle();
+    tester.expectScreen('me-lock-screen');
     expect(byId('lock-off-screen'), findsNothing);
     expect(lock.lockAfter, LockAfter.immediately);
     expect(bio.asked, 0);
