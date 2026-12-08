@@ -161,7 +161,7 @@ Runs: head 47772218694, 47777708419, 47779434453; controls master 775d1c31 (KR-1
 History: fbfb91e2 ❌ (KR-6t: the Spent/Saved ring stayed after a touch, +11112) → 67c5822e 🟢
 KR-7 closed (2026-12-07 13:02 UTC) on master 80654135, after landing: `group-227n.sh` (debug, tests/retro @ dccebca0), run 47824379317: KR-7 🟢 (+11109 inside, perimeter 2160), KR-7t 🟢 (+0, focus kept), KR-8 / 8t 🟢. The control: master 182a83b4, run 47768473251 (KR-7t kept the ring, +11109). The harness can now close the launcher's "isn't responding" dialog, but no dialog came up in this run, so that path wasn't exercised.
 
-### #228 The launch screen and status bar follow the app's theme — 7e56ddab — ❌ SB3's first frame (landed on decision 155) — 2026-12-07 07:01 UTC
+### #228 The launch screen and status bar follow the app's theme — 7e56ddab — ❌ SB3's first frame (landed on a UX waiver: a first frame drawn by Android's own splash window is accepted) — 2026-12-07 07:01 UTC
 Build: staging debug (kind plus-owned) built in the job from 7e56ddab · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
 Rows: `tool/device-rows/group-228.sh`. Each cold start reads 9 raw frames, 8 to about +1.6 s and one at about +3 s. For each, `sb_read.pl` reads the status bar's background (cream or ink), whether its icons read on it, and whether the page is the flat launch screen (frames before the app's window, such as the launcher's, are skipped)
 | Row | Result | Notes |
@@ -174,7 +174,7 @@ Rows: `tool/device-rows/group-228.sh`. Each cold start reads 9 raw frames, 8 to 
 | SB8: after SB1, Delete all my data, a cold start | 🟢 | the phone's theme again |
 | SB9: phone dark, app Light | 🟢 | the home-screen widget stays the phone's (luma 40) |
 Runs: control master 775d1c31 (run 47753637327); head run 47766250929 on 7e56ddab, 10/1.
-History: 3542ffac 🟢 (9/9; master 4ba37542 5/9) → e2f355e5 ❌ (SB2's first frame, a race) → 7e56ddab ❌ SB3's first frame only, the system splash window; landed on decision 155. The 4 Dec shots expired under the 3-day artifact retention, so the pair was re-run to get pictures.
+History: 3542ffac 🟢 (9/9; master 4ba37542 5/9) → e2f355e5 ❌ (SB2's first frame, a race) → 7e56ddab ❌ SB3's first frame only, the system splash window; landed on a UX waiver (a first frame drawn by Android's own splash window is accepted). The 4 Dec shots expired under the 3-day artifact retention, so the pair was re-run to get pictures.
 
 ### Release 0.3.0 (4): the pre-internal pass on the version bump (#226) — 4ba37542 — 🟢 — 2026-12-04 02:44 UTC
 Build: master d98d4cb plus `version: 0.2.1+3` → `0.3.0+4` (pubspec.yaml only). All kind prod-release (com.burrowsoft.piggybow, release, R8, not debuggable), built in each job; the build isn't byte-identical across jobs, so each run names its APK: A `0a13ccc2…`, B `fd0ca12b…`, C `4adce02a…`, RC-5c `226bf4f9…` · Device: CI emulator, Android 14, zone UTC; the clock moved by root for the reminder and the wait list
@@ -1194,7 +1194,7 @@ Rows: `tool/device-rows/statusbar.sh` (emulator run 46114382401, flows `tests/pr
 | No black or grey strip behind the navigation bar | 🟢 | O1 Welcome, Home, the celebration, O1's currency list, the Add sheet, Me → What makes your pig happy, a goal's page: the page's own colour behind the handle and behind the 3 buttons, light and dark. Before this PR, Home had a black strip behind the handle |
 | Nothing to read or tap under the navigation bar | 🟢 | the currency list's last row, the Add sheet's Add button, Me's Done and the tab bars end above the handle and the 3 buttons |
 | The navigation bar's icons readable | 🟢 | dark on light pages, light on dark |
-| The status bar (decision 65) | 🟢 | see-through with dark icons on light and light icons on dark; over the Add sheet, the sheet's dimmed barrier, the same as before this PR |
+| The status bar (see-through; its icons follow the theme) | 🟢 | see-through with dark icons on light and light icons on dark; over the Add sheet, the sheet's dimmed barrier, the same as before this PR |
 | Carry to 4d96c28 (8ad8c24 merged with master 10752fd) | 🟢 | the PR's own diff has the same patch-id (`e61f6619`); the merge's tree equals the plain merge; master's changes touch no styles, system-bar or layout code. CI per test (run 46115243914): `+1710: All tests passed!`, 0 failed, 0 skipped, 0 `[E]` lines |
 | ⏳ Android 9 and below; API 35/36 | | not run: the emulator workflow has one image (API 34). Android 7–9 are covered by a UX waiver (8–9 on the platform's reading, 7 on the unit tests) |
 History: 8ad8c24 🟢 → 4d96c28 🟢 (carried, plain merge)
