@@ -1,7 +1,7 @@
 {
-  "source_sha": "ad5ee28d977798de06359eb25d5e2fab27d3e954",
-  "ref": "ad5ee28d977798de06359eb25d5e2fab27d3e954",
-  "run_id": "47934273656",
+  "source_sha": "e8f2f3772ad7a9de38eb0eb4c98d7417e107af22",
+  "ref": "e8f2f3772ad7a9de38eb0eb4c98d7417e107af22",
+  "run_id": "48026072739",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -2841,6 +2841,78 @@
       "height": 2340
     },
     {
+      "file": "lock-off_current-de_light_320x2.png",
+      "state": "LO1",
+      "test": "LO1 in de: Turn off app lock fits (320 dp, text ×2, light)",
+      "sha256": "822aeb59b41c0a5dc329d4259f6f9f8d626b7ba847073592be2d41d8ac3a4ddc",
+      "bytes": 136607,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock-off_current-fr_light_320x2.png",
+      "state": "LO1",
+      "test": "LO1 in fr: Turn off app lock fits (320 dp, text ×2, light)",
+      "sha256": "b1b0ab1815fc3b6aa6ea6583f40bd9773290ce84e56e9322a2ff659b8a730416",
+      "bytes": 144765,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock-off_current_dark_320x2.png",
+      "state": "LO1",
+      "test": "LO1 Turn off app lock: the current PIN first (320 dp, text ×2, dark)",
+      "sha256": "058458e3bcddc175b171f5bdb49c26b42abb4ad5c867ae2c85b9deb9d4fd8553",
+      "bytes": 129117,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock-off_current_light_320x2.png",
+      "state": "LO1",
+      "test": "LO1 Turn off app lock: the current PIN first (320 dp, text ×2, light)",
+      "sha256": "885a68d5c652c07abe346edaf188827a6558ebf6fea51f8d21fee42ce5959d87",
+      "bytes": 126932,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock-off_wait_dark_320x2.png",
+      "state": "LO3",
+      "test": "LO3 Turn off app lock: the wait after five wrong (320 dp, text ×2, dark)",
+      "sha256": "b352824cf8c42ab0bd732650bb1c980a12d7b7e654efce04ab48344da4a2053a",
+      "bytes": 148907,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock-off_wait_light_320x2.png",
+      "state": "LO3",
+      "test": "LO3 Turn off app lock: the wait after five wrong (320 dp, text ×2, light)",
+      "sha256": "a026ead382e92ddc26d3f6c7fabb1bd9b727428a8fee58ed59a99c455f754cc1",
+      "bytes": 146988,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock-off_wrong_dark_320x2.png",
+      "state": "LO2",
+      "test": "LO2 Turn off app lock: a wrong PIN (320 dp, text ×2, dark)",
+      "sha256": "6b88fe943a2d486b065cdc7c27194fc2dfb78ff0219250ef1d46ffcfb6205564",
+      "bytes": 146446,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "lock-off_wrong_light_320x2.png",
+      "state": "LO2",
+      "test": "LO2 Turn off app lock: a wrong PIN (320 dp, text ×2, light)",
+      "sha256": "55d82a6caaef7be458a7a8b188e00ed521e7d6dfe9a13da18c6d6fc422e4b5f1",
+      "bytes": 144379,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "lock_erase-confirm_dark_320x2.png",
       "state": "L4",
       "test": "L4 the erase confirm (320 dp, text ×2, dark)",
@@ -3413,6 +3485,24 @@
       "test": "M10 the App lock row after a restore (320 dp, text ×2, light)",
       "sha256": "aab7f826b42a8f3637123b0bd0b02d721c55823af5ffe9ac15d4b3c79d905c82",
       "bytes": 158839,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_lock-off-done_dark_320x2.png",
+      "state": "LO4",
+      "test": "LO4 App lock is off: the switch off, the snack (320 dp, text ×2, dark)",
+      "sha256": "76e8eec73d85a473a7084b055f5be2a9e5d89a1c76a1353289f206590889fc8e",
+      "bytes": 134919,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_lock-off-done_light_320x2.png",
+      "state": "LO4",
+      "test": "LO4 App lock is off: the switch off, the snack (320 dp, text ×2, light)",
+      "sha256": "4079b3dbc331d2832ecfb3d523ea278db7f7ece509988c80c59275359f7d1ac2",
+      "bytes": 134564,
       "width": 960,
       "height": 2340
     },
