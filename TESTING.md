@@ -34,6 +34,50 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #248 The PIN pad: each key can be pressed with a screen reader — 57ffeb87 — 🟢 (TalkBack / VoiceOver ⏳) — 2026-12-08 06:05 UTC
+Build: debug built in the job from 57ffeb87 (`APK sha256 74c425df5692736f51e3eebc787b721475bff49a57880e16d06c8ed43687110b`); the control: debug from 06c57d3b, master before this PR (`APK sha256 80a96c37fe278f60152c9e0513792bd4a30924de48413cce8c3775bc071ba43c`), installed first, then upgraded to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-pinpad.sh` (run 47988665895, flows tests/retro c0634771). Each row dumps the screen and reads every key's `clickable`, `enabled` and `content-desc` (`pad_keys.sh`, host-tested: 27 checks, red controls included)
+| Row / check | Result | Notes |
+|---|---|---|
+| PP-0: master's APK, the lock screen (control) | 🟢 | all 12 keys clickable=false, enabled=true: the bug, so the check can see it |
+| PP-1: the head, the lock screen | 🟢 | all 12 keys clickable=true, enabled=true; content-desc `1` … `9`, `0`, `Delete`, `OK` |
+| PP-2: the lock screen's wait (5 wrong PINs) | 🟢 | digits and OK clickable=false, enabled=false; Delete clickable=true, enabled=true; after the wait all 12 on again |
+| PP-3: Change PIN's pad | 🟢 | all 12 on at its first step; in its wait digits and OK off, Delete on; after it all 12 on |
+| PP-4: the taps still work | 🟢 | 1357 opens the app after the lock screen's wait; on Change PIN after its wait, 1357 then 2468 twice: "PIN changed." |
+| ⏳ TalkBack on an Android phone, VoiceOver on an iPhone (owner) | | a key spoken as a button, pressed by a double-tap, spoken as disabled in the wait: only a real screen reader proves it |
+The run shows "cancelled", not green: after `END: 5 pass, 0 fail` (04:59:02Z) the emulator's shutdown hung until the job's time limit, so the evidence upload was skipped and the job log is the record. The hang came after every row; it is fixed in CI separately (#251).
+History: none; 57ffeb87 🟢 (PR comment 7507776812).
+
+### #247 App lock page: a margin, the round back, whole words in German and French — 06c57d3b — 🟢 — 2026-12-08 04:29 UTC
+Build: debug built in the job from 06c57d3b (`APK sha256 403e29dfa647c209abccfa2d17a2aa0bbbe65c56f42ae22913f37a3cfeac92bb`) · Device: CI emulator, Android 14, 1080 px at 420 dpi, zone UTC
+Rows: `group-alp.sh` (run 47984881567, flows tests/retro f54574e7), `END: 5 pass, 0 fail`
+| Row / check | Result | Notes |
+|---|---|---|
+| AL-1: margins | 🟢 | the switch, Change PIN and the first Lock after choice each 16.0 dp from both edges (bounds 42..1038 of 1080) |
+| AL-2: back returns to Me | 🟢 | the round back, then system back: each to Me, the page gone |
+| AL-3: one Lock after choice selected | 🟢 | Immediately → 1 minute → 5 minutes → Immediately, each the only one selected |
+| AL-4: the choice kept and obeyed | 🟢 | 1 minute kept over a cold start; away 10 s: no lock screen; away 65 s: the lock screen; Immediately, away 2 s: the lock screen |
+| AL-5: shots | 🟢 | the page in light and dark, for review |
+Runs not counted, both stopped on the harness and fixed before the counted run: 47980259973 (the shared lock-setup step looked for "Back"; this PR makes it "Back to Me": 3c3c8f44) and 47982733001 (a flow expected the App lock page where that step ends on Me: f54574e7). Rule kept from here: a subflow's end screen is part of its contract; its header says it, and each caller's next step is checked against it.
+History: none on the app; 06c57d3b 🟢 (PR comment 7505949019).
+
+### #241 App lock: Change PIN — a0251d76 — 🟢 (landed as 6542ef6f) — 2026-12-08 03:02 UTC
+Build: debug built in the job from a0251d76 (`APK sha256 6df9d7dd46af8cb2b0d8373de791631a4fdc38b8982f69f27493049f478f0feb`) · Device: CI emulator, Android 14, zone UTC
+Rows: `group-241.sh` (run 47971027497, flows tests/retro 72955e29), `END: 9 pass, 0 fail`
+| Row / check | Result | Notes |
+|---|---|---|
+| CP-1: the row only while the lock is on | 🟢 | no row with the lock off; with it on, "Change PIN" under the switch |
+| CP-2: the flow | 🟢 | current PIN first, no "Forgot PIN?"; new PIN twice; "PIN changed."; a cold start refuses the old PIN and opens with the new one |
+| CP-3: a mismatch starts over | 🟢 | two different new PINs start the new PIN over; nothing saved until they match |
+| CP-4: wrong PINs count across both screens | 🟢 | 3 wrong on Change PIN + 2 on the lock screen start the wait; keys do nothing in it; the right PIN opens after it |
+| CP-5: the wait holds | 🟢 | 5 wrong on Change PIN start the wait; it holds after Back and coming in again, and on the lock screen after a cold start |
+| CP-6: an unlock clears the count | 🟢 | on both screens |
+| CP-7: back | 🟢 | both back arrows and system back return to the App lock page, nothing saved |
+| CP-8 de-DE | 🟢 | "PIN ändern", "Gib deine aktuelle PIN ein", "PIN geändert." whole |
+| CP-8 fr-FR | 🟢 | "Changer le code PIN", "Saisis ton code PIN actuel", "Code PIN modifié." whole |
+The wait is checked by what a tap does: in it, a tap on 1 leaves the PIN dots at 0; after it, the same tap makes them 1 (the control). Run 47966002994 failed CP-4/5/6 on the harness (it asserted the keys' `enabled`, which they didn't report before #248) and isn't counted. Rule kept from here: a PIN key's state is checked by its effect on the dots, or by the node's own attributes (#248), never by Maestro's `enabled` alone. The landing head 6542ef6f added only a master merge (`ios/` and tests), not built by this run; it landed on a written waiver.
+History: none on the app; a0251d76 🟢 (PR comment 7504246265).
+
 ### Release 0.3.1 (5): the pre-internal pass on the version bump (#238) — 0355549d — 🟢 (SB2c's first frame waived) — 2026-12-07 19:17 UTC
 Build: master a66756f9 plus `version: 0.3.0+4` → `0.3.1+5` (pubspec.yaml only; #238 landed by fast-forward, so the head is master). All kind prod-release (com.burrowsoft.piggybow, release, R8, not debuggable), built in each job; each run names its APK: A `fbdef53e…`, B31 `d4465c67…`, C `0615da4c…`, C-new `9343ccdf…` · Device: CI emulator, Android 14, zone UTC; the clock moved by root for the reminder and the wait list
 Rows: `release-smoke-a.sh`, `release-smoke-b31.sh`, `release-smoke-c.sh`, `release-smoke-c31n.sh`, run one after another. No run-as on a release build: the app's files are read as root (group-231r), every other row reads the screen or Android's own records
@@ -50,10 +94,11 @@ Rows: `release-smoke-a.sh`, `release-smoke-b31.sh`, `release-smoke-c.sh`, `relea
 | C-new: KR-1 / 1t, KR-5 / 5t, the focus ring (run 47895493236, flows 3e9216fa) | 🟢 | a ring by Tab, gone after a touch, the focus kept |
 | C-new: K-1..K-4, a PIN typed on a keyboard | 🟢 | digits, Backspace, Delete and Enter work; a touch leaves no ring |
 | C-new: SB1, SB2, SB2b, the status bar | 🟢 | the app's theme from the first frame |
-| C-new: SB2c (phone dark, app Light, the third cold start) | ❌ | first frame, waived under decision 155: white icons at +0.00 s, 1 of 3 cold starts, right from +0.59 s; the same in both runs (shots f040ca76, 07b64f69). UX rules the +0.00 s frame to be Android's splash window (inferred: the first captured frame of a cold start, and the same family as SB3's dumpsys-proven splash frame; no window dump at that frame). No text claims the icons; the 0.3.1 notes claim only the launch screen's background. The written waiver: PR comment 7493418190 on #238 (decision 162, naming 0355549d) |
+| C-new: SB2c (phone dark, app Light, the third cold start) | ❌ | first frame, waived: white icons at +0.00 s, 1 of 3 cold starts, the right colour from +0.72 s (run 47890547910) and +0.59 s (run 47895493236); the white first frame was the same in both runs (shots f040ca76, 07b64f69). UX rules the +0.00 s frame to be Android's splash window (inferred: the first captured frame of a cold start, and the same family as SB3's dumpsys-proven splash frame; no window dump at that frame). No text claims the icons; the 0.3.1 notes claim only the launch screen's background. The written waiver: PR comment 7493418190 on #238 (naming 0355549d) |
 | C-new: T-B / T-R / T-R1, backup timing | 🟢 | Back up, a full journal with a photo: 3.3–3.7 s (the fast probe). Restore of fixtures/v2-node-pw9.piggybow (sha256 5c418009…): ≤4.8 s. Restore of fixtures/v1-master-pw8.piggybow (sha256 28ddef01…): ≤4.0 s. No ANR from the app (the emulator's launcher showed one at the job's start, closed by the harness) |
 | The goal form's above-goal refusal on the release build (run 47880767730) | 🟢 | Already saved 120 over a goal of 100: "That's more than the goal amount.", the form kept open (shot sha256 ae3d6d375b129aba) |
 Runs that failed first, each on the harness, fixed and read by the reviewer before its re-run: B31 47866634848 (TL-en asserted the old Off line; RV-2 expected an own category the store build can't make: d2c5b86b), C 47880767730 (RC-3 started a goal above its amount, now refused: c030fe59), C-new 47890547910 (group-227's shots through /sdcard left a media row the photo picker then took, so T-B never ran: 3e9216fa).
+After the pass, SB2c again with a window dump at the first frame (group-228p on 0355549d): run 47929003381 (flows 336cbee4): SB1, SB2, SB2b 🟢, SB2c ❌ at the first frame again (3 of 3 runs on 0355549d); run 47936304004 (flows c619d803): 4 pass, but SB2c passed only because the frame burst started late (its first frame was still the launcher), so it is not a fix and the waiver stands. Neither run proves which window drew the first frame: the dump starts after it, with no window focused and Android's splash on top. That check is parked until the 0.3.2 cycle.
 History: none on the app; 0355549d 🟢 (PR comment 7493376245). #238 itself landed on a waiver for the landing only, before this pass.
 
 ### #233 Backup on iPhone: the phone's own cryptography for version 2 — a29848b4 — 🟢 (Android side; iPhone ⏳, waiver) — 2026-12-07 15:48 UTC
