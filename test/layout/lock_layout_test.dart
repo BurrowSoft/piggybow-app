@@ -75,7 +75,7 @@ void main() {
       await golden(tester, c, 'pin', 'L1');
     });
 
-    testWidgets('L1v2 a PIN from before: 6 dots, and OK checks it ($c)', (
+    testWidgets('L1c a PIN from before: 6 dots, and OK checks it ($c)', (
       tester,
     ) async {
       await open(tester, c, v2: true);
@@ -87,7 +87,7 @@ void main() {
       tester.expectScreen('lock-screen');
       expect(pinDotsHeld(tester), '4',
           reason: 'held, not checked without OK');
-      await golden(tester, c, 'pin-v2-typed', 'L1v2');
+      await golden(tester, c, 'pin-v2-typed', 'L1c');
     });
 
     testWidgets('L1b a wrong PIN, said gently ($c)', (tester) async {
