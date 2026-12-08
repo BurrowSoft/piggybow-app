@@ -202,6 +202,32 @@ void main() {
       expect(swift, isNot(contains('Double')), reason: 'never a float for money');
     });
 
+    test('Siri asks with the app in the background; the app opens only after, from perform()', () {
+      final swift = read(intent);
+      // Not opened to run it: nothing of the app shows while Siri asks.
+      expect(swift, contains('static var openAppWhenRun: Bool = false'));
+      expect(swift, isNot(contains('openAppWhenRun: Bool = true')));
+      // iOS 26 and later: in the background, then to the front.
+      final modes = RegExp(r'@available\(iOS 26\.0, \*\)\s*static var supportedModes: IntentModes \{\s*\[\.background, \.foreground\(\.dynamic\)\]\s*\}');
+      expect(modes.hasMatch(swift), isTrue);
+      final perform = RegExp(r'func perform\(\)[\s\S]*?\n  \}\n').firstMatch(swift)![0]!;
+      const ask = 'LaunchAction.ask(LaunchAction.voiceAddSpend, amount: amount)';
+      // iOS 26: to the front first, then handed over.
+      final front = perform.indexOf('try await continueInForeground(alwaysConfirm: false)');
+      expect(front, greaterThan(0));
+      expect(perform.indexOf(ask), greaterThan(front));
+      expect(RegExp(RegExp.escape(ask)).allMatches(perform), hasLength(1));
+      // iOS 16.4 to 18: handed over only in the continuation, once the app
+      // is in front; before 16.4, after the 16.4 branch.
+      const asked = 'LaunchAction.ask(LaunchAction.voiceAddSpend, amount: said)';
+      final continued = RegExp(r'throw needsToContinueInForegroundError \{\s*' + RegExp.escape(asked) + r'\s*\}').firstMatch(perform);
+      expect(continued, isNotNull);
+      final saids = RegExp(RegExp.escape(asked)).allMatches(perform).toList();
+      expect(saids, hasLength(2));
+      expect(saids[1].start, greaterThan(continued!.end));
+      expect(swift, contains('@available(iOS 16.4, *)\nextension AddSpendIntent: ForegroundContinuableIntent {}'));
+    });
+
     test('three phrases, each with the app name and no parameter, in all five languages', () {
       final swift = read(intent);
       final english = RegExp(r'"([^"]*\\\(\.applicationName\)[^"]*)"').allMatches(swift).map((m) => m[1]!).toList();
