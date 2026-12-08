@@ -35,6 +35,8 @@
   "meLockChangePin": "PIN ändern",
   "lockChangeCurrent": "Gib deine aktuelle PIN ein",
   "lockPinChanged": "PIN geändert.",
+  "lockOffTitle": "App-Sperre ausschalten",
+  "lockOffDone": "App-Sperre ausgeschaltet.",
   "lockForgot": "PIN vergessen?",
   "lockWrongPin": "Falsche PIN. Versuche es noch einmal.",
   "lockReadRetry": "Konnte gerade nicht prüfen. Versuche es gleich noch einmal.",

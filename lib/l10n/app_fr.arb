@@ -41,6 +41,8 @@
   "meLockChangePin": "Changer le code PIN",
   "lockChangeCurrent": "Saisis ton code PIN actuel",
   "lockPinChanged": "Code PIN modifié.",
+  "lockOffTitle": "Désactiver le verrouillage de l'app",
+  "lockOffDone": "Verrouillage de l'app désactivé.",
   "lockForgot": "Code PIN oublié ?",
   "lockWrongPin": "Code PIN incorrect. Réessaie.",
   "lockReadRetry": "Impossible de vérifier pour l'instant. Réessaie dans un instant.",

@@ -35,6 +35,8 @@
   "meLockChangePin": "Alterar PIN",
   "lockChangeCurrent": "Digite seu PIN atual",
   "lockPinChanged": "PIN alterado.",
+  "lockOffTitle": "Desativar o bloqueio do app",
+  "lockOffDone": "Bloqueio do app desativado.",
   "lockForgot": "Esqueceu o PIN?",
   "lockWrongPin": "PIN incorreto. Tente de novo.",
   "lockReadRetry": "Não deu para verificar agora. Tente de novo em instantes.",
