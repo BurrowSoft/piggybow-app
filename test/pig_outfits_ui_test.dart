@@ -127,33 +127,24 @@ void main() {
   ) async {
     await open(tester);
     await openSheet(tester);
-    expect(
-      find.descendant(
-        of: byId('outfit-more'),
-        matching: find.textContaining(en.outfitMore),
-      ),
-      findsOneWidget,
-    );
     expect(en.outfitMore, 'More outfits arrive with app updates.');
-    // Our own pig after it, decorative: the line reads as the sentence.
+    // Our own pig after it, decorative: the line reads as the sentence,
+    // whole (not split where the last word joins the pig).
     expect(
       find.descendant(of: byId('outfit-more'), matching: find.byType(PigView)),
       findsOneWidget,
     );
-    expect(
-      find.ancestor(
-        of: find.descendant(
-          of: byId('outfit-more'),
-          matching: find.byType(PigView),
-        ),
-        matching: find.byType(ExcludeSemantics),
-      ),
-      findsWidgets,
-      reason: 'decorative',
-    );
+    expect(find.bySemanticsLabel(en.outfitMore), findsOneWidget);
+    expect(find.bySemanticsLabel('updates.'), findsNothing);
     final line = tester.getRect(byId('outfit-more'));
-    for (final id in ['none', 'scarf', 'beanie', 'bow', 'sunglasses',
-        'party_hat']) {
+    for (final id in [
+      'none',
+      'scarf',
+      'beanie',
+      'bow',
+      'sunglasses',
+      'party_hat',
+    ]) {
       final tile = tester.getRect(byId('outfit-$id'));
       expect(line.top, greaterThanOrEqualTo(tile.bottom), reason: id);
     }
@@ -180,29 +171,41 @@ void main() {
     await tester.revealId('outfit-more');
     await tester.pumpAndSettle();
     final para = tester.renderObject<RenderParagraph>(
-      find.descendant(of: byId('outfit-more'), matching: find.byType(RichText)),
+      find
+          .descendant(of: byId('outfit-more'), matching: find.byType(RichText))
+          .first,
     );
-    final text = para.text.toPlainText();
-    final end = text.indexOf(en.outfitMore) + en.outfitMore.length;
-    final word = text.lastIndexOf(' ', end) + 1;
-    final first = para.getBoxesForSelection(
-      const TextSelection(baseOffset: 0, extentOffset: 1),
-    ).single;
-    final last = para.getBoxesForSelection(
-      TextSelection(baseOffset: word, extentOffset: end),
-    ).last;
-    expect(last.top, greaterThan(first.top), reason: 'it wraps here');
+    final first = MatrixUtils.transformRect(
+      para.getTransformTo(null),
+      para
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 1),
+          )
+          .single
+          .toRect(),
+    );
+    final word = tester.getRect(
+      find.descendant(of: byId('outfit-more'), matching: find.text('updates.')),
+    );
     final pig = tester.getRect(
       find.descendant(of: byId('outfit-more'), matching: find.byType(PigView)),
     );
-    final lastWord = MatrixUtils.transformRect(
-      para.getTransformTo(null),
-      last.toRect(),
+    expect(word.top, greaterThan(first.bottom), reason: 'it wraps here');
+    expect(
+      pig.center.dy,
+      inInclusiveRange(word.top, word.bottom),
+      reason: "on the last word's line",
     );
-    expect(pig.center.dy, inInclusiveRange(lastWord.top, lastWord.bottom),
-        reason: 'on the last word\'s line');
-    expect(pig.left, greaterThanOrEqualTo(lastWord.right),
-        reason: 'after the last word');
+    expect(
+      pig.left,
+      greaterThanOrEqualTo(word.right),
+      reason: 'after the last word',
+    );
+    expect(
+      tester.getRect(byId('outfit-more')).right,
+      greaterThanOrEqualTo(pig.right),
+      reason: 'inside the line',
+    );
   });
 
   testWidgets('without Plus on, an outfit opens the paywall; None stays',

@@ -116,13 +116,12 @@ class _OutfitSheet extends StatelessWidget {
 /// The sheet's last line, quiet (F-OUTFIT-MORE): more outfits come with
 /// updates, and the calm pig after it, about the text's height. The pig is
 /// our own drawing (no emoji: the same on every phone, and in the goldens),
-/// decorative, and held to the last word by a no-break space, so a wrapped
-/// line never leaves it alone. Words stay whole, as in [WholeWordsText].
+/// decorative. The last word and the pig are one unbreakable piece (a
+/// no-break space doesn't hold an inline widget to its word), so a wrapped
+/// line never leaves the pig alone. Read as the sentence alone. Words stay
+/// whole, as in [WholeWordsText].
 class _MoreLine extends StatelessWidget {
   const _MoreLine();
-
-  /// U+00A0: no line break between the last word and the pig.
-  static final _noBreakSpace = String.fromCharCode(0xA0);
 
   @override
   Widget build(BuildContext context) {
@@ -131,28 +130,45 @@ class _MoreLine extends StatelessWidget {
     final style = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final text = l10n.outfitMore;
+    final cut = text.lastIndexOf(' ') + 1;
     // Unscaled: the text scaler scales a WidgetSpan's child with the text.
     final pig = (style?.fontSize ?? 12) * 1.3;
-    return LayoutBuilder(
-      builder: (context, box) => Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: l10n.outfitMore + _noBreakSpace),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: ExcludeSemantics(
-                child: PigView(mood: PigMood.calm, size: pig, plain: true),
+    return Semantics(
+      label: text,
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (context, box) => Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: text.substring(0, cut)),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: Row(
+                  key: const ValueKey('outfit-more-end'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      text.substring(cut),
+                      style: style,
+                      textScaler: TextScaler.noScaling,
+                    ),
+                    SizedBox(width: pig / 4),
+                    PigView(mood: PigMood.calm, size: pig, plain: true),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        style: style,
-        textAlign: TextAlign.center,
-        textScaler: wholeWordsScaler(
-          context,
-          texts: [l10n.outfitMore],
+            ],
+          ),
           style: style,
-          available: box.maxWidth,
+          textAlign: TextAlign.center,
+          textScaler: wholeWordsScaler(
+            context,
+            texts: [text],
+            style: style,
+            available: box.maxWidth,
+          ),
         ),
       ),
     );
