@@ -58,3 +58,7 @@ tags: [pinas]
     notVisible:
       id: lock-screen
     timeout: 5000
+- extendedWaitUntil:                          # opened: the app itself, not a crash or a blank
+    visible:
+      id: "home-pig|tab-me|me-lock-screen"
+    timeout: 10000

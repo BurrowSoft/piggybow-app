@@ -91,13 +91,19 @@ if MF_NAME=as4-setup mf flows/pb1/as_to_lock.yaml && adump as4-pad; then
   else
     t=$(A shell "s=\$(date +%s%N); $xy e=\$(date +%s%N); echo \$(( (e - s) / 1000000 ))" | tr -d '\r')
     echo "$(stamp) AS-4: the 6 taps took ${t} ms on the device (each 'input tap' starts its own process)"
-    sleep 3; adump as4-after; snap as4-after
+    sleep 3
+    if ! adump as4-after; then row AS-4 FAIL "no dump after the taps"
+    else
+    snap as4-after
     d=$(dots as4-after); wrong=$($DIN "$OUT/as4-after.xml" pin-error text 2>/dev/null)
     echo "$(stamp) AS-4: dots '$d', pin-error '$wrong'"
+    # dots 0 is also an untouched pad: the PASS needs the Wrong PIN too
     if ! has_id as4-after lock-screen; then row AS-4 FAIL "the lock screen gone after 2,4,6,8,9,9 (dump as4-after.xml)"
+    elif [ "$d" = 0 ] && [[ "$wrong" != *"Wrong PIN. Try again."* ]]; then row AS-4 FAIL "dots 0 but no 'Wrong PIN. Try again.' (pin-error '$wrong'): the taps may not have landed (dump as4-after.xml)"
     elif [ "$d" = 0 ]; then row AS-4 PASS "2,4,6,8,9,9 in ${t} ms: the lock screen, dots 0, pin-error '$wrong': the two 9s typed during the check were ignored (dump as4-after.xml)"
     elif [ "$d" = 2 ]; then WANT_ROWS=$((WANT_ROWS - 1)); row AS-4 INFO "dots 2 after 2,4,6,8,9,9 in ${t} ms: the check may have ended before the 9s landed (adb taps are slow); the widget test owns this"
     else row AS-4 FAIL "dots '$d' after 2,4,6,8,9,9 (want 0, or 2 as INFO) (dump as4-after.xml)"; fi
+    fi
   fi
 else
   row AS-4 FAIL "no locked pad to tap (flow as_to_lock or the dump)"
@@ -123,8 +129,12 @@ if MF_NAME=as10-setup mf flows/pb1/as_to_lock.yaml && adump as10-pad; then
   as10=""
   echo "$(stamp) as10 (on):"; "$PK" "$OUT/as10-pad.xml" on | sed 's/^/    /'; [ "${PIPESTATUS[0]}" = 0 ] || as10="$as10 a key not clickable/enabled/labelled (the lines above);"
   A shell input keyevent KEYCODE_1 KEYCODE_3 KEYCODE_5 KEYCODE_7
-  sleep 3; adump as10-after; snap as10-after
-  if has_id as10-after lock-screen; then as10="$as10 the lock screen still up 3 s after 1,3,5,7 on the keyboard (dots '$(dots as10-after)');"; fi
+  sleep 3
+  if adump as10-after; then
+    snap as10-after
+    if has_id as10-after lock-screen; then as10="$as10 the lock screen still up 3 s after 1,3,5,7 on the keyboard (dots '$(dots as10-after)');"
+    elif ! grep -qE 'resource-id="(home-pig|tab-me|me-lock-screen)"' "$OUT/as10-after.xml"; then as10="$as10 no lock screen, but no app screen either (home-pig, tab-me, me-lock-screen) after the keys;"; fi
+  else as10="$as10 no dump after the keys;"; fi
   if [ -z "$as10" ]; then row AS-10 PASS "the lock screen's tree: all 12 keys clickable=true, enabled=true, labelled (pad_keys on); the keyboard's 1,3,5,7 with no Enter opened the app (dumps as10-pad, as10-after)"
   else row AS-10 FAIL "$as10"; fi
 else
