@@ -43,6 +43,7 @@ const platformWorded = {
   'lockForgotBodyDeviceInApp',
   'lockForgotUseDevice',
   'lockForgotBodyEraseOnly',
+  'lockForgotBodyEraseOnlyInApp',
   // The widget: an iPhone's line also says what a locked iPhone shows.
   'mePrivacyWidget',
 };
@@ -148,6 +149,14 @@ void main() {
     expect(
       lockForgotBodyDeviceInApp(en, TargetPlatform.android),
       en.lockForgotBodyDeviceInApp,
+    );
+    expect(
+      lockForgotBodyEraseOnlyInApp(en, TargetPlatform.iOS),
+      en.lockForgotBodyEraseOnlyInAppIos,
+    );
+    expect(
+      lockForgotBodyEraseOnlyInApp(en, TargetPlatform.android),
+      en.lockForgotBodyEraseOnlyInApp,
     );
   });
 

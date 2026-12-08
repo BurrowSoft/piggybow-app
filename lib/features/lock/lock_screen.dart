@@ -682,7 +682,8 @@ enum ForgotPinChoice { screenLock, erase }
 /// Forgot PIN's dialog (plan §3.11): with a phone screen lock, that first
 /// (the filled button) and erase as the secondary text button; without one,
 /// erase only, saying why (decision 71). [inApp]: inside the open app the
-/// screen lock confirms it's the person (F-PIN-CORRUPT-INAPP).
+/// screen lock confirms it's the person, and erase is the way "to fix
+/// this", not "back in" (F-PIN-CORRUPT-INAPP).
 class ForgotPinDialog extends StatelessWidget {
   const ForgotPinDialog({super.key, required this.paths, this.inApp = false});
 
@@ -729,9 +730,19 @@ class ForgotPinDialog extends StatelessWidget {
                         : lockForgotBodyDevice(l10n, platform),
                   ),
                   const SizedBox(height: 12),
-                  Text(l10n.lockForgotBodyErase),
+                  Text(
+                    inApp
+                        ? l10n.lockForgotBodyEraseInApp
+                        : l10n.lockForgotBodyErase,
+                  ),
                 ]
-              : [Text(lockForgotBodyEraseOnly(l10n, platform))],
+              : [
+                  Text(
+                    inApp
+                        ? lockForgotBodyEraseOnlyInApp(l10n, platform)
+                        : lockForgotBodyEraseOnly(l10n, platform),
+                  ),
+                ],
         ),
       ),
       actions: [

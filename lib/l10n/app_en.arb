@@ -85,6 +85,12 @@
   "lockForgotBodyEraseOnly": "Your phone has no screen lock, so the only way back in is to erase Piggybow's data on this phone and start over.",
   "lockForgotBodyEraseOnlyIos": "Your iPhone has no passcode, so the only way back in is to erase Piggybow's data on this iPhone and start over.",
   "@lockForgotBodyEraseOnlyIos": {"description": "iPhone only, in place of lockForgotBodyEraseOnly."},
+  "lockForgotBodyEraseInApp": "If that's not possible, the only way to fix this is to erase Piggybow's data on this phone and start over.",
+  "@lockForgotBodyEraseInApp": {"description": "Forgot PIN inside the open app (stored PIN can't be read): in place of lockForgotBodyErase. The person is already in, so not \"back in\"."},
+  "lockForgotBodyEraseOnlyInApp": "Your phone has no screen lock, so the only way to fix this is to erase Piggybow's data on this phone and start over.",
+  "@lockForgotBodyEraseOnlyInApp": {"description": "Inside the open app: in place of lockForgotBodyEraseOnly."},
+  "lockForgotBodyEraseOnlyInAppIos": "Your iPhone has no passcode, so the only way to fix this is to erase Piggybow's data on this iPhone and start over.",
+  "@lockForgotBodyEraseOnlyInAppIos": {"description": "iPhone only, in place of lockForgotBodyEraseOnlyInApp."},
   "lockForgotErase": "Erase and start over",
   "lockEraseBody": "This erases all your entries, goals and settings from Piggybow on this phone. It can't be undone.",
 

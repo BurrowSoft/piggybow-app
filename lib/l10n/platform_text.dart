@@ -52,6 +52,14 @@ String lockForgotBodyDeviceInApp(
     ? l10n.lockForgotBodyDeviceInAppIos
     : l10n.lockForgotBodyDeviceInApp;
 
+/// Erase as the only way, inside the open app: "to fix this", not "back in".
+String lockForgotBodyEraseOnlyInApp(
+  AppLocalizations l10n,
+  TargetPlatform platform,
+) => _iPhone(platform)
+    ? l10n.lockForgotBodyEraseOnlyInAppIos
+    : l10n.lockForgotBodyEraseOnlyInApp;
+
 String lockForgotUseDevice(AppLocalizations l10n, TargetPlatform platform) =>
     _iPhone(platform) ? l10n.lockForgotUseDeviceIos : l10n.lockForgotUseDevice;
 

@@ -200,7 +200,8 @@ void main() {
           reason: 'true here: it confirms it\'s you',
         );
         expect(find.text(l10n.lockForgotBodyDevice), findsNothing, reason: "the lock screen's line");
-        expect(find.text(l10n.lockForgotBodyErase), findsOneWidget);
+        expect(find.text(l10n.lockForgotBodyEraseInApp), findsOneWidget, reason: 'to fix this');
+        expect(find.text(l10n.lockForgotBodyErase), findsNothing, reason: '"back in"');
         await tester.tapId('lock-forgot-cancel');
         expect(find.text(l10n.lockForgotTitle), findsNothing);
         expect(bio.screenLockAsked, 0);
@@ -231,6 +232,8 @@ void main() {
         await typePin(tester, '2468');
         await tester.tapId('pin-forgot');
         expect(byId('lock-forgot-device'), findsNothing);
+        expect(find.text(l10n.lockForgotBodyEraseOnlyInApp), findsOneWidget, reason: 'to fix this');
+        expect(find.text(l10n.lockForgotBodyEraseOnly), findsNothing, reason: '"back in"');
         await tester.tapId('lock-forgot-erase');
         expect(find.text(l10n.lockEraseBody), findsOneWidget);
         await tester.tapId('lock-erase-confirm');
