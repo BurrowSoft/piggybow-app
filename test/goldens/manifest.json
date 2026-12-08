@@ -1,7 +1,7 @@
 {
-  "source_sha": "e371b6fa4c957585983dae3ac7f090554b7c3786",
-  "ref": "e371b6fa4c957585983dae3ac7f090554b7c3786",
-  "run_id": "48071185643",
+  "source_sha": "2c5267c99ad61d0dddd3c8c5d5e9106910c60dd0",
+  "ref": "2c5267c99ad61d0dddd3c8c5d5e9106910c60dd0",
+  "run_id": "48136822970",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -891,8 +891,8 @@
       "file": "category-edit_edit-de_light_320x2.png",
       "state": "AF3",
       "test": "AF3 in de: a category of your own, edited (320 dp, text ×2, light)",
-      "sha256": "dcc311d057a1a569e248b183f075ac72de0d32d128e7f2deb2f54e27d4a87354",
-      "bytes": 137123,
+      "sha256": "ea81fbcee94b223869775a207521cacfa3e8de5f4d03c0fbbffac6165c8da9ce",
+      "bytes": 138689,
       "width": 960,
       "height": 2340
     },
@@ -900,8 +900,8 @@
       "file": "category-edit_edit-fr_light_320x2.png",
       "state": "AF3",
       "test": "AF3 in fr: a category of your own, edited (320 dp, text ×2, light)",
-      "sha256": "47bd5834b3a74458586e2acd993015f56af09886cea0242a7bf0ba95f4fbeeb4",
-      "bytes": 132105,
+      "sha256": "98445faf8afbb6ccf075af0d33568c597ebc459e45b291cd4f2302aca7c7ae13",
+      "bytes": 133595,
       "width": 960,
       "height": 2340
     },
@@ -909,8 +909,8 @@
       "file": "category-edit_new_dark_320x2.png",
       "state": "PC3",
       "test": "PC3 a new category in the editor (320 dp, text ×2, dark)",
-      "sha256": "dbf2d3b49fd0285ed73df5c84af13d6c6421f6b1bd2ce2ddf32172e09840f226",
-      "bytes": 118631,
+      "sha256": "3e602db77cc5a77a17a3971833f806741c5a396859a90b49efe8f3ef38fdf7ef",
+      "bytes": 120517,
       "width": 960,
       "height": 2340
     },
@@ -918,8 +918,8 @@
       "file": "category-edit_new_light_320x2.png",
       "state": "PC3",
       "test": "PC3 a new category in the editor (320 dp, text ×2, light)",
-      "sha256": "676364771d63f49a6c73a45c447c50603a0e91ce6c2175bfbf19095d96f8bd8f",
-      "bytes": 120012,
+      "sha256": "6e4a68a93302bf3b345c95422a2417fddb79976a421a9eb71b972d1c1c8c6304",
+      "bytes": 121475,
       "width": 960,
       "height": 2340
     },
@@ -1251,8 +1251,8 @@
       "file": "currency_de_light_320x2.png",
       "state": "AF2",
       "test": "AF2 in de: Me → Currency (320 dp, text ×2, light)",
-      "sha256": "e65c0c0a1789d32bc17cc456c267ee4e9f9c1f868a71ece5423ee1a9a6c44010",
-      "bytes": 193020,
+      "sha256": "cd04e9f5ced7075fc2f987d5eafa5f4f7f53dd4641dbc5fe3e88c406135f36a6",
+      "bytes": 194470,
       "width": 960,
       "height": 2340
     },
@@ -1260,8 +1260,8 @@
       "file": "currency_fr_light_320x2.png",
       "state": "AF2",
       "test": "AF2 in fr: Me → Currency (320 dp, text ×2, light)",
-      "sha256": "812f62bdef555a2f3262419544b34000cffedbc8f81adbb4b68d34a1d5efec63",
-      "bytes": 179345,
+      "sha256": "54ed6ac15a884632e96478483ab53ca0f35ef8db8b89234666e05097e202a4c8",
+      "bytes": 180791,
       "width": 960,
       "height": 2340
     },
