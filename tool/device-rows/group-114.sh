@@ -48,10 +48,18 @@ dots_of(){ # dots_of <dump tag>: pin-dots' label (content-desc, else text), or n
 ok_if_four(){ # ok_if_four <dump tag of the pad>: after 4 digits, OK only if the dots still read 4
   # F-PIN-AUTOSUBMIT: a pad that auto-submits leaves 4 (unlocks, or clears on
   # a wrong PIN) within a few seconds; one that waits for OK stays on 4.
+  # A dump that failed (no nodes) is tried again, not read as "left 4"; a
+  # good dump without pin-dots is "gone". No good dump at all: OK, as before.
+  # OK's place comes from the pad's own dump (the pad hasn't moved).
   local k d=""
-  for k in 1 2 3; do sleep 1; dump "$1-dots$k"; d=$(dots_of "$1-dots$k"); [ "$d" = 4 ] || break; done
-  if [ "$d" = 4 ]; then
-    xy=$(tap_id "$1-dots$k" pin-key-ok); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) $1: pin-key-ok not found"
+  for k in 1 2 3; do
+    sleep 1; dump "$1-dots$k"
+    grep -q "<node " "$OUT/$1-dots$k.xml" 2>/dev/null || continue
+    d=$(dots_of "$1-dots$k"); [ -n "$d" ] || d=gone
+    [ "$d" = 4 ] || break
+  done
+  if [ "$d" = 4 ] || [ -z "$d" ]; then
+    xy=$(tap_id "$1" pin-key-ok); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) $1: pin-key-ok not found"
   else echo "$(stamp) $1: no OK needed (dots '$d')"; fi
 }
 tap_id(){ # tap_id <dump tag> <resource id>: the centre of that node, or nothing

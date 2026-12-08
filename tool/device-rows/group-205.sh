@@ -182,13 +182,17 @@ pin(){ # pin <tag>: 1357 on the lock screen in that dump
   done
   # F-PIN-AUTOSUBMIT: OK only if the dots still read 4 after up to 3 s (a pad
   # that auto-submits leaves 4; one that waits for OK stays there).
+  # A dump that failed is tried again, not read as "left 4"; a good dump
+  # without pin-dots is "gone". No good dump at all: OK, as before. OK's
+  # place comes from the pad's own dump (the pad hasn't moved).
   for k in 1 2 3; do
-    sleep 1; dump "$1-dots$k"
+    sleep 1; dump "$1-dots$k" || continue
     d=$(att "$(node "$1-dots$k" pin-dots)" content-desc); [ -n "$d" ] || d=$(att "$(node "$1-dots$k" pin-dots)" text)
+    [ -n "$d" ] || d=gone
     [ "$d" = 4 ] || break
   done
-  if [ "$d" = 4 ]; then
-    xy=$(rid "$1-dots$k" pin-key-ok); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) $1: pin-key-ok not found"
+  if [ "$d" = 4 ] || [ -z "$d" ]; then
+    xy=$(rid "$1" pin-key-ok); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) $1: pin-key-ok not found"
   else echo "$(stamp) $1: no OK needed (dots '$d')"; fi
 }
 
