@@ -1,5 +1,11 @@
-# Types a 4-digit PIN on any PIN pad (Moodbow's kept lock UI: pin-key-<d>,
-# pin-key-ok) and confirms it.
+# Types a 4-digit PIN on any PIN pad (pin-key-<d>) and confirms it when the
+# pad still waits for ✓.
+# F-PIN-AUTOSUBMIT: a pad that knows the PIN's length checks it at the last
+# digit, with no ✓; a ✓ tapped after that would land on the next screen or
+# on the next step's empty pad. So after the 4 digits: a settle of at most
+# 1.5 s (until the dots' count leaves 4), then ✓ only if the dots still read
+# 4: the first new-PIN entry, a v2 PIN, and every pad before auto-submit
+# (there the settle times out and ✓ is tapped, as before).
 # env: D1, D2, D3, D4
 appId: ${APP_ID}
 ---
@@ -11,5 +17,17 @@ appId: ${APP_ID}
     id: pin-key-${D3}
 - tapOn:
     id: pin-key-${D4}
-- tapOn:
-    id: pin-key-ok
+- extendedWaitUntil:
+    notVisible:
+      id: pin-dots
+      text: "4"
+    timeout: 1500
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: pin-dots
+        text: "4"
+    commands:
+      - tapOn:
+          id: pin-key-ok
