@@ -38,8 +38,11 @@ appId: ${APP_ID}
 - assertVisible:
     id: me-app-lock
     selected: true                       # the switch is on
-- tapOn:                                 # App lock's app bar arrow → Me
-    text: "Back"
+# App lock's back → Me. Before the App lock page PR it's the app bar's
+# arrow ("Back"); from it on, the round back me-lock-back ("Back to Me").
+# The text matches both, so the subflow runs on heads before and after.
+- tapOn:
+    text: "Back( to Me)?"
     above:
       id: me-app-lock
 - runFlow:
