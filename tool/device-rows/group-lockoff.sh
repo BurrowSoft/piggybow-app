@@ -86,7 +86,7 @@ run_row LO-4 lo4_back.yaml \
   "the page's arrow, then Android back: App lock, the switch on, no snack; after the background and after a cold start, the lock screen (1357 opened)" \
   "Back changing nothing"
 run_row LO-5 lo5_wait.yaml \
-  "5 wrong here: the countdown, the pad off; again after Back and in; after the background the lock screen waits too; 1357 typed in it: each digit left the dots at 0, and after OK and a 5 s settle the lock screen and the countdown were still there; after it 1357 opened; the switch still on (shots lo-wait-on-page, lo-wait-on-lock)" \
+  "5 wrong here: the countdown, the pad off; again after Back and in; after the background the lock screen waits too; 1357 typed in it: the 1, and each later digit typed while the countdown still showed, left the dots at 0; OK (if the wait still showed) and a 5 s settle left the lock screen up (commands.json says which digits went in during the wait); after it 1357 opened; the switch still on (shots lo-wait-on-page, lo-wait-on-lock)" \
   "the wait from the Turn off page"
 run_row LO-6 lo6_shared.yaml \
   "3 wrong here, then on the lock screen the 4th plain 'Wrong PIN' and the 5th the countdown; after it 1357 opened (shot lo-shared-wait)" \

@@ -23,9 +23,17 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
 - assertVisible:
     id: me-app-lock
     selected: true
-- runFlow:
-    file: ../../subflows/lock_off_open.yaml
-    env: { CURRENT: "Enter your current PIN" }
+# In again: lock_off_open's steps inline. Its "when App lock isn't open"
+# check costs ~7 s here, where App lock is open, and the wait is only 30 s.
+- tapOn:
+    id: me-app-lock
+- extendedWaitUntil:
+    visible:
+      id: lock-off-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible: ".*Enter your current PIN.*"
+    timeout: 5000
 - runFlow: ../../subflows/pad_waits.yaml   # still waiting, in again
 - runFlow: ../../subflows/away_and_back.yaml
 - extendedWaitUntil:
@@ -37,28 +45,50 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
 # at 0 (a pad that took them would count 1..4 before OK clears it); after OK
 # a settle (a real unlock would remove the lock screen within it), then the
 # lock screen and the countdown are still there.
+# The wait is 30 s and Maestro takes ~2 s a tap, so the wait can end partway
+# (run 48047637282: the 7 landed 1.8 s after it, and counted, as it should).
+# The 1 always goes in during the wait; each later digit, and OK, only while
+# the countdown still shows. commands.json shows which were skipped.
+- assertVisible: ".*Try again in [0-9]+ seconds?.*"   # lockWait
 - tapOn:
     id: pin-key-1
 - assertVisible: { id: pin-dots, text: "0" }
-- tapOn:
-    id: pin-key-3
-- assertVisible: { id: pin-dots, text: "0" }
-- tapOn:
-    id: pin-key-5
-- assertVisible: { id: pin-dots, text: "0" }
-- tapOn:
-    id: pin-key-7
-- assertVisible: { id: pin-dots, text: "0" }
-- tapOn:
-    id: pin-key-ok
-- extendedWaitUntil:                            # a settle: passes only by timing out
-    notVisible:
-      id: lock-screen
-    timeout: 5000
-    optional: true
+- runFlow:
+    when:
+      visible: ".*Try again in [0-9]+ seconds?.*"
+    commands:
+      - tapOn:
+          id: pin-key-3
+      - assertVisible: { id: pin-dots, text: "0" }
+- runFlow:
+    when:
+      visible: ".*Try again in [0-9]+ seconds?.*"
+    commands:
+      - tapOn:
+          id: pin-key-5
+      - assertVisible: { id: pin-dots, text: "0" }
+- runFlow:
+    when:
+      visible: ".*Try again in [0-9]+ seconds?.*"
+    commands:
+      - tapOn:
+          id: pin-key-7
+      - assertVisible: { id: pin-dots, text: "0" }
+- runFlow:
+    when:
+      visible: ".*Try again in [0-9]+ seconds?.*"
+    commands:
+      - tapOn:
+          id: pin-key-ok
+      - extendedWaitUntil:                      # a settle: passes only by timing out
+          notVisible:
+            id: lock-screen
+          timeout: 5000
+          optional: true
+      - assertVisible:                          # still locked (the wait may end in
+          id: lock-screen                       # the settle, so no countdown check)
 - assertVisible:
     id: lock-screen
-- assertVisible: ".*Try again in [0-9]+ seconds?.*"   # lockWait: still the wait
 - takeScreenshot: lo-wait-on-lock
 - runFlow: ../../subflows/wait_over.yaml
 - runFlow:
