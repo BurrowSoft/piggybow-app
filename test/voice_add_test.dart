@@ -121,7 +121,7 @@ void main() {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('2468'.length);
       await tester.pumpAndSettle();
 
       expect(byId('lock-screen'), findsNothing);

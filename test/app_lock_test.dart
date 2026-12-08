@@ -102,8 +102,9 @@ void main() {
       expect(lock.enabled, isTrue);
       expect(lock.locked, isFalse, reason: 'just set: not locked');
       expect(store.values.values.join(), isNot(contains('2468')));
-      // Salt and hash in one value (row 19).
-      expect(store.values['app_lock.pin_hash'], startsWith('v2:'));
+      // Salt and hash in one value (row 19), the length in front of them
+      // (F-PIN-AUTOSUBMIT).
+      expect(store.values['app_lock.pin_hash'], startsWith('v3:4:'));
       expect(store.values['app_lock.pin_salt'], isNull);
     },
   );
@@ -225,7 +226,7 @@ void main() {
       expect(await lock.unlockWithPin('9999'), isFalse);
       expect(await lock.unlockWithPin('2468'), isTrue);
       await lock.setPin('1357');
-      expect(store.values['app_lock.pin_hash'], startsWith('v2:'));
+      expect(store.values['app_lock.pin_hash'], startsWith('v3:4:'));
       expect(store.values['app_lock.pin_salt'], isNull);
       lock
         ..wentAway()

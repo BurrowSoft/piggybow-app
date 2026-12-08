@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -385,6 +387,25 @@ extension Driver on WidgetTester {
     await pump();
   }
 
+  /// OK after a PIN's [typed] digits, only while the pad still holds them:
+  /// a pad that knows the PIN's length has already checked it at its last
+  /// digit (F-PIN-AUTOSUBMIT). The device flows' pin.yaml does the same.
+  Future<void> pinOk(int typed) async {
+    final dots = byId('pin-dots');
+    if (dots.evaluate().isEmpty) return;
+    if (pinDotsHeld(this) != '$typed') return;
+    await tap(byId('pin-key-ok'));
+  }
+
+  /// Enter after a PIN's [typed] digits, only while the pad still holds
+  /// them (as [pinOk], for a PIN typed on a keyboard).
+  Future<void> pinEnter(int typed) async {
+    final dots = byId('pin-dots');
+    if (dots.evaluate().isEmpty) return;
+    if (pinDotsHeld(this) != '$typed') return;
+    await sendKeyEvent(LogicalKeyboardKey.enter);
+  }
+
   Future<void> tapId(String id) async {
     await revealId(id);
     await pumpAndSettle();
@@ -491,3 +512,36 @@ class FakeWidgetBridge implements WidgetBridge {
   @override
   Future<void> clear() async => clears++;
 }
+
+/// [pin] stored the way it was before F-PIN-AUTOSUBMIT: `v2:<salt>:<hash>`,
+/// with no length, so the pad shows 6 dots and checks it on OK only.
+String v2PinValue(String pin, {int iterations = 50}) {
+  final salt = List<int>.generate(16, (i) => i + 1);
+  final hash = pbkdf2(utf8.encode(pin), salt, iterations);
+  return 'v2:${base64Encode(salt)}:${base64Encode(hash)}';
+}
+
+/// [lock]'s PIN made a v2 one ([v2PinValue]) and read again: for tests
+/// whose subject is OK itself. Locked afterwards.
+Future<void> useV2Pin(AppLock lock, String pin) async {
+  await lock.store.write(
+    'app_lock.pin_hash',
+    v2PinValue(pin, iterations: lock.iterations),
+  );
+  await lock.load();
+}
+
+/// How many digits the PIN pad's dots hold: their label, the count (never
+/// the digits). Read from the widget, so it works with semantics off too;
+/// the pad on top when two are up (a step switching, a route below).
+String pinDotsHeld(WidgetTester tester) => tester
+    .widget<Semantics>(
+      find.descendant(
+        of: byId('pin-dots').last,
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label != null,
+        ),
+      ),
+    )
+    .properties
+    .label!;

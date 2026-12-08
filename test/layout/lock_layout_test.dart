@@ -23,6 +23,7 @@ void main() {
     WidgetTester tester,
     LayoutCase c, {
     bool screenLock = true,
+    bool v2 = false,
   }) async {
     setLayout(tester, c);
     final bio = FakeBiometrics()
@@ -34,7 +35,11 @@ void main() {
       firstRun: MemoryFirstRunMarker(),
       iterations: 50,
     );
-    await tester.runAsync(() => lock.setPin('2468'));
+    await tester.runAsync(() async {
+      await lock.setPin('2468');
+      // A PIN from before F-PIN-AUTOSUBMIT: no length stored.
+      if (v2) await useV2Pin(lock, '2468');
+    });
     lock.lockNow();
     final app = TestApp(appLock: lock)..prefs.appearance = c.appearance;
     await tester.runAsync(app.openJournal);
@@ -70,13 +75,28 @@ void main() {
       await golden(tester, c, 'pin', 'L1');
     });
 
+    testWidgets('L1c a PIN from before: 6 dots, and OK checks it ($c)', (
+      tester,
+    ) async {
+      await open(tester, c, v2: true);
+      for (final digit in '2468'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      tester.expectScreen('lock-screen');
+      expect(pinDotsHeld(tester), '4',
+          reason: 'held, not checked without OK');
+      await golden(tester, c, 'pin-v2-typed', 'L1c');
+    });
+
     testWidgets('L1b a wrong PIN, said gently ($c)', (tester) async {
       await open(tester, c);
       for (final digit in '1111'.split('')) {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('1111'.length);
       await tester.pumpAndSettle();
       expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
       // Centred like the rest of the lock screen, on one line or two.

@@ -2,7 +2,7 @@
 library;
 
 import 'package:flutter/material.dart'
-    show Brightness, Locale, Localizations, Text, TextAlign;
+    show Brightness, Container, Locale, Localizations, Text, TextAlign;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
@@ -98,7 +98,7 @@ void main() {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('1111'.length);
       await tester.pumpAndSettle();
       expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
       expect(
@@ -106,6 +106,44 @@ void main() {
         TextAlign.center,
       );
       await golden(tester, c, 'pin-change', 'wrong', 'CP3');
+    });
+
+    testWidgets('CP4 Change PIN: the new PIN again, as many dots as the '
+        'first entry ($c)', (tester) async {
+      await open(tester, c);
+      await tester.tapId('me-lock-change');
+      // The current PIN, checked at its 4th digit (F-PIN-AUTOSUBMIT).
+      for (final digit in '2468'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      // A new one of 5 digits, then OK (the first entry is OK only).
+      for (final digit in '13579'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.pinOk(5);
+      await tester.pumpAndSettle();
+      // Two of the 5 typed again.
+      for (final digit in '13'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(pinDotsHeld(tester), '2');
+      expect(
+        find.descendant(
+          of: byId('pin-dots').last,
+          matching: find.byType(Container),
+        ),
+        findsNWidgets(5),
+        reason: 'as many dots as the first entry',
+      );
+      await golden(tester, c, 'pin-change', 'confirm', 'CP4');
     });
   }
 
@@ -135,7 +173,7 @@ void main() {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('1111'.length);
       await tester.pumpAndSettle();
       expect(find.text(l10n.lockWrongPin), findsOneWidget);
       await expectSoundLayout(tester, reason: 'CP3 $lang');

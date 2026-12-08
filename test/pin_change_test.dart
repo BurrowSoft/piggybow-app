@@ -73,7 +73,8 @@ void main() {
       await tester.sendKeyEvent(digits[int.parse(c)]);
       await tester.pump();
     }
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    // A pad that knows the length has checked it at the last digit.
+    await tester.pinEnter(pin.length);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
