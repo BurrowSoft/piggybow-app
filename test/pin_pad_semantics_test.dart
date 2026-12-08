@@ -30,7 +30,12 @@ void main() {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
     addTearDown(tester.view.reset);
-    await tester.runAsync(() => lock.setPin('2468'));
+    // OK itself is the subject here: a PIN from before F-PIN-AUTOSUBMIT
+    // (v2), which the pad checks on OK only.
+    await tester.runAsync(() async {
+      await lock.setPin('2468');
+      await useV2Pin(lock, '2468');
+    });
     lock.lockNow();
     final app = TestApp(appLock: lock);
     await tester.runAsync(app.openJournal);

@@ -76,7 +76,7 @@ void main() {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('1111'.length);
       await tester.pumpAndSettle();
       expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
       // Centred like the rest of the lock screen, on one line or two.

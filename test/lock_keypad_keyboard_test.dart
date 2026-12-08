@@ -20,7 +20,12 @@ void main() {
       firstRun: MemoryFirstRunMarker(),
       iterations: 50,
     );
-    await tester.runAsync(() => lock.setPin('2468'));
+    // OK itself is the subject here: a PIN from before F-PIN-AUTOSUBMIT
+    // (v2), which the pad checks on OK only.
+    await tester.runAsync(() async {
+      await lock.setPin('2468');
+      await useV2Pin(lock, '2468');
+    });
     lock.lockNow();
     final app = TestApp(appLock: lock);
     await tester.runAsync(app.openJournal);

@@ -311,7 +311,7 @@ void main() {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('2468'.length);
       await waitFor(tester, byId('home-repeats'));
       expect(byId('home-repeats-repeat-entry-1-2026-10-01'), findsOneWidget);
     });

@@ -98,7 +98,7 @@ void main() {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('1111'.length);
       await tester.pumpAndSettle();
       expect(find.text('Wrong PIN. Try again.'), findsOneWidget);
       expect(
@@ -135,7 +135,7 @@ void main() {
         await tester.tap(byId('pin-key-$digit'));
         await tester.pump();
       }
-      await tester.tap(byId('pin-key-ok'));
+      await tester.pinOk('1111'.length);
       await tester.pumpAndSettle();
       expect(find.text(l10n.lockWrongPin), findsOneWidget);
       await expectSoundLayout(tester, reason: 'CP3 $lang');

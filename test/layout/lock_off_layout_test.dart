@@ -62,7 +62,7 @@ void main() {
       await tester.tap(byId('pin-key-$digit'));
       await tester.pump();
     }
-    await tester.tap(byId('pin-key-ok'));
+    await tester.pinOk(pin.length);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

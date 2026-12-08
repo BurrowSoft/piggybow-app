@@ -336,8 +336,9 @@ class _CurrentPinStepState extends State<CurrentPinStep> {
     return PinPad(
       title: l10n.lockChangeCurrent,
       enabled: wait == null,
-      error: wait != null ? l10n.lockWait(wait.inSeconds + 1) : _error,
+      error: wait != null ? l10n.lockWait(waitSeconds(wait)) : _error,
       onDone: _current,
+      length: widget.lock.pinLength,
       extra: widget.extra,
     );
   }

@@ -29,7 +29,12 @@ void main() {
       firstRun: MemoryFirstRunMarker(),
       iterations: 50,
     );
-    await tester.runAsync(() => lock.setPin('2468'));
+    // Enter itself is the subject here: a PIN from before F-PIN-AUTOSUBMIT
+    // (v2), which the pad checks on Enter or OK only.
+    await tester.runAsync(() async {
+      await lock.setPin('2468');
+      await useV2Pin(lock, '2468');
+    });
     lock.lockNow();
     final app = TestApp(appLock: lock);
     await tester.runAsync(app.openJournal);
@@ -227,8 +232,8 @@ void main() {
     ]) {
       await typeKey(tester, k);
     }
-    expect(dots(tester), '4', reason: 'the digits went to the pad');
-    await typeKey(tester, LogicalKeyboardKey.enter);
+    // The digits went to the pad: its 4th checks the PIN (F-PIN-AUTOSUBMIT).
+    await tester.pinEnter(4);
     await unlocked(tester, lock);
     expect(lock.locked, isFalse);
     expect(byId('lock-screen'), findsNothing);
