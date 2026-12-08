@@ -80,9 +80,19 @@ void main() {
     (id: 'patterns-screen', location: '/summary/patterns', tap: null, title: (l) => l.sumPatterns),
   ];
 
-  /// [tap], then [screen] let open (Me's store works on real time).
+  /// [tap], then [screen] let open (Me's store works on real time). A
+  /// category's row is tapped on its name: in German and French at text ×2
+  /// its hide switch can take the row's middle.
   Future<void> push(WidgetTester tester, String tap, String screen) async {
-    await tester.tapId(tap);
+    if (tap.startsWith('categories-custom-')) {
+      await tester.revealId(tap);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: byId(tap), matching: find.text('Bubble tea')),
+      );
+    } else {
+      await tester.tapId(tap);
+    }
     for (var i = 0; i < 40 && byId(screen).evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
