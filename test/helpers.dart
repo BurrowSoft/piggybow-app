@@ -400,8 +400,26 @@ extension Driver on WidgetTester {
     await pumpAndSettle();
   }
 
-  void expectScreen(String id) =>
-      expect(byId(id), findsOneWidget, reason: 'expected $id');
+  /// [id] is on screen for the person using it: built, and in the live
+  /// semantics tree a screen reader reads (F-EXPECT-REACHABLE). byId alone
+  /// matches a built widget, so a screen under the lock (ExcludeSemantics) or
+  /// behind a sheet (BlockSemantics) would pass; this doesn't.
+  void expectScreen(String id) {
+    expect(byId(id), findsOneWidget, reason: 'expected $id');
+    // Never a pass on an empty tree: with semantics off, nothing is reachable
+    // and nothing could be checked.
+    expect(binding.semanticsEnabled, isTrue, reason: 'semantics off: $id');
+    expect(
+      find.semantics.byPredicate((n) => n.identifier == id),
+      findsOne,
+      reason: '$id is built but not reachable (under the lock or a sheet)',
+    );
+  }
+
+  /// [id] is built, whether or not it can be reached: a screen meant to be
+  /// behind something (a sheet, the lock). Say which in the call's reason.
+  void expectBuilt(String id, {required String behind}) =>
+      expect(byId(id), findsOneWidget, reason: '$id, built behind $behind');
 
   /// The focus of [id]'s control: the first [Focus] under it (its InkWell's,
   /// its button's).
