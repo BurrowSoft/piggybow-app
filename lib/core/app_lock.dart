@@ -711,8 +711,9 @@ class AppLock extends ChangeNotifier {
       saved = StoredPin.parse(stored, ownSalt);
     } on FormatException {
       // A value this app can't read (damaged, or from a newer version):
-      // "try again", never a wrong attempt, never open. Forgot PIN on the
-      // lock screen is the way out.
+      // never a wrong attempt, never open; the pads say it can't be read
+      // ([pinDamaged]). Forgot PIN is the way out: on the lock screen, and
+      // on Change PIN and Turn off app lock (F-PIN-CORRUPT-INAPP).
       _couldNotCheck = true;
       _pinDamaged = true;
       return false;

@@ -143,6 +143,7 @@ void main() {
         final store = MemorySecretStore();
         final s = await onMeLock(tester, store: store, bio: FakeBiometrics()..has = false);
         await open(tester);
+        expect(find.text(l10n.lockChangeCurrent), findsOneWidget, reason: 'the pad is up');
         expect(byId('pin-forgot'), findsNothing, reason: 'nothing checked yet');
         store.values[_hashKey] = _damaged;
         await typePin(tester, '2468');
@@ -233,6 +234,7 @@ void main() {
         store.values[_hashKey] = _damaged;
         await typePin(tester, '2468');
         await tester.tapId('pin-forgot');
+        expect(byId('lock-forgot-erase'), findsOneWidget, reason: 'the dialog is up');
         expect(byId('lock-forgot-device'), findsNothing);
         expect(find.text(l10n.lockForgotBodyEraseOnlyInApp), findsOneWidget, reason: 'to fix this');
         expect(find.text(l10n.lockForgotBodyEraseOnly), findsNothing, reason: '"back in"');
