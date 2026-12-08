@@ -1,0 +1,6 @@
+appId: ${APP_ID}
+name: "PR 248 - the wait over on the pad on screen: 1 counts again, Delete takes it back"
+tags: [pr248]   # only via group-pinpad.sh
+# Same screen in and out, the pad counting and empty, for the dump after the wait.
+---
+- runFlow: ../../subflows/wait_over.yaml

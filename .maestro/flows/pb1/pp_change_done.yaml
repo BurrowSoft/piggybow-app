@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+name: "PR 248 PP-4 - on Change PIN after its wait: 1357, then 2468 twice, \"PIN changed.\" (the tap path still works)"
+tags: [pr248]   # only via group-pinpad.sh
+# Starts on Change PIN's current-PIN pad, counting; ends on the App lock page.
+---
+- assertVisible:
+    id: pin-change-screen
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"   # lockSetPin
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "Enter it again"   # lockConfirmPin
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: ".*PIN changed\\..*"   # lockPinChanged (as 241b)
+    timeout: 10000

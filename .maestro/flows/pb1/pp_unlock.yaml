@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "PR 248 PP-4 - 1357 typed on the lock screen opens the app (the tap path still works)"
+tags: [pr248]   # only via group-pinpad.sh
+# Starts on the lock screen, pad counting; ends unlocked (Home or the tabs).
+---
+- assertVisible:
+    id: lock-screen
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me"
+    timeout: 10000
+- assertNotVisible:
+    id: lock-screen

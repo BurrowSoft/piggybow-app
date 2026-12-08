@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "PR 248 - 5 wrong PINs on the pad on screen (the lock screen or Change PIN): the 5th starts the wait"
+tags: [pr248]   # only via group-pinpad.sh
+# Starts and ends on the same pad; ends in the wait (the countdown shown, a
+# tap on 1 left the dots at 0: pad_waits), for group-pinpad.sh's dump.
+---
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 1
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 2
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 3
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 4
+- runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wait } }    # 5: the wait

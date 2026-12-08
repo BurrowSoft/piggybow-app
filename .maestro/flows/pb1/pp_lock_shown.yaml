@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "PR 248 - the lock screen after a cold start (a fresh install, the lock on with 1357), the pad ready"
+tags: [pr248]   # only via group-pinpad.sh
+# Ends on the lock screen with the pad counting, for group-pinpad.sh's dump.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: pin-key-1
+    timeout: 5000

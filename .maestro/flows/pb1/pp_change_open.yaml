@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "PR 248 - Change PIN's first step open (the app unlocked, the lock on with 1357)"
+tags: [pr248]   # only via group-pinpad.sh
+# Starts unlocked anywhere (pp_unlock ends on Home); ends on Change PIN's
+# current-PIN pad, for group-pinpad.sh's dump.
+---
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- extendedWaitUntil:
+    visible:
+      id: pin-key-1
+    timeout: 5000
