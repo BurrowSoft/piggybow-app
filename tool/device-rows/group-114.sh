@@ -42,6 +42,18 @@ stamp_of(){ # stamp_of [file]: the time fields of Piggybow's notification record
   if [ -z "$f" ]; then f="$T/notif-now.txt"; A shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' > "$f"; fi
   awk -v p="pkg=$P" 'index($0,p){on=1;n=0} on{n++; print; if (n>80) on=0}' "$f" | grep -oE '(when|mCreationTimeMs|mUpdateTimeMs|postTime)=[0-9]+' | sort -u | tr '\n' ' '
 }
+dots_of(){ # dots_of <dump tag>: pin-dots' label (content-desc, else text), or nothing
+  grep -oE '<node [^>]*resource-id="pin-dots"[^>]*>' "$OUT/$1.xml" 2>/dev/null | head -1 | grep -oE ' (content-desc|text)="[^"]+"' | head -1 | cut -d'"' -f2
+}
+ok_if_four(){ # ok_if_four <dump tag of the pad>: after 4 digits, OK only if the dots still read 4
+  # F-PIN-AUTOSUBMIT: a pad that auto-submits leaves 4 (unlocks, or clears on
+  # a wrong PIN) within a few seconds; one that waits for OK stays on 4.
+  local k d=""
+  for k in 1 2 3; do sleep 1; dump "$1-dots$k"; d=$(dots_of "$1-dots$k"); [ "$d" = 4 ] || break; done
+  if [ "$d" = 4 ]; then
+    xy=$(tap_id "$1-dots$k" pin-key-ok); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) $1: pin-key-ok not found"
+  else echo "$(stamp) $1: no OK needed (dots '$d')"; fi
+}
 tap_id(){ # tap_id <dump tag> <resource id>: the centre of that node, or nothing
   python3 - "$OUT/$1.xml" "$2" <<'PY'
 import re, sys
@@ -211,10 +223,11 @@ if MF_NAME=114l mf flows/pb1/114l_lock_on.yaml; then
     LK=""; for k in $(seq 1 15); do dump ra2l-lock; grep -q 'resource-id="lock-screen"' "$OUT/ra2l-lock.xml" && { LK=1; break; }; grep -q 'resource-id="add-amount"' "$OUT/ra2l-lock.xml" && break; sleep 1; done
     snap ra2l-lock
     if [ -n "$LK" ]; then
-      for k in pin-key-1 pin-key-3 pin-key-5 pin-key-7 pin-key-ok; do
+      for k in pin-key-1 pin-key-3 pin-key-5 pin-key-7; do
         xy=$(tap_id ra2l-lock "$k"); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) RA-2l: $k not found"
         sleep 0.4
       done
+      ok_if_four ra2l-lock
       S=$(add_on_spent ra2l-add)
       [ "$S" = spent ] && row RA-2l PASS "the lock first (shot ra2l-lock), then the PIN: the Add sheet on Spent" || row RA-2l FAIL "after the PIN: $S"
     else

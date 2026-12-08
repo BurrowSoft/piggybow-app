@@ -175,11 +175,21 @@ add_row(){ # add_row <row> <tag> <what> <entries before> [extra check text]: the
   else row "$1" FAIL "$3: '$S' (want: spent 1 <empty>) (shot $2-add)"; fi
 }
 pin(){ # pin <tag>: 1357 on the lock screen in that dump
-  local k xy
-  for k in pin-key-1 pin-key-3 pin-key-5 pin-key-7 pin-key-ok; do
+  local k xy d=""
+  for k in pin-key-1 pin-key-3 pin-key-5 pin-key-7; do
     xy=$(rid "$1" "$k"); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) $1: $k not found"
     sleep 0.4
   done
+  # F-PIN-AUTOSUBMIT: OK only if the dots still read 4 after up to 3 s (a pad
+  # that auto-submits leaves 4; one that waits for OK stays there).
+  for k in 1 2 3; do
+    sleep 1; dump "$1-dots$k"
+    d=$(att "$(node "$1-dots$k" pin-dots)" content-desc); [ -n "$d" ] || d=$(att "$(node "$1-dots$k" pin-dots)" text)
+    [ "$d" = 4 ] || break
+  done
+  if [ "$d" = 4 ]; then
+    xy=$(rid "$1-dots$k" pin-key-ok); [ -n "$xy" ] && A shell input tap $xy || echo "$(stamp) $1: pin-key-ok not found"
+  else echo "$(stamp) $1: no OK needed (dots '$d')"; fi
 }
 
 # --- the reminder (group-114's way) ---------------------------------------
