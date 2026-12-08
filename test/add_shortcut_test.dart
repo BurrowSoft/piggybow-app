@@ -28,7 +28,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(EntrySheet), findsOneWidget);
       expect(sheetStart(tester), EntryType.spent);
-      tester.expectScreen('home-screen');
+      tester.expectBuilt('home-screen', behind: 'the Add sheet');
     });
 
     testWidgets('to start the app: the sheet once the tabs are up', (tester) async {
