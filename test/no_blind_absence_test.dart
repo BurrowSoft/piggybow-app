@@ -12,7 +12,7 @@ void main() {
   // that a tap would reach.
   final presence = RegExp(
     r'findsOneWidget|findsWidgets|findsNWidgets|findsAtLeast|findsAny|'
-    r'expectScreen|hitTestable\(\)',
+    r'expectScreen|expectBuilt|hitTestable\(\)',
   );
 
   test('every widget test checks a presence before its first absence', () {
