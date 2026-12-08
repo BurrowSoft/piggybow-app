@@ -3,7 +3,8 @@
 # F-PIN-AUTOSUBMIT: a pad that knows the PIN's length checks it at the last
 # digit, with no ✓; a ✓ tapped after that would land on the next screen or
 # on the next step's empty pad. So after the 4 digits: a settle of at most
-# 1.5 s (until the dots' count leaves 4), then ✓ only if the dots still read
+# 3 s (until the dots' count leaves 4: a v3 check can take over 1.5 s on the
+# CI emulator), then ✓ only if the dots still read
 # 4: the first new-PIN entry, a v2 PIN, and every pad before auto-submit
 # (there the settle times out and ✓ is tapped, as before).
 # env: D1, D2, D3, D4
@@ -21,7 +22,7 @@ appId: ${APP_ID}
     notVisible:
       id: pin-dots
       text: "4"
-    timeout: 1500
+    timeout: 3000
     optional: true
 - runFlow:
     when:
