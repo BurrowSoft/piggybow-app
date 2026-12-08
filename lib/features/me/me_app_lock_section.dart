@@ -214,6 +214,63 @@ class PinChangePage extends StatefulWidget {
 class _PinChangePageState extends State<PinChangePage> {
   /// The current PIN was right: the new one next.
   bool _checked = false;
+
+  Future<void> _chosen(String pin) async {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await widget.lock.setPin(pin);
+    if (!mounted) return;
+    navigator.pop();
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.lockPinChanged)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return TestId.container(
+      'pin-change-screen',
+      child: Scaffold(
+        appBar: AppBar(
+          title: AppBarTitle(l10n.meLockChangePin),
+          leadingWidth: 64,
+          leading: PiggybowBack(
+            id: 'pin-change-back',
+            to: l10n.meLock,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: _checked
+                ? NewPinPad(onChosen: _chosen)
+                : CurrentPinStep(
+                    lock: widget.lock,
+                    onRight: () => setState(() => _checked = true),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The current PIN, asked before a change to the lock (Change PIN; turning
+/// it off next). Its wrong tries count with the lock screen's ([AppLock.checkPin])
+/// and share its wait, which it counts down; "couldn't check" is never a
+/// wrong try. [onRight] runs once the PIN is right.
+class CurrentPinStep extends StatefulWidget {
+  const CurrentPinStep({super.key, required this.lock, required this.onRight});
+
+  final AppLock lock;
+  final VoidCallback onRight;
+
+  @override
+  State<CurrentPinStep> createState() => _CurrentPinStepState();
+}
+
+class _CurrentPinStepState extends State<CurrentPinStep> {
   String? _error;
   Timer? _tick;
 
@@ -244,64 +301,32 @@ class _PinChangePageState extends State<PinChangePage> {
     final lock = widget.lock;
     final ok = await lock.checkPin(pin);
     if (!mounted) return;
+    if (ok) {
+      widget.onRight();
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     setState(() {
-      if (ok) {
-        _checked = true;
-        _error = null;
-      } else {
-        // As on the lock screen: not a wrong attempt when it couldn't be
-        // checked; the countdown instead of "Wrong PIN" once it waits.
-        _error = lock.couldNotCheck
-            ? l10n.lockReadRetry
-            : lock.waitRemaining == null
-            ? l10n.lockWrongPin
-            : null;
-      }
+      // As on the lock screen: not a wrong attempt when it couldn't be
+      // checked; the countdown instead of "Wrong PIN" once it waits.
+      _error = lock.couldNotCheck
+          ? l10n.lockReadRetry
+          : lock.waitRemaining == null
+          ? l10n.lockWrongPin
+          : null;
     });
     _startTick();
-  }
-
-  Future<void> _chosen(String pin) async {
-    final l10n = AppLocalizations.of(context);
-    final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    await widget.lock.setPin(pin);
-    if (!mounted) return;
-    navigator.pop();
-    messenger?.showSnackBar(SnackBar(content: Text(l10n.lockPinChanged)));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wait = widget.lock.waitRemaining;
-    return TestId.container(
-      'pin-change-screen',
-      child: Scaffold(
-        appBar: AppBar(
-          title: AppBarTitle(l10n.meLockChangePin),
-          leadingWidth: 64,
-          leading: PiggybowBack(
-            id: 'pin-change-back',
-            to: l10n.meLock,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: _checked
-                ? NewPinPad(onChosen: _chosen)
-                : PinPad(
-                    title: l10n.lockChangeCurrent,
-                    enabled: wait == null,
-                    error: wait != null ? l10n.lockWait(wait.inSeconds + 1) : _error,
-                    onDone: _current,
-                  ),
-          ),
-        ),
-      ),
+    return PinPad(
+      title: l10n.lockChangeCurrent,
+      enabled: wait == null,
+      error: wait != null ? l10n.lockWait(wait.inSeconds + 1) : _error,
+      onDone: _current,
     );
   }
 }
