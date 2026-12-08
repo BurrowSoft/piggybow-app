@@ -154,13 +154,13 @@ void main() {
     );
   });
 
-  test('Info.plist asks for Face ID and the camera only (receipt photos): no photos, '
-      'microphone or speech', () {
+  test('Info.plist asks for Face ID, the camera and the photo library only (receipt '
+      'photos): no microphone, speech or location', () {
     final usage = RegExp(r'<key>(NS\w+UsageDescription)</key>')
         .allMatches(plist)
         .map((m) => m.group(1))
         .toList();
-    expect(usage, ['NSFaceIDUsageDescription', 'NSCameraUsageDescription']);
+    expect(usage, ['NSFaceIDUsageDescription', 'NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription']);
   });
 
   test('reminders: the notification delegate is set (the plugin\'s iOS setup)', () {

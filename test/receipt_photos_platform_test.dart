@@ -49,6 +49,8 @@ void main() {
     // One channel for it: no second one of the photos' own.
     expect(delegate, isNot(contains('piggybow/files')));
     final plist = read('ios/Runner/Info.plist');
-    expect(plist, isNot(contains('NSPhotoLibrary')));
+    // Photos are read through the picker only, never saved to the library.
+    expect(plist, contains('<key>NSPhotoLibraryUsageDescription</key>'));
+    expect(plist, isNot(contains('NSPhotoLibraryAddUsageDescription')));
   });
 }
