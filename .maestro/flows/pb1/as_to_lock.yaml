@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "F-PIN-AUTOSUBMIT setup for AS-4/AS-10 - a fresh install, the lock on (1357), a cold start: the lock screen, nothing typed"
+tags: [pinas]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertVisible: { id: pin-dots, text: "0" }

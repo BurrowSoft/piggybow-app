@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+name: "F-PIN-AUTOSUBMIT AS-0/AS-1 - the lock screen: 1357 with no OK (WANT=stay on master's APK, WANT=open on the head)"
+tags: [pinas]   # only via group-autosubmit.sh
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- runFlow:
+    when:
+      true: ${WANT == "open"}
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: lock-screen
+          timeout: 3000
+      - extendedWaitUntil:
+          visible:
+            id: "home-pig|tab-me|me-lock-screen"
+          timeout: 5000
+- runFlow:
+    when:
+      true: ${WANT == "stay"}
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: pin-dots
+            text: "4"
+          timeout: 3000
+          optional: true
+      - assertVisible:
+          id: lock-screen
+      - assertVisible:
+          id: pin-dots
+          text: "4"
+      - takeScreenshot: as-stay
+      - tapOn:
+          id: pin-key-ok
+      - extendedWaitUntil:
+          visible:
+            id: "home-pig|tab-me|me-lock-screen"
+          timeout: 10000

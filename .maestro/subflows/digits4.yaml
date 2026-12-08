@@ -1,0 +1,13 @@
+# F-PIN-AUTOSUBMIT: types 4 digits on any PIN pad and never taps OK (pin.yaml
+# taps OK when the dots still read 4; these rows test the pad without it).
+# env: D1, D2, D3, D4
+appId: ${APP_ID}
+---
+- tapOn:
+    id: pin-key-${D1}
+- tapOn:
+    id: pin-key-${D2}
+- tapOn:
+    id: pin-key-${D3}
+- tapOn:
+    id: pin-key-${D4}

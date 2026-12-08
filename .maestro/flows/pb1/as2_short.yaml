@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+name: "F-PIN-AUTOSUBMIT AS-2 - three digits do nothing: still locked, dots 3, no Wrong PIN"
+tags: [pinas]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- tapOn:
+    id: pin-key-1
+- tapOn:
+    id: pin-key-3
+- tapOn:
+    id: pin-key-5
+- extendedWaitUntil:
+    notVisible:
+      id: pin-dots
+      text: "3"
+    timeout: 3000
+    optional: true
+- assertVisible:
+    id: lock-screen
+- assertVisible:
+    id: pin-dots
+    text: "3"
+- assertNotVisible: ".*Wrong PIN\\. Try again\\..*"
+- tapOn:
+    id: pin-key-7
+- extendedWaitUntil:
+    notVisible:
+      id: lock-screen
+    timeout: 5000

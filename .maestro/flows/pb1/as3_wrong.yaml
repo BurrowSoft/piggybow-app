@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+name: "F-PIN-AUTOSUBMIT AS-3 - a full wrong PIN counts once: 4 plain Wrong PIN, the 5th the wait; 1357 in it ignored; after it 1357 opens"
+tags: [pinas]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow: { file: ../../subflows/as_wrong_auto.yaml, env: { COUNTDOWN: "no" } }
+- runFlow: { file: ../../subflows/as_wrong_auto.yaml, env: { COUNTDOWN: "no" } }
+- runFlow: { file: ../../subflows/as_wrong_auto.yaml, env: { COUNTDOWN: "no" } }
+- runFlow: { file: ../../subflows/as_wrong_auto.yaml, env: { COUNTDOWN: "no" } }   # the 4th still plain
+- runFlow: { file: ../../subflows/as_wrong_auto.yaml, env: { COUNTDOWN: "yes" } }
+- takeScreenshot: as-wait
+- tapOn:
+    id: pin-key-1
+- assertVisible: { id: pin-dots, text: "0" }
+- tapOn:
+    id: pin-key-3
+- assertVisible: { id: pin-dots, text: "0" }
+- tapOn:
+    id: pin-key-5
+- assertVisible: { id: pin-dots, text: "0" }
+- tapOn:
+    id: pin-key-7
+- assertVisible: { id: pin-dots, text: "0" }
+- assertVisible:
+    id: lock-screen
+- runFlow: ../../subflows/wait_over.yaml
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    notVisible:
+      id: lock-screen
+    timeout: 5000

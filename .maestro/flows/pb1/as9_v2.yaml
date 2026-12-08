@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+name: "F-PIN-AUTOSUBMIT AS-9 - a PIN set on master's APK (v2), the head on top: 1357 waits for OK once; after that the PIN submits on its own"
+tags: [pinas]
+---
+# No clear: the lock set by AS-0 on master's APK is what this row reads.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- takeScreenshot: as9-v2-pad                  # 6 circles (for UX)
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    notVisible: { id: pin-dots, text: "4" }
+    timeout: 3000
+    optional: true
+- assertVisible:
+    id: lock-screen
+- assertVisible: { id: pin-dots, text: "4" }
+- tapOn:
+    id: pin-key-ok
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me|me-lock-screen"
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- takeScreenshot: as9-v3-pad                  # N circles now
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    notVisible:
+      id: lock-screen
+    timeout: 5000

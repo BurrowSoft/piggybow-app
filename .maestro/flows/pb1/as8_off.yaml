@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+name: "F-PIN-AUTOSUBMIT AS-8 - Turn off app lock: 1357 with no OK turns it off; a cold start has no lock screen"
+tags: [pinas]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 5000
+- assertVisible:
+    id: me-app-lock
+    selected: false
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me|me-lock-screen"
+    timeout: 20000
+- assertNotVisible:
+    id: lock-screen

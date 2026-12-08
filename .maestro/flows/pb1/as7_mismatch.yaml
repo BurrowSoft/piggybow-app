@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+name: "F-PIN-AUTOSUBMIT AS-7 - Change PIN, a confirm that doesn't match (auto): back to the first entry, nothing saved"
+tags: [pinas]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/set_lock_1357.yaml
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"
+    timeout: 5000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "Enter it again"
+    timeout: 5000
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "8", D2: "6", D3: "4", D4: "2" }
+- extendedWaitUntil:
+    visible: ".*The PINs don't match.*"       # lockPinMismatch
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"
+    timeout: 5000
+- assertVisible: { id: pin-dots, text: "0" }
+- takeScreenshot: as-mismatch
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    notVisible:
+      id: lock-screen
+    timeout: 5000
