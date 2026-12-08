@@ -1,0 +1,18 @@
+# Wait out the countdown (firstWait 30 s, so up to 45 s here), then show the
+# pad counts again: 1 makes the dots' count 1, delete takes it back to 0.
+# This is pad_waits.yaml's control: the same tap, outside the wait, counts.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    notVisible: ".*Try again in [0-9]+ seconds?.*"   # lockWait gone
+    timeout: 45000
+- tapOn:
+    id: pin-key-1
+- assertVisible:
+    id: pin-dots
+    text: "1"
+- tapOn:
+    id: pin-key-delete
+- assertVisible:
+    id: pin-dots
+    text: "0"

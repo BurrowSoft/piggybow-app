@@ -27,26 +27,16 @@ tags: [pr241]   # only via group-241.sh: no shared tag, so a tag run never picks
     visible:
       id: pin-change-screen
     timeout: 10000
-- assertVisible: ".*Try again in [0-9]+ seconds?.*"   # still waiting
-- assertVisible:
-    id: pin-key-1
-    enabled: false
+- runFlow: ../../subflows/pad_waits.yaml   # still waiting
 - stopApp
 - launchApp
 - extendedWaitUntil:
     visible:
       id: lock-screen
     timeout: 20000
-- assertVisible: ".*Try again in [0-9]+ seconds?.*"   # and on the lock screen
-- assertVisible:
-    id: pin-key-1
-    enabled: false
+- runFlow: ../../subflows/pad_waits.yaml   # and on the lock screen
 - takeScreenshot: 241-wait-on-lock
-- extendedWaitUntil:
-    visible:
-      id: pin-key-1
-      enabled: true
-    timeout: 45000
+- runFlow: ../../subflows/wait_over.yaml
 - runFlow:
     file: ../../subflows/pin.yaml
     env: { D1: "1", D2: "3", D3: "5", D4: "7" }

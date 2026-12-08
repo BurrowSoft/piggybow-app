@@ -38,11 +38,7 @@ tags: [pr241]   # only via group-241.sh: no shared tag, so a tag run never picks
 - runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wrong } }   # 4: the pad still works
 - runFlow: { file: ../../subflows/wrong_pin.yaml, env: { WANT: wait } }    # 5: the wait
 # Part B: after the wait, a right current PIN on Change PIN, then Back before a new PIN
-- extendedWaitUntil:
-    visible:
-      id: pin-key-1
-      enabled: true
-    timeout: 45000
+- runFlow: ../../subflows/wait_over.yaml
 - runFlow:
     file: ../../subflows/pin.yaml
     env: { D1: "1", D2: "3", D3: "5", D4: "7" }

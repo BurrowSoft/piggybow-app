@@ -2,7 +2,8 @@
 # pad that is still counting: the pad takes it, and either "Wrong PIN" shows
 # (pin-error) or, on the attempt that starts the wait, the countdown.
 # env: WANT = "wrong" (pin-error with lockWrongPin) or "wait" (the countdown,
-# the pad disabled)
+# and the pad ignores a key: pad_waits.yaml). The `enabled: true` checks only
+# wait for the key: the keys never carry an enabled state.
 appId: ${APP_ID}
 ---
 - extendedWaitUntil:
@@ -30,6 +31,4 @@ appId: ${APP_ID}
       - extendedWaitUntil:
           visible: ".*Try again in [0-9]+ seconds?.*"   # lockWait
           timeout: 5000
-      - assertVisible:
-          id: pin-key-1
-          enabled: false
+      - runFlow: pad_waits.yaml

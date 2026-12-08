@@ -1,0 +1,14 @@
+# The pad is in the wait: the countdown shows and a key does nothing. The
+# keys never say "disabled" (their semantics carry no enabled state; _type
+# just returns while the lock waits), so this taps 1 and reads the dots'
+# count (pin-dots, spoken as the number of digits typed): still 0.
+# The same tap counts outside the wait (wait_over.yaml sees 1), which is
+# what makes the 0 here mean something.
+appId: ${APP_ID}
+---
+- assertVisible: ".*Try again in [0-9]+ seconds?.*"   # lockWait
+- tapOn:
+    id: pin-key-1
+- assertVisible:
+    id: pin-dots
+    text: "0"
