@@ -247,6 +247,46 @@ void main() {
         expect(store.values, isEmpty);
         expect(await tester.runAsync(s.app.journal.isBlank), isTrue);
         tester.expectScreen('onb-welcome');
+        expect(byId('lock-screen'), findsNothing);
+      });
+
+      testWidgets('an erase that fails: "Not everything was erased" in '
+          'reach, no lock screen; the lock and the PIN stay', (tester) async {
+        final store = MemorySecretStore();
+        final bio = FakeBiometrics()
+          ..has = false
+          ..screenLock = false;
+        final s = await onMeLock(tester, store: store, bio: bio);
+        await open(tester);
+        store.values[_hashKey] = _damaged;
+        await typePin(tester, '2468');
+        await tester.tapId('pin-forgot');
+        await tester.tapId('lock-forgot-erase');
+        // A journal that can't be wiped: its store is closed.
+        await tester.runAsync(s.app.journal.close);
+        await tester.tapId('lock-erase-confirm');
+        await waitFor(tester, find.text('Not everything was erased'));
+
+        expect(find.text('Not everything was erased'), findsOneWidget);
+        expect(byId('lock-erase-retry').hitTestable(), findsOneWidget, reason: 'in reach');
+        expect(byId('lock-screen'), findsNothing, reason: 'the app is open');
+        expect(s.lock.erasing, isFalse);
+        expect(s.lock.enabled, isTrue, reason: 'decision 67: the journal first');
+        expect(store.values[_hashKey], _damaged);
+
+        await tester.tapId('lock-erase-retry');
+        await waitFor(tester, find.text('Not everything was erased'));
+        expect(find.text('Not everything was erased'), findsOneWidget);
+        expect(byId('lock-screen'), findsNothing);
+        await tester.tapId('lock-erase-failed-ok');
+        expect(find.text('Not everything was erased'), findsNothing);
+
+        expect(find.text(l10n.lockChangeCurrent), findsOneWidget, reason: 'the step is back');
+        expect(byId('pin-forgot').hitTestable(), findsOneWidget);
+        expect(byId('lock-screen'), findsNothing);
+        expect(s.lock.erasing, isFalse);
+        expect(s.lock.enabled, isTrue);
+        expect(store.values[_hashKey], _damaged, reason: 'untouched');
       });
     });
   }

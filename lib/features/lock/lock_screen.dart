@@ -643,7 +643,7 @@ Future<void> forgotPin(
     case ForgotPinChoice.screenLock:
       await screenLock(l10n.lockBiometricReason);
     case ForgotPinChoice.erase:
-      await _erase(context, lock, session);
+      await _erase(context, lock, session, inApp: inApp);
     case null:
       break;
   }
@@ -653,11 +653,16 @@ Future<void> forgotPin(
 /// everything's own wipe. The journal goes first and the PIN only after
 /// it (decision 67), so a journal that can't be erased keeps its lock. The
 /// lock screen stays up until it's done; then onboarding starts, from O1.
+/// [inApp] (Change PIN, Turn off app lock): the app is open, so no lock
+/// screen goes up ([AppLock.erasing] would raise it over the app and hide
+/// "Not everything was erased" under it); the wipe runs as Me's Delete
+/// everything does.
 Future<void> _erase(
   BuildContext context,
   AppLock lock,
-  AppSession session,
-) async {
+  AppSession session, {
+  required bool inApp,
+}) async {
   final l10n = AppLocalizations.of(context);
   final services = context.services;
   final plus = services.plus;
@@ -671,6 +676,10 @@ Future<void> _erase(
         : null,
   );
   if (!sure || !context.mounted) return;
+  if (inApp) {
+    await wipeEverything(context, services, session, idPrefix: 'lock-erase');
+    return;
+  }
   lock.setErasing(on: true);
   try {
     await wipeEverything(context, services, session, idPrefix: 'lock-erase');
