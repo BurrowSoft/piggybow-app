@@ -120,7 +120,8 @@ A shell cmd locale set-app-locales "$P" --locales en-US >/dev/null 2>&1
 # device PIN (1111). The screen stays on, so the device's own keyguard can't
 # come up mid-row (as group-186n does).
 # snack_seen <dump name> <text regex>: a node of the app (package $P) whose
-# text matches in full, in one of up to 3 dumps taken back to back.
+# text or content-desc (Flutter often puts a label in content-desc only)
+# matches in full, in one of up to 3 dumps taken back to back.
 snack_seen(){
   local k
   for k in 1 2 3; do
@@ -129,7 +130,8 @@ snack_seen(){
         my ($f, $p, $re) = @ARGV; local $/; open my $h, "<", $f or exit 1; my $x = <$h>;
         while ($x =~ /<node\s([^>]*?)\/?>/g) { my $a = $1;
           next unless $a =~ /\bpackage="\Q$p\E"/;
-          my ($t) = $a =~ /\btext="([^"]*)"/; exit 0 if defined $t && $t =~ /^(?:$re)$/ }
+          for my $k ("text", "content-desc") {
+            my ($t) = $a =~ /\b\Q$k\E="([^"]*)"/; exit 0 if defined $t && $t =~ /^(?:$re)$/ } }
         exit 1' "$OUT/$1-$k.xml" "$P" "$2"; then
       echo "$(stamp) $1-$k: the snack is there"; return 0
     fi
@@ -153,8 +155,8 @@ if fp_enroll; then
         # missed it with the lock already off): read it here, from a shot and
         # dumps taken right after the finger lifts.
         A emu finger touch 1 >/dev/null 2>&1; sleep 0.5; A emu finger remove 1 >/dev/null 2>&1
-        snap lo8-snack
-        snack_seen lo8-snack 'App lock is off\.' || lo8="$lo8 no 'App lock is off.' within 4 s of finger 1 (shot lo8-snack, dumps lo8-snack-N);"
+        snack_seen lo8-snack 'App lock is off\.' || lo8="$lo8 no 'App lock is off.' within 4 s of finger 1 (dumps lo8-snack-N, shot lo8-snack);"
+        snap lo8-snack   # after the dumps: the screencap would eat into the snack's 4 s
         MF_NAME=lo8-done mf flows/pb1/lo8b_bio_off_done.yaml || lo8="$lo8 not off after finger 1 (flow lo8b);"
       else lo8="$lo8 no prompt on the Turn off page;"; fi
     else [ -n "$lo8" ] || lo8="$lo8 the fingerprint switch not on, or the tap (flow lo8a2);"; fi
