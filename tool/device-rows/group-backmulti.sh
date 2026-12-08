@@ -11,7 +11,8 @@
 #   BM-3  Me → Currency: currency-back reads "Back to Me"; tapped, Me (its
 #         me-currency row) shows and the picker is gone
 #   BM-4  the Add sheet → + category: no category-edit-back, the plain "Back"
-#         arrow; tapped, the sheet (add-amount) shows again
+#         arrow; tapped, the sheet shows again, at the add-cat-add it
+#         was scrolled to (add-amount is above the fold there: run 48166543287)
 #   BM-5  the Add sheet → the currency chip: no currency-back, the plain
 #         arrow; tapped, the sheet shows again
 #   BM-6  onboarding → change currency: no currency-back, the plain arrow;
@@ -109,6 +110,6 @@ plain_row(){ # plain_row <row> <open flow> <round id> <screen after> <page id> <
   if [ -z "$r" ]; then row "$1" PASS "$6: the plain 'Back' arrow, no $3 (dump $1); tapped: $4 again, the page gone"
   else row "$1" FAIL "$6:$r"; fi
 }
-plain_row BM-4 bm_add_cat.yaml category-edit-back add-amount category-edit-screen "the Add sheet → + category"
+plain_row BM-4 bm_add_cat.yaml category-edit-back add-cat-add category-edit-screen "the Add sheet → + category"
 plain_row BM-5 bm_add_currency.yaml currency-back add-amount currency-screen "the Add sheet → the currency chip"
 plain_row BM-6 bm_onb_currency.yaml currency-back onb-start currency-screen "onboarding → change currency"
