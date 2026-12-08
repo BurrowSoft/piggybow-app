@@ -147,33 +147,47 @@ class _PinPadState extends State<PinPad> {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final text = Theme.of(context).textTheme;
-    Widget key(String id, Widget child, VoidCallback onTap, String label) =>
-        TestId(
-          id,
-          button: true,
-          child: Semantics(
-            label: label,
-            excludeSemantics: true,
-            child: SizedBox.square(
-              dimension: 72,
-              // The ring round the key (F3).
-              child: FocusRing(
-                shape: FocusRingShape.circle,
-                insets: EdgeInsets.zero,
-                builder: (_, focus) => Material(
-                  color: palette.pillBackground,
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    focusNode: focus,
-                    onTap: onTap,
-                    child: Center(child: child),
-                  ),
+    // The key's own node is all a screen reader gets (its InkWell is
+    // excluded, so the digit isn't read twice): it carries the tap itself,
+    // or TalkBack has nothing to press (F-PINPAD-A11Y). During the wait the
+    // digits and OK are off, and say so; Delete always works.
+    Widget key(
+      String id,
+      Widget child,
+      VoidCallback onTap,
+      String label, {
+      bool? on,
+    }) {
+      final enabled = on ?? widget.enabled;
+      return TestId(
+        id,
+        button: true,
+        child: Semantics(
+          label: label,
+          enabled: enabled,
+          onTap: enabled ? onTap : null,
+          excludeSemantics: true,
+          child: SizedBox.square(
+            dimension: 72,
+            // The ring round the key (F3).
+            child: FocusRing(
+              shape: FocusRingShape.circle,
+              insets: EdgeInsets.zero,
+              builder: (_, focus) => Material(
+                color: palette.pillBackground,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  focusNode: focus,
+                  onTap: onTap,
+                  child: Center(child: child),
                 ),
               ),
             ),
           ),
-        );
+        ),
+      );
+    }
     // Three 72 dp keys a row with up to 10 dp either side; on a narrow
     // screen (320 dp, 200% text) the gaps shrink, never the keys.
     return LayoutBuilder(
@@ -281,6 +295,7 @@ class _PinPadState extends State<PinPad> {
                       const Icon(Icons.backspace_outlined),
                       _delete,
                       l10n.lockDelete,
+                      on: true,
                     ),
                   ),
                   Padding(
