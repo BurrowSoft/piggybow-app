@@ -393,7 +393,7 @@ extension Driver on WidgetTester {
   Future<void> pinOk(int typed) async {
     final dots = byId('pin-dots');
     if (dots.evaluate().isEmpty) return;
-    if (getSemantics(dots).label != '$typed') return;
+    if (pinDotsHeld(this) != '$typed') return;
     await tap(byId('pin-key-ok'));
   }
 
@@ -402,7 +402,7 @@ extension Driver on WidgetTester {
   Future<void> pinEnter(int typed) async {
     final dots = byId('pin-dots');
     if (dots.evaluate().isEmpty) return;
-    if (getSemantics(dots).label != '$typed') return;
+    if (pinDotsHeld(this) != '$typed') return;
     await sendKeyEvent(LogicalKeyboardKey.enter);
   }
 
@@ -530,3 +530,17 @@ Future<void> useV2Pin(AppLock lock, String pin) async {
   );
   await lock.load();
 }
+
+/// How many digits the PIN pad's dots hold: their label, the count (never
+/// the digits). Read from the widget, so it works with semantics off too.
+String pinDotsHeld(WidgetTester tester) => tester
+    .widget<Semantics>(
+      find.descendant(
+        of: byId('pin-dots'),
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label != null,
+        ),
+      ),
+    )
+    .properties
+    .label!;

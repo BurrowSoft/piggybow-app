@@ -85,7 +85,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       tester.expectScreen('lock-screen');
-      expect(tester.getSemantics(byId('pin-dots')).label, '4',
+      expect(pinDotsHeld(tester), '4',
           reason: 'held, not checked without OK');
       await golden(tester, c, 'pin-v2-typed', 'L1v2');
     });

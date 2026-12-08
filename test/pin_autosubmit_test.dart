@@ -73,7 +73,7 @@ void main() {
     return app;
   }
 
-  String held(WidgetTester tester) => tester.getSemantics(byId('pin-dots')).label;
+  String held(WidgetTester tester) => pinDotsHeld(tester);
 
   int dots(WidgetTester tester) => find
       .descendant(of: byId('pin-dots'), matching: find.byType(Container))
