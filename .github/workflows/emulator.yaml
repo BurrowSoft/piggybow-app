@@ -367,7 +367,10 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash "$GITHUB_WORKSPACE/ci/tool/emulator/run.sh"
+          # run.sh, then stop.sh whatever it returned: the emulator stopped
+          # within a bound before the action's own unbounded shutdown. The
+          # step's result is run.sh's.
+          script: bash "$GITHUB_WORKSPACE/ci/tool/emulator/run.sh"; s=$?; bash "$GITHUB_WORKSPACE/ci/tool/emulator/stop.sh"; exit $s
       # A run that fails before run.sh still leaves a reason in the evidence.
       - name: If a step failed, the disk and the emulator's setup
         if: ${{ failure() }}
@@ -383,9 +386,11 @@ jobs:
           } > "$OUT/boot.txt" 2>&1
           cat "$OUT/boot.txt"
       # Decision 31: only evidence leaves the runner, never a build.
+      # always(): after a cancel or the job's time limit too, the evidence so
+      # far is guarded, then kept.
       - name: No installable file in the evidence
         id: guard
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         env:
           OUT: ${{ runner.temp }}/evidence
         run: |
@@ -405,7 +410,7 @@ jobs:
           if [ -n "$bad" ]; then echo "::error::installable files in the evidence:"; echo "$bad"; exit 1; fi
           echo "evidence: $(find "$OUT" -type f | wc -l) files"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
+        if: ${{ always() && steps.guard.outcome == 'success' }}
         with:
           name: emulator-evidence-${{ steps.in.outputs.head }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/evidence
