@@ -158,54 +158,71 @@ void main() {
     expect(byId('outfit-sheet'), findsOneWidget);
   });
 
-  testWidgets('320 dp, text ×2: the line wraps, and the pig stays on the '
-      'last line, after the last word, never alone', (tester) async {
+  testWidgets('every width 320–480 dp at text ×1, ×1.5 and ×2: the pig '
+      'stays after the last word, on its line, never alone', (tester) async {
+    // A sweep, not one size: the test font's glyphs aren't the app's, so
+    // where the line breaks differs; across these widths a pig that could
+    // part from its word does, whatever the glyphs.
     await open(tester);
-    // After open(), which sets a 360 dp phone.
-    tester.view.devicePixelRatio = 3;
-    tester.view.physicalSize = const Size(320 * 3, 780 * 3);
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpAndSettle();
     await openSheet(tester);
-    await tester.revealId('outfit-more');
-    await tester.pumpAndSettle();
-    final para = tester.renderObject<RenderParagraph>(
-      find
-          .descendant(of: byId('outfit-more'), matching: find.byType(RichText))
-          .first,
-    );
-    final first = MatrixUtils.transformRect(
-      para.getTransformTo(null),
-      para
-          .getBoxesForSelection(
-            const TextSelection(baseOffset: 0, extentOffset: 1),
-          )
-          .single
-          .toRect(),
-    );
-    final word = tester.getRect(
-      find.descendant(of: byId('outfit-more'), matching: find.text('updates.')),
-    );
-    final pig = tester.getRect(
-      find.descendant(of: byId('outfit-more'), matching: find.byType(PigView)),
-    );
-    expect(word.top, greaterThan(first.bottom), reason: 'it wraps here');
-    expect(
-      pig.center.dy,
-      inInclusiveRange(word.top, word.bottom),
-      reason: "on the last word's line",
-    );
-    expect(
-      pig.left,
-      greaterThanOrEqualTo(word.right),
-      reason: 'after the last word',
-    );
-    expect(
-      tester.getRect(byId('outfit-more')).right,
-      greaterThanOrEqualTo(pig.right),
-      reason: 'inside the line',
-    );
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var wrapped = 0;
+    for (final scale in [1.0, 1.5, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      for (var width = 320; width <= 480; width += 4) {
+        // After open(), which sets a 360 dp phone.
+        tester.view.devicePixelRatio = 3;
+        tester.view.physicalSize = Size(width * 3.0, 1600 * 3.0);
+        await tester.pumpAndSettle();
+        final at = '$width dp, text ×$scale';
+        final para = tester.renderObject<RenderParagraph>(
+          find
+              .descendant(
+                of: byId('outfit-more'),
+                matching: find.byType(RichText),
+              )
+              .first,
+        );
+        final first = MatrixUtils.transformRect(
+          para.getTransformTo(null),
+          para
+              .getBoxesForSelection(
+                const TextSelection(baseOffset: 0, extentOffset: 1),
+              )
+              .single
+              .toRect(),
+        );
+        final word = tester.getRect(
+          find.descendant(
+            of: byId('outfit-more'),
+            matching: find.text('updates.'),
+          ),
+        );
+        final pig = tester.getRect(
+          find.descendant(
+            of: byId('outfit-more'),
+            matching: find.byType(PigView),
+          ),
+        );
+        if (word.top > first.bottom) wrapped++;
+        expect(
+          pig.center.dy,
+          inInclusiveRange(word.top, word.bottom),
+          reason: "$at: on the last word's line",
+        );
+        expect(
+          pig.left,
+          greaterThanOrEqualTo(word.right),
+          reason: '$at: after the last word',
+        );
+        expect(
+          tester.getRect(byId('outfit-more')).right,
+          greaterThanOrEqualTo(pig.right),
+          reason: '$at: inside the line',
+        );
+      }
+    }
+    expect(wrapped, greaterThan(0), reason: 'the sweep has wrapped lines');
   });
 
   testWidgets('without Plus on, an outfit opens the paywall; None stays',
