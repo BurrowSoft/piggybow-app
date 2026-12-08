@@ -342,7 +342,19 @@ steps:
       );
     }
     final step = wf.substring(upload);
-    expect(step, contains("steps.guard.outcome == 'success'"));
+    // Even after a cancel or the job's time limit, the evidence so far is
+    // guarded, then kept.
+    expect(
+      wf.substring(guard, upload),
+      contains(r'        if: ${{ always() }}' '\n'),
+    );
+    expect(
+      step,
+      contains(
+        r"        if: ${{ always() && steps.guard.outcome == 'success' }}"
+        '\n',
+      ),
+    );
     expect(
       step,
       contains(
@@ -635,8 +647,13 @@ steps:
     );
     expect(
       wf,
-      contains(r'script: bash "$GITHUB_WORKSPACE/ci/tool/emulator/run.sh"'),
+      contains(
+        r'          script: bash "$GITHUB_WORKSPACE/ci/tool/emulator/run.sh"; s=$?; '
+        r'bash "$GITHUB_WORKSPACE/ci/tool/emulator/stop.sh"; exit $s'
+        '\n',
+      ),
     );
+    expect('script:'.allMatches(wf), hasLength(1));
   });
 
   // The first label run died at boot: "Not enough space to create userdata
@@ -765,6 +782,111 @@ steps:
       File('.maestro/flows/pb1/00_smoke_launch.yaml').readAsStringSync(),
       contains('tags: [pb1, smoke]'),
     );
+  });
+
+  // Once the emulator action's own shutdown ("emu kill", then an unbounded
+  // wait) ran into the job's time limit: qemu never exited, and a run whose
+  // rows had passed came out cancelled with no evidence.
+  final stop = File('tool/emulator/stop.sh').readAsStringSync();
+
+  test('stop.sh: an emulator only, every adb call names it, and it never '
+      'fails the step', () {
+    expect(stop, contains('emulator-*) ;;'));
+    final code = stop
+        .split('\n')
+        .where((l) => !l.trimLeft().startsWith('#'))
+        .toList();
+    final adb = [
+      for (final l in code)
+        if (RegExp(r'(^|[^\w-$])adb(\s|$)').hasMatch(l)) l.trim(),
+    ];
+    expect(adb, [r'adb -s "$SERIAL" emu kill 2>&1 || true']);
+    // Only the emulator's own processes, by their program file, by PID.
+    expect(stop, contains(r'exe=$(readlink "$p/exe" 2>/dev/null) || continue'));
+    expect(stop, contains(r'case "$exe" in "$root"/*) echo "${p#/proc/}" ;; esac'));
+    expect(stop, contains(r'kill -9 $left'));
+    expect(stop, isNot(contains('pkill')));
+    expect(stop, isNot(contains('killall')));
+    for (final l in code.where((l) => RegExp(r'\bexit\b').hasMatch(l))) {
+      expect(l, contains('exit 0'), reason: l);
+    }
+  });
+
+  group('stop.sh, run', () {
+    final canRun = Platform.isLinux;
+    late Directory tmp;
+    late String fakeEmulator;
+    setUp(() {
+      tmp = Directory.systemTemp.createTempSync('emu-stop');
+      // A stand-in emulator: a copy of bash under the SDK's emulator/, which
+      // waits in a builtin (no child process). Not a copy of sleep: a
+      // multi-call coreutils binary picks its tool by its name.
+      Directory('${tmp.path}/sdk/emulator/qemu').createSync(recursive: true);
+      fakeEmulator = '${tmp.path}/sdk/emulator/qemu/qemu-system-x86_64-headless';
+      final bash = (Process.runSync('bash', ['-c', 'command -v bash']).stdout as String).trim();
+      File(File(bash).resolveSymbolicLinksSync()).copySync(fakeEmulator);
+      Process.runSync('chmod', ['+x', fakeEmulator]);
+      Directory('${tmp.path}/bin').createSync();
+    });
+    tearDown(() => tmp.deleteSync(recursive: true));
+
+    /// stop.sh with a fake adb whose `emu kill` runs [onKill].
+    Future<(ProcessResult, int?)> stopWith(String onKill) async {
+      final emu = await Process.start(fakeEmulator, ['-c', 'read -r -t 300 _; :']);
+      File('${tmp.path}/bin/adb').writeAsStringSync(
+        '#!/bin/sh\n'
+        'echo "adb \$*" >> "${tmp.path}/adb.log"\n'
+        '$onKill\n',
+      );
+      Process.runSync('chmod', ['+x', '${tmp.path}/bin/adb']);
+      final r = Process.runSync('bash', ['tool/emulator/stop.sh'], environment: {
+        'PATH': '${tmp.path}/bin:${Platform.environment['PATH']}',
+        'ANDROID_HOME': '${tmp.path}/sdk',
+        'STOP_WAIT': '2',
+        'EMU_PID': '${emu.pid}',
+      });
+      final code = await emu.exitCode.timeout(
+        const Duration(seconds: 5),
+        onTimeout: () {
+          emu.kill(ProcessSignal.sigkill);
+          return 999;
+        },
+      );
+      return (r, code);
+    }
+
+    test('an emulator that exits on emu kill: stopped, nothing killed', () async {
+      final (r, code) = await stopWith(r'kill "$EMU_PID"');
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+      expect(File('${tmp.path}/adb.log').readAsStringSync(),
+          'adb -s emulator-5554 emu kill\n');
+      expect(r.stdout, contains('emulator stopped\n'));
+      expect(r.stdout, isNot(contains('SIGKILL')));
+      expect(code, -15);
+    }, skip: canRun ? false : 'needs Linux /proc');
+
+    test('an emulator that stays up: SIGKILL after the wait, by PID', () async {
+      final (r, code) = await stopWith('true');
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+      expect(r.stdout, contains('emulator still up after 2s: SIGKILL to 1 process(es)\n'));
+      expect(r.stdout, contains('emulator stopped (killed)\n'));
+      expect(code, -9);
+    }, skip: canRun ? false : 'needs Linux /proc');
+
+    test('the step: stop.sh runs whatever run.sh returned, and the result '
+        "stays run.sh's", () {
+      final line = RegExp(r'          script: (.*)\n').firstMatch(wf)![1]!;
+      final ws = '${tmp.path}/ws';
+      Directory('$ws/ci/tool/emulator').createSync(recursive: true);
+      for (final rc in [0, 3]) {
+        File('$ws/ci/tool/emulator/run.sh').writeAsStringSync('echo run; exit $rc\n');
+        File('$ws/ci/tool/emulator/stop.sh').writeAsStringSync('echo stop; exit 0\n');
+        final r = Process.runSync('sh', ['-c', line],
+            environment: {'GITHUB_WORKSPACE': ws});
+        expect(r.exitCode, rc);
+        expect(r.stdout, 'run\nstop\n');
+      }
+    }, skip: canRun ? false : 'needs sh');
   });
 }
 
