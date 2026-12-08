@@ -216,11 +216,15 @@ void main() {
       final front = perform.indexOf('try await continueInForeground(alwaysConfirm: false)');
       expect(front, greaterThan(0));
       expect(perform.indexOf(ask), greaterThan(front));
-      // iOS 16.4 to 18: handed over, then to the front.
-      final asks = RegExp(RegExp.escape(ask)).allMatches(perform).toList();
-      expect(asks, hasLength(2));
-      final continued = perform.indexOf('throw needsToContinueInForegroundError()');
-      expect(continued, greaterThan(asks[1].start));
+      expect(RegExp(RegExp.escape(ask)).allMatches(perform), hasLength(1));
+      // iOS 16.4 to 18: handed over only in the continuation, once the app
+      // is in front; before 16.4, after the 16.4 branch.
+      const asked = 'LaunchAction.ask(LaunchAction.voiceAddSpend, amount: said)';
+      final continued = RegExp(r'throw needsToContinueInForegroundError \{\s*' + RegExp.escape(asked) + r'\s*\}').firstMatch(perform);
+      expect(continued, isNotNull);
+      final saids = RegExp(RegExp.escape(asked)).allMatches(perform).toList();
+      expect(saids, hasLength(2));
+      expect(saids[1].start, greaterThan(continued!.end));
       expect(swift, contains('@available(iOS 16.4, *)\nextension AddSpendIntent: ForegroundContinuableIntent {}'));
     });
 

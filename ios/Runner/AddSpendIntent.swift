@@ -42,12 +42,16 @@ struct AddSpendIntent: AppIntent {
       LaunchAction.ask(LaunchAction.voiceAddSpend, amount: amount)
       return .result()
     }
-    // Handed over first: it waits in LaunchAction for Flutter, which takes
-    // it once the app is in front.
-    LaunchAction.ask(LaunchAction.voiceAddSpend, amount: amount)
+    let said = amount
     if #available(iOS 16.4, *) {
-      throw needsToContinueInForegroundError()
+      // Handed over once the app is in front; nothing if the person
+      // doesn't continue.
+      throw needsToContinueInForegroundError {
+        LaunchAction.ask(LaunchAction.voiceAddSpend, amount: said)
+      }
     }
+    // Before 16.4: it waits in LaunchAction for the next open.
+    LaunchAction.ask(LaunchAction.voiceAddSpend, amount: said)
     return .result()
   }
 }
