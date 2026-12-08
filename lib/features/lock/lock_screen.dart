@@ -617,12 +617,14 @@ class _LockBodyState extends State<_LockBody> {
 /// Forgot PIN (plan §3.11, decision 19): its dialog, then the phone's own
 /// screen lock through [screenLock], or erase and start over. The lock screen
 /// runs it, and so do Change PIN and Turn off app lock when the stored PIN is
-/// damaged (F-PIN-CORRUPT-INAPP), each with its own [screenLock].
+/// damaged (F-PIN-CORRUPT-INAPP), each with its own [screenLock] and with
+/// [inApp] set.
 Future<void> forgotPin(
   BuildContext context,
   AppLock lock,
   AppSession session, {
   required Future<bool> Function(String reason) screenLock,
+  bool inApp = false,
 }) async {
   final l10n = AppLocalizations.of(context);
   final paths = forgotPinPaths(
@@ -631,7 +633,7 @@ Future<void> forgotPin(
   if (!context.mounted) return;
   final choice = await showDialog<ForgotPinChoice>(
     context: context,
-    builder: (_) => ForgotPinDialog(paths: paths),
+    builder: (_) => ForgotPinDialog(paths: paths, inApp: inApp),
   );
   if (!context.mounted) return;
   switch (choice) {
@@ -679,11 +681,13 @@ enum ForgotPinChoice { screenLock, erase }
 
 /// Forgot PIN's dialog (plan §3.11): with a phone screen lock, that first
 /// (the filled button) and erase as the secondary text button; without one,
-/// erase only, saying why (decision 71).
+/// erase only, saying why (decision 71). [inApp]: inside the open app the
+/// screen lock confirms it's the person (F-PIN-CORRUPT-INAPP).
 class ForgotPinDialog extends StatelessWidget {
-  const ForgotPinDialog({super.key, required this.paths});
+  const ForgotPinDialog({super.key, required this.paths, this.inApp = false});
 
   final ForgotPinPaths paths;
+  final bool inApp;
 
   @override
   Widget build(BuildContext context) {
@@ -719,7 +723,11 @@ class ForgotPinDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: device
               ? [
-                  Text(lockForgotBodyDevice(l10n, platform)),
+                  Text(
+                    inApp
+                        ? lockForgotBodyDeviceInApp(l10n, platform)
+                        : lockForgotBodyDevice(l10n, platform),
+                  ),
                   const SizedBox(height: 12),
                   Text(l10n.lockForgotBodyErase),
                 ]

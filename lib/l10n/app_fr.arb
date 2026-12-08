@@ -57,6 +57,8 @@
   "lockForgotTitle": "Tu as oublié ton code PIN ?",
   "lockForgotBodyDevice": "Utilise le verrouillage d'écran de ton téléphone pour ouvrir l'app, puis choisis un nouveau code PIN.",
   "lockForgotBodyDeviceIos": "Utilise le code de ton iPhone pour ouvrir l'app, puis choisis un nouveau code PIN.",
+  "lockForgotBodyDeviceInApp": "Utilise le verrouillage d'écran de ton téléphone pour confirmer que c'est bien toi.",
+  "lockForgotBodyDeviceInAppIos": "Utilise le code de ton iPhone pour confirmer que c'est bien toi.",
   "lockForgotUseDevice": "Utiliser le verrouillage d'écran",
   "lockForgotUseDeviceIos": "Utiliser le code",
   "lockForgotBodyErase": "Si ce n'est pas possible, la seule façon de revenir dans l'app est d'effacer les données de Piggybow sur ce téléphone et de recommencer à zéro.",

@@ -344,6 +344,7 @@ class _CurrentPinStepState extends State<CurrentPinStep> {
     context,
     widget.lock,
     context.readSession,
+    inApp: true,
     screenLock: (reason) async {
       final ok = await widget.lock.checkScreenLock(reason);
       if (ok && mounted) widget.onRight();

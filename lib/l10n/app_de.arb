@@ -51,6 +51,8 @@
   "lockForgotTitle": "Hast du deine PIN vergessen?",
   "lockForgotBodyDevice": "Nutze die eigene Displaysperre deines Telefons, um in die App zu kommen, und wähle dann eine neue PIN.",
   "lockForgotBodyDeviceIos": "Nutze den Code deines iPhones, um in die App zu kommen, und wähle dann eine neue PIN.",
+  "lockForgotBodyDeviceInApp": "Nutze die eigene Displaysperre deines Telefons, um zu bestätigen, dass du es bist.",
+  "lockForgotBodyDeviceInAppIos": "Nutze den Code deines iPhones, um zu bestätigen, dass du es bist.",
   "lockForgotUseDevice": "Displaysperre nutzen",
   "lockForgotUseDeviceIos": "Code verwenden",
   "lockForgotBodyErase": "Wenn das nicht möglich ist, kommst du nur wieder in die App, indem du die Daten von Piggybow auf diesem Telefon löschst und neu anfängst.",

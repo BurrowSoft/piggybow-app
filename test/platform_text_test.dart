@@ -40,6 +40,7 @@ String twinOf(String key) => storeTwins[key] ?? '${key}Ios';
 /// lock), though they name nothing banned.
 const platformWorded = {
   'lockForgotBodyDevice',
+  'lockForgotBodyDeviceInApp',
   'lockForgotUseDevice',
   'lockForgotBodyEraseOnly',
   // The widget: an iPhone's line also says what a locked iPhone shows.
@@ -139,6 +140,15 @@ void main() {
     expect(plusCancelLine(en, PlusSource.play), en.plusCancelPlay);
     expect(deleteAllPlusLine(en, PlusSource.apple), en.deleteAllPlusApple);
     expect(deleteAllPlusLine(en, PlusSource.play), en.deleteAllPlusPlay);
+    // Forgot PIN inside the open app (F-PIN-CORRUPT-INAPP).
+    expect(
+      lockForgotBodyDeviceInApp(en, TargetPlatform.iOS),
+      en.lockForgotBodyDeviceInAppIos,
+    );
+    expect(
+      lockForgotBodyDeviceInApp(en, TargetPlatform.android),
+      en.lockForgotBodyDeviceInApp,
+    );
   });
 
   testWidgets("an iPhone's Privacy screen names no other platform", (

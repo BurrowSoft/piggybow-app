@@ -43,6 +43,15 @@ String lockHintLabel(
 String lockForgotBodyDevice(AppLocalizations l10n, TargetPlatform platform) =>
     _iPhone(platform) ? l10n.lockForgotBodyDeviceIos : l10n.lockForgotBodyDevice;
 
+/// The same, inside the open app (Change PIN, Turn off app lock): it
+/// confirms it's the person, and the page goes on from there.
+String lockForgotBodyDeviceInApp(
+  AppLocalizations l10n,
+  TargetPlatform platform,
+) => _iPhone(platform)
+    ? l10n.lockForgotBodyDeviceInAppIos
+    : l10n.lockForgotBodyDeviceInApp;
+
 String lockForgotUseDevice(AppLocalizations l10n, TargetPlatform platform) =>
     _iPhone(platform) ? l10n.lockForgotUseDeviceIos : l10n.lockForgotUseDevice;
 

@@ -51,6 +51,8 @@
   "lockForgotTitle": "Esqueceu seu PIN?",
   "lockForgotBodyDevice": "Use o bloqueio de tela do próprio celular para entrar e depois escolha um novo PIN.",
   "lockForgotBodyDeviceIos": "Use o código do seu iPhone para entrar e depois escolha um novo PIN.",
+  "lockForgotBodyDeviceInApp": "Use o bloqueio de tela do próprio celular para confirmar que é você.",
+  "lockForgotBodyDeviceInAppIos": "Use o código do seu iPhone para confirmar que é você.",
   "lockForgotUseDevice": "Usar bloqueio de tela do celular",
   "lockForgotUseDeviceIos": "Usar código",
   "lockForgotBodyErase": "Se isso não for possível, a única forma de voltar a entrar é apagar os dados do Piggybow neste celular e recomeçar.",
