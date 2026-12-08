@@ -124,6 +124,10 @@ void main() {
     for (final f in [...tips, ...tipsChecks]) {
       if (f == idleRule) continue;
       expect(sqlCode(f), isNot(contains('suggestion')), reason: f);
+      // Nor the admin function's bad-key limit, which is the suggestions
+      // server's.
+      expect(sqlCode(f), isNot(contains('admin_')), reason: f);
+      expect(sqlCode(f), isNot(contains('admin-key-failures')), reason: f);
     }
     // No other SQL under supabase/ (a rollback's included) makes the rule:
     // a second text could leave another rule live.
@@ -156,6 +160,27 @@ void main() {
     expect('public.suggestions'.allMatches(rule), hasLength(2));
     expect(rule, isNot(contains('format(')));
     expect(rule, isNot(contains('quote_')));
+  });
+
+  test('the tips cron files schedule the tips jobs only; the sweep comes with the suggestions', () {
+    final schedule = RegExp(r"cron\.schedule\(\s*'([^']+)'");
+    Set<String> jobs(List<String> files) => {
+      for (final f in files.where((f) => f.endsWith('_cron.sql')))
+        for (final m in schedule.allMatches(sqlCode(f))) m[1]!,
+    };
+    expect(jobs(tips), {'pig-tips-clean-up', 'pig-tips-forget-idle'});
+    expect(jobs(suggestions), {'admin-key-failures-sweep'});
+  });
+
+  test("the bad-key limit's rollback is plain SQL, for the Management API", () {
+    final lines = File('supabase/rollback/admin_key_failures.sql').readAsLinesSync();
+    final code = lines.where((l) => l.trim().isNotEmpty && !l.startsWith('--')).toList();
+    expect(code, [
+      "select cron.unschedule(jobid) from cron.job where jobname = 'admin-key-failures-sweep';",
+      'drop function if exists public.admin_key_failures_sweep();',
+      'drop function if exists public.admin_bad_key(text);',
+      'drop table if exists public.admin_key_failures;',
+    ]);
   });
 
   test('a migration that has run in prod changes only on purpose, with its pin', () {
@@ -239,9 +264,12 @@ void main() {
       'supabase/tests/forget_idle_test.sql',
       'supabase/tests/forget_idle_suggestions_test.sql',
       'supabase/tests/suggestions_test.sql',
+      'supabase/tests/admin_key_failures_test.sql',
       'supabase/tests/cron_jobs_stub.sql',
+      'supabase/tests/cron_jobs_stub_suggestions.sql',
       ...tipsChecks,
       ...suggestionsChecks,
+      'supabase/tests/admin_key_failures_rollback_test.sql',
     ]);
     expect(files(alone), [
       'supabase/tests/stubs.sql',

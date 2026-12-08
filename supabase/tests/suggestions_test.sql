@@ -246,4 +246,10 @@ begin
   assert not exists (select from public.suggestion_usage where user_id = u and day = '2027-06-01');
 end $$;
 
+-- The settings as the migration seeds them (off), as a deploy leaves them:
+-- the deploy checks run next and fail if suggestions are on.
+update public.suggestion_settings
+  set enabled = false, per_person_daily = 3, daily_cap = 500, email_daily_cap = 20
+  where id = 1;
+
 \echo 'suggestions SQL: all asserts passed'

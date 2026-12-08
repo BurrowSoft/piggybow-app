@@ -134,6 +134,20 @@ jobs:
       - name: The function as deployed type-checks
         working-directory: supabase/functions/pig-tip
         run: deno check --frozen index.ts
+      # The suggestions functions: their tests (the shared helpers' too, and
+      # the never-to-the-AI check, which reads pig-tip's sources), then each
+      # as deployed. admin-suggestions replays the shared contract's fixtures.
+      - name: The suggestions function's tests
+        working-directory: supabase/functions/suggestions
+        run: deno test --frozen --allow-read=.. . ../_shared
+      - name: The admin-suggestions function's tests
+        working-directory: supabase/functions/admin-suggestions
+        run: deno test --frozen --allow-read=../../contracts
+      - name: The suggestions functions as deployed type-check
+        run: |
+          set -euo pipefail
+          (cd supabase/functions/suggestions && deno check --frozen index.ts)
+          (cd supabase/functions/admin-suggestions && deno check --frozen index.ts)
       # The Supabase workflows' scripts (staging's and prod's) only ever run
       # against a live project, so they're type-checked here first.
       - name: The Supabase scripts type-check
@@ -180,7 +194,8 @@ jobs:
           persist-credentials: false
       # What a deploy that names the suggestions leaves: every migration
       # (without pg_cron's files: there's no pg_cron here), twice, then the
-      # tests, then the deploy's own checks, with cron.job stubbed.
+      # tests, then the deploy's own checks, with cron.job stubbed, then the
+      # bad-key limit's rollback (rolled back).
       - name: All the migrations without pg_cron, twice, then the tests and checks
         run: |
           set -euo pipefail
@@ -198,11 +213,14 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/forget_idle_test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/forget_idle_suggestions_test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/suggestions_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/admin_key_failures_test.sql
           psql -X -v ON_ERROR_STOP=1 -q -f supabase/tests/cron_jobs_stub.sql
+          psql -X -v ON_ERROR_STOP=1 -q -f supabase/tests/cron_jobs_stub_suggestions.sql
           psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/after-migrations.sql
           psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/after-migrations-calls.sql
           psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/suggestions-after-migrations.sql
           psql -X -v ON_ERROR_STOP=1 -q -f supabase/checks/suggestions-calls.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/admin_key_failures_rollback_test.sql
           echo "deploy checks, all of them: all held"
       # What a deploy that doesn't name them leaves, in a database of its
       # own: the tips migrations alone, twice, then the tips tests and the

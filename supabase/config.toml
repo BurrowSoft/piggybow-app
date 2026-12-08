@@ -1,9 +1,18 @@
-# The Supabase CLI's settings for this repo. Only what the pig tips server
-# needs; deploys name the project with --project-ref, so nothing here points
-# at a project.
+# The Supabase CLI's settings for this repo: each function's JWT check.
+# Deploys name the project with --project-ref, so nothing here points at a
+# project.
 project_id = "piggybow"
 
 [functions.pig-tip]
 # Supabase checks the caller's JWT before the function runs; the function
 # then serves anonymous users only.
 verify_jwt = true
+
+[functions.suggestions]
+# The app's suggestions ID (anonymous): Supabase checks its JWT first, and
+# the function serves anonymous users only.
+verify_jwt = true
+
+[functions.admin-suggestions]
+# The admin site's server, with its own key (x-admin-key), never a user.
+verify_jwt = false

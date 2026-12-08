@@ -28,6 +28,8 @@ begin
     perform from public.admin_suggestions_list(null, '1970-01-01 00:00:00+00', nobody, 1);
     perform public.admin_mark_read(nobody);
     perform public.admin_reply(nobody, 'A deploy check.');
+    -- A made-up hash, never an address; rolled back with the rest.
+    perform public.admin_bad_key(repeat('0', 64));
     raise exception 'pig tips deploy check: rolled back' using errcode = 'P0001';
   exception
     when raise_exception then
