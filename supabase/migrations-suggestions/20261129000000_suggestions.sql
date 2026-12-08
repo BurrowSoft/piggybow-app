@@ -1,4 +1,4 @@
--- Suggestions (Piggybow Plus): a person's ideas for the app, and the
+-- Suggestions: a person's ideas for the app, and the
 -- team's replies, read in the app. Each person sends with an anonymous ID of
 -- its own, never the tips one. The text is kept until the person deletes
 -- it, deletes all their data, or 12 months after their last suggestion or
