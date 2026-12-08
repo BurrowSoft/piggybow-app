@@ -33,7 +33,7 @@ name: Supabase prod
 #           (supabase/scripts/logs-check.ts).
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
-# token and the publishable key, and gives them to master runs only.
+# tokens and the publishable key, and gives them to master runs only.
 on:
   workflow_dispatch:
     inputs:
@@ -186,16 +186,18 @@ jobs:
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY
           supabase/scripts/auth-check.ts
       # Read-only: the functions list (pig-tip's id) and the logs endpoint,
-      # nothing else. since and until reach the script only as env, and it
-      # puts neither in the query: they're checked, then sent as the window.
+      # nothing else, with its own read-only token (logs and functions read,
+      # this project only), never the deploy token. since and until reach
+      # the script only as env, and it puts neither in the query: they're
+      # checked, then sent as the window.
       - name: Pig-tip's logs, problems only
         if: inputs.what == 'logs'
         env:
-          SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
+          SUPABASE_LOGS_TOKEN: ${{ secrets.SUPABASE_PROD_LOGS_TOKEN }}
           SINCE: ${{ inputs.since }}
           UNTIL: ${{ inputs.until }}
           TIP_LANG: ${{ inputs.lang }}
         run: >-
           deno run --no-lock --allow-net=api.supabase.com
-          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,SINCE,UNTIL,TIP_LANG
+          --allow-env=SUPABASE_LOGS_TOKEN,PROJECT_REF,SINCE,UNTIL,TIP_LANG
           supabase/scripts/logs-check.ts

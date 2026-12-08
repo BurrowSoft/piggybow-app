@@ -12,11 +12,13 @@
 // to the logs endpoint runs the fixed query below, which counts on the
 // server, over pig-tip's console lines only (function_logs, its id): never
 // the request logs, which hold addresses and user agents. A refused call
-// stops with its status; nothing from a body is printed.
+// stops with its status and, from a refusal's body, only the names in its
+// missing_permissions list that fit a strict shape (failureLine): no
+// message text, nothing else from the body.
 //
-//   SUPABASE_DEPLOY_TOKEN=… PROJECT_REF=… [SINCE=<ISO time>] [UNTIL=<ISO time>] \
+//   SUPABASE_LOGS_TOKEN=… PROJECT_REF=… [SINCE=<ISO time>] [UNTIL=<ISO time>] \
 //   [TIP_LANG=de] deno run --allow-net=api.supabase.com \
-//     --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,SINCE,UNTIL,TIP_LANG \
+//     --allow-env=SUPABASE_LOGS_TOKEN,PROJECT_REF,SINCE,UNTIL,TIP_LANG \
 //     supabase/scripts/logs-check.ts
 //
 // SINCE defaults to an hour before UNTIL, UNTIL to now; the window is at
@@ -195,12 +197,50 @@ export function reportOf(rows: unknown): { lines: string[]; outcome: Outcome } |
   };
 }
 
+/** A permission name as Supabase writes them: short, lower case, no spaces. */
+const PERMISSION = /^[a-z0-9_:.-]{1,64}$/;
+
+/** The one line printed for a refused call: its status, and from the body
+ * only the names in missing_permissions that fit [PERMISSION], at most 10.
+ * The run log is public, so a message, an org or project name, or anything
+ * else in the body is never printed. */
+export function failureLine(what: string, status: number, body: string): string {
+  let names: string[] = [];
+  try {
+    const list = (JSON.parse(body) as { missing_permissions?: unknown } | null)?.missing_permissions;
+    if (Array.isArray(list)) {
+      names = list.filter((n): n is string => typeof n === "string" && PERMISSION.test(n)).slice(0, 10);
+    }
+  } catch {
+    // Not JSON: the status alone.
+  }
+  return names.length === 0
+    ? `${what}: HTTP ${status}`
+    : `${what}: HTTP ${status}; missing permissions: ${names.join(", ")}`;
+}
+
+/** One read-only GET with the token: the JSON on a 2xx (null if it isn't
+ * JSON), or the line to print when refused. */
+export async function getJson(
+  what: string,
+  url: string,
+  token: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ json: unknown } | { failure: string }> {
+  const res = await fetcher(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    return { failure: failureLine(what, res.status, body) };
+  }
+  return { json: await res.json().catch(() => null) };
+}
+
 if (import.meta.main) {
   const env = (k: string) => Deno.env.get(k) ?? "";
-  const token = env("SUPABASE_DEPLOY_TOKEN");
+  const token = env("SUPABASE_LOGS_TOKEN");
   const ref = env("PROJECT_REF");
   if (!token || !ref) {
-    console.error("SUPABASE_DEPLOY_TOKEN and PROJECT_REF are needed");
+    console.error("SUPABASE_LOGS_TOKEN and PROJECT_REF are needed");
     Deno.exit(2);
   }
   const window = windowOf(env("SINCE"), env("UNTIL"), new Date());
@@ -215,13 +255,12 @@ if (import.meta.main) {
   }
   const api = `https://api.supabase.com/v1/projects/${ref}`;
   const get = async (what: string, url: string) => {
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) {
-      await res.body?.cancel();
-      console.error(`${what}: HTTP ${res.status}`);
+    const got = await getJson(what, url, token);
+    if ("failure" in got) {
+      console.error(got.failure);
       Deno.exit(1);
     }
-    return await res.json().catch(() => null);
+    return got.json;
   };
   const id = pigTipId(await get("the functions list", `${api}/functions`));
   if (id === null) {
