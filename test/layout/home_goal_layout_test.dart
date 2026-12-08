@@ -371,8 +371,9 @@ void main() {
       await tester.tapId('goal-submit');
       expect(find.text('Give your goal a name.'), findsOneWidget);
       await checkScrolled(tester, listIn('goal-edit-screen'), 'G1');
-      if (c.takesGolden) {
-        // Create tapped with nothing filled: the name error (G2).
+      // Create tapped with nothing filled: the name error (G2), also at
+      // 360 dp and text ×1, the errors' colour at normal size.
+      if (c.takesGolden || (c.width == 360 && c.textScale == 1)) {
         await expectLayoutGoldens(
           tester,
           c,
@@ -485,6 +486,7 @@ void main() {
             .push(GoalRoutes.detail('g1')),
       );
       await settle(tester, byId('goal-screen'));
+      tester.expectScreen('goal-screen');
       expect(byId('goal-menu'), findsNothing, reason: 'no Edit or End');
       expect(byId('goal-add-savings'), findsNothing);
       await checkScrolled(tester, listIn('goal-screen'), 'G4');

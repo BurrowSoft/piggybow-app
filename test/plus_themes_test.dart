@@ -77,6 +77,7 @@ void main() {
   testWidgets('a build without Plus: no Theme row, Strawberry even with a '
       'choice on the phone', (tester) async {
     await open(tester, plusBuild: false, stored: 'plum');
+    tester.expectScreen('me-screen');
     expect(byId('me-theme'), findsNothing);
     expect(shown(tester), strawberry);
   });
@@ -104,12 +105,37 @@ void main() {
     expect(rowSays('Strawberry'), findsOneWidget);
   });
 
+  testWidgets("the Theme sheet opens above the tabs' shell: on the root "
+      'navigator, over the tab bar', (tester) async {
+    await open(tester);
+    await tester.revealId('me-theme');
+    await tester.tapId('me-theme');
+    await settle(tester, byId('theme-sheet'));
+    final me = tester.element(byId('me-screen'));
+    final root = Navigator.of(me, rootNavigator: true);
+    expect(
+      Navigator.of(me),
+      isNot(same(root)),
+      reason: "Me is in its tab's navigator",
+    );
+    expect(
+      ModalRoute.of(tester.element(byId('theme-sheet')))!.navigator,
+      same(root),
+    );
+    expect(
+      tester.getRect(byId('theme-sheet')).bottom,
+      greaterThan(tester.getRect(byId('tab-me')).top),
+      reason: 'over the tab bar, not above it',
+    );
+  });
+
   testWidgets('Plus on: Plum shows at once, and the row says so', (
     tester,
   ) async {
     final o = await open(tester, plusOn: true);
     await tester.tapId('me-theme');
     await tester.tapId('theme-plum');
+    expect(byId('me-theme'), findsOneWidget);
     expect(byId('plus-screen'), findsNothing, reason: 'no paywall with Plus');
     expect(o.app.prefs.palette, 'plum');
     expect(shown(tester), plum);

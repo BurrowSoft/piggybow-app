@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -77,7 +78,8 @@ class CurrencyPickerScreen extends StatelessWidget {
                   'currency-$code',
                   button: true,
                   selected: code == current,
-                  child: ListTile(
+                  child: FocusRing(builder: (_, focus) => ListTile(
+                    focusNode: focus,
                     title: Text(
                       l10n.currencyRow(
                         l10n.currencyName(code),
@@ -88,7 +90,7 @@ class CurrencyPickerScreen extends StatelessWidget {
                         ? Icon(Icons.check, color: theme.colorScheme.primary)
                         : null,
                     onTap: () => Navigator.of(context).pop(code),
-                  ),
+                  )),
                 ),
             ],
           ),

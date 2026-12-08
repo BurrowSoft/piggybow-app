@@ -17,6 +17,14 @@ abstract final class PiggybowColors {
   static const roseDark = Color(0xFFD88AA6);
   static const mutedLight = Color(0xFF6B6278);
   static const mutedDark = Color(0xFFC9C1D4);
+
+  /// Errors (a field's, "Something went wrong", a wrong PIN): a soft
+  /// terracotta from the rainbow's family, never Material's alarm red, and
+  /// never a theme's accent, so an error reads apart from a focused field.
+  /// The default in every theme; one whose accent is itself near it gives
+  /// its own pair (PiggybowPalette.error).
+  static const errorLight = Color(0xFFA14A32);
+  static const errorDark = Color(0xFFE8957A);
 }
 
 /// Colors that differ between light and dark mode, exposed as a theme
@@ -32,6 +40,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
     required this.pillBackground,
     required this.rainbowTrack,
     required this.logoAsset,
+    this.error,
+    this.onError,
   });
 
   final Color background;
@@ -47,6 +57,26 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
   /// The rainbow's empty track: in dark, a dim tint of the theme's colour.
   final Color rainbowTrack;
   final String logoAsset;
+
+  /// This variant's own error colour and the colour on it, or null for the
+  /// default terracotta ([errorFor]): only a theme whose accent is close to
+  /// terracotta gives its own.
+  final Color? error;
+  final Color? onError;
+
+  /// The colour errors take in this variant, at [brightness].
+  Color errorFor(Brightness brightness) =>
+      error ??
+      (brightness == Brightness.dark
+          ? PiggybowColors.errorDark
+          : PiggybowColors.errorLight);
+
+  /// The colour on [errorFor].
+  Color onErrorFor(Brightness brightness) =>
+      onError ??
+      (brightness == Brightness.dark
+          ? PiggybowColors.ink
+          : const Color(0xFFFFFFFF));
 
   static const light = PiggybowPalette(
     background: PiggybowColors.cream,
@@ -80,6 +110,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
     Color? pillBackground,
     Color? rainbowTrack,
     String? logoAsset,
+    Color? error,
+    Color? onError,
   }) {
     return PiggybowPalette(
       background: background ?? this.background,
@@ -90,6 +122,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
       pillBackground: pillBackground ?? this.pillBackground,
       rainbowTrack: rainbowTrack ?? this.rainbowTrack,
       logoAsset: logoAsset ?? this.logoAsset,
+      error: error ?? this.error,
+      onError: onError ?? this.onError,
     );
   }
 
@@ -105,6 +139,8 @@ class PiggybowPalette extends ThemeExtension<PiggybowPalette> {
       pillBackground: Color.lerp(pillBackground, other.pillBackground, t)!,
       rainbowTrack: Color.lerp(rainbowTrack, other.rainbowTrack, t)!,
       logoAsset: t < 0.5 ? logoAsset : other.logoAsset,
+      error: Color.lerp(error, other.error, t),
+      onError: Color.lerp(onError, other.onError, t),
     );
   }
 }
@@ -168,6 +204,14 @@ ThemeData buildTheme(
         onPrimary: palette.onAccent,
         surface: palette.background,
         onSurface: palette.text,
+        // Errors: terracotta (or the theme's own pair), not Material's red.
+        error: palette.errorFor(brightness),
+        onError: palette.onErrorFor(brightness),
+        errorContainer: Color.alphaBlend(
+          palette.errorFor(brightness).withValues(alpha: 0.16),
+          palette.background,
+        ),
+        onErrorContainer: palette.text,
       );
   final scheme = brightness == Brightness.dark
       ? raisedSurfacesLighter(seeded, palette)
@@ -201,10 +245,15 @@ ThemeData buildTheme(
   ).apply(fontFamily: _fontFamily, fontFamilyFallback: _fontFallback);
 
   // A visible ring for keyboard focus; the default overlay alone is too faint.
-  final focusRing = WidgetStateProperty.resolveWith<BorderSide?>(
-    (states) =>
-        states.contains(WidgetState.focused) ? _focusSide(palette) : null,
-  );
+  // Only while focus is shown, with a keyboard or a D-pad: never by touch,
+  // even when something holds the focus (as after a sheet closes). Null
+  // elsewhere, so each widget keeps its own side.
+  BorderSide? ring(Set<WidgetState> states) =>
+      states.contains(WidgetState.focused) &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional
+      ? _focusSide(palette)
+      : null;
+  final focusRing = WidgetStateProperty.resolveWith<BorderSide?>(ring);
 
   return ThemeData(
     useMaterial3: true,
@@ -217,6 +266,12 @@ ThemeData buildTheme(
     extensions: [palette],
     // Hints and placeholders muted in every field (typed text: inputText).
     inputDecorationTheme: InputDecorationTheme(hintStyle: textTheme.bodyLarge),
+    // Snack bars float above the + button instead of lifting it over the
+    // content under it: the button stays where it is, and nothing it would
+    // cover is hidden while a message shows.
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+    ),
     pageTransitionsTheme: disableAnimations
         ? const PageTransitionsTheme(
             builders: {
@@ -262,7 +317,70 @@ ThemeData buildTheme(
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
         shape: appButtonShape,
+      ).copyWith(side: focusRing),
+    ),
+    // Icon buttons (back, search, the menus' ⋮…), the chips and the switch:
+    // the same ring.
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: focusRing)),
+    // A chip with no state at all (enabled, not picked, not pressed) gets
+    // Material 3's own outline for it, spelled out: a theme change's blend
+    // reads the side in that state and fails on none. Other states fall
+    // back to Material 3's own.
+    chipTheme: ChipThemeData(
+      side: WidgetStateBorderSide.resolveWith(
+        (states) =>
+            ring(states) ??
+            (states.isEmpty ? BorderSide(color: scheme.outlineVariant) : null),
       ),
+    ),
+    // The segmented buttons (the Add sheet's Spent/Saved, Timeline's
+    // filter): the ring on the focused segment with a key; Material 3's
+    // outline otherwise, spelled out.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        side: WidgetStateProperty.resolveWith<BorderSide?>(
+          (states) =>
+              ring(states) ??
+              BorderSide(
+                color: states.contains(WidgetState.disabled)
+                    ? scheme.onSurface.withValues(alpha: 0.12)
+                    : scheme.outline,
+              ),
+        ),
+        // The ring wraps the whole button (Flutter draws one outline for
+        // it), so the focused segment's own cue is a fill of the text colour
+        // at 12% with a key (option b, UX). Otherwise Material 3's own
+        // overlays, spelled out as it computes them (an opacity rounded to
+        // an 8-bit alpha): a theme overlay replaces its default whole.
+        overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (ring(states) != null) return palette.text.withValues(alpha: 0.12);
+          final on = states.contains(WidgetState.selected)
+              ? scheme.onSecondaryContainer
+              : scheme.onSurface;
+          if (states.contains(WidgetState.pressed)) {
+            return on.withAlpha((255 * 0.1).round());
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return on.withAlpha((255 * 0.08).round());
+          }
+          if (states.contains(WidgetState.focused)) {
+            return on.withAlpha((255 * 0.1).round());
+          }
+          return null;
+        }),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => ring(states)?.color,
+      ),
+      trackOutlineWidth: WidgetStateProperty.resolveWith(
+        (states) => ring(states)?.width,
+      ),
+    ),
+    // The + button: Material 3's shape for it, with the ring.
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      shape: _RingedShape(ring),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
@@ -273,6 +391,22 @@ ThemeData buildTheme(
         shape: const StadiumBorder(),
       ).copyWith(side: focusRing),
     ),
+  );
+}
+
+/// Material 3's shape for the + button (16 dp corners), with [ring]'s side
+/// in the states it gives one, and none in the others.
+class _RingedShape extends RoundedRectangleBorder
+    implements WidgetStateOutlinedBorder {
+  const _RingedShape(this.ring)
+    : super(borderRadius: const BorderRadius.all(Radius.circular(16)));
+
+  final BorderSide? Function(Set<WidgetState> states) ring;
+
+  @override
+  OutlinedBorder? resolve(Set<WidgetState> states) => RoundedRectangleBorder(
+    borderRadius: borderRadius,
+    side: ring(states) ?? BorderSide.none,
   );
 }
 

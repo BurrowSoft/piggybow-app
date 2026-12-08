@@ -78,6 +78,47 @@ void main() {
     expect(rect(tester, 'yes').right, moreOrLessEquals(needed));
   });
 
+  testWidgets('stackInOrder: two answers of the same weight keep their '
+      'order, side by side and stacked', (tester) async {
+    Widget row(double width) => MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: ButtonRow(
+              stackInOrder: true,
+              children: [
+                OutlinedButton(
+                  key: const Key('first'),
+                  onPressed: () {},
+                  child: const Text('Let it go'),
+                ),
+                OutlinedButton(
+                  key: const Key('second'),
+                  onPressed: () {},
+                  child: const Text('Yes, add it'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(row(600));
+    expect(
+      rect(tester, 'first').right,
+      lessThanOrEqualTo(rect(tester, 'second').left),
+    );
+    await tester.pumpWidget(row(120));
+    expect(
+      tester.renderObject<RenderButtonRow>(find.byType(ButtonRow)).stacked,
+      isTrue,
+    );
+    expect(rect(tester, 'first').top, 0, reason: 'the first on top');
+    expect(rect(tester, 'second').top, rect(tester, 'first').bottom + 8);
+  });
+
   testWidgets('a hair less: stacked full width, the yes on top, 8 dp gap', (
     tester,
   ) async {

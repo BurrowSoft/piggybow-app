@@ -1,0 +1,5 @@
+/* Siri's "Add a spend" (AddSpendIntent.swift): its title, its amount and
+   the question Siri asks, in the app's own words. */
+"Add a spend" = "Add a spend";
+"Amount" = "Amount";
+"How much?" = "How much?";

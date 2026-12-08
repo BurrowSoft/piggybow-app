@@ -1,0 +1,144 @@
+name: iOS compile
+
+# The iPhone app compiled, unsigned, on GitHub's own macOS runner (a standard
+# runner: free for a public repository). The check that the Swift and the
+# plugins build, before anything is signed or uploaded from master. It reads
+# no secret and runs in no environment; it signs, uploads and publishes
+# nothing, and the log is the record. The same build as codemagic.yaml's
+# ios-compile: Flutter from our own action, Xcode at codemagic.yaml's pin, the
+# prod flavor with its defines, but with the backup file built on its native
+# path (BACKUP_FILE=true BACKUP_CRYPTO=native; compile-only: the builds
+# codemagic.yaml ships keep BACKUP_FILE=false until the iPhone's backup is
+# turned on). And, from the size analysis, that the native path is in the
+# binary and no Dart encryption is (Apple's encryption only). Before that,
+# the backup's Swift cryptography (ios/Runner/BackupCryptoCore.swift)
+# compiled on its own and checked against the same vectors as Dart and
+# Kotlin.
+#
+# Runs on a PR that touches ios/, lib/ (Dart that could bring encryption
+# in), pubspec.yaml, pubspec.lock, the Flutter action, the Swift test or the
+# files it reads (test/swift/, test/contracts/, test/fixtures/backup/) or
+# this file, and by
+# hand: on its own commit, or on a given commit (sha), which is then the one
+# compiled while this workflow and its action come from their own commit
+# (ci/).
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "lib/**"
+      - pubspec.yaml
+      - pubspec.lock
+      - ".github/actions/flutter/**"
+      - "test/swift/**"
+      - "test/contracts/**"
+      - "test/fixtures/backup/**"
+      - .github/workflows/ios-compile.yaml
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "A full commit sha to compile (empty: this run's own commit)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: iOS compile only (no signing, no upload)
+    # A new push to a PR cancels its older compile; a manual run is never
+    # cancelled.
+    concurrency:
+      group: ios-compile-${{ github.ref }}-${{ inputs.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    # A standard runner (larger ones are billed even for public repos).
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # codemagic.yaml's Xcode; a runner image without it fails here.
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      # The input reaches the shell only as env, and is checked here.
+      - name: Inputs
+        id: in
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SHA" ] && ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha: a full 40-character commit sha, or empty"
+            exit 2
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      # Empty: the event's own commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.in.outputs.sha }}
+          persist-credentials: false
+      - name: The commit compiled, the Mac and its Xcode
+        run: |
+          set -euo pipefail
+          echo "compiling $(git rev-parse HEAD)"
+          sw_vers -productVersion
+          xcodebuild -version
+          echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+      # This workflow's own commit, for its Flutter action: the root may hold
+      # another commit, older than the action.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+          sparse-checkout: .github/actions/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      # The backup's Swift cryptography, compiled from its own place in the
+      # app (no copy) with a test-only main, and run against
+      # test/contracts/'s vectors and test/fixtures/backup/v2.piggybow (a
+      # file Dart sealed): CommonCrypto's PBKDF2 and CryptoKit's AES-GCM.
+      - name: The backup's Swift cryptography against the vectors
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          xcrun swiftc -O -parse-as-library \
+            ios/Runner/BackupCryptoCore.swift test/swift/backup_crypto_core_test.swift \
+            -o "$RUNNER_TEMP/backup-crypto-core-test"
+          "$RUNNER_TEMP/backup-crypto-core-test"
+      - uses: ./ci/.github/actions/flutter
+      - run: flutter pub get --enforce-lockfile
+      - name: Compile (release, unsigned)
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign --flavor prod \
+            --dart-define-from-file=env/prod.json \
+            --dart-define=BACKUP_FILE=true \
+            --dart-define=BACKUP_CRYPTO=native \
+            --analyze-size --code-size-directory="$RUNNER_TEMP/code-size"
+      # The size analysis names every Dart library compiled in. The app's own
+      # must be there, and the backup's native path, or the check below can't
+      # be read (a build without the backup would pass it trivially);
+      # package:cryptography (Dart's encryption, Android's path) must not.
+      - name: No Dart encryption in the binary
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/code-size"
+          ls "$dir"
+          if ! grep -rqF 'package:piggybow/' "$dir"; then
+            echo "::error::The size analysis names no package:piggybow/ library, so it can't show what's left out."
+            exit 1
+          fi
+          if ! grep -rqF 'package:piggybow/backup/backup_native.dart' "$dir"; then
+            echo "::error::The backup's native path (backup_native.dart) isn't in the binary, so the check below would prove nothing."
+            exit 1
+          fi
+          # grep: 0 found, 1 not found; anything else is an error, which fails.
+          status=0
+          grep -rqF 'package:cryptography/' "$dir" || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::package:cryptography is in the iOS binary (Apple's encryption only)."
+            exit 1
+          fi
+          if [ "$status" -ne 1 ]; then
+            echo "::error::The size analysis couldn't be searched (grep exit $status)."
+            exit 1
+          fi
+          echo "package:cryptography: not in the binary"

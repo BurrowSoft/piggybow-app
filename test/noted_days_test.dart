@@ -122,6 +122,7 @@ void main() {
 
     testWidgets('no entries: no line', (tester) async {
       await openHome(tester, const []);
+      tester.expectScreen('home-screen');
       expect(line(), findsNothing);
     });
 

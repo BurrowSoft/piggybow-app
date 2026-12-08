@@ -124,6 +124,8 @@ void main() {
         copy.channelDescription,
         'A gentle evening nudge to note your day.',
       );
+      // Its action, in the shortcut's own words.
+      expect(copy.addSpend, 'Add a spend');
       // Saved in the device account (no server).
       expect(app.prefs.deviceAccount, contains('"reminder_on":true'));
       expect(app.prefs.deviceAccount, contains('"reminder_time":"21:00"'));
@@ -191,6 +193,7 @@ void main() {
     testWidgets('a reminder tapped opens the Add sheet', (tester) async {
       final app = TestApp();
       await app.pump(tester);
+      tester.expectScreen('home-screen');
       expect(find.byType(EntrySheet), findsNothing);
       app.reminders.tap();
       await tester.pumpAndSettle();

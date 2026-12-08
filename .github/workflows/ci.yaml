@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - id: c
         run: |
-          deps_in() { if echo "$1" | grep -qE '^(android/|pubspec\.(yaml|lock)$|\.github/(workflows|actions)/|test/contracts/widget_snapshot\.json$)'; then echo true; else echo false; fi; }
+          deps_in() { if echo "$1" | grep -qE '^(android/|pubspec\.(yaml|lock)$|\.github/(workflows|actions)/|test/contracts/(widget_snapshot|pbkdf2_vectors)\.json$)'; then echo true; else echo false; fi; }
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             # A master push or a manual run: everything.
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "deps=true" >> "$GITHUB_OUTPUT"; exit 0
@@ -113,7 +113,7 @@ jobs:
       - name: Deno 2.9.8, checked by sha256
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/deno.zip" \
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/deno.zip" \
             https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip
           echo "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609  $RUNNER_TEMP/deno.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/deno"
@@ -123,6 +123,14 @@ jobs:
       - name: The pig-tip function's tests
         working-directory: supabase/functions/pig-tip
         run: deno test --frozen --allow-env
+      # The logs check reads pig-tip's sources, to keep its list of whys whole.
+      - name: The logs check's tests
+        working-directory: supabase/functions/pig-tip
+        run: deno test --frozen --allow-read=. ../../scripts/logs-check_test.ts
+      # What the staging run changes in tip_settings, and how it puts it back.
+      - name: The staging run's settings tests
+        working-directory: supabase/functions/pig-tip
+        run: deno test --frozen ../../scripts/tips-run-settings_test.ts
       - name: The function as deployed type-checks
         working-directory: supabase/functions/pig-tip
         run: deno check --frozen index.ts
@@ -133,6 +141,7 @@ jobs:
         run: >-
           deno check --frozen ../../scripts/sql.ts ../../scripts/smoke.ts ../../scripts/tips-run.ts
           ../../scripts/settings.ts ../../scripts/auth-check.ts ../../scripts/live-guard.ts
+          ../../scripts/logs-check.ts
 
   # The migrations without pg_cron on a bare Postgres (pinned by digest), run
   # twice, then their SQL asserts: the seed, what the API's roles can't
@@ -256,6 +265,11 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-trackers-
             gradle-${{ runner.os }}-apk-
+      # The NDK, before Gradle would fetch it once with no retry: from the
+      # cache this workflow saves, else three checked tries.
+      - uses: ./.github/actions/android-ndk
+        with:
+          cache: save
       - uses: ./.github/actions/flutter
         with:
           cache: true
@@ -347,10 +361,11 @@ jobs:
             | sort -u > "$RUNNER_TEMP/release-permissions.txt"
           cat "$RUNNER_TEMP/release-permissions.txt"
           diff <(sort expected-permissions.txt) "$RUNNER_TEMP/release-permissions.txt"
-      # The home-screen widget's logic (android/app/src/test), on the JVM:
-      # what it draws from the app's snapshot, read from the same
-      # test/contracts/widget_snapshot.json as the Dart tests (which is why
-      # that file also starts this job).
+      # The home-screen widget's logic and the backup key's PBKDF2
+      # (android/app/src/test), on the JVM: what the widget draws from the
+      # app's snapshot, and the key from each vector, read from the same
+      # test/contracts/widget_snapshot.json and pbkdf2_vectors.json as the
+      # Dart tests (which is why those files also start this job).
       - name: Widget logic (Kotlin unit tests)
         working-directory: android
         run: ./gradlew --no-daemon :app:testStagingDebugUnitTest -Dorg.gradle.jvmargs=-Xmx2g
@@ -388,6 +403,11 @@ jobs:
           key: gradle-${{ runner.os }}-apk-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
           restore-keys: |
             gradle-${{ runner.os }}-apk-
+      # The NDK, before Gradle would fetch it once with no retry: from the
+      # cache this workflow saves, else three checked tries.
+      - uses: ./.github/actions/android-ndk
+        with:
+          cache: save
       - uses: ./.github/actions/flutter
         with:
           cache: true

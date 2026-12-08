@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/features/plus/fake_plus_store.dart';
@@ -77,6 +78,12 @@ void main() {
   testWidgets('a long-press offers Add again today: the copy is dated today, with the '
       'same type, amount, category and note, and no feeling yet', (tester) async {
     final app = await open(tester, seed: lunch);
+    // The control: a row that offers Add again offers TalkBack its
+    // long-press too.
+    expect(
+      tester.getSemantics(byId('tl-row-entry-1')),
+      isSemantics(hasTapAction: true, hasLongPressAction: true),
+    );
     await longPress(tester, 'tl-row-entry-1');
     expect(find.text('Add again today'), findsOneWidget);
     await tester.tapId('tl-repeat');
@@ -119,14 +126,15 @@ void main() {
     expect(kept, isFalse, reason: 'the copy is not kept to put back');
   });
 
-  testWidgets('"Added again for today" goes by itself after its 4 seconds, '
+  testWidgets('"Added again for today" goes by itself after its 8 seconds, '
       'with no screen reader, and the copy stays', (tester) async {
     final app = await open(tester, seed: lunch);
     await longPress(tester, 'tl-row-entry-1');
     await tester.tapId('tl-repeat');
     expect(find.text('Added again for today'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 3 s');
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'still offered at 7 s');
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('Added again for today'), findsNothing);
@@ -249,10 +257,17 @@ void main() {
         await app.journal.putGoal(bike(status: GoalStatus.ended));
       },
     );
+    expect(byId('tl-row-entry-1').hitTestable(), findsOneWidget);
+    // TalkBack offers no long-press on it: one would only repeat the tap.
+    expect(
+      tester.getSemantics(byId('tl-row-entry-1')),
+      isSemantics(hasTapAction: true, hasLongPressAction: false),
+    );
     await longPress(tester, 'tl-row-entry-1');
-    expect(byId('tl-repeat'), findsNothing);
-    await tester.tapId('tl-row-entry-1');
+    // With nothing to offer on a long-press, the press is a tap: its edit
+    // sheet opens (the old test tapped the row again, under that sheet).
     tester.expectScreen('edit-save');
+    expect(byId('tl-repeat'), findsNothing);
     expect(byId('edit-more'), findsNothing);
     expect((await entries(tester, app)).length, 1);
   });
@@ -265,6 +280,7 @@ void main() {
     await tester.enterId('add-amount', '99');
     await tester.tapId('edit-more');
     await tester.tapId('edit-repeat');
+    tester.expectScreen('timeline-screen');
     expect(byId('edit-save'), findsNothing);
     expect(find.text('Added again for today'), findsOneWidget);
     final all = await entries(tester, app);
@@ -327,6 +343,7 @@ void main() {
 
   testWidgets('without Plus, a spend in your own category offers no Add again', (tester) async {
     final app = await open(tester, plusOn: false, seed: bubble);
+    expect(byId('tl-row-entry-1').hitTestable(), findsOneWidget);
     await longPress(tester, 'tl-row-entry-1');
     expect(byId('tl-repeat'), findsNothing);
     expect(await entries(tester, app), hasLength(1));
@@ -388,8 +405,36 @@ void main() {
       },
     );
     expect((await entries(tester, app)).map((e) => e.type), contains(EntryType.withdraw));
+    expect(byId('tl-row-entry-2').hitTestable(), findsOneWidget);
     await longPress(tester, 'tl-row-entry-2');
     expect(byId('tl-repeat'), findsNothing);
     expect(await entries(tester, app), hasLength(2));
+  });
+
+  testWidgets('with a keyboard (F-UNDO-1): from the edit sheet\'s menu, the '
+      'message stays with the focus on Undo; Escape puts the focus back on '
+      'the row it copied', (tester) async {
+    final app = await open(tester, seed: lunch);
+    await tester.tapId('tl-row-entry-1');
+    await tester.pressId('edit-more');
+    // The menu's item, by key.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Added again for today'), findsOneWidget);
+    final undo = find.ancestor(
+      of: find.text('Undo'),
+      matching: find.byType(TextButton),
+    );
+    expect(tester.focusIn(undo), isTrue);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget, reason: 'no time limit');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Added again for today'), findsNothing);
+    expect((await entries(tester, app)).length, 2, reason: 'the copy stays');
+    expect(tester.focusIn(byId('tl-row-entry-1')), isTrue);
   });
 }

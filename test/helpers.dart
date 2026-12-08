@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:piggybow/features/app_icon/app_icon.dart' show AppIconPlatform;
 import 'package:piggybow/app.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
@@ -14,9 +16,14 @@ import 'package:piggybow/core/services.dart';
 import 'package:piggybow/data/device_backend.dart';
 import 'package:piggybow/data/models.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
+import 'package:piggybow/features/rating/rating_prompt.dart';
 import 'package:piggybow/features/reminder/reminder_plan.dart';
 import 'package:piggybow/features/reminder/reminder_scheduler.dart';
+import 'package:piggybow/features/widget/widget_sync.dart';
+import 'package:piggybow/journal/entry_draft.dart';
 import 'package:piggybow/journal/journal_store.dart';
+import 'package:piggybow/journal/receipt_photos.dart';
+import 'package:piggybow/journal/receipt_picker.dart';
 import 'package:piggybow/router.dart';
 import 'package:piggybow/session/app_session.dart';
 import 'package:piggybow/tips/pig_tips.dart';
@@ -42,16 +49,14 @@ class FakeDevice implements DeviceContext {
   Future<String> timeZone() async => 'Asia/Bangkok';
 }
 
-/// The home-screen shortcut, as MainActivity would hand it over.
+/// The home-screen shortcut, as PiggybowActivity would hand it over.
 class FakeLaunchActions implements LaunchActions {
   /// "Add a spend" used and not yet answered; a test uses it with [use].
   @override
   final ValueNotifier<bool> addSpendPending = ValueNotifier<bool>(false);
 
-  /// "Add a spend" used (or the app started from it).
-  void use() {
-    addSpendPending.value = true;
-  }
+  /// "Add a spend" used (or the app started from it): no amount said.
+  void use() => _ask(null);
 
   @override
   bool takeAddSpend() {
@@ -59,6 +64,29 @@ class FakeLaunchActions implements LaunchActions {
     addSpendPending.value = false;
     return true;
   }
+
+  /// Siri's "Add a spend", with the amount the person said ([said]; null:
+  /// none). Taken once with the Add.
+  void useVoice(String? said) => _ask(said);
+
+  /// The amount first: the shell answers the Add as soon as it's asked.
+  void _ask(String? said) {
+    _said = said;
+    addSpendPending.value = true;
+  }
+
+  String? _said;
+
+  @override
+  String? takeAddSpendAmount() {
+    final said = _said;
+    _said = null;
+    return said;
+  }
+
+  /// The reminder's "Add a spend": the same as the shortcut's.
+  @override
+  void askAddSpend() => use();
 
   @override
   Future<void> listen() async {}
@@ -156,11 +184,15 @@ class TestApp {
     this.config = const AppConfig(flavor: Flavor.staging),
     this.plus,
     this.pigTips,
+    this.photos,
+    this.receiptPicker,
+    this.drafts,
+    this.appIcons,
     this.letters = false,
     Clock? clock,
   }) : clock = clock ?? testClock,
        prefs = MemoryLocalPrefs(
-         localeCode: chosenLocale,
+         language: chosenLocale,
          deviceAccount: deviceAccount,
        ),
        device = FakeDevice(
@@ -203,6 +235,18 @@ class TestApp {
   /// Pig tips; null = a build without them.
   final PigTips? pigTips;
 
+  /// Receipt photos' folder (an in-memory one in widget tests); null = none.
+  final ReceiptPhotos? photos;
+
+  /// The photo picker; null = the sheet offers no photo.
+  final ReceiptPicker? receiptPicker;
+
+  /// The entry sheet's draft file (an in-memory one); null = none kept.
+  final DraftFile? drafts;
+
+  /// The app icon's switch (feature 44); null: none, as most tests.
+  final AppIconPlatform? appIcons;
+
   late final DeviceBackend backend;
   late final AppSession session;
 
@@ -210,6 +254,9 @@ class TestApp {
   late final JournalStore journal;
   late final LocalDay localDay;
   int _ids = 0;
+
+  /// The home-screen widget's store, recorded (never the real channel).
+  final widgetBridge = FakeWidgetBridge();
 
   /// Device account ids: device-1, then device-2 after Delete everything…
   int _deviceIds = 0;
@@ -221,9 +268,19 @@ class TestApp {
     reminders: reminders,
     notifications: notifications,
     launchActions: launchActions,
+    // On the real channel: a test that wants its calls mocks it.
+    rating: RatingPrompt(
+      prefs: prefs,
+      clock: clock,
+      localDay: localDay,
+      lock: appLock,
+    ),
     appLock: appLock,
     plus: plus,
     pigTips: pigTips,
+    receiptPicker: receiptPicker,
+    widget: widgetBridge,
+    appIcons: appIcons,
     stagingTestError: () => stagingErrors++,
     onboarded: onboarded,
   );
@@ -242,6 +299,8 @@ class TestApp {
     journal = await JournalStore.inMemory(
       clock: clock,
       newId: () => 'entry-${++_ids}',
+      photos: photos,
+      drafts: drafts,
     );
     await journal.setCurrency(currency);
     if (onboarded) await journal.setOnboarded();
@@ -300,15 +359,30 @@ Finder byId(String id) => find.bySemanticsIdentifier(id);
 
 extension Driver on WidgetTester {
   /// Scrolls a lazily built list until [id] exists.
-  Future<void> revealId(String id) async {
-    if (byId(id).evaluate().isEmpty) {
+  ///
+  /// In the list that holds it (F-FLAKE-1, decision 144): once it's built,
+  /// its own Scrollable brings it into view; before that, [scrollable], or
+  /// the list on top (hit at its centre, so never one under a sheet) is
+  /// scrolled until it's built. Then a frame, so the next look sees the
+  /// screen as it now is.
+  Future<void> revealId(String id, {Finder? scrollable}) async {
+    final built = find.bySemanticsIdentifier(id, skipOffstage: false);
+    if (byId(id).evaluate().isEmpty && built.evaluate().isEmpty) {
       await scrollUntilVisible(
         byId(id),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: scrollable ?? find.byType(Scrollable).hitTestable().first,
       );
     }
-    await ensureVisible(byId(id));
+    // The one on screen when there is one: a route below can hold a widget
+    // with the same id, and it comes first in tree order.
+    await ensureVisible(
+      byId(id).evaluate().isNotEmpty ? byId(id) : built.first,
+    );
+    // A frame after the jump: byId reads the last frame's semantics, so the
+    // next revealId would check a stale screen and drag past its row
+    // (F-FLAKE-1).
+    await pump();
   }
 
   Future<void> tapId(String id) async {
@@ -328,6 +402,51 @@ extension Driver on WidgetTester {
 
   void expectScreen(String id) =>
       expect(byId(id), findsOneWidget, reason: 'expected $id');
+
+  /// The focus of [id]'s control: the first [Focus] under it (its InkWell's,
+  /// its button's).
+  FocusNode focusOfId(String id) {
+    final focus = find
+        .descendant(of: byId(id), matching: find.byType(Focus))
+        .first;
+    return Focus.of(
+      element(
+        find
+            .descendant(of: focus, matching: find.byWidgetPredicate((_) => true))
+            .first,
+      ),
+      // Only read: its first descendant is the Focus's own scope, which
+      // can't depend on itself.
+      createDependency: false,
+    );
+  }
+
+  /// [id]'s control used with the keyboard: a key first (the phone is then
+  /// used by keys, as after Tab), the control focused, then Enter.
+  Future<void> pressId(String id) async {
+    await revealId(id);
+    await pumpAndSettle();
+    await sendKeyEvent(LogicalKeyboardKey.tab);
+    await pump();
+    focusOfId(id).requestFocus();
+    await pump();
+    await sendKeyEvent(LogicalKeyboardKey.enter);
+    await pumpAndSettle();
+  }
+
+  /// Whether the keyboard focus is on [f] or inside it.
+  bool focusIn(Finder f) {
+    final at = FocusManager.instance.primaryFocus?.context;
+    if (at == null) return false;
+    final targets = f.evaluate().toSet();
+    if (targets.contains(at)) return true;
+    var inside = false;
+    at.visitAncestorElements((e) {
+      inside = targets.contains(e);
+      return !inside;
+    });
+    return inside;
+  }
 }
 
 /// A clock a test moves by hand.
@@ -342,3 +461,15 @@ class MovableClock extends Clock {
 
 /// Tests run at Friday 2 October 2026, 08:30 in Bangkok (01:30 UTC).
 final testClock = Clock(fixed: DateTime.parse('2026-10-02T08:30:00+07:00'));
+
+/// The home-screen widget's store, recorded: each snapshot, and each clear.
+class FakeWidgetBridge implements WidgetBridge {
+  final updates = <String>[];
+  int clears = 0;
+
+  @override
+  Future<void> update(String snapshotJson) async => updates.add(snapshotJson);
+
+  @override
+  Future<void> clear() async => clears++;
+}

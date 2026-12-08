@@ -1,8 +1,15 @@
 import 'package:flutter/widgets.dart';
 
+import '../challenges/challenges.dart' show ChallengeKind;
+
+import '../features/app_icon/app_icon.dart' show AppIconPlatform;
 import '../features/plus/plus_entitlement.dart';
+import '../features/rating/rating_prompt.dart';
 import '../features/reminder/reminder_scheduler.dart';
+import '../features/widget/widget_bridge.dart';
+import '../journal/entry_draft.dart';
 import '../journal/journal_store.dart';
+import '../journal/receipt_picker.dart';
 import '../pig/milestones.dart' show Milestone;
 import '../pig/pig_mood.dart' show PigReaction;
 import '../tips/pig_tips.dart';
@@ -24,14 +31,22 @@ class AppServices {
     required this.reminders,
     required this.notifications,
     required this.launchActions,
+    required this.rating,
     this.appLock,
     this.plus,
     this.pigTips,
+    this.receiptPicker,
+    this.widget = const ChannelWidgetBridge(),
+    this.appIcons,
     this.stagingTestError = stagingToolsEnabled ? throwStagingTestError : null,
     bool onboarded = true,
   }) : onboarded = ValueNotifier(onboarded);
 
   final Clock clock;
+
+  /// The home-screen widget's store on the phone: Delete everything clears
+  /// it, whatever Plus says (F-WG-1).
+  final WidgetBridge widget;
 
   /// Today on this phone (its live time zone).
   final LocalDay localDay;
@@ -48,6 +63,22 @@ class AppServices {
   /// The home-screen shortcut, "Add a spend" (Android).
   final LaunchActions launchActions;
 
+  /// The store's own rating prompt, at a happy moment (rating_prompt.dart).
+  final RatingPrompt rating;
+
+  /// The app icon's switch (feature 44, app_icon.dart); null where there's
+  /// none (most tests, a build without Plus): the icon then never changes.
+  final AppIconPlatform? appIcons;
+
+  /// Receipt photos from the system's camera app or photo picker (feature
+  /// 43); null where there's none (most tests): the sheet then offers no
+  /// photo.
+  final ReceiptPicker? receiptPicker;
+
+  /// The entry sheet a photo pick left when Android closed the app, found
+  /// at the start (restoreDraft, main.dart): HomeShell opens it again, once.
+  final pendingDraft = ValueNotifier<EntryDraft?>(null);
+
   /// What was just added, for the pig's reaction (plan §4.4): set after an
   /// Add, cleared when the app goes to the background.
   final lastAdd = ValueNotifier<PigReaction?>(null);
@@ -63,6 +94,11 @@ class AppServices {
   /// delighted and says so until the next Add, or until the app goes to the
   /// background (main.dart clears it with [lastAdd]).
   final lastMilestone = ValueNotifier<Milestone?>(null);
+
+  /// A gentle challenge done in this visit (feature 41): Home's pig is
+  /// delighted and says so, like a milestone, until the next Add or until
+  /// the app goes to the background.
+  final lastChallengeDone = ValueNotifier<ChallengeKind?>(null);
 
   /// Whether onboarding is done (the journal's flag, read at start): the
   /// router shows onboarding until it is, and never after.

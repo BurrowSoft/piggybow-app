@@ -10,8 +10,10 @@
 #
 # Every build passes BACKUP_FILE=false: the iPhone has no backup file yet,
 # and leaving it out at compile time keeps its encryption out of the binary
-# (Apple's encryption only). It's the one define not in an env file, since
-# Android builds from the same files.
+# (Apple's encryption only). Every build also passes BACKUP_CRYPTO=native:
+# the backup's cryptography, once it's built, is the phone's own (CryptoKit
+# and CommonCrypto), never Dart's. They're the two defines not in an env
+# file, since Android builds from the same files and passes neither.
 #
 # Signing: the App Store Connect API key is the team integration `piggybow_asc`
 # (set up by the owner in Codemagic); certificates and profiles live in
@@ -52,6 +54,7 @@ workflows:
           flutter build ipa --release --flavor staging \
             --dart-define-from-file=env/staging.json \
             --dart-define=BACKUP_FILE=false \
+            --dart-define=BACKUP_CRYPTO=native \
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
@@ -92,6 +95,7 @@ workflows:
           flutter build ipa --release --flavor prod \
             --dart-define-from-file=env/prod.json \
             --dart-define=BACKUP_FILE=false \
+            --dart-define=BACKUP_CRYPTO=native \
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
@@ -120,6 +124,7 @@ workflows:
           flutter build ios --release --no-codesign --flavor prod \
             --dart-define-from-file=env/prod.json \
             --dart-define=BACKUP_FILE=false \
+            --dart-define=BACKUP_CRYPTO=native \
             --analyze-size --code-size-directory=build/code-size
     artifacts:
       - /tmp/xcodebuild_logs/*.log

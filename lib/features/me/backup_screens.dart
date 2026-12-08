@@ -1,8 +1,12 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
-import '../../backup/backup_file.dart';
+import '../../backup/backup_format.dart';
 import '../../backup/backup_flow.dart';
 import '../../backup/backup_snapshot.dart';
 import '../../core/app_config.dart';
@@ -41,6 +45,7 @@ class _PasswordField extends StatelessWidget {
     this.autofocus = false,
     this.onSubmitted,
     this.toggle,
+    this.newPassword = false,
   });
 
   final String id;
@@ -53,6 +58,11 @@ class _PasswordField extends StatelessWidget {
 
   /// The show/hide eye, on the first field.
   final Widget? toggle;
+
+  /// A new backup's password: kept within what its key is made from
+  /// ([backupPasswordMaxBytes]). Restoring takes any length, as older
+  /// backups were made with any.
+  final bool newPassword;
 
   @override
   Widget build(BuildContext context) => TestId.container(
@@ -70,11 +80,27 @@ class _PasswordField extends StatelessWidget {
         autocorrect: false,
         enableSuggestions: false,
         enableIMEPersonalizedLearning: false,
+        inputFormatters: newPassword ? const [_PasswordBytesLimit()] : null,
         onSubmitted: onSubmitted,
         decoration: decoration,
       ),
     ),
   );
+}
+
+/// A new backup's password within [backupPasswordMaxBytes] (UTF-8, after
+/// NFC): an edit past it is left out whole, so nothing typed is cut in the
+/// middle.
+class _PasswordBytesLimit extends TextInputFormatter {
+  const _PasswordBytesLimit();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => backupPasswordBytes(newValue.text).length > backupPasswordMaxBytes
+      ? oldValue
+      : newValue;
 }
 
 /// A zero-width space: a line may break there, and nothing shows.
@@ -178,6 +204,10 @@ class _BackupScreenState extends State<BackupScreen> {
   bool _busy = false;
   String? _error;
 
+  /// How many receipt photos didn't fit in the file just shared (feature
+  /// 43): the screen stays to say so, with Done.
+  int? _leftOut;
+
   @override
   void dispose() {
     _password.dispose();
@@ -188,7 +218,7 @@ class _BackupScreenState extends State<BackupScreen> {
   Future<void> _backUp() async {
     final l10n = AppLocalizations.of(context);
     final password = _password.text;
-    final error = password.characters.length < backupMinPassword
+    final error = unorm.nfc(password).characters.length < backupMinPassword
         ? l10n.backupTooShort(backupMinPassword)
         : password != _again.text
         ? l10n.backupMismatch
@@ -201,9 +231,16 @@ class _BackupScreenState extends State<BackupScreen> {
     final services = context.services;
     final session = context.readSession;
     try {
-      final shared = await backUpToFile(services, session, password);
+      final made = await backUpToFile(services, session, password);
       if (!mounted) return;
-      if (shared) {
+      if (made.shared && made.photosLeftOut > 0) {
+        // The oldest receipt photos didn't fit: said here, read out, and
+        // Done goes back.
+        setState(() {
+          _busy = false;
+          _leftOut = made.photosLeftOut;
+        });
+      } else if (made.shared) {
         context.pop();
       } else {
         // The sheet was dismissed: nothing went anywhere. The screen stays,
@@ -225,6 +262,7 @@ class _BackupScreenState extends State<BackupScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final error = _error;
+    final leftOut = _leftOut;
     return TestId.container(
       'backup-screen',
       child: Scaffold(
@@ -248,6 +286,7 @@ class _BackupScreenState extends State<BackupScreen> {
             const SizedBox(height: 16),
             _PasswordField(
               id: 'backup-password',
+              newPassword: true,
               label: l10n.backupPassword,
               controller: _password,
               shown: _shown,
@@ -261,6 +300,7 @@ class _BackupScreenState extends State<BackupScreen> {
             const SizedBox(height: 12),
             _PasswordField(
               id: 'backup-again',
+              newPassword: true,
               label: l10n.backupPasswordAgain,
               controller: _again,
               shown: _shown,
@@ -273,18 +313,43 @@ class _BackupScreenState extends State<BackupScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (error != null) _Line('backup-error', error, error: true),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            // What the file holds besides the journal: the receipt photos,
+            // newest first, up to backupPhotosMaxBytes (left unsaid).
             TestId(
-              'backup-go',
-              button: true,
-              child: FilledButton(
-                onPressed: _busy ? null : _backUp,
-                child: _busy
-                    ? _Working(l10n.backupWorking)
-                    : Text(l10n.backupAction, textAlign: TextAlign.center),
+              'backup-photos-included',
+              child: Text(
+                l10n.backupPhotosIncluded,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
+            if (error != null)
+              _Line('backup-error', error, error: true)
+            else if (leftOut != null)
+              _Line('backup-photos-left-out', l10n.backupPhotosLeftOut(leftOut)),
+            const SizedBox(height: 24),
+            if (leftOut != null)
+              TestId(
+                'backup-done',
+                button: true,
+                child: FilledButton(
+                  onPressed: () => context.pop(),
+                  child: Text(l10n.done, textAlign: TextAlign.center),
+                ),
+              )
+            else
+              TestId(
+                'backup-go',
+                button: true,
+                child: FilledButton(
+                  onPressed: _busy ? null : _backUp,
+                  child: _busy
+                      ? _Working(l10n.backupWorking)
+                      : Text(l10n.backupAction, textAlign: TextAlign.center),
+                ),
+              ),
           ],
         ),
       ),
@@ -307,7 +372,9 @@ class RestoreScreen extends StatefulWidget {
 class _RestoreScreenState extends State<RestoreScreen> {
   final _password = TextEditingController();
   final _focus = FocusNode();
-  ({String name, String text})? _file;
+  /// The picked file: its name, and its copy in the cache, deleted when
+  /// another is picked, once it's restored, and when the screen closes.
+  PickedBackup? _file;
   bool _shown = false;
   bool _busy = false;
   String? _error;
@@ -315,6 +382,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
 
   @override
   void dispose() {
+    if (_file case final file?) unawaited(discardPicked(file.path));
     _password.dispose();
     _focus.dispose();
     super.dispose();
@@ -324,6 +392,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
     BackupWontOpen() => l10n.restoreWrongPassword,
     NotABackup() => l10n.restoreNotBackup,
     BackupTooNew() => l10n.restoreTooNew,
+    // Only an iPhone says so: Android still opens version 1.
+    BackupOlderVersion() => l10n.backupOlderVersion,
     _ => l10n.restoreNotDone,
   };
 
@@ -331,12 +401,21 @@ class _RestoreScreenState extends State<RestoreScreen> {
     final l10n = AppLocalizations.of(context);
     try {
       final file = await BackupHooks.current.pickFile();
-      if (!mounted || file == null) return;
+      if (file == null) return;
+      if (!mounted) {
+        unawaited(discardPicked(file.path));
+        return;
+      }
+      final before = _file;
       setState(() {
         _file = file;
         _error = null;
       });
       _focus.requestFocus();
+      // The copy no longer needed goes; nothing waits on it.
+      if (before != null && before.path != file.path) {
+        unawaited(discardPicked(before.path));
+      }
     } on Object catch (error) {
       if (mounted) setState(() => _error = _why(l10n, error));
     }
@@ -354,7 +433,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
     });
     try {
       // All of it is opened and checked before anything is touched.
-      final backup = await readBackup(file.text, _password.text);
+      final backup = await readBackup(file.path, _password.text);
       if (!mounted) return;
       final blank = await services.journal.isBlank();
       if (!mounted) return;
@@ -365,6 +444,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
         setState(() => _busy = true);
       }
       await restoreBackup(services, session, backup);
+      // Restored: its copy isn't needed again, and nothing waits on it.
+      unawaited(discardPicked(file.path));
       if (mounted) {
         setState(() {
           _busy = false;

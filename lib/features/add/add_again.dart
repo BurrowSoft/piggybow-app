@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/action_snack.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
-import '../../core/snack_message.dart';
 import '../../journal/entry.dart';
 import '../../journal/goal.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -39,17 +40,16 @@ Future<Entry> addAgainToday(AppServices services, Entry entry) =>
       rate: entry.rate,
     );
 
-/// How long "Added again for today" offers Undo.
-const addAgainUndoFor = Duration(seconds: 4);
-
 /// Adds [entry] again and says so on [messenger] ("Added again for today",
-/// with Undo: it removes that copy, nothing else). A store failure says so
-/// instead, and is reported.
+/// with Undo: it removes that copy, nothing else; showActionSnack, the focus
+/// after it where [focusAfter] says). A store failure says so instead, and
+/// is reported.
 Future<void> addAgainAndSay(
   AppServices services,
   Entry entry, {
   required ScaffoldMessengerState? messenger,
   required AppLocalizations l10n,
+  ActionSnackFocus focusAfter = const ActionSnackFocus(),
 }) async {
   final Entry copy;
   try {
@@ -63,25 +63,16 @@ Future<void> addAgainAndSay(
   }
   final shown = messenger;
   if (shown == null || !shown.mounted) return;
-  shown.hideCurrentSnackBar();
-  shown.showSnackBar(
-    SnackBar(
-      duration: addAgainUndoFor,
-      // A snack bar with an action of its own would stay until it's used;
-      // only a screen reader keeps this one up.
-      persist: MediaQuery.accessibleNavigationOf(shown.context),
-      // Undo on its own row, and the message's own clock (SnackMessage).
-      content: SnackMessage(
-        lines: [l10n.entryRepeated],
-        action: l10n.undo,
-        // The copy goes for good: nothing to put back after this Undo.
-        onAction: () async {
-          await services.journal.deleteEntry(copy.id);
-          services.journal.forgetDeleted(copy.id);
-        },
-        closeAfter: addAgainUndoFor,
-      ),
-    ),
+  await showActionSnack(
+    shown,
+    lines: [l10n.entryRepeated],
+    action: l10n.undo,
+    // The copy goes for good: nothing to put back after this Undo.
+    onAction: () async {
+      await services.journal.deleteEntry(copy.id);
+      await services.journal.forgetDeleted(copy.id);
+    },
+    focusAfter: focusAfter,
   );
 }
 
@@ -92,6 +83,8 @@ Future<void> offerAddAgain(BuildContext context, Entry entry) async {
   final l10n = AppLocalizations.of(context);
   final services = context.services;
   final messenger = ScaffoldMessenger.maybeOf(context);
+  // After a key, the focus comes back to the row it copied (F-UNDO-1).
+  final row = rowsAround(context, entry.id).row;
   final chosen = await showModalBottomSheet<bool>(
     context: context,
     useRootNavigator: true,
@@ -101,15 +94,22 @@ Future<void> offerAddAgain(BuildContext context, Entry entry) async {
         child: TestId(
           'tl-repeat',
           button: true,
-          child: ListTile(
+          child: FocusRing(builder: (_, focus) => ListTile(
+            focusNode: focus,
             leading: const Icon(Icons.replay),
             title: Text(l10n.entryRepeat),
             onTap: () => Navigator.of(sheet).pop(true),
-          ),
+          )),
         ),
       ),
     ),
   );
   if (chosen != true) return;
-  await addAgainAndSay(services, entry, messenger: messenger, l10n: l10n);
+  await addAgainAndSay(
+    services,
+    entry,
+    messenger: messenger,
+    l10n: l10n,
+    focusAfter: ActionSnackFocus(used: [?row], otherwise: [?row]),
+  );
 }

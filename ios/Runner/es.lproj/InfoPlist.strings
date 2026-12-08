@@ -1,0 +1,6 @@
+"NSFaceIDUsageDescription" = "Desbloquea Piggybow con Face ID.";
+"NSCameraUsageDescription" = "Piggybow usa la cámara solo cuando tomas una foto de un recibo para un registro. La foto se queda en tu teléfono.";
+"NSPhotoLibraryUsageDescription" = "Piggybow abre tus fotos solo cuando eliges una foto de un recibo para un registro. La foto se queda en tu teléfono.";
+/* The Home Screen quick action (a long press on the icon): its title, the
+   same words as Siri's "Add a spend" (Localizable.strings). */
+"Add a spend" = "Agregar gasto";

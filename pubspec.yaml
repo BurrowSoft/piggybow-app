@@ -1,7 +1,7 @@
 name: piggybow
 description: "Piggybow: a private money journal."
 publish_to: 'none'
-version: 0.2.1+3
+version: 0.3.1+5
 
 environment:
   sdk: ^3.13.4
@@ -44,9 +44,21 @@ dependencies:
   # Pinned exactly.
   cupertino_http: 3.1.1
   http: 1.6.0
+  # Receipt photos (feature 43): the system's own photo picker and camera
+  # app, with no permission on Android, through image_picker's Android and
+  # iOS implementations and its platform interface (not the app-facing
+  # package, whose desktop implementations bring a file picker that copies
+  # every pick into the cache); and the
+  # app's copy made in pure Dart, with no metadata (image). Pinned exactly.
+  image_picker_android: 0.8.13+25
+  image_picker_ios: 0.8.13+16
+  image_picker_platform_interface: 2.11.2
+  image: 4.12.0
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 flutter:
@@ -58,6 +70,9 @@ flutter:
     - assets/brand/
     # The pig (design/pig-*.svg, byte for byte).
     - assets/pig/
+    # The app icons the picker shows (feature 44), from tool/icons/generate.mjs.
+    - assets/app_icon/
+    - assets/pig/outfits/
     # Staging builds only: the launch fixtures read the mood contract's cases.
     - path: test/contracts/pig_mood_cases.json
       flavors:

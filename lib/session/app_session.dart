@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, debugPrint, kDebugMode;
 import 'package:flutter/material.dart' show ThemeMode;
 
+import '../pig/pig_outfit.dart';
 import '../theme/palettes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
@@ -285,15 +286,32 @@ class AppSession extends ChangeNotifier {
   /// sign-out and a new signup.
   String? _pendingPassword;
 
-  /// The UI language (decision 97): the phone's, Android's per-app language
-  /// included, when this build ships it, else English. Nothing is stored and
-  /// the app has no picker: the phone's setting is the one switch.
+  /// The UI language: the one chosen in Me → Language (feature 33), else the
+  /// phone's, Android's per-app language included, when this build ships it
+  /// (decision 97), else English. Only the words and dates follow it; money
+  /// and numbers keep the phone's own format (DeviceContext.localeName).
   Locale get locale {
-    final code = device.languageCode;
+    final code = chosenLanguage ?? device.languageCode;
     return Locale(shippedLocales.contains(code) ? code : shippedLocales.first);
   }
 
-  /// There's no language to choose: the app follows the phone (decision 97).
+  /// Me → Language's choice, when this build ships it; null: the phone's.
+  String? get chosenLanguage {
+    final code = prefs.language;
+    return shippedLocales.contains(code) ? code : null;
+  }
+
+  /// Me → Language: [code], or the phone's language for null (the stored
+  /// choice removed). Applies at once: whatever is in the app's language
+  /// follows, the reminders' text included.
+  Future<void> chooseLanguage(String? code) async {
+    await prefs.setLanguage(code);
+    _lastLocale = locale;
+    notifyListeners();
+  }
+
+  /// The onboarding's old Language step never shows: Me → Language is the
+  /// app's own choice, and the phone's language is the default.
   bool get languageChosen => true;
 
   /// The phone's language changed (its per-app setting too): whatever is in
@@ -1019,6 +1037,8 @@ class AppSession extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     await prefs.setAppearance(mode.name);
     notifyListeners();
+    // The launch screen too, from the next start (Android 12+).
+    await tellNightMode(mode.name);
   }
 
   /// The pig's name (feature 1), or null: Me → Your pig → Name.
@@ -1036,6 +1056,17 @@ class AppSession extends ChangeNotifier {
   /// whether or not Plus is active, so it comes back with Plus. What's shown
   /// is appliedPalette's: this only while Plus is active.
   PlusPalette? get chosenPalette => paletteByName(prefs.palette);
+
+  /// The pig's outfit chosen in Me → Your pig → Outfit (feature 46), kept
+  /// on this device whether or not Plus is on, so it comes back with Plus.
+  /// What the pig wears is wornOutfit's.
+  PigOutfit? get chosenOutfit => PigOutfit.fromId(prefs.outfit);
+
+  /// Me → Outfit: [outfit] null is none.
+  Future<void> setOutfit(PigOutfit? outfit) async {
+    await prefs.setOutfit(outfit?.id);
+    notifyListeners();
+  }
 
   /// Me → Theme: [palette] null is Strawberry (the choice is cleared).
   Future<void> setPalette(PlusPalette? palette) async {

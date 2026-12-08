@@ -192,6 +192,7 @@ void main() {
       await tester.tapId('home-add');
       await tester.tapId('add-cat-food');
       await typeNote(tester, 'C');
+      expect(byId('add-note'), findsOneWidget);
       expect(byId('add-note-suggestion-0'), findsNothing, reason: 'one character');
       await tester.enterId('add-note', 'Co');
       expect(chip(0, 'Cocoa'), findsOneWidget);
@@ -243,6 +244,7 @@ void main() {
       await tester.tapId('tl-row-entry-1');
       await tester.scrollUntilVisible(byId('add-note'), 100, scrollable: sheetList());
       await tester.pumpAndSettle();
+      expect(byId('add-note'), findsOneWidget);
       expect(byId('add-note-suggestion-0'), findsNothing, reason: 'nothing typed yet');
       await tester.enterId('add-note', 'Co');
       expect(chip(0, 'Cocoa'), findsOneWidget);

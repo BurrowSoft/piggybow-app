@@ -13,6 +13,15 @@ const bool kBackupFileBuilt = bool.fromEnvironment(
   defaultValue: true,
 );
 
+/// Whether the backup file's cryptography is the phone's own (CryptoKit and
+/// CommonCrypto, through backup_native.dart): BACKUP_CRYPTO=native, which
+/// every iPhone build passes (codemagic.yaml) and no Android build does. A
+/// compile-time constant, so an iPhone build leaves Dart's AES-GCM and
+/// Argon2id (package:cryptography) out of the binary; Android keeps them,
+/// with the phone's PBKDF2 for version 2's key.
+const bool kBackupCryptoNative =
+    String.fromEnvironment('BACKUP_CRYPTO') == 'native';
+
 /// Whether this build carries Sentry: only with a SENTRY_DSN at compile
 /// time. Without one, main never reaches Sentry's code, and it's left out
 /// of the binary.

@@ -167,9 +167,11 @@ void main() {
       });
     }
 
-    test('a field added to the header changes nothing it protects', () async {
+    // Exactly the keys version 1 writes: a field more is a file this app
+    // never made (backup_v2_test.dart checks version 2 the same way).
+    test('a field added to the header: not a backup', () async {
       final file = edited(await seal(), (m) => m['note'] = 'hello');
-      expect(await openBackup(file, 'correct horse'), journal);
+      await expectLater(openBackup(file, 'correct horse'), throwsA(isA<NotABackup>()));
     });
   });
 
@@ -203,7 +205,7 @@ void main() {
 
     test('made by a newer Piggybow', () async {
       await expectLater(
-        openBackup(edited(await seal(), (m) => m['version'] = 2), 'x'),
+        openBackup(edited(await seal(), (m) => m['version'] = backupVersion + 1), 'x'),
         throwsA(isA<BackupTooNew>()),
       );
     });
@@ -300,6 +302,15 @@ void main() {
       await openBackup(fixture.readAsStringSync().trim(), 'correct horse'),
       journal,
     );
+  });
+
+  test('sealing still writes the bytes version 1 always has: the fixture, '
+      'byte for byte', () async {
+    // The fixture's journal, password, cost, salt and nonce. How the payload
+    // is built in memory may change; the file it makes may not, so a file
+    // made now opens in every build that came before.
+    final fixture = File('test/fixtures/backup/v1.piggybow');
+    expect(await seal(), fixture.readAsStringSync().trim());
   });
 
   test("version 1's cost, timed (informational)", () async {

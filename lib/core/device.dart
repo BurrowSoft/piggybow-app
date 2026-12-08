@@ -1,5 +1,6 @@
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -66,7 +67,7 @@ abstract interface class NotificationPermission {
   Future<void> openSettings();
 }
 
-/// The channel MainActivity.kt answers on, and its methods (tests check that
+/// The channel PiggybowActivity.kt answers on, and its methods (tests check that
 /// both sides use these names).
 const settingsChannel = 'com.burrowsoft.piggybow/settings';
 const openNotificationSettingsMethod = 'openNotificationSettings';
@@ -78,10 +79,40 @@ const takeLaunchActionMethod = 'takeLaunchAction';
 const launchActionMethod = 'launchAction';
 const addSpendAction = 'addSpend';
 
-/// The home-screen widget's taps (MainActivity.kt): its "+", and the widget
+/// The home-screen widget's taps (PiggybowActivity.kt): its "+", and the widget
 /// itself. Either way the app lock, if on, comes back first.
 const widgetAddSpendAction = 'widgetAddSpend';
 const widgetOpenAction = 'widgetOpen';
+
+/// Siri's "Add a spend in Piggybow" (iOS, ios/Runner/AddSpendIntent.swift):
+/// the shortcut's Add, with the amount the person said, if any, as said
+/// (text), read once with [takeLaunchAmountMethod]. The app lock, if on,
+/// comes back first, as from the widget.
+const voiceAddSpendAction = 'voiceAddSpend';
+const takeLaunchAmountMethod = 'takeLaunchAmount';
+
+/// Me → Appearance for the launch screen (PiggybowActivity.kt, LaunchNightMode.kt):
+/// on Android 12+, the app's own night mode, which Android keeps for
+/// Piggybow outside its prefs, so the screen before Flutter's first frame
+/// and its status-bar icons follow the app's choice, not the phone's. Its
+/// argument is the choice's name: "light" or "dark" fix it, "system" follows
+/// the phone (Delete all my data sends it; an uninstall removes the mode).
+const setNightModeMethod = 'setNightMode';
+
+/// [setNightModeMethod] with Me → Appearance's choice (a ThemeMode's name).
+/// Android only: an iPhone's launch screen is the same either way. Quiet if
+/// it fails (no channel, as in a test): the launch screen then follows the
+/// phone, as before, and the next start sets it from the saved choice.
+Future<void> tellNightMode(String appearance) async {
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await const MethodChannel(
+      settingsChannel,
+    ).invokeMethod<void>(setNightModeMethod, appearance);
+  } on Object {
+    // Nothing to tell.
+  }
+}
 
 /// The phone's Android version as its SDK level (26 = Android 8), read once at
 /// start-up; null where there is none to read (iOS, a test) or the call

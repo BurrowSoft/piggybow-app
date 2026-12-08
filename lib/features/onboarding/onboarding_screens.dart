@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/journal_store.dart';
@@ -77,7 +78,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: SizedBox(width: 240, child: Rainbow(percent: 100)),
               ),
               const SizedBox(height: 8),
-              const Center(child: PigView(mood: PigMood.happy)),
+              const Center(child: PigView(plain: true, mood: PigMood.happy)),
               const SizedBox(height: 24),
               WholeWordsText(
                 l10n.onbWelcomeTitle,
@@ -246,11 +247,14 @@ class _HappyScreenState extends State<HappyScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final currency = _currency;
     final planError = _planTooBig
         ? l10n.addAmountTooBig
-        : _problem == PicksProblem.planNeeded
-        ? l10n.happyPlanNeeded
-        : null;
+        : _problem != PicksProblem.planNeeded
+        ? null
+        : currency != null && amountZeroOrLess(_plan.text, currency)
+        ? l10n.planAboveZero
+        : l10n.happyPlanNeeded;
     final inMe = widget.inMe;
     return TestId.container(
       inMe ? 'me-happy' : 'onb-happy',
@@ -361,7 +365,8 @@ class _PickCard extends StatelessWidget {
       'onb-pick-${pick.name}',
       child: Card(
         clipBehavior: Clip.antiAlias,
-        child: CheckboxListTile(
+        child: FocusRing(builder: (_, focus) => CheckboxListTile(
+          focusNode: focus,
           value: selected,
           onChanged: (v) => onChanged(v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
@@ -378,7 +383,7 @@ class _PickCard extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ),
+        )),
       ),
     );
   }

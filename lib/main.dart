@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:path_provider/path_provider.dart' show getApplicationSupportDirectory;
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app.dart';
@@ -13,6 +14,7 @@ import 'core/app_lock.dart';
 import 'core/backup.dart';
 import 'core/clock.dart';
 import 'core/device.dart';
+import 'core/file_secret_store.dart';
 import 'core/launch_actions.dart';
 import 'core/local_day.dart';
 import 'core/local_prefs.dart';
@@ -21,16 +23,20 @@ import 'core/services.dart';
 import 'core/startup_trace.dart';
 import 'core/system_bars.dart';
 import 'data/device_backend.dart';
+import 'features/app_icon/app_icon.dart';
 import 'features/me/me_actions.dart';
 import 'features/onboarding/onboarding_screens.dart';
 import 'features/pig/pig_view.dart';
 import 'features/plus/iap_plus_store.dart';
 import 'features/plus/plus_entitlement.dart';
 import 'features/plus/rows_plus_store.dart';
+import 'features/rating/rating_prompt.dart';
 import 'features/reminder/reminder_scheduler.dart';
 import 'features/start/journal_too_new_app.dart';
 import 'fixtures/launch_fixture.dart';
+import 'journal/draft_restore.dart';
 import 'journal/journal_store.dart';
+import 'journal/receipt_picker.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'money/currency.dart';
 import 'router.dart';
@@ -61,11 +67,17 @@ Future<void> main() async {
   final timeZoneLoad = device.timeZone();
   // Android 7 can't draw dark navigation-bar icons: its bar stays dark.
   final sdkLoad = readAndroidSdk();
+  // Where the lock and pig tips keep their secrets: Android's keystore,
+  // which an uninstall clears; on an iPhone, whose keychain keeps an app's
+  // items after it's gone, protected files in the app's own folder.
+  SecretStore secretFiles(String name, FileProtection protection) => Platform.isIOS
+      ? FileSecretStore.inside(getApplicationSupportDirectory, name, protection: protection)
+      : const KeystoreSecretStore();
   // Read before the first frame: a cold start with the lock on must never
   // render the app unlocked.
   final appLock = config.appLockEnabled
       ? AppLock(
-          store: const KeystoreSecretStore(),
+          store: secretFiles('lock', FileProtection.complete),
           biometrics: DeviceBiometrics(),
           firstRun: const PrefsFirstRunMarker(),
           mirror: const PrefsLockMirror(),
@@ -199,24 +211,46 @@ Future<void> main() async {
           // Apple's URLSession on iPhone, dart:io's client elsewhere. An iPhone
           // build reads Platform.isIOS as a constant: the other isn't built in.
           http: Platform.isIOS ? CupertinoTipsHttp() : IoTipsHttp(),
-          store: const KeystoreSecretStore(),
+          store: secretFiles('tips', FileProtection.completeUntilFirstUserAuthentication),
           clock: clock,
           language: () => session.locale.languageCode,
           requestFor: (todayWire) => tipRequestFor(journal, todayWire),
           recordConsents: session.account.recordConsents,
         );
+  // From the home-screen widget, the lock screen always comes first.
+  final launchActions = PlatformLaunchActions(onFromWidget: () => appLock?.lockNow());
   final services = AppServices(
     clock: clock,
     localDay: localDay,
     journal: journal,
-    reminders: PlatformReminderScheduler(),
+    // The reminder's "Add a spend" goes the shortcut's way.
+    reminders: PlatformReminderScheduler(onAddSpend: launchActions.askAddSpend),
     notifications: const PlatformNotificationPermission(),
-    // From the home-screen widget, the lock screen always comes first.
-    launchActions: PlatformLaunchActions(onFromWidget: () => appLock?.lockNow()),
+    launchActions: launchActions,
     appLock: appLock,
     plus: plus,
+    // The app icon choice is Plus's: a build without Plus never switches it.
+    appIcons: plus == null ? null : ChannelAppIconPlatform(),
     pigTips: pigTips,
+    // The store's rating prompt: two dates in the prefs, and the OS's own
+    // dialog.
+    rating: RatingPrompt(
+      prefs: prefs,
+      clock: clock,
+      localDay: localDay,
+      lock: appLock,
+    ),
+    receiptPicker: ReceiptPicker(),
     onboarded: await onboardedAtStart(journal),
+  );
+  // The first run that lacks it keeps the day the app was first seen.
+  unawaited(services.rating.noteFirstSeen());
+  // The entry sheet a photo pick left when Android closed the app, with the
+  // camera's photo, for HomeShell to open again (behind the lock when it's
+  // on); then what the photo picker left goes, as at every start.
+  unawaited(
+    restoreDraft(journal: services.journal, picker: services.receiptPicker)
+        .then((draft) => services.pendingDraft.value = draft),
   );
   // Whether tips are on, and what's still to send: at launch and on every
   // resume.
@@ -232,7 +266,8 @@ Future<void> main() async {
   }
   // A reminder tapped, or the start it made, opens the Add sheet.
   unawaited(services.reminders.listen());
-  // So does the home-screen shortcut, "Add a spend" (on Home, on Spent).
+  // So does the home-screen shortcut, "Add a spend" (on Home, on Spent),
+  // and the reminder's own "Add a spend".
   unawaited(services.launchActions.listen());
   // The pig's reaction to an Add, and a milestone reached (feature 31), last
   // until the app goes to the background.
@@ -240,6 +275,7 @@ Future<void> main() async {
     onHide: () {
       services.lastAdd.value = null;
       services.lastMilestone.value = null;
+      services.lastChallengeDone.value = null;
     },
   );
 

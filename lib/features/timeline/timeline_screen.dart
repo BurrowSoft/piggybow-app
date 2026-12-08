@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/button_label.dart';
 import '../../core/clock.dart';
 import '../../core/day_label.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -20,7 +21,9 @@ import '../add/entry_sheet.dart';
 import '../goal/take_out_sheet.dart';
 import '../repeat/repeat_choice.dart';
 import '../../core/fit_text.dart';
+import '../plus/plus_screen.dart' show requirePlus;
 import '../shell/tab_top.dart';
+import 'month_calendar_view.dart';
 import 'timeline_search.dart';
 
 /// Every spend and save, newest day first, under day headers with that
@@ -52,6 +55,13 @@ class _TimelineScreenState extends State<TimelineScreen>
   String _home = 'USD';
   AppServices? _services;
 
+  /// The month calendar is shown (feature 36, Plus) instead of the list. Not
+  /// stored: Timeline opens as the list.
+  bool _calendar = false;
+
+  /// The days marked "Nothing today", for the calendar.
+  Set<String> _nothingDays = const {};
+
   /// The search field is open. It stays open, with what's typed, through
   /// sheets and tab switches; nothing of it is ever stored.
   bool _searching = false;
@@ -68,6 +78,7 @@ class _TimelineScreenState extends State<TimelineScreen>
       final services = _services = context.services;
       services.journal.addListener(_load);
       services.localDay.addListener(_load);
+      services.plus?.addListener(_plusChanged);
       _load();
     });
   }
@@ -76,6 +87,7 @@ class _TimelineScreenState extends State<TimelineScreen>
   void dispose() {
     _services?.journal.removeListener(_load);
     _services?.localDay.removeListener(_load);
+    _services?.plus?.removeListener(_plusChanged);
     _query.dispose();
     super.dispose();
   }
@@ -84,6 +96,7 @@ class _TimelineScreenState extends State<TimelineScreen>
     final store = context.services.journal;
     final entries = await store.entries();
     final home = await store.currency() ?? 'USD';
+    final nothingDays = await store.nothingDays();
     final goals = <String, Goal>{};
     for (final id in {for (final e in entries) ?e.goalId}) {
       final g = await store.goal(id);
@@ -98,6 +111,7 @@ class _TimelineScreenState extends State<TimelineScreen>
     if (!mounted) return;
     setState(() {
       _entries = entries;
+      _nothingDays = nothingDays;
       _home = home;
       _goals = goals;
       _customs = customs;
@@ -105,6 +119,25 @@ class _TimelineScreenState extends State<TimelineScreen>
       if (entries.isEmpty) _endSearch();
       _repeats = repeats;
     });
+  }
+
+  /// Plus ended with the calendar open: back to the list, as a Plus theme
+  /// goes back to Strawberry.
+  void _plusChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (!(_services?.plus?.active ?? false)) _calendar = false;
+    });
+  }
+
+  /// The list, or the calendar: Plus's, so without it on, the paywall.
+  Future<void> _toggleView() async {
+    if (_calendar) {
+      setState(() => _calendar = false);
+      return;
+    }
+    if (!await requirePlus(context) || !mounted) return;
+    setState(() => _calendar = true);
   }
 
   /// ✕ or back: what was typed is cleared, and the field closes.
@@ -162,8 +195,26 @@ class _TimelineScreenState extends State<TimelineScreen>
         appBar: AppBar(
           title: AppBarTitle(l10n.tlTitle),
           actions: [
-            // Nothing to search on the empty Timeline; none while it's open.
-            if (all != null && all.isNotEmpty && !_searching)
+            // The calendar (feature 36): in builds with Plus, with something
+            // to show; not while a search is open.
+            if (all != null &&
+                all.isNotEmpty &&
+                !_searching &&
+                context.services.plus != null)
+              TestId(
+                'tl-view',
+                button: true,
+                child: IconButton(
+                  tooltip: _calendar ? l10n.tlViewList : l10n.tlViewCalendar,
+                  onPressed: _toggleView,
+                  icon: Icon(
+                    _calendar ? Icons.view_list : Icons.calendar_month,
+                  ),
+                ),
+              ),
+            // Nothing to search on the empty Timeline; none while it's open,
+            // nor in the calendar.
+            if (all != null && all.isNotEmpty && !_searching && !_calendar)
               TestId(
                 'tl-search',
                 button: true,
@@ -192,6 +243,8 @@ class _TimelineScreenState extends State<TimelineScreen>
             ? const SizedBox.shrink()
             : all.isEmpty
             ? const _Empty()
+            : _calendar
+            ? MonthCalendarView(entries: all, nothingDays: _nothingDays)
             : Column(
                 children: [
                   if (_searching)
@@ -268,7 +321,10 @@ class _SearchField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 4, 8),
-      child: TestId(
+      // A container, not merged: merged, the field's node took in the ✕ as
+      // well, and "Close search" was no button of its own for TalkBack or
+      // Maestro.
+      child: TestId.container(
         'tl-search-field',
         child: TextField(
           controller: controller,
@@ -367,12 +423,12 @@ class _Days extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 88),
       itemCount: items.length,
       itemBuilder: (context, i) => switch (items[i]) {
-        _DayItem(:final date, :final entries) => _DayHeader(
+        _DayItem(:final date, :final entries) => TimelineDayHeader(
           date: date,
           entries: entries,
           home: home,
         ),
-        _RowItem(:final entry) => _Row(
+        _RowItem(:final entry) => TimelineRow(
           entry: entry,
           goal: goals[entry.goalId],
           customs: customs,
@@ -404,8 +460,8 @@ class _RowItem extends _Item {
 }
 
 /// Today, Yesterday or the date, with that day's totals.
-class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.date, required this.entries, required this.home});
+class TimelineDayHeader extends StatelessWidget {
+  const TimelineDayHeader({super.key, required this.date, required this.entries, required this.home});
 
   final DateTime date;
   final List<Entry> entries;
@@ -464,8 +520,9 @@ class _DayHeader extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({
+class TimelineRow extends StatelessWidget {
+  const TimelineRow({
+    super.key,
     required this.entry,
     required this.goal,
     required this.customs,
@@ -507,8 +564,11 @@ class _Row extends StatelessWidget {
         Feeling.notReally => l10n.feelNotReally,
         null => null,
       };
+      // The category once. Under a note: "category · feeling". With no
+      // note the category is the title, and the feeling, if any, the only
+      // line under it (none: one line).
       title = e.note.isNotEmpty ? e.note : category;
-      subtitle = [category, ?feeling].join(' · ');
+      subtitle = e.note.isNotEmpty ? [category, ?feeling].join(' · ') : feeling;
       icon = Icon(
         categoryIcon(categoryId, customs),
         color: theme.colorScheme.onSurfaceVariant,
@@ -576,7 +636,8 @@ class _Row extends StatelessWidget {
     return TestId(
       'tl-row-${e.id}',
       button: true,
-      child: InkWell(
+      child: FocusRing(builder: (_, focus) => InkWell(
+        focusNode: focus,
         // A withdrawal opens its own sheet (out of its goal).
         onTap: takenOutOf != null
             ? () => showTakeOutSheet(context, goal: takenOutOf, editing: e)
@@ -657,6 +718,24 @@ class _Row extends StatelessWidget {
                                       ),
                                     ),
                                   ),
+                                // Feature 43: a small receipt mark when the
+                                // entry has a photo (never the photo here).
+                                if (e.photo != null)
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                        start: 6,
+                                      ),
+                                      child: Icon(
+                                        Icons.receipt_long_outlined,
+                                        size: 16,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                        semanticLabel: l10n.tlRowHasPhoto,
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                             style: titleStyle,
@@ -690,7 +769,7 @@ class _Row extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

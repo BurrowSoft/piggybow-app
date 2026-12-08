@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
 
 /// iOS flavors must stay in step with the Android productFlavors (same ids,
 /// same names) and with codemagic.yaml. There is no Mac here, so these file
@@ -112,14 +113,29 @@ void main() {
     expect(families, everyElement('1'));
   });
 
-  test('one app icon, no capabilities: no alternate icons, empty entitlements', () {
-    expect(pbx, isNot(contains('ALTERNATE_APPICON')));
+  test('the app icon and its three alternates (the app icon choice), and no '
+      'capabilities: empty entitlements', () {
+    // Alternate icons need no capability: the three pigs, named in every
+    // configuration (app_icon_platform_test checks each one).
+    expect(
+      RegExp(r'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "([^"]*)";')
+          .allMatches(pbx)
+          .map((m) => m[1])
+          .toSet(),
+      {'AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy'},
+    );
     expect(
       Directory('ios/Runner/Assets.xcassets')
           .listSync()
           .map((f) => f.uri.pathSegments.where((s) => s.isNotEmpty).last)
-          .where((n) => n.endsWith('.appiconset')),
-      ['AppIcon.appiconset'],
+          .where((n) => n.endsWith('.appiconset'))
+          .toSet(),
+      {
+        'AppIcon.appiconset',
+        'AppIcon-Calm.appiconset',
+        'AppIcon-Delighted.appiconset',
+        'AppIcon-Sleepy.appiconset',
+      },
     );
     final entitlements = File('ios/Runner/Runner.entitlements').readAsStringSync();
     expect(entitlements, contains('<dict/>'));
@@ -138,12 +154,13 @@ void main() {
     );
   });
 
-  test('Info.plist asks for Face ID only: no photos, camera, microphone or speech', () {
+  test('Info.plist asks for Face ID, the camera and the photo library only (receipt '
+      'photos): no microphone, speech or location', () {
     final usage = RegExp(r'<key>(NS\w+UsageDescription)</key>')
         .allMatches(plist)
         .map((m) => m.group(1))
         .toList();
-    expect(usage, ['NSFaceIDUsageDescription']);
+    expect(usage, ['NSFaceIDUsageDescription', 'NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription']);
   });
 
   test('reminders: the notification delegate is set (the plugin\'s iOS setup)', () {
@@ -154,9 +171,10 @@ void main() {
   });
 
   group('the languages iOS declares', () {
-    // Only what the app offers: the App Store lists these. v0.1 is English
-    // only; a language joins this list when it ships.
-    const regions = ['en'];
+    // Only what the app offers: the App Store lists these. The languages
+    // the app ships (AppConfig.shippedLanguages), English first; a language
+    // joins this list when it ships.
+    const regions = ['en', 'de', 'es', 'fr', 'pt'];
 
     List<String> strings(String block) => RegExp(r'<string>([^<]+)</string>')
         .allMatches(block)
@@ -173,7 +191,7 @@ void main() {
           .group(1)!;
       expect(
         known.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty),
-        ['en', 'Base'],
+        ['en', 'Base', 'de', 'es', 'fr', 'pt'],
       );
       final lprojs = Directory('ios/Runner')
           .listSync()
@@ -181,7 +199,9 @@ void main() {
           .where((n) => n.endsWith('.lproj'))
           .toList()
         ..sort();
-      expect(lprojs, ['Base.lproj', 'en.lproj']);
+      expect(lprojs, ['Base.lproj', 'de.lproj', 'en.lproj', 'es.lproj', 'fr.lproj', 'pt.lproj']);
+      // The same languages as the app ships.
+      expect({...regions}, {...AppConfig.shippedLanguages});
     });
 
     test('each has the Face ID sentence, in the app bundle', () {
@@ -224,11 +244,18 @@ void main() {
     test('iOS builds take their DSN only from their env files', () {
       expect(envFiles, {'env/staging.json', 'env/prod.json'});
       expect(codemagic, isNot(contains('SENTRY_DSN')));
-      // The one define of their own: every iPhone build leaves the backup
-      // file out at compile time (Apple's encryption only), and nothing else.
+      // The two defines of their own: every iPhone build leaves the backup
+      // file out at compile time (Apple's encryption only) and names the
+      // phone's own cryptography for it, whatever BACKUP_FILE says, and
+      // nothing else.
       expect(
         RegExp(r'--dart-define=\S+').allMatches(codemagic).map((m) => m[0]),
-        List.filled(3, '--dart-define=BACKUP_FILE=false'),
+        [
+          for (var i = 0; i < 3; i++) ...[
+            '--dart-define=BACKUP_FILE=false',
+            '--dart-define=BACKUP_CRYPTO=native',
+          ],
+        ],
       );
     });
 

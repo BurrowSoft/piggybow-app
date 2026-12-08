@@ -13,43 +13,17 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../core/device.dart' show settingsChannel;
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../session/app_session.dart';
 import '../../theme/palettes.dart';
 import '../plus/plus_entitlement.dart';
+import 'widget_bridge.dart';
 import 'widget_snapshot.dart';
 
-/// Where the snapshot goes: the widget's own store on the phone.
-abstract interface class WidgetBridge {
-  /// Hands over [snapshotJson] (widget_snapshot.dart's map, as JSON).
-  Future<void> update(String snapshotJson);
-}
-
-/// Android's widget, through the app's settings channel. Off Android, or on
-/// a build whose Android side has no widget, it does nothing.
-class ChannelWidgetBridge implements WidgetBridge {
-  const ChannelWidgetBridge();
-
-  /// The settings channel's method that stores and draws a snapshot.
-  static const method = 'updateWidget';
-
-  @override
-  Future<void> update(String snapshotJson) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
-    try {
-      await const MethodChannel(
-        settingsChannel,
-      ).invokeMethod<void>(method, snapshotJson);
-    } on MissingPluginException {
-      // No widget on this build's Android side.
-    }
-  }
-}
+export 'widget_bridge.dart';
 
 /// Plus as the widget reads it: active or not, from the entitlement (#45),
 /// told whenever that changes. A build without Plus ([plus] null) is never

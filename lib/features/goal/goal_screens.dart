@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +9,7 @@ import '../../core/clock.dart';
 import '../../core/day_label.dart';
 import '../../core/fit_text.dart';
 import '../../core/line_breaks.dart';
+import '../../core/menu_item.dart';
 import '../../core/percent.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -23,6 +26,7 @@ import '../../session/session_scope.dart';
 import '../../theme/theme.dart';
 import '../add/entry_sheet.dart';
 import '../pig/pig_view.dart';
+import 'goal_share.dart';
 import 'rainbow.dart';
 import 'take_out_sheet.dart';
 
@@ -153,10 +157,18 @@ class _GoalEditScreenState extends State<GoalEditScreen> {
     }
     if (parsed == null) return null;
     return switch (parsed.problem) {
-      null => null,
+      null => _aboveTarget(parsed.minor!) ? l10n.goalStartAboveTarget : null,
       AmountProblem.tooBig => l10n.addAmountTooBig,
       _ => l10n.addAmountError,
     };
+  }
+
+  /// "Already saved" above the goal amount: the goal would be reached, and
+  /// read-only, the moment it's saved. The same amount is fine. Only this
+  /// form checks it: goals saved before it did still load and restore.
+  bool _aboveTarget(int start) {
+    final target = parseAmount(_target.text, _currency!).minor;
+    return target != null && start > target;
   }
 
   Future<void> _submit() async {
@@ -243,7 +255,9 @@ class _GoalEditScreenState extends State<GoalEditScreen> {
     return TestId.container(
       onboarding ? 'onb-goal' : 'goal-edit-screen',
       child: Scaffold(
-        appBar: AppBar(title: onboarding ? null : Text(l10n.goalTitle)),
+        appBar: AppBar(
+          title: onboarding ? null : AppBarTitle(l10n.goalTitle),
+        ),
         body: SafeArea(
           child: currency == null
               ? const SizedBox.shrink()
@@ -542,8 +556,12 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
     return TestId.container(
       'goal-screen',
       child: Scaffold(
+        // The bar says "Goal": its title is one line, cut with "…", so the
+        // goal's name, which can be long, is the heading under it, whole.
         appBar: AppBar(
-          title: Text(goal?.name ?? l10n.goalTitle),
+          // One line, all of it, scaled to fit beside the menu at large
+          // text.
+          title: AppBarTitle(l10n.goalTitle),
           actions: [
             if (goal != null && goal.status == GoalStatus.active)
               TestId(
@@ -554,11 +572,11 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                       ? context.push(GoalRoutes.edit(goal.id))
                       : _end(),
                   itemBuilder: (_) => [
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'edit',
                       child: TestId('goal-edit', child: Text(l10n.goalEdit)),
                     ),
-                    PopupMenuItem(
+                    appMenuItem(
                       value: 'end',
                       child: TestId('goal-end', child: Text(l10n.goalEnd)),
                     ),
@@ -573,6 +591,23 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
+                    // The goal's name, whole: as many lines as its words
+                    // need, read out as the screen's heading.
+                    TestId(
+                      'goal-name-heading',
+                      child: Semantics(
+                        header: true,
+                        child: WholeWordsText(
+                          goal.name,
+                          textAlign: TextAlign.center,
+                          // The heading weight: it stands out over the bar.
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Builder(
                       builder: (context) {
                         final percent = goalPercent(
@@ -644,6 +679,18 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                           ),
                           icon: const Icon(Icons.add),
                           label: Text(l10n.goalAddSavings),
+                        ),
+                      ),
+                    ],
+                    // A reached goal can be shared (feature 38).
+                    if (goal.status == GoalStatus.reached) ...[
+                      const SizedBox(height: 16),
+                      TestId(
+                        'goal-share',
+                        button: true,
+                        child: OutlinedButton(
+                          onPressed: () => openGoalShare(context, goal.id),
+                          child: ButtonLabel(l10n.goalShare),
                         ),
                       ),
                     ],
@@ -838,13 +885,31 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
     });
   }
 
+  /// A happy moment: the store's rating prompt (rating_prompt.dart), only
+  /// after the celebration is closed and fully gone, so the moment stays
+  /// the person's. "Start a new goal" replaces the screen without a pop,
+  /// so it never asks.
+  void _askAfterClose() {
+    final route = ModalRoute.of(context);
+    final rating = context.services.rating;
+    if (route == null || _goal == null) return;
+    // Once the route is disposed, its exit finished: a status listener on
+    // its animation can be dropped as the route is finalized, so this waits
+    // on the route's own future instead.
+    unawaited(route.completed.then((_) => rating.goalReached()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final goal = _goal;
     final locale = context.session.device.localeName;
-    return TestId.container(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _askAfterClose();
+      },
+      child: TestId.container(
       'goal-done-screen',
       child: Scaffold(
         body: SafeArea(
@@ -884,6 +949,17 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
                         child: ButtonLabel(l10n.goalDoneNew),
                       ),
                     ),
+                    // Sharing it (feature 38): the new goal stays the main
+                    // way on.
+                    const SizedBox(height: 8),
+                    TestId(
+                      'goal-done-share',
+                      button: true,
+                      child: OutlinedButton(
+                        onPressed: () => openGoalShare(context, goal.id),
+                        child: ButtonLabel(l10n.goalShare),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     TestId(
                       'goal-done-close',
@@ -896,6 +972,7 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
                   ],
                 ),
         ),
+      ),
       ),
     );
   }

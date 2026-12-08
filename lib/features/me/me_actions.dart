@@ -6,18 +6,24 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/device.dart' show tellNightMode;
 import '../../core/services.dart';
 import '../../data/device_backend.dart';
 import '../../export/csv_export.dart';
+import '../../export/wants_csv.dart';
 import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../money/rate.dart';
 import '../../session/app_session.dart';
+import '../widget/widget_bridge.dart' show WidgetBridge;
 
-/// The folders in the app's own cache that hold export files: ours, and the
-/// one share_plus copies a file into for the share sheet.
-const _exportFolders = ['export', 'share_plus'];
+/// The folders in the app's own cache that hold export files: ours, the
+/// one share_plus copies a file into for the share sheet, the one
+/// PiggybowActivity copies a backup file picked to restore into, and the
+/// iPhone's backup work folder (backup_native.dart), which its picker
+/// copies a picked file into too.
+const _exportFolders = ['export', 'share_plus', 'restore', 'backup-work'];
 
 /// A folder named by a random id (8-4-4-4-12 hex), as plugins name the copy
 /// they make of a picked or shared file.
@@ -95,42 +101,61 @@ Future<String> journalCsv(
   ]);
 }
 
+/// The wait list (feature 35) as Export's second file, or null when it's
+/// empty: no file then.
+Future<String?> wantsCsv(AppServices services) async {
+  final wants = await services.journal.wants();
+  return wants.isEmpty ? null : buildWantsCsv(wants);
+}
+
 /// Me → Export my data: the file piggybow-YYYY-MM-DD.csv (UTF-8 with a BOM)
-/// goes through the share sheet, with nothing else in the share (no subject,
-/// no text), and is deleted once the sheet returns. [origin] is the Export
-/// row's place on screen: on an iPad the sheet points from it (Piggybow is an
-/// iPhone app, but iPads run iPhone apps too).
+/// and, with a wait list, piggybow-wants-YYYY-MM-DD.csv beside it (feature
+/// 35) go through the share sheet, with nothing else in the share (no
+/// subject, no text), and are deleted once the sheet returns. [origin] is
+/// the Export row's place on screen: on an iPad the sheet points from it
+/// (Piggybow is an iPhone app, but iPads run iPhone apps too).
 Future<void> exportJournal(
   AppServices services, {
   AppLocalizations? l10n,
   Future<Directory> Function()? cache,
-  Future<void> Function(XFile file, Rect? origin)? share,
+  Future<void> Function(List<XFile> files, Rect? origin)? share,
   Rect? origin,
 }) async {
   final root = await (cache ?? getTemporaryDirectory)();
   final folder = Directory('${root.path}/export');
   await folder.create(recursive: true);
-  final file = File(
-    '${folder.path}/${csvFileName(services.localDay.today)}',
-  );
-  await file.writeAsString(await journalCsv(services, l10n: l10n));
+  final today = services.localDay.today;
+  final files = [File('${folder.path}/${csvFileName(today)}')];
   try {
-    final xfile = XFile(file.path, mimeType: 'text/csv');
-    await (share ?? _shareSheet)(xfile, origin);
+    await files.first.writeAsString(await journalCsv(services, l10n: l10n));
+    final wants = await wantsCsv(services);
+    if (wants != null) {
+      final second = File('${folder.path}/${wantsCsvFileName(today)}');
+      files.add(second);
+      await second.writeAsString(wants);
+    }
+    await (share ?? _shareSheet)([
+      for (final f in files) XFile(f.path, mimeType: 'text/csv'),
+    ], origin);
   } finally {
-    if (await file.exists()) await file.delete();
+    for (final f in files) {
+      if (await f.exists()) await f.delete();
+    }
   }
 }
 
-Future<void> _shareSheet(XFile file, Rect? origin) => SharePlus.instance.share(
-  ShareParams(files: [file], sharePositionOrigin: origin),
-);
+Future<void> _shareSheet(List<XFile> files, Rect? origin) =>
+    SharePlus.instance.share(
+      ShareParams(files: files, sharePositionOrigin: origin),
+    );
 
 /// Me → Delete all my data (plan §3.8, the §4.7 wipe list, decision 67):
 /// the journal; the scheduled reminders; the app lock's secure storage,
 /// every id (only after the journal is gone); every pref (the device
-/// account, its reminder, language, appearance and the rest); the app's
-/// whole cache (every export file, any copy a plugin made); Plus's launch
+/// account, its reminder, language, appearance and the rest), and the
+/// appearance's copy Android keeps for the launch screen (Android 12+: the
+/// phone's again); the app's whole cache (every export file, any copy a
+/// plugin made); the home-screen widget's last snapshot, whatever Plus says (F-WG-1); Plus's launch
 /// hint (the store's own record of a subscription stays: erasing the app
 /// never cancels it); pig tips' anonymous id, deleted on the server now or,
 /// with no connection, at a later start. Then a fresh device account, and
@@ -142,6 +167,7 @@ Future<bool> deleteEverything(
   AppServices services,
   AppSession session, {
   Future<Directory> Function()? cache,
+  WidgetBridge? widget,
 }) async {
   var done = true;
   Future<bool> step(Future<void> Function() run) async {
@@ -172,6 +198,12 @@ Future<bool> deleteEverything(
   final journalGone = await step(services.journal.wipe);
   await step(services.reminders.cancelAll);
   await step(() => clearCache(cache: cache));
+  // The widget's own store too, with or without Plus: a build without it
+  // never mounts the widget's sync, but an earlier build may have left one.
+  // With Plus, WidgetSync also writes at once on Delete everything: its
+  // write (the empty journal's snapshot) and this clear may land in either
+  // order. Either way nothing from before stays.
+  await step((widget ?? services.widget).clear);
   await step(() async => services.plus?.forget());
   if (!journalGone) return false;
   // As a fresh install: the phone's currency first, read again from its
@@ -185,6 +217,11 @@ Future<bool> deleteEverything(
   await step(() async => services.appLock?.eraseAll());
   await step(() async => services.pigTips?.eraseEnd(tipsDelete));
   await step(session.prefs.clear);
+  // Me → Language back to the phone's, at once (the prefs above held it).
+  await step(() => session.chooseLanguage(null));
+  // And the launch screen's night mode, which Android keeps outside the
+  // prefs: the phone's again (Android 12+; quiet elsewhere).
+  await step(() => tellNightMode('system'));
   await step(() async {
     final backend = session.account;
     if (backend is DeviceBackend) {

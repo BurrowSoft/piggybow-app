@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:piggybow/journal/entry.dart';
@@ -186,6 +187,7 @@ void main() {
             .push(GoalRoutes.detail('g1')),
       );
       await settle(tester, byId('goal-screen'));
+      tester.expectScreen('goal-screen');
       expect(byId('goal-menu'), findsNothing, reason: 'no Edit or End');
       expect(byId('goal-add-savings'), findsNothing);
       expect(find.textContaining('to go'), findsNothing);
@@ -336,7 +338,83 @@ void main() {
     );
     await tester.tapId('goal-card');
     await settle(tester, byId('goal-screen'));
+    tester.expectScreen('goal-screen');
     expect(find.text('Saves'), findsNothing);
+  });
+
+  testWidgets("the bar says Savings goal; the goal's name is the heading, whole", (
+    tester,
+  ) async {
+    const name = 'A new bike for long summer rides outside';
+    final semantics = tester.ensureSemantics();
+    await openHome(
+      tester,
+      seed: (app) => app.journal.putGoal(
+        Goal(id: 'g1', name: name, targetMinor: 100000, createdAt: t, updatedAt: t),
+      ),
+    );
+    await tester.tapId('goal-card');
+    await settle(tester, byId('goal-screen'));
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Savings goal'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text(name)),
+      findsNothing,
+      reason: "a bar's title is one line, cut",
+    );
+    final heading = find.descendant(
+      of: byId('goal-name-heading'),
+      matching: find.text(name),
+    );
+    expect(heading, findsOneWidget);
+    expect(tester.getSemantics(heading), isSemantics(isHeader: true));
+    semantics.dispose();
+  });
+
+  testWidgets("at normal text, the goal's name stands out over the bar's "
+      'title', (tester) async {
+    await openHome(
+      tester,
+      seed: (app) => app.journal.putGoal(
+        Goal(id: 'g1', name: 'Bike', targetMinor: 100000, createdAt: t, updatedAt: t),
+      ),
+    );
+    await tester.tapId('goal-card');
+    await settle(tester, byId('goal-screen'));
+    TextStyle style(Finder text) => tester
+        .renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)).first,
+        )
+        .text
+        .style!;
+    final name = style(
+      find.descendant(of: byId('goal-name-heading'), matching: find.text('Bike')),
+    );
+    final bar = style(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Savings goal'),
+      ),
+    );
+    // Heavier than the bar's title, and no smaller: a size step alone, at
+    // the same weight, barely shows.
+    final nameWeight = (name.fontWeight ?? FontWeight.w400).value;
+    final barWeight = (bar.fontWeight ?? FontWeight.w400).value;
+    expect(
+      nameWeight,
+      greaterThan(barWeight),
+      reason: 'name $nameWeight, bar $barWeight',
+    );
+    expect(
+      name.fontSize,
+      greaterThanOrEqualTo(bar.fontSize!),
+      reason: 'name ${name.fontSize}, bar ${bar.fontSize}',
+    );
   });
 
   testWidgets('reached at creation, with no saves: no "Saves" header either', (
@@ -360,6 +438,7 @@ void main() {
     );
     GoRouter.of(tester.element(byId('home-screen'))).go(GoalRoutes.detail('g1'));
     await settle(tester, byId('goal-screen'));
+    tester.expectScreen('goal-screen');
     expect(byId('goal-menu'), findsNothing, reason: 'read-only');
     expect(find.text('Saves'), findsNothing);
   });

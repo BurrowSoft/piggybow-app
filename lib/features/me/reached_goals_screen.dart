@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/app_dates.dart';
 import '../../core/clock.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/goal.dart';
@@ -67,7 +68,8 @@ class _ReachedGoalsScreenState extends State<ReachedGoalsScreen> {
                     TestId(
                       'reached-goal-${i + 1}',
                       button: true,
-                      child: ListTile(
+                      child: FocusRing(builder: (_, focus) => ListTile(
+                        focusNode: focus,
                         title: Text(g.name),
                         subtitle: Text(l10n.reachedGoalOn(_day(context, g))),
                         trailing: Icon(
@@ -75,7 +77,7 @@ class _ReachedGoalsScreenState extends State<ReachedGoalsScreen> {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                         onTap: () => context.push(MeRoutes.reachedGoal(g.id)),
-                      ),
+                      )),
                     ),
                 ],
               ),

@@ -123,6 +123,7 @@ void main() {
     await open(tester, seed: (app) => app.journal.putGoal(bike()));
     await tester.tapId('goal-card');
     await settle(tester, byId('goal-add-savings'));
+    expect(byId('goal-add-savings'), findsOneWidget);
     expect(byId('goal-take-out'), findsNothing);
   });
 
@@ -197,6 +198,7 @@ void main() {
     );
     await settle(tester, byId('goal-take-out'));
     // Reached: no Add savings, but its money can be taken out.
+    expect(byId('goal-take-out'), findsOneWidget);
     expect(byId('goal-add-savings'), findsNothing);
     await tester.tapId('goal-take-out');
     await tester.enterId('takeout-amount', '80');
@@ -286,6 +288,7 @@ void main() {
       'once, and asks nothing', (tester) async {
     final app = await openLockedSave(tester);
     await tester.tapId('edit-delete');
+    expect(byId('edit-delete'), findsOneWidget);
     expect(byId('delete-confirm'), findsNothing);
     expect(find.text(lockedLine), findsOneWidget);
     expect(byId('edit-save'), findsOneWidget);
@@ -342,6 +345,7 @@ void main() {
     Future<int> start() async => (await tester.runAsync(() => app.journal.goal('goal-1')))!.startMinor;
     const line = 'Some of this money was taken out of this goal. Change or remove that first.';
     await settle(tester, byId('goal-start'));
+    expect(byId('goal-start'), findsOneWidget);
     expect(find.text(line), findsNothing);
     await tester.enterId('goal-start', '');
     expect(find.text(line), findsOneWidget, reason: 'empty is 0');

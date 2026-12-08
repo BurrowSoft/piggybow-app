@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/app_config.dart';
+import 'core/focus_ring.dart';
 import 'core/services.dart';
 import 'core/system_bars.dart';
+import 'features/app_icon/app_icon.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/reminder/reminder_sync.dart';
 import 'features/repeat/repeat_catch_up.dart';
 import 'features/widget/widget_sync.dart';
 import 'l10n/gen/app_localizations.dart';
+import 'pig/outfit_season_keeper.dart';
+import 'pig/pig_outfit.dart';
 import 'session/app_session.dart';
 import 'session/session_scope.dart';
 import 'theme/palettes.dart';
@@ -41,10 +45,20 @@ class PiggybowApp extends StatelessWidget {
             child: ReminderSync(
               session: session,
               services: services,
-              child: ListenableBuilder(
-                // Plus too: a theme shows only while Plus is active.
+              // The app icon (feature 44), kept the applied one.
+              child: AppIconSync(
+                keeper: appIconKeeper(
+                  platform: services.appIcons,
+                  prefs: session.prefs,
+                  plus: services.plus,
+                ),
+                plus: services.plus,
+                child: ListenableBuilder(
+                // Plus too: a theme shows only while Plus is active; and the
+                // day: an outfit in its season (feature 46).
                 listenable: Listenable.merge([
                   session,
+                  services.localDay,
                   if (services.plus != null) services.plus!,
                 ]),
                 builder: (context, _) => MaterialApp.router(
@@ -73,7 +87,10 @@ class PiggybowApp extends StatelessWidget {
                   // See-through status and navigation bars over every page (the
                   // lock screen too); the lock screen and the app-switcher cover.
                   // The home-screen widget kept in step, in builds with Plus.
-                  builder: (context, child) => WidgetSync(
+                  // Focus shown or not, in the theme: the theme ring follows
+                  // a touch on the control holding the focus (KR-6t).
+                  builder: (context, child) => FocusShownTheme(
+                  child: WidgetSync(
                     enabled: config.plusEnabled,
                     session: session,
                     services: services,
@@ -82,11 +99,27 @@ class PiggybowApp extends StatelessWidget {
                       child: LockGate(
                         lock: services.appLock,
                         session: session,
-                        child: child!,
+                        // The pig's outfit (feature 46), for every pig in
+                        // the app, its routes and sheets; and the Santa hat
+                        // quietly off when its season ends.
+                        child: OutfitSeasonKeeper(
+                          session: session,
+                          services: services,
+                          child: PigOutfitScope(
+                            outfit: wornOutfit(
+                              session.chosenOutfit,
+                              plusActive: services.plus?.active ?? false,
+                              today: services.localDay.today,
+                            ),
+                            child: child!,
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                  ),
                 ),
+              ),
               ),
             ),
           ),

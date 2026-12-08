@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_lock.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -44,7 +47,8 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
           TestId(
             'me-app-lock',
             selected: lock.enabled,
-            child: SwitchListTile(
+            child: FocusRing(builder: (_, focus) => SwitchListTile(
+              focusNode: focus,
               value: lock.enabled,
               title: Text(l10n.meAppLock),
               subtitle: FutureBuilder<BiometricKind>(
@@ -68,16 +72,31 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
                   MaterialPageRoute(builder: (_) => PinSetupPage(lock: lock)),
                 );
               },
-            ),
+            )),
           ),
           if (lock.enabled) ...[
+            // Change PIN: the current one, then the new one twice. Before
+            // it, changing meant turning the lock off and on again.
+            TestId(
+              'me-lock-change',
+              button: true,
+              child: FocusRing(builder: (_, focus) => ListTile(
+                focusNode: focus,
+                title: WholeWordsText(l10n.meLockChangePin),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => PinChangePage(lock: lock)),
+                ),
+              )),
+            ),
             FutureBuilder<bool>(
               future: lock.biometrics.available(),
               builder: (context, snap) => snap.data == true
                   ? TestId(
                       'me-lock-biometrics',
                       selected: lock.biometricsOn,
-                      child: SwitchListTile(
+                      child: FocusRing(builder: (_, focus) => SwitchListTile(
+                        focusNode: focus,
                         value: lock.biometricsOn,
                         title: FutureBuilder<BiometricKind>(
                           future: _kind,
@@ -92,7 +111,7 @@ class _MeAppLockSectionState extends State<MeAppLockSection> {
                         ),
                         contentPadding: EdgeInsets.zero,
                         onChanged: (on) => lock.setBiometrics(on: on),
-                      ),
+                      )),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -172,6 +191,114 @@ class PinSetupPage extends StatelessWidget {
                 if (context.mounted) navigator.pop();
               },
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Me → App lock → Change PIN: the current PIN, then the new one twice, then
+/// back to Me with "PIN changed.". No Forgot PIN here: the lock screen has
+/// it. Wrong current PINs count toward the lock screen's own wait, both
+/// ways ([AppLock.checkPin]), so this is no way around it.
+class PinChangePage extends StatefulWidget {
+  const PinChangePage({super.key, required this.lock});
+
+  final AppLock lock;
+
+  @override
+  State<PinChangePage> createState() => _PinChangePageState();
+}
+
+class _PinChangePageState extends State<PinChangePage> {
+  /// The current PIN was right: the new one next.
+  bool _checked = false;
+  String? _error;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTick();
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  /// Re-renders the wait countdown each second while it runs.
+  void _startTick() {
+    _tick?.cancel();
+    if (widget.lock.waitRemaining == null) return;
+    _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      setState(() {});
+      if (widget.lock.waitRemaining == null) t.cancel();
+    });
+  }
+
+  Future<void> _current(String pin) async {
+    final lock = widget.lock;
+    final ok = await lock.checkPin(pin);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      if (ok) {
+        _checked = true;
+        _error = null;
+      } else {
+        // As on the lock screen: not a wrong attempt when it couldn't be
+        // checked; the countdown instead of "Wrong PIN" once it waits.
+        _error = lock.couldNotCheck
+            ? l10n.lockReadRetry
+            : lock.waitRemaining == null
+            ? l10n.lockWrongPin
+            : null;
+      }
+    });
+    _startTick();
+  }
+
+  Future<void> _chosen(String pin) async {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await widget.lock.setPin(pin);
+    if (!mounted) return;
+    navigator.pop();
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.lockPinChanged)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final wait = widget.lock.waitRemaining;
+    return TestId.container(
+      'pin-change-screen',
+      child: Scaffold(
+        appBar: AppBar(
+          title: AppBarTitle(l10n.meLockChangePin),
+          leadingWidth: 64,
+          leading: PiggybowBack(
+            id: 'pin-change-back',
+            to: l10n.meLock,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: _checked
+                ? NewPinPad(onChosen: _chosen)
+                : PinPad(
+                    title: l10n.lockChangeCurrent,
+                    enabled: wait == null,
+                    error: wait != null ? l10n.lockWait(wait.inSeconds + 1) : _error,
+                    onDone: _current,
+                  ),
           ),
         ),
       ),

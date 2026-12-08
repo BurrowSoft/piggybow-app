@@ -7,14 +7,18 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
 import '../../core/fit_text.dart';
+import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/time_text.dart';
 import '../../data/models.dart' show ReminderTime;
+import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../l10n/platform_text.dart';
 import '../../lock_rules/lock_rules.dart';
 import '../../money/money.dart';
 import '../../pig/pig_mood.dart' show HappyPick;
+import '../../pig/pig_outfit.dart' show offeredOutfits, wornOutfit;
 import '../../reminder_rules/reminder_rules.dart';
 import '../../router.dart';
 import '../../session/session_scope.dart';
@@ -23,15 +27,20 @@ import '../../summary/year_review.dart' show reviewYearFor;
 import '../../theme/palettes.dart';
 import '../../theme/theme.dart';
 import '../../tips/pig_tips.dart';
+import '../app_icon/app_icon.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../shell/tab_top.dart';
 import '../tips/tips_ui.dart';
+import '../challenges/challenges_screen.dart' show openChallenges;
+import 'app_icon_picker.dart';
 import 'backup_screens.dart' show backupOffered, restoreOffered;
 import 'delete_dialogs.dart';
+import 'language_picker.dart';
 import 'me_actions.dart';
 import 'me_app_lock_section.dart';
 import 'pig_name_dialog.dart';
+import 'outfit_picker.dart';
 import 'theme_picker.dart';
 
 /// A pick's title, as O2 and Me's subtitle name it.
@@ -72,6 +81,15 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
   bool _yesterdayFeel = true;
   bool _letters = true;
   bool _roundUp = false;
+
+  /// How many wants are waiting on the wait list (feature 35).
+  int _waiting = 0;
+
+  /// The category plans (feature 37), and what the count needs to match
+  /// the page: the hidden built-ins and your own categories.
+  Map<String, int> _categoryPlans = const {};
+  Set<SpendCategory> _hiddenBuiltIns = const {};
+  List<CustomCategory> _customs = const [];
   (String, String)? _version;
   AppServices? _services;
   AppLifecycleListener? _lifecycle;
@@ -122,6 +140,10 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     final roundUp = await store.roundUpOn();
     final granted = await services.notifications.granted();
     final reached = (await store.reachedGoals()).length;
+    final waiting = [for (final w in await store.wants()) if (w.waiting) w].length;
+    final categoryPlans = await store.categoryPlans();
+    final hiddenBuiltIns = await store.hiddenBuiltIns();
+    final customs = await store.customCategories();
     final reviewYear = reviewYearFor(
       today: services.localDay.today,
       entries: await store.entries(),
@@ -136,6 +158,10 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
       _roundUp = roundUp;
       _granted = granted;
       _reached = reached;
+      _waiting = waiting;
+      _categoryPlans = categoryPlans;
+      _hiddenBuiltIns = hiddenBuiltIns;
+      _customs = customs;
       _reviewYear = reviewYear;
     });
   }
@@ -156,6 +182,18 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     await _load();
   }
 
+  /// Me → Language (feature 33): applied at once, the whole app with it.
+  Future<void> _pickLanguage() async {
+    final session = context.readSession;
+    final picked = await pickLanguage(
+      context,
+      chosen: session.chosenLanguage,
+      shipped: session.shippedLocales,
+    );
+    if (picked == null || !mounted) return;
+    await session.chooseLanguage(picked.code);
+  }
+
   /// Me → Theme: Strawberry at once; a Plus theme through Plus (the
   /// paywall when it isn't active), kept only if Plus is active after it.
   Future<void> _pickTheme() async {
@@ -173,6 +211,31 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     if (mounted) setState(() {});
   }
 
+  /// Me → Your pig → Outfit (feature 46): an outfit needs Plus (the paywall
+  /// when it isn't active), kept only if Plus is active after it; None is
+  /// free.
+  Future<void> _pickOutfit() async {
+    final session = context.readSession;
+    final services = context.services;
+    final plus = services.plus;
+    if (plus == null) return;
+    final today = services.localDay.today;
+    final picked = await pickOutfit(
+      context,
+      worn: wornOutfit(
+        session.chosenOutfit,
+        plusActive: plus.active,
+        today: today,
+      ),
+      offered: offeredOutfits(today),
+    );
+    if (picked == null || !mounted) return;
+    final outfit = picked.outfit;
+    if (outfit != null && !await requirePlus(context)) return;
+    await session.setOutfit(outfit);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _pickTime(ReminderTime current) async {
     final session = context.readSession;
     final picked = await showTimePicker(
@@ -186,6 +249,32 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     );
   }
 
+  /// Me → Your pig → App icon (feature 44): a Plus icon asks for Plus first
+  /// (the paywall when it isn't active). The switch itself waits for the app
+  /// to go to the background on Android, and happens at once on iOS.
+  Future<void> _pickAppIcon() async {
+    final session = context.readSession;
+    final services = context.services;
+    final plus = services.plus;
+    if (plus == null) return;
+    final picked = await pickAppIcon(
+      context,
+      shown: appliedIcon(
+        appIconByName(session.prefs.appIcon),
+        plusActive: plus.active,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (picked != AppIcon.happy && !await requirePlus(context)) return;
+    await session.prefs.setAppIcon(picked == AppIcon.happy ? null : picked.name);
+    await appIconKeeper(
+      platform: services.appIcons,
+      prefs: session.prefs,
+      plus: plus,
+    )?.sync(leaving: false);
+    if (mounted) setState(() {});
+  }
+
   /// Me → Your pig → Name: kept as typed (trimmed, at most 20 characters);
   /// emptied, the pig has no name.
   Future<void> _editPigName() async {
@@ -194,6 +283,15 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
     if (result == null) return;
     await session.setPigName(result.name);
   }
+
+  /// The plans the Category plans page lists (feature 37): those for the
+  /// categories a new spend can go to now. A hidden category's plan stays
+  /// stored, and counts again once it's shown.
+  int _shownPlans() => usableCategories(
+    hidden: _hiddenBuiltIns,
+    customs: _customs,
+    plus: context.services.plus?.active ?? false,
+  ).where(_categoryPlans.containsKey).length;
 
   Future<void> _editPlan(String currency, String locale) async {
     final services = context.services;
@@ -293,6 +391,31 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     subtitle: session.pigName ?? l10n.mePigNameNone,
                     onTap: _editPigName,
                   ),
+                  // The pig's outfit (feature 46): in builds with Plus.
+                  if (plus != null)
+                    _Row(
+                      id: 'me-outfit',
+                      title: l10n.meOutfit,
+                      subtitle: outfitRowSubtitle(
+                        l10n,
+                        chosen: session.chosenOutfit,
+                        plusActive: plus.active,
+                        today: context.services.localDay.today,
+                      ),
+                      onTap: _pickOutfit,
+                    ),
+                  // The app icon (feature 44): only in builds with Plus.
+                  if (plus != null)
+                    _Row(
+                      id: 'me-app-icon',
+                      title: l10n.meAppIcon,
+                      subtitle: appIconRowSubtitle(
+                        l10n,
+                        chosen: appIconByName(session.prefs.appIcon),
+                        plusActive: plus.active,
+                      ),
+                      onTap: _pickAppIcon,
+                    ),
                   _Row(
                     id: 'me-happy',
                     title: l10n.meHappy,
@@ -326,25 +449,34 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       title: l10n.yirMeRow,
                       onTap: () => context.push(ReviewRoutes.review),
                     ),
+                  // Gentle challenges (feature 41), with the milestones.
+                  _Row(
+                    id: 'me-challenges',
+                    title: l10n.chMeRow,
+                    subtitle: l10n.chMeRowSub,
+                    onTap: () => openChallenges(context),
+                  ),
                   // Home's "How did yesterday feel?" (on unless switched off).
                   TestId(
                     'me-yesterday-feel',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: Text(l10n.meYesterdayFeel),
                       value: _yesterdayFeel,
                       onChanged: (on) =>
                           context.services.journal.setYesterdayFeelOn(on),
-                    ),
+                    )),
                   ),
                   // Home's monthly letter from the pig (on unless switched off).
                   TestId(
                     'me-letters',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: WholeWordsText(l10n.meLetters),
                       value: _letters,
                       onChanged: (on) =>
                           context.services.journal.setLettersOn(on),
-                    ),
+                    )),
                   ),
                   // Pig tips (decision 90): only where they're offered. On
                   // asks first (the consent sheet); off is at once.
@@ -376,39 +508,57 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                     title: l10n.meRepeats,
                     onTap: () => context.push(MeRoutes.repeats),
                   ),
+                  // The wait list (feature 35): give a want a day or a week.
+                  _Row(
+                    id: 'me-wants',
+                    title: l10n.meWaitList,
+                    subtitle: l10n.meWaitListSub(_waiting),
+                    onTap: () => context.push(MeRoutes.wants),
+                  ),
+                  // Category plans (feature 37): a monthly amount for any
+                  // category, if wanted; Summary shows this month's.
+                  _Row(
+                    id: 'me-category-plans',
+                    title: l10n.catPlansMeRow,
+                    subtitle: l10n.catPlansMeRowSub(_shownPlans()),
+                    onTap: () => context.push(MeRoutes.plans),
+                  ),
                   // Round-up saves (feature 28): after a spend, the offer to
                   // save the difference up to a round amount toward the goal
                   // (off until switched on).
                   TestId(
                     'me-round-up',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: Text(l10n.meRoundUp),
                       subtitle: Text(l10n.meRoundUpHint),
                       value: _roundUp,
                       onChanged: (on) =>
                           context.services.journal.setRoundUpOn(on),
-                    ),
+                    )),
                   ),
                   _Section(l10n.meSecReminders),
                   TestId(
                     'me-reminder',
-                    child: SwitchListTile(
+                    child: FocusRing(builder: (_, focus) => SwitchListTile(
+                      focusNode: focus,
                       title: WholeWordsText(l10n.meReminder),
                       value: reminderOn,
                       onChanged: (on) => _setReminder(on, reminderTime),
-                    ),
+                    )),
                   ),
                   if (reminderOn)
                     _Row(
                       id: 'me-reminder-time',
                       title: l10n.meReminderTime,
-                      subtitle: MaterialLocalizations.of(context)
-                          .formatTimeOfDay(
-                            TimeOfDay(
-                              hour: reminderTime.hour,
-                              minute: reminderTime.minute,
-                            ),
+                      subtitle: timeOnOneLine(
+                        MaterialLocalizations.of(context).formatTimeOfDay(
+                          TimeOfDay(
+                            hour: reminderTime.hour,
+                            minute: reminderTime.minute,
                           ),
+                        ),
+                      ),
                       onTap: () => _pickTime(reminderTime),
                     ),
                   if (reminderRow(on: reminderOn, permissionGranted: _granted) ==
@@ -516,6 +666,12 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       ),
                       onTap: _pickTheme,
                     ),
+                  _Row(
+                    id: 'me-language',
+                    title: l10n.meLanguage,
+                    subtitle: languageRowSubtitle(l10n, session.chosenLanguage),
+                    onTap: _pickLanguage,
+                  ),
                   _Section(l10n.meSecAbout),
                   _Row(
                     id: 'me-privacy',
@@ -602,7 +758,8 @@ class _Row extends StatelessWidget {
     return TestId(
       id,
       button: true,
-      child: ListTile(
+      child: FocusRing(builder: (_, focus) => ListTile(
+        focusNode: focus,
         title: WholeWordsText(title),
         subtitle: subtitle == null ? null : WholeWordsText(subtitle),
         onTap: onTapAt == null
@@ -611,7 +768,7 @@ class _Row extends StatelessWidget {
                 final box = context.findRenderObject()! as RenderBox;
                 onTapAt(box.localToGlobal(Offset.zero) & box.size);
               },
-      ),
+      )),
     );
   }
 }
@@ -669,6 +826,8 @@ class _PlanDialogState extends State<_PlanDialog> {
       setState(
         () => _error = parsed.problem == AmountProblem.tooBig
             ? l10n.addAmountTooBig
+            : amountZeroOrLess(_amount.text, widget.currency)
+            ? l10n.planAboveZero
             : l10n.happyPlanNeeded,
       );
       return;
@@ -763,12 +922,13 @@ class _PigTipsSwitch extends StatelessWidget {
       valueListenable: tips.on,
       builder: (context, on, _) => TestId(
         'me-pig-tips',
-        child: SwitchListTile(
+        child: FocusRing(builder: (_, focus) => SwitchListTile(
+          focusNode: focus,
           title: Text(l10n.mePigTips),
           subtitle: Text(on ? l10n.mePigTipsOn : l10n.mePigTipsOff),
           value: on,
           onChanged: (value) => switchPigTips(context, tips, value),
-        ),
+        )),
       ),
     );
   }
@@ -793,8 +953,10 @@ class PrivacyScreen extends StatelessWidget {
       if (config.sentryDsn.isNotEmpty) l10n.privacy3,
       l10n.privacy4,
       l10n.privacy5,
-      // Builds with Plus offer the home-screen widget (feature 16).
-      if (config.plusEnabled) l10n.mePrivacyWidget,
+      // Builds with Plus offer the home-screen widget (feature 16). An
+      // iPhone's line only once its widget is in and checked
+      // (privacyWidgetLine).
+      if (config.plusEnabled) ?privacyWidgetLine(l10n, theme.platform),
     ];
     return TestId.container(
       'me-privacy-screen',

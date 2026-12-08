@@ -18,6 +18,11 @@
 		7B1D0A0F2F0000000A0B1C2D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7B1D0A102F0000000A0B1C2D /* PrivacyInfo.xcprivacy */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		7B1D0A012F0000000A0B1C2D /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7B1D0A022F0000000A0B1C2D /* InfoPlist.strings */; };
+		7B1D0A202F0000000A0B1C2D /* AddSpendIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1D0A212F0000000A0B1C2D /* AddSpendIntent.swift */; };
+		7B1D0A302F0000000A0B1C2D /* BackupCryptoCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1D0A312F0000000A0B1C2D /* BackupCryptoCore.swift */; };
+		7B1D0A322F0000000A0B1C2D /* BackupChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1D0A332F0000000A0B1C2D /* BackupChannel.swift */; };
+		7B1D0A222F0000000A0B1C2D /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7B1D0A232F0000000A0B1C2D /* AppShortcuts.strings */; };
+		7B1D0A292F0000000A0B1C2D /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7B1D0A2A2F0000000A0B1C2D /* Localizable.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,6 +78,23 @@
 		203CFA88E714BF632FCBDDB1 /* Release-prod.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release-prod.xcconfig; path = Flutter/Release-prod.xcconfig; sourceTree = "<group>"; };
 		E976A52B1247B00431016FBC /* Profile-prod.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Profile-prod.xcconfig; path = Flutter/Profile-prod.xcconfig; sourceTree = "<group>"; };
 		7B1D0A032F0000000A0B1C2D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7B1D0A042F0000000A0B1C2D /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7B1D0A052F0000000A0B1C2D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7B1D0A062F0000000A0B1C2D /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7B1D0A072F0000000A0B1C2D /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7B1D0A212F0000000A0B1C2D /* AddSpendIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddSpendIntent.swift; sourceTree = "<group>"; };
+		7B1D0A312F0000000A0B1C2D /* BackupCryptoCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCryptoCore.swift; sourceTree = "<group>"; };
+		7B1D0A332F0000000A0B1C2D /* BackupChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupChannel.swift; sourceTree = "<group>"; };
+		7B1D0A242F0000000A0B1C2D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		7B1D0A252F0000000A0B1C2D /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		7B1D0A262F0000000A0B1C2D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		7B1D0A272F0000000A0B1C2D /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		7B1D0A282F0000000A0B1C2D /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		7B1D0A2B2F0000000A0B1C2D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		7B1D0A2C2F0000000A0B1C2D /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		7B1D0A2D2F0000000A0B1C2D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		7B1D0A2E2F0000000A0B1C2D /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		7B1D0A2F2F0000000A0B1C2D /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -145,9 +167,14 @@
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
 				97C147021CF9000F007C117D /* Info.plist */,
 				7B1D0A022F0000000A0B1C2D /* InfoPlist.strings */,
+				7B1D0A232F0000000A0B1C2D /* AppShortcuts.strings */,
+				7B1D0A2A2F0000000A0B1C2D /* Localizable.strings */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
+				7B1D0A212F0000000A0B1C2D /* AddSpendIntent.swift */,
+				7B1D0A332F0000000A0B1C2D /* BackupChannel.swift */,
+				7B1D0A312F0000000A0B1C2D /* BackupCryptoCore.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -224,6 +251,10 @@
 			knownRegions = (
 				en,
 				Base,
+				de,
+				es,
+				fr,
+				pt,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
@@ -257,6 +288,8 @@
 				7B1D0A0F2F0000000A0B1C2D /* PrivacyInfo.xcprivacy in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				7B1D0A012F0000000A0B1C2D /* InfoPlist.strings in Resources */,
+				7B1D0A222F0000000A0B1C2D /* AppShortcuts.strings in Resources */,
+				7B1D0A292F0000000A0B1C2D /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -310,6 +343,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
+				7B1D0A202F0000000A0B1C2D /* AddSpendIntent.swift in Sources */,
+				7B1D0A302F0000000A0B1C2D /* BackupCryptoCore.swift in Sources */,
+				7B1D0A322F0000000A0B1C2D /* BackupChannel.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
@@ -346,8 +382,36 @@
 			isa = PBXVariantGroup;
 			children = (
 				7B1D0A032F0000000A0B1C2D /* en */,
+				7B1D0A042F0000000A0B1C2D /* de */,
+				7B1D0A052F0000000A0B1C2D /* es */,
+				7B1D0A062F0000000A0B1C2D /* fr */,
+				7B1D0A072F0000000A0B1C2D /* pt */,
 			);
 			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		7B1D0A232F0000000A0B1C2D /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				7B1D0A242F0000000A0B1C2D /* en */,
+				7B1D0A252F0000000A0B1C2D /* de */,
+				7B1D0A262F0000000A0B1C2D /* es */,
+				7B1D0A272F0000000A0B1C2D /* fr */,
+				7B1D0A282F0000000A0B1C2D /* pt */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+		7B1D0A2A2F0000000A0B1C2D /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				7B1D0A2B2F0000000A0B1C2D /* en */,
+				7B1D0A2C2F0000000A0B1C2D /* de */,
+				7B1D0A2D2F0000000A0B1C2D /* es */,
+				7B1D0A2E2F0000000A0B1C2D /* fr */,
+				7B1D0A2F2F0000000A0B1C2D /* pt */,
+			);
+			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -411,6 +475,7 @@
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -593,6 +658,7 @@
 			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -616,6 +682,7 @@
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -797,6 +864,7 @@
 			baseConfigurationReference = A2EB060B204DFC6BAC348502 /* Profile-dev.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -818,6 +886,7 @@
 			baseConfigurationReference = A5BE765632C0B136168F4FAA /* Profile-staging.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -839,6 +908,7 @@
 			baseConfigurationReference = E976A52B1247B00431016FBC /* Profile-prod.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -1340,6 +1410,7 @@
 			baseConfigurationReference = D0AD13339593233FCB2B1BC6 /* Debug-dev.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -1362,6 +1433,7 @@
 			baseConfigurationReference = 265C49119E4839C995986089 /* Debug-staging.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -1384,6 +1456,7 @@
 			baseConfigurationReference = 8DE1B202E3D58212056CABF5 /* Debug-prod.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -1406,6 +1479,7 @@
 			baseConfigurationReference = 0C2B0F84F556EAAF64DD3CFD /* Release-dev.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -1427,6 +1501,7 @@
 			baseConfigurationReference = CC9BD2D4D378BFA05B18DC9A /* Release-staging.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
@@ -1448,6 +1523,7 @@
 			baseConfigurationReference = 203CFA88E714BF632FCBDDB1 /* Release-prod.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Calm AppIcon-Delighted AppIcon-Sleepy";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
