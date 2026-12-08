@@ -13,7 +13,9 @@ name: Supabase prod
 #           scoped access token (Database and Edge Functions only; never the
 #           database password, which would bypass the token's scope); then
 #           the pig-tip function; then a smoke check: a call with no user
-#           must get 401.
+#           must get 401. With suggestions (true), the suggestions server's
+#           migrations (supabase/migrations-suggestions) and checks too;
+#           without it, nothing of the suggestions runs.
 #   region  names the one region tips are made in (region_value), then
 #           reads it back.
 #   enable  switches tips on, then reads it back. Refused while no region is
@@ -34,6 +36,10 @@ name: Supabase prod
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
 # tokens and the publishable key, and gives them to master runs only.
+# Every prod deploy re-runs every migration file. A file that has run in
+# prod changes only on purpose: in its own commit, with its sha256 pin
+# (test/supabase_prod_suggestions_test.dart) updated in that same commit,
+# and a reviewer reading the old and the new behaviour.
 on:
   workflow_dispatch:
     inputs:
@@ -48,6 +54,10 @@ on:
         description: "For region only: the region tips are made in, as the function's runtime reports it (SB_REGION)"
         type: string
         default: ""
+      suggestions:
+        description: "For deploy only: the suggestions server too, its migrations and checks"
+        type: boolean
+        default: false
       since:
         description: "For logs only: the window's start, an ISO time with its zone (default: an hour before until)"
         type: string
@@ -81,6 +91,13 @@ jobs:
     env:
       PROJECT_REF: zpmvixoaydiltdspmcoc
     steps:
+      # inputs.suggestions is a true boolean; the event's own copy of the
+      # inputs has the string "false", which counts as true.
+      - name: Suggestions go with a deploy only
+        if: inputs.suggestions && inputs.what != 'deploy'
+        run: |
+          echo "::error::suggestions: true goes with deploy only"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -114,17 +131,41 @@ jobs:
       # after-migrations-calls.sql makes the function's counting calls as
       # service_role, rolled back. A new settings row starts with tips off,
       # and a deploy never changes an existing one. Any failure stops the job
-      # before the function is deployed.
+      # before the function is deployed. The tips migrations
+      # (supabase/migrations) always; the suggestions server's
+      # (supabase/migrations-suggestions), after them, and its checks
+      # (suggestions-after-migrations.sql, suggestions-calls.sql) only when
+      # the run names them.
       - name: The migrations, through the Management API
         if: inputs.what == 'deploy'
         env:
           SUPABASE_DEPLOY_TOKEN: ${{ secrets.SUPABASE_PROD_DEPLOY_TOKEN }}
-        run: >-
-          deno run --no-lock --allow-net=api.supabase.com
-          --allow-read=supabase/migrations,supabase/checks
-          --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF
-          supabase/scripts/sql.ts supabase/migrations/*.sql supabase/migrations/*.sql
-          supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql
+          SUGGESTIONS: ${{ inputs.suggestions }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(supabase/migrations/*.sql)
+          checks=(supabase/checks/after-migrations.sql supabase/checks/after-migrations-calls.sql)
+          case "$SUGGESTIONS" in
+            false) ;;
+            true)
+              more=(supabase/migrations-suggestions/*.sql)
+              if [ "${#more[@]}" -eq 0 ]; then
+                echo "::error::no suggestions migrations"
+                exit 1
+              fi
+              files+=("${more[@]}")
+              checks+=(supabase/checks/suggestions-after-migrations.sql supabase/checks/suggestions-calls.sql)
+              ;;
+            *)
+              echo "::error::suggestions: true or false"
+              exit 1
+              ;;
+          esac
+          deno run --no-lock --allow-net=api.supabase.com \
+            --allow-read=supabase/migrations,supabase/migrations-suggestions,supabase/checks \
+            --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF \
+            supabase/scripts/sql.ts "${files[@]}" "${files[@]}" "${checks[@]}"
       # --yes: CLI 3.4.0 asks to confirm a deploy, and with no terminal it
       # changes nothing and fails. --project-ref still works in 3.4.0 (v4
       # renames it --remote).

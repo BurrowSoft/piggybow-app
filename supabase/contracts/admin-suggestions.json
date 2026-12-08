@@ -1,0 +1,345 @@
+{
+  "contract": "admin-suggestions",
+  "version": 2.3,
+  "about": "The API of an app's suggestions inbox. Each app's Supabase project runs an `admin-suggestions` edge function with this API; an admin site calls it from its own server code only, never from a browser. Every project that implements or calls this API keeps a byte-equal copy of this file.",
+  "transport": {
+    "method": "POST",
+    "path": "/functions/v1/admin-suggestions",
+    "content_type": "application/json",
+    "verify_jwt": false,
+    "server_to_server": "A request with an `Origin` header or a `Sec-Fetch-Site` header (both set by browsers, which page scripts cannot remove) gets 403 forbidden before the key is checked (a preflight OPTIONS included). `Sec-Fetch-Mode` is ignored: server-side fetch implementations (Node's, for one) send `sec-fetch-mode: cors` on every request. No CORS headers are ever sent, on any response.",
+    "auth_header": "x-admin-key",
+    "auth": "The app's own secret ADMIN_SUGGESTIONS_KEY (a different value per app), compared in constant time. During a rotation a second value, ADMIN_SUGGESTIONS_KEY_NEXT, is accepted too (both compared every time). Every configured value must be at least 32 bytes long, counted as stored (e.g. `openssl rand -base64 48` gives 64 characters): a missing key, or any configured value shorter than that, makes every request 503 not_configured. A missing, empty or wrong key in a request gets the same 401 with the same body, every time.",
+    "rate_limit": "Bad keys are rate limited per client address: after 10 in 10 minutes, a bad key gets 429 until the window passes (the same body each time). A correct key is never limited: it is checked first, so bad keys sent from a shared address (the caller's own egress) can't lock the inbox. The address is the first hop of `x-forwarded-for` as the Supabase Edge gateway sets it. The address is stored only as a keyed hash (HMAC-SHA-256 under a server secret, never the address or a plain hash), for this count only, and each stored entry is deleted at most 20 minutes after it was made.",
+    "check_order": "403 forbidden; 503 not_configured; then the key: a correct one goes on to 405 method_not_allowed, then 400 invalid_value, then 404 not_found; a missing, empty or wrong one gets 429 rate_limited when its address is limited, else 401 unauthorized (and is counted).",
+    "scope": "The three actions below, on the app's suggestions table only: no user lookups, no other tables, no writes beyond a status and a reply.",
+    "logs": "Counts, ids and codes only; never a suggestion's or a reply's text, never a key, never an address."
+  },
+  "fields": {
+    "id": "the suggestion's uuid",
+    "app": "the app's short name: moodbow or piggybow",
+    "created_at": "when it was sent, in UTC, always with 6 fractional digits (YYYY-MM-DDTHH:MM:SS.ffffffZ): the stored microseconds, never rounded or trimmed",
+    "user_short": "a short NON-reversible tag for the person: the first 8 hex of HMAC-SHA256(the app's USER_SHORT_KEY secret, the user id). Never the id or a prefix of it; stable per person, so two suggestions from one person show the same tag.",
+    "lang": "the app language when it was sent (en, de, es, fr, it, pt, th)",
+    "body": "the suggestion, plain text, 1 to 1,000 characters. Rendered as text only (never HTML or markdown).",
+    "status": "unread (not opened on the admin page yet), read, or replied",
+    "crisis_flag": "true when the app's crisis matcher flagged the text at send time, computed on the server; always false for an app without a matcher. A boolean only; nothing about what matched. The admin page shows a 'reply with care' badge only when it is true, and never a 'screened' or 'not flagged' label.",
+    "reply_body": "the reply, plain text, 1 to 2,000 characters; only when status is replied",
+    "replied_at": "when the reply was saved (UTC, 6 fractional digits as created_at); only when status is replied"
+  },
+  "rules": [
+    "list orders by created_at DESC, then id DESC. `before` alone returns items created strictly before it. `before` with `before_id` returns items after that position in this order: created_at < before, or created_at = before and id < before_id. `before_id` without `before` is invalid_value.",
+    "When more items exist, list answers `next` and `next_id`: the created_at and id of the last item returned, exactly as returned. Pass them back verbatim as `before` and `before_id`; two items with the same created_at are then never skipped or repeated at a page edge.",
+    "read sets status read when it was unread; on read or replied it changes nothing. It answers ok either way.",
+    "reply saves the reply, sets status replied and replied_at now. A second reply replaces the first (a fixed typo): the person's app shows its reply dot again.",
+    "An unknown id is 404 not_found. A body outside its limits, an unknown action or field, or a bad type or time format is 400 invalid_value. A method other than POST is 405."
+  ],
+  "schemas": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+      "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+      "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$" },
+      "status": { "enum": ["unread", "read", "replied"] },
+      "listRequest": {
+        "type": "object",
+        "required": ["action"],
+        "additionalProperties": false,
+        "properties": {
+          "action": { "const": "list" },
+          "status": { "$ref": "#/$defs/status" },
+          "before": { "$ref": "#/$defs/time" },
+          "before_id": { "$ref": "#/$defs/uuid" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+        },
+        "dependentRequired": { "before_id": ["before"] }
+      },
+      "readRequest": {
+        "type": "object",
+        "required": ["action", "id"],
+        "additionalProperties": false,
+        "properties": { "action": { "const": "read" }, "id": { "$ref": "#/$defs/uuid" } }
+      },
+      "replyRequest": {
+        "type": "object",
+        "required": ["action", "id", "body"],
+        "additionalProperties": false,
+        "properties": {
+          "action": { "const": "reply" },
+          "id": { "$ref": "#/$defs/uuid" },
+          "body": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" }
+        }
+      },
+      "item": {
+        "type": "object",
+        "required": ["id", "app", "created_at", "user_short", "lang", "body", "status", "crisis_flag"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/uuid" },
+          "app": { "enum": ["moodbow", "piggybow"] },
+          "created_at": { "$ref": "#/$defs/time" },
+          "user_short": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
+          "lang": { "enum": ["en", "de", "es", "fr", "it", "pt", "th"] },
+          "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "status": { "$ref": "#/$defs/status" },
+          "crisis_flag": { "type": "boolean" },
+          "reply_body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "replied_at": { "$ref": "#/$defs/time" }
+        },
+        "if": { "properties": { "status": { "const": "replied" } } },
+        "then": { "required": ["reply_body", "replied_at"] },
+        "else": { "not": { "anyOf": [{ "required": ["reply_body"] }, { "required": ["replied_at"] }] } }
+      },
+      "listResponse": {
+        "type": "object",
+        "required": ["items"],
+        "additionalProperties": false,
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/$defs/item" }, "maxItems": 50 },
+          "next": { "$ref": "#/$defs/time" },
+          "next_id": { "$ref": "#/$defs/uuid" }
+        },
+        "dependentRequired": { "next": ["next_id"], "next_id": ["next"] }
+      },
+      "readResponse": {
+        "type": "object", "required": ["ok"], "additionalProperties": false,
+        "properties": { "ok": { "const": true } }
+      },
+      "replyResponse": {
+        "type": "object", "required": ["ok", "replied_at"], "additionalProperties": false,
+        "properties": { "ok": { "const": true }, "replied_at": { "$ref": "#/$defs/time" } }
+      },
+      "error": {
+        "type": "object", "required": ["error"], "additionalProperties": false,
+        "properties": { "error": { "enum": ["forbidden", "unauthorized", "rate_limited", "invalid_value", "not_found", "method_not_allowed", "failed", "not_configured"] } }
+      }
+    }
+  },
+  "errors": [
+    { "status": 403, "body": { "error": "forbidden" }, "when": "an Origin or a Sec-Fetch-Site header (see transport.server_to_server)" },
+    { "status": 503, "body": { "error": "not_configured" }, "when": "the function's own key is missing, or a configured value is shorter than 32 bytes (see transport.auth)" },
+    { "status": 429, "body": { "error": "rate_limited" }, "when": "a bad key from an address with 10 bad keys in 10 minutes (see transport.rate_limit)" },
+    { "status": 401, "body": { "error": "unauthorized" }, "when": "the key is missing, empty or wrong (one body for all three)" },
+    { "status": 405, "body": { "error": "method_not_allowed" }, "when": "not a POST" },
+    { "status": 400, "body": { "error": "invalid_value" }, "when": "a bad body: unknown action or field, a wrong type or time format, a length outside the limits, before_id without before" },
+    { "status": 404, "body": { "error": "not_found" }, "when": "no suggestion with that id" },
+    { "status": 500, "body": { "error": "failed" }, "when": "anything else (logged as a code only)" }
+  ],
+  "fixtures": {
+    "items": [
+      {
+        "id": "5a000000-0000-4000-8000-000000000001",
+        "app": "moodbow",
+        "created_at": "2026-11-29T09:12:00.481207Z",
+        "user_short": "3f9c0a1b",
+        "lang": "en",
+        "body": "Could the calendar show my sleep too?",
+        "status": "unread",
+        "crisis_flag": false
+      },
+      {
+        "id": "5a000000-0000-4000-8000-000000000006",
+        "app": "moodbow",
+        "created_at": "2026-11-28T18:40:00.093514Z",
+        "user_short": "e5b7d203",
+        "lang": "pt",
+        "body": "Gostaria de escolher a cor de cada humor.",
+        "status": "read",
+        "crisis_flag": false
+      },
+      {
+        "id": "5a000000-0000-4000-8000-000000000002",
+        "app": "moodbow",
+        "created_at": "2026-11-28T18:40:00.093514Z",
+        "user_short": "77d2e9c4",
+        "lang": "th",
+        "body": "อยากให้มีธีมสีเข้มสำหรับปฏิทิน",
+        "status": "read",
+        "crisis_flag": false
+      },
+      {
+        "id": "5a000000-0000-4000-8000-000000000003",
+        "app": "moodbow",
+        "created_at": "2026-11-27T07:05:00.712000Z",
+        "user_short": "3f9c0a1b",
+        "lang": "en",
+        "body": "A way to export only one month, please.",
+        "status": "replied",
+        "crisis_flag": false,
+        "reply_body": "Thank you! A month filter for the export is on our list.",
+        "replied_at": "2026-11-27T10:30:00.000000Z"
+      },
+      {
+        "id": "5a000000-0000-4000-8000-000000000004",
+        "app": "moodbow",
+        "created_at": "2026-11-26T22:14:00.005300Z",
+        "user_short": "c0e18b55",
+        "lang": "en",
+        "body": "Some weeks are really hard. A gentler reminder text would help.",
+        "status": "unread",
+        "crisis_flag": true
+      },
+      {
+        "id": "5a000000-0000-4000-8000-000000000005",
+        "app": "moodbow",
+        "created_at": "2026-11-25T12:00:00.000001Z",
+        "user_short": "9a41f0d2",
+        "lang": "de",
+        "body": "<script>alert('x')</script> **bold** https://example.invalid <img src=x onerror=alert(1)>",
+        "status": "unread",
+        "crisis_flag": false
+      }
+    ],
+    "exchanges": [
+      {
+        "name": "list, the newest two; the page edge falls between two items with the same created_at",
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "list", "limit": 2 } },
+        "response": {
+          "status": 200,
+          "body": {
+            "items": ["#items/0", "#items/1"],
+            "next": "2026-11-28T18:40:00.093514Z",
+            "next_id": "5a000000-0000-4000-8000-000000000006"
+          }
+        }
+      },
+      {
+        "name": "list, the page after: the item sharing that created_at comes first, nothing skipped or repeated",
+        "request": {
+          "headers": { "x-admin-key": "<the key>" },
+          "body": {
+            "action": "list",
+            "limit": 2,
+            "before": "2026-11-28T18:40:00.093514Z",
+            "before_id": "5a000000-0000-4000-8000-000000000006"
+          }
+        },
+        "response": {
+          "status": 200,
+          "body": {
+            "items": ["#items/2", "#items/3"],
+            "next": "2026-11-27T07:05:00.712000Z",
+            "next_id": "5a000000-0000-4000-8000-000000000003"
+          }
+        }
+      },
+      {
+        "name": "list, the last page: no next",
+        "request": {
+          "headers": { "x-admin-key": "<the key>" },
+          "body": {
+            "action": "list",
+            "limit": 2,
+            "before": "2026-11-27T07:05:00.712000Z",
+            "before_id": "5a000000-0000-4000-8000-000000000003"
+          }
+        },
+        "response": { "status": 200, "body": { "items": ["#items/4", "#items/5"] } }
+      },
+      {
+        "name": "list, unread only",
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "list", "status": "unread" } },
+        "response": { "status": 200, "body": { "items": ["#items/0", "#items/4", "#items/5"] } }
+      },
+      {
+        "name": "read",
+        "request": {
+          "headers": { "x-admin-key": "<the key>" },
+          "body": { "action": "read", "id": "5a000000-0000-4000-8000-000000000001" }
+        },
+        "response": { "status": 200, "body": { "ok": true } }
+      },
+      {
+        "name": "reply",
+        "request": {
+          "headers": { "x-admin-key": "<the key>" },
+          "body": { "action": "reply", "id": "5a000000-0000-4000-8000-000000000004", "body": "Thank you for telling us. We'll look at the reminder's words." }
+        },
+        "response": { "status": 200, "body": { "ok": true, "replied_at": "2026-11-29T12:00:00.318442Z" } }
+      },
+      {
+        "name": "a browser request: an Origin header, or a Sec-Fetch-Site header, gets 403 before the key check, with no CORS headers",
+        "request": {
+          "headers": { "x-admin-key": "<the key>", "Origin": "https://example.invalid" },
+          "body": { "action": "list" }
+        },
+        "also": { "headers": { "x-admin-key": "<the key>", "Sec-Fetch-Site": "cross-site" }, "body": { "action": "list" } },
+        "response": { "status": 403, "body": { "error": "forbidden" }, "headers_absent": ["Access-Control-Allow-Origin", "Access-Control-Allow-Headers", "Access-Control-Allow-Methods"] }
+      },
+      {
+        "name": "a server request with neither Origin nor any Sec-Fetch header passes the check",
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "list" } },
+        "response": {
+          "status": 200,
+          "body": { "items": ["#items/0", "#items/1", "#items/2", "#items/3", "#items/4", "#items/5"] }
+        }
+      },
+      {
+        "name": "a server-side fetch: sec-fetch-mode cors, no Origin, no Sec-Fetch-Site, passes the check",
+        "request": {
+          "headers": { "x-admin-key": "<the key>", "Sec-Fetch-Mode": "cors" },
+          "body": { "action": "list" }
+        },
+        "response": {
+          "status": 200,
+          "body": { "items": ["#items/0", "#items/1", "#items/2", "#items/3", "#items/4", "#items/5"] }
+        }
+      },
+      {
+        "name": "a correct key from an address that is limited (10 bad keys in the last 10 minutes) is never limited",
+        "given": { "bad_keys_from_this_address": 10 },
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "read", "id": "5a000000-0000-4000-8000-000000000001" } },
+        "response": { "status": 200, "body": { "ok": true } }
+      },
+      {
+        "name": "a bad key from that limited address: 429",
+        "given": { "bad_keys_from_this_address": 10 },
+        "request": { "headers": { "x-admin-key": "wrong" }, "body": { "action": "list" } },
+        "response": { "status": 429, "body": { "error": "rate_limited" } }
+      },
+      {
+        "name": "the function's key configured shorter than 32 bytes (or missing, or a short second value during a rotation): 503 for every request",
+        "given": { "configured_key": "<31 bytes>" },
+        "request": { "headers": { "x-admin-key": "<31 bytes>" }, "body": { "action": "list" } },
+        "also": { "headers": { "x-admin-key": "wrong" }, "body": { "action": "list" } },
+        "response": { "status": 503, "body": { "error": "not_configured" } }
+      },
+      {
+        "name": "a wrong key and a missing key: the same 401",
+        "request": { "headers": { "x-admin-key": "wrong" }, "body": { "action": "list" } },
+        "also": { "headers": {}, "body": { "action": "list" } },
+        "response": { "status": 401, "body": { "error": "unauthorized" } }
+      },
+      {
+        "name": "an unknown action",
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "delete", "id": "5a000000-0000-4000-8000-000000000001" } },
+        "response": { "status": 400, "body": { "error": "invalid_value" } }
+      },
+      {
+        "name": "before_id without before",
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "list", "before_id": "5a000000-0000-4000-8000-000000000006" } },
+        "response": { "status": 400, "body": { "error": "invalid_value" } }
+      },
+      {
+        "name": "a time without 6 fractional digits",
+        "request": { "headers": { "x-admin-key": "<the key>" }, "body": { "action": "list", "before": "2026-11-28T18:40:00Z" } },
+        "response": { "status": 400, "body": { "error": "invalid_value" } }
+      },
+      {
+        "name": "a reply over 2,000 characters",
+        "request": {
+          "headers": { "x-admin-key": "<the key>" },
+          "body": { "action": "reply", "id": "5a000000-0000-4000-8000-000000000001", "body": "<2,001 characters>" }
+        },
+        "response": { "status": 400, "body": { "error": "invalid_value" } }
+      },
+      {
+        "name": "an unknown id",
+        "request": {
+          "headers": { "x-admin-key": "<the key>" },
+          "body": { "action": "read", "id": "5a000000-0000-4000-8000-0000000000ff" }
+        },
+        "response": { "status": 404, "body": { "error": "not_found" } }
+      }
+    ]
+  }
+}
