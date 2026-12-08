@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+name: "#259 BM - the Add sheet → + category (add-cat-add): the category page open"
+tags: [pr259]
+# kind=plus-owned: no paywall first.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: home-add
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-add }
+- tapOn:
+    id: add-cat-add
+- extendedWaitUntil:
+    visible:
+      id: category-edit-screen
+    timeout: 10000
+- takeScreenshot: bm-add-cat

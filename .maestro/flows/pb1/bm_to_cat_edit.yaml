@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+name: "#259 BM - on Categories: + New \"Coffee runs\" saved, then that category opened"
+tags: [pr259]
+# Starts on categories-screen (after BM-1's back). kind=plus-owned.
+---
+- extendedWaitUntil:
+    visible:
+      id: categories-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: categories-add }
+- tapOn:
+    id: categories-add
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env:
+      ID: category-name
+      TEXT: "Coffee runs"
+      EXPECT: ".*Coffee runs.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: category-save }
+- tapOn:
+    id: category-save
+- extendedWaitUntil:
+    visible:
+      id: categories-custom-1
+    timeout: 10000
+- tapOn:
+    id: categories-custom-1
+- extendedWaitUntil:
+    visible:
+      id: category-edit-screen
+    timeout: 10000
+- assertVisible: ".*Coffee runs.*"
+- takeScreenshot: bm-cat-edit

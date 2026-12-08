@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "#259 BM - Me → Currency: the picker open (nothing stored, so it opens)"
+tags: [pr259]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-currency }
+- tapOn:
+    id: me-currency
+- extendedWaitUntil:
+    visible:
+      id: currency-screen
+    timeout: 10000
+- takeScreenshot: bm-me-currency

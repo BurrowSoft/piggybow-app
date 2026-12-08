@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "#259 BM - onboarding → change currency: the picker open"
+tags: [pr259]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 10000
+- tapOn:
+    id: onb-currency-change
+- extendedWaitUntil:
+    visible:
+      id: currency-screen
+    timeout: 10000
+- takeScreenshot: bm-onb-currency

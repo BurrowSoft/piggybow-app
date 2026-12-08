@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "#259 BM - the round back (BACK_ID) tapped: SCREEN shows, FROM is gone"
+tags: [pr259]
+# env BACK_ID (category-edit-back | currency-back), SCREEN (the id that must
+# show after it), FROM (the page's own id, which must be gone).
+---
+- tapOn:
+    id: ${BACK_ID}
+- extendedWaitUntil:
+    visible:
+      id: ${SCREEN}
+    timeout: 10000
+- assertNotVisible:
+    id: ${FROM}

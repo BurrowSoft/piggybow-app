@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "#259 BM - the Add sheet → the currency chip (add-currency): the picker open"
+tags: [pr259]
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: home-add
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-currency }
+- tapOn:
+    id: add-currency
+- extendedWaitUntil:
+    visible:
+      id: currency-screen
+    timeout: 10000
+- takeScreenshot: bm-add-currency

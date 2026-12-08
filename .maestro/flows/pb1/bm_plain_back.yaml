@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "#259 BM - the plain app-bar back (\"Back\") tapped: SCREEN shows, FROM is gone"
+tags: [pr259]
+# env SCREEN, FROM as in bm_round_back. The arrow's tooltip is "Back" exactly:
+# the regex is the whole text, so "Back to …" doesn't match.
+---
+- tapOn:
+    text: "Back"
+- extendedWaitUntil:
+    visible:
+      id: ${SCREEN}
+    timeout: 10000
+- assertNotVisible:
+    id: ${FROM}
