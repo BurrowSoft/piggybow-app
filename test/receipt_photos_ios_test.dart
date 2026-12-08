@@ -2,19 +2,27 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Feature 43 on iPhone: the camera's prompt is the one new usage key, in
+/// Feature 43 on iPhone: the camera's and the photo library's prompts, in
 /// the app's five languages, each saying both things the privacy policy
-/// says (the camera only for a receipt photo; the photo stays on the
-/// phone); the photo picker needs no key. The five .lproj files are one
-/// variant group in the Runner target's Resources, and the regions are
-/// known and listed.
+/// says (only for a receipt photo; the photo stays on the phone). The photo
+/// picker shows no prompt, but Apple requires the photo library's key
+/// because the picker plugin references that API. The five .lproj files
+/// are one variant group in the Runner target's Resources, and the regions
+/// are known and listed.
 void main() {
   String read(String path) => File(path).readAsStringSync().replaceAll('\r\n', '\n');
 
-  test('Info.plist: the usage keys are Face ID and the camera, nothing for the photo library', () {
+  test('Info.plist: the usage keys are Face ID, the camera and the photo library', () {
     final plist = read('ios/Runner/Info.plist');
     final keys = RegExp(r'<key>(NS\w+UsageDescription)</key>').allMatches(plist).map((m) => m[1]).toSet();
-    expect(keys, {'NSFaceIDUsageDescription', 'NSCameraUsageDescription'});
+    expect(keys, {'NSFaceIDUsageDescription', 'NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription'});
+    expect(
+      plist,
+      contains(
+        '<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Piggybow opens your photos only when you choose a '
+        'receipt photo for an entry. The photo stays on your phone.</string>',
+      ),
+    );
     expect(
       plist,
       contains(
@@ -43,10 +51,36 @@ void main() {
       for (final w in expected) {
         expect(line![1], contains(w), reason: '$lang: $w');
       }
-      // Face ID's line, the camera's and the quick action's title
-      // (ios_quick_action_test.dart), in every language: nothing else.
+      // Face ID's line, the camera's, the photo library's and the quick
+      // action's title (ios_quick_action_test.dart), in every language:
+      // nothing else.
       final keys = RegExp(r'^"([^"]+)" =', multiLine: true).allMatches(strings).map((m) => m[1]).toSet();
-      expect(keys, {'NSFaceIDUsageDescription', 'NSCameraUsageDescription', 'Add a spend'}, reason: lang);
+      expect(
+        keys,
+        {'NSFaceIDUsageDescription', 'NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'Add a spend'},
+        reason: lang,
+      );
+    }
+  });
+
+  test('the photo library prompt in each language says both claims', () {
+    // Per language: your photos, only when you choose a receipt photo, for
+    // an entry, and that the photo stays on the phone. The same words as
+    // the camera's line.
+    const words = {
+      'en': ['photos only', 'receipt', 'entry', 'stays on your phone'],
+      'de': ['Fotos nur', 'Beleg', 'Eintrag', 'bleibt auf deinem Telefon'],
+      'es': ['fotos solo', 'recibo', 'registro', 'se queda en tu teléfono'],
+      'fr': ['photos uniquement', 'reçu', 'entrée', 'reste sur ton téléphone'],
+      'pt': ['fotos só', 'recibo', 'registro', 'fica no seu celular'],
+    };
+    for (final MapEntry(key: lang, value: expected) in words.entries) {
+      final strings = read('ios/Runner/$lang.lproj/InfoPlist.strings');
+      final line = RegExp(r'^"NSPhotoLibraryUsageDescription" = "(.+)";$', multiLine: true).firstMatch(strings);
+      expect(line, isNotNull, reason: lang);
+      for (final w in expected) {
+        expect(line![1], contains(w), reason: '$lang: $w');
+      }
     }
   });
 
