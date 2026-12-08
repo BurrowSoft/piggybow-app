@@ -1,7 +1,7 @@
 {
-  "source_sha": "e371b6fa4c957585983dae3ac7f090554b7c3786",
-  "ref": "e371b6fa4c957585983dae3ac7f090554b7c3786",
-  "run_id": "48071185643",
+  "source_sha": "e08d496cedf4c86ae518ee03d342df07bb21fe2b",
+  "ref": "e08d496cedf4c86ae518ee03d342df07bb21fe2b",
+  "run_id": "48149475188",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -2913,6 +2913,15 @@
       "height": 2340
     },
     {
+      "file": "lock-off_damaged_light_320x2.png",
+      "state": "LO5",
+      "test": "LO5 a damaged PIN: \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "f514b97129af5500ff2b12fd3d39ea5722e87f3f34b5768661d43dfed3db0e7e",
+      "bytes": 160640,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "lock-off_wait_dark_320x2.png",
       "state": "LO3",
       "test": "LO3 Turn off app lock: the wait after five wrong (320 dp, text ×2, dark)",
@@ -4106,6 +4115,33 @@
       "test": "CP2 Change PIN: the current PIN (320 dp, text ×2, light)",
       "sha256": "737e60d0876cad333b77256f62f1c818f48cb1b42374a2e638dd83b9f47e5534",
       "bytes": 125731,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_damaged-de_light_320x2.png",
+      "state": "CP5",
+      "test": "CP5 in de: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "ccfe3e16c3c5b85a9d93438b98fdb39431af12899657fbb31ab3ca4af84bfc9e",
+      "bytes": 161278,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_damaged-fr_light_320x2.png",
+      "state": "CP5",
+      "test": "CP5 in fr: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "988b046a7df0f3211327430f6a56104bb42653f99421864bba2f2868c0a480ea",
+      "bytes": 165224,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_damaged_light_320x2.png",
+      "state": "CP5",
+      "test": "CP5 in en: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "8d8d6a40e1c03a2ffca287b2529eebe6576a90d9c724f6f640b6ad48f0e944d6",
+      "bytes": 159694,
       "width": 960,
       "height": 2340
     },
