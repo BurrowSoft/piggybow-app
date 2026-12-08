@@ -54,9 +54,10 @@ void main() {
   // GitHub. Decision 31: three uploads only, each kept 3 days: the release
   // AAB, the emulator job's evidence (never a build: emulator_workflow_test),
   // and the golden baselines (PNGs and their manifest only, decision 44:
-  // goldens_workflow_test). No workflow uploads an APK, the mapping or a
-  // report.
-  test('three artifacts only, the AAB, the emulator evidence and the golden baselines, 3 days each; R8 mapping checked first', () {
+  // goldens_workflow_test). Decision 164 adds the iPhone store screenshots
+  // (the store fixtures' PNGs only, test data, never anyone's journal). No
+  // workflow uploads an APK, the mapping or a report.
+  test('the only artifacts: the AAB, the emulator evidence, the golden baselines and the store screenshots, 3 days each; R8 mapping checked first', () {
     const mapping = 'build/app/outputs/mapping/prodRelease/mapping.txt';
     final check = workflow.indexOf('M=$mapping');
     expect(check, greaterThan(workflow.indexOf('flutter build appbundle')));
@@ -86,6 +87,7 @@ void main() {
       'plusprobe-aab.yaml': 1,
       'emulator.yaml': 1,
       'goldens.yaml': 1,
+      'ios-screenshots.yaml': 1,
     });
     // Each upload step keeps its artifact 3 days.
     for (final name in uploads.keys) {

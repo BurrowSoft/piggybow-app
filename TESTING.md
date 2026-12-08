@@ -34,6 +34,28 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### Release 0.3.1 (5): the pre-internal pass on the version bump (#238) — 0355549d — 🟢 (SB2c's first frame waived) — 2026-12-07 19:17 UTC
+Build: master a66756f9 plus `version: 0.3.0+4` → `0.3.1+5` (pubspec.yaml only; #238 landed by fast-forward, so the head is master). All kind prod-release (com.burrowsoft.piggybow, release, R8, not debuggable), built in each job; each run names its APK: A `fbdef53e…`, B31 `d4465c67…`, C `0615da4c…`, C-new `9343ccdf…` · Device: CI emulator, Android 14, zone UTC; the clock moved by root for the reminder and the wait list
+Rows: `release-smoke-a.sh`, `release-smoke-b31.sh`, `release-smoke-c.sh`, `release-smoke-c31n.sh`, run one after another. No run-as on a release build: the app's files are read as root (group-231r), every other row reads the screen or Android's own records
+| Row / check | Result | Notes |
+|---|---|---|
+| CI on the bump head, read per test (run 47859389517) | 🟢 | `+4492: All tests passed!`, 0 failed, 0 skipped, 0 `[E]`; analyze "No issues found!"; no tracking dependencies |
+| The iOS compile (run 47859389602) | 🟢 | "Xcode build done"; `package:cryptography: not in the binary` |
+| A: R1-1, R1-1b, R1-2 (run 47860586055, flows dccebca0) | 🟢 | the core flows, a backup and the restore screen; the store build sent and received nothing (rx 0, tx 0) |
+| A: the 6c smoke (12 rows) | 🟢 | com.burrowsoft.piggybow at 0.3.1, not debuggable, INTERNET requested (pig tips), no ACCESS_NETWORK_STATE |
+| B31: pig tips English-only, TL ×4 + the control (run 47874469469, flows d2c5b86b) | 🟢 | no switch and no AI label in de, pt, es, fr; in English the switch, off: "Off. Home shows your pig's built-in tips." |
+| B31: the backup rows BK-1..9 (10 rows) | 🟢 | back up, restore, the wrong password, bad and huge files refused with no crash |
+| B31: RV-4 / RV-1 / RV-2, backup v2 on the release build | 🟢 | 9 characters refused; a new file's header version 2, pbkdf2-hmac-sha256, 600000 rounds (sha256 c78fe609bdc5cf92ea88842a4270c06691a949a5de8141d1628dcd0d36a5c457); the Node tool (OpenSSL) opens it, every part's count right (no own category: the store build has no Plus) |
+| C: RC-1..RC-7 (run 47885663094, flows c030fe59) | 🟢 | 0.3.0's release rows again, 7 of 7 counted from the log; RC-3's goal now starts at 100 of 100 |
+| C-new: KR-1 / 1t, KR-5 / 5t, the focus ring (run 47895493236, flows 3e9216fa) | 🟢 | a ring by Tab, gone after a touch, the focus kept |
+| C-new: K-1..K-4, a PIN typed on a keyboard | 🟢 | digits, Backspace, Delete and Enter work; a touch leaves no ring |
+| C-new: SB1, SB2, SB2b, the status bar | 🟢 | the app's theme from the first frame |
+| C-new: SB2c (phone dark, app Light, the third cold start) | ❌ | first frame, waived under decision 155: white icons at +0.00 s, 1 of 3 cold starts, right from +0.59 s; the same in both runs (shots f040ca76, 07b64f69). UX rules the +0.00 s frame to be Android's splash window (inferred: the first captured frame of a cold start, and the same family as SB3's dumpsys-proven splash frame; no window dump at that frame). No text claims the icons; the 0.3.1 notes claim only the launch screen's background. The written waiver: PR comment 7493418190 on #238 (decision 162, naming 0355549d) |
+| C-new: T-B / T-R / T-R1, backup timing | 🟢 | Back up, a full journal with a photo: 3.3–3.7 s (the fast probe). Restore of fixtures/v2-node-pw9.piggybow (sha256 5c418009…): ≤4.8 s. Restore of fixtures/v1-master-pw8.piggybow (sha256 28ddef01…): ≤4.0 s. No ANR from the app (the emulator's launcher showed one at the job's start, closed by the harness) |
+| The goal form's above-goal refusal on the release build (run 47880767730) | 🟢 | Already saved 120 over a goal of 100: "That's more than the goal amount.", the form kept open (shot sha256 ae3d6d375b129aba) |
+Runs that failed first, each on the harness, fixed and read by the reviewer before its re-run: B31 47866634848 (TL-en asserted the old Off line; RV-2 expected an own category the store build can't make: d2c5b86b), C 47880767730 (RC-3 started a goal above its amount, now refused: c030fe59), C-new 47890547910 (group-227's shots through /sdcard left a media row the photo picker then took, so T-B never ran: 3e9216fa).
+History: none on the app; 0355549d 🟢 (PR comment 7493376245). #238 itself landed on a waiver for the landing only, before this pass.
+
 ### #233 Backup on iPhone: the phone's own cryptography for version 2 — a29848b4 — 🟢 (Android side; iPhone ⏳, waiver) — 2026-12-07 15:48 UTC
 Build: staging debug (plus-owned) built in the job from a29848b4, upgrade from master 80654135 (a v1 build) · Device: CI emulator, Android 14 (API 34), en-US, zone UTC
 Rows: `tool/device-rows/group-231.sh` (tests/retro @ dccebca0), the same rows as #231, run again on #233's head to show the Android side unchanged
