@@ -1,7 +1,7 @@
 {
-  "source_sha": "e371b6fa4c957585983dae3ac7f090554b7c3786",
-  "ref": "e371b6fa4c957585983dae3ac7f090554b7c3786",
-  "run_id": "48071185643",
+  "source_sha": "418224df0940c6fc455ca36af0962730bb6beff2",
+  "ref": "418224df0940c6fc455ca36af0962730bb6beff2",
+  "run_id": "48165797237",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3546,8 +3546,8 @@
       "file": "me_lock-off-done_dark_320x2.png",
       "state": "LO4",
       "test": "LO4 App lock is off: the switch off, the snack (320 dp, text ×2, dark)",
-      "sha256": "76e8eec73d85a473a7084b055f5be2a9e5d89a1c76a1353289f206590889fc8e",
-      "bytes": 134919,
+      "sha256": "2f0af58e2a93f0f7e47ee34d1a71bf885378abc5d92cf969cd02be250643805c",
+      "bytes": 133708,
       "width": 960,
       "height": 2340
     },
@@ -3555,8 +3555,8 @@
       "file": "me_lock-off-done_light_320x2.png",
       "state": "LO4",
       "test": "LO4 App lock is off: the switch off, the snack (320 dp, text ×2, light)",
-      "sha256": "4079b3dbc331d2832ecfb3d523ea278db7f7ece509988c80c59275359f7d1ac2",
-      "bytes": 134564,
+      "sha256": "13dbe5b89b96218b313de475622703f482de96d8f721f9d9bc1f4bec9d670813",
+      "bytes": 133395,
       "width": 960,
       "height": 2340
     },
@@ -3564,8 +3564,8 @@
       "file": "me_lock-on-de_light_320x2.png",
       "state": "AL1",
       "test": "AL1 in de: Me → App lock fits (320 dp, text ×2, light)",
-      "sha256": "7433323f3d650b3db7d7bb2bc689d3536bfd05a26af94ff6d554ead644b0ed5e",
-      "bytes": 193468,
+      "sha256": "3c3a7077901f25094ecab75cde7877b7f92f169036bfee5b15b6b82d907042f9",
+      "bytes": 191472,
       "width": 960,
       "height": 2340
     },
@@ -3582,8 +3582,8 @@
       "file": "me_lock-on_dark_320x2.png",
       "state": "CP1",
       "test": "CP1 Me → App lock, on: Change PIN under the switch (320 dp, text ×2, dark)",
-      "sha256": "48174a469da65329dce333db910d351898a5a8bc2afa840fcc26afb335b9abd6",
-      "bytes": 176943,
+      "sha256": "e2f24cff2f643f94c16f028eb0066df9788d8f91d758dadb76dcac40f3f50004",
+      "bytes": 175531,
       "width": 960,
       "height": 2340
     },
@@ -3591,8 +3591,8 @@
       "file": "me_lock-on_light_320x2.png",
       "state": "CP1",
       "test": "CP1 Me → App lock, on: Change PIN under the switch (320 dp, text ×2, light)",
-      "sha256": "7e5ca009554f4d0102ca424c0c638107878b03d01db4b79446cc043ed58140c8",
-      "bytes": 177524,
+      "sha256": "51be7eccf19f95d41a37f281ed5a5c29a99479583ff8055c0bcaebe9107fc73a",
+      "bytes": 175734,
       "width": 960,
       "height": 2340
     },
