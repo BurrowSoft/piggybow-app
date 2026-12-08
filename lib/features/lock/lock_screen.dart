@@ -503,58 +503,13 @@ class _LockBodyState extends State<_LockBody> {
 
   /// Forgot PIN: the phone's own screen lock first when it has one, then a
   /// new PIN; erase only as the other way, behind a second confirm.
-  Future<void> _forgot() async {
-    final l10n = AppLocalizations.of(context);
-    final paths = forgotPinPaths(
-      deviceHasScreenLock: await widget.lock.biometrics.screenLockSet(),
-    );
-    if (!mounted) return;
-    final choice = await showDialog<ForgotPinChoice>(
-      context: context,
-      builder: (_) => ForgotPinDialog(paths: paths),
-    );
-    if (!mounted) return;
-    switch (choice) {
-      case ForgotPinChoice.screenLock:
-        // A pass shows the new-PIN pad (AppLock.mayResetPin).
-        await widget.lock.verifyWithScreenLock(l10n.lockBiometricReason);
-      case ForgotPinChoice.erase:
-        await _erase();
-      case null:
-        break;
-    }
-  }
-
-  /// Erase and start over: "Delete everything?" once more, then Delete
-  /// everything's own wipe. The journal goes first and the PIN only after
-  /// it (decision 67), so a journal that can't be erased keeps its lock. The
-  /// lock screen stays up until it's done; then onboarding starts, from O1.
-  Future<void> _erase() async {
-    final l10n = AppLocalizations.of(context);
-    final services = context.services;
-    final plus = services.plus;
-    final sure = await confirmDeleteEverything(
-      context,
-      body: l10n.lockEraseBody,
-      idPrefix: 'lock-erase',
-      // As in Me: erasing never cancels the store's subscription.
-      note: plus != null && plus.active
-          ? PlusKeepsRunning(plus: plus, idPrefix: 'lock-erase')
-          : null,
-    );
-    if (!sure || !mounted) return;
-    widget.lock.setErasing(on: true);
-    try {
-      await wipeEverything(
-        context,
-        services,
-        widget.session,
-        idPrefix: 'lock-erase',
-      );
-    } finally {
-      widget.lock.setErasing(on: false);
-    }
-  }
+  Future<void> _forgot() => forgotPin(
+    context,
+    widget.lock,
+    widget.session,
+    // A pass shows the new-PIN pad (AppLock.mayResetPin).
+    screenLock: widget.lock.verifyWithScreenLock,
+  );
 
   /// The PIN pad. While Forgot PIN's erase runs it stays, still, with
   /// nothing to tap: the erase takes a moment, and its "Not everything was
@@ -656,6 +611,66 @@ class _LockBodyState extends State<_LockBody> {
         );
       },
     );
+  }
+}
+
+/// Forgot PIN (plan §3.11, decision 19): its dialog, then the phone's own
+/// screen lock through [screenLock], or erase and start over. The lock screen
+/// runs it, and so do Change PIN and Turn off app lock when the stored PIN is
+/// damaged (F-PIN-CORRUPT-INAPP), each with its own [screenLock].
+Future<void> forgotPin(
+  BuildContext context,
+  AppLock lock,
+  AppSession session, {
+  required Future<bool> Function(String reason) screenLock,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final paths = forgotPinPaths(
+    deviceHasScreenLock: await lock.biometrics.screenLockSet(),
+  );
+  if (!context.mounted) return;
+  final choice = await showDialog<ForgotPinChoice>(
+    context: context,
+    builder: (_) => ForgotPinDialog(paths: paths),
+  );
+  if (!context.mounted) return;
+  switch (choice) {
+    case ForgotPinChoice.screenLock:
+      await screenLock(l10n.lockBiometricReason);
+    case ForgotPinChoice.erase:
+      await _erase(context, lock, session);
+    case null:
+      break;
+  }
+}
+
+/// Erase and start over: "Delete everything?" once more, then Delete
+/// everything's own wipe. The journal goes first and the PIN only after
+/// it (decision 67), so a journal that can't be erased keeps its lock. The
+/// lock screen stays up until it's done; then onboarding starts, from O1.
+Future<void> _erase(
+  BuildContext context,
+  AppLock lock,
+  AppSession session,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final services = context.services;
+  final plus = services.plus;
+  final sure = await confirmDeleteEverything(
+    context,
+    body: l10n.lockEraseBody,
+    idPrefix: 'lock-erase',
+    // As in Me: erasing never cancels the store's subscription.
+    note: plus != null && plus.active
+        ? PlusKeepsRunning(plus: plus, idPrefix: 'lock-erase')
+        : null,
+  );
+  if (!sure || !context.mounted) return;
+  lock.setErasing(on: true);
+  try {
+    await wipeEverything(context, services, session, idPrefix: 'lock-erase');
+  } finally {
+    lock.setErasing(on: false);
   }
 }
 
