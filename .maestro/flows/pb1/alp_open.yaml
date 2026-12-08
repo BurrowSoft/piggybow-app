@@ -6,6 +6,13 @@ tags: [applock]
 - runFlow: ../../subflows/fresh_launch.yaml
 - runFlow: ../../subflows/to_home.yaml
 - runFlow: ../../subflows/set_lock_1357.yaml
+# set_lock_1357 ends on Me (the row reads "On"): open the page again. The
+# rows after this (AL-3, AL-4) start on the page this leaves open.
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
 - extendedWaitUntil:
     visible:
       id: me-lock-screen
