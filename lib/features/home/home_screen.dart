@@ -529,7 +529,7 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
     return TestId.container(
       'home-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.tabHome)),
+        appBar: AppBar(title: AppBarTitle(l10n.tabHome)),
         floatingActionButton: TestId(
           'home-add',
           button: true,

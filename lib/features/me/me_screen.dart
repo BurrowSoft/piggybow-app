@@ -971,7 +971,11 @@ class PrivacyScreen extends StatelessWidget {
     return TestId.container(
       'me-privacy-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.privacyTitle)),
+        appBar: AppBar(
+          title: AppBarTitle(l10n.privacyTitle),
+          leadingWidth: 64,
+          leading: PiggybowBack(id: 'me-privacy-back', to: l10n.tabMe),
+        ),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [

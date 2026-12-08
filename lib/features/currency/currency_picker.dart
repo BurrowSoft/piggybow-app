@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/fit_text.dart';
 import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
@@ -68,7 +69,7 @@ class CurrencyPickerScreen extends StatelessWidget {
     return TestId.container(
       'currency-screen',
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.currencyTitle)),
+        appBar: AppBar(title: AppBarTitle(l10n.currencyTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),

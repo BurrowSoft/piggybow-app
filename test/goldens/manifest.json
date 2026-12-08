@@ -1,7 +1,7 @@
 {
-  "source_sha": "e8f2f3772ad7a9de38eb0eb4c98d7417e107af22",
-  "ref": "e8f2f3772ad7a9de38eb0eb4c98d7417e107af22",
-  "run_id": "48026072739",
+  "source_sha": "bc57c1b17946e693792c7897fb0fd06b27017a6b",
+  "ref": "bc57c1b17946e693792c7897fb0fd06b27017a6b",
+  "run_id": "48021819908",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -801,8 +801,8 @@
       "file": "categories_back-keyboard_dark_320x2.png",
       "state": "FR1",
       "test": "FR1 Categories, its back button focused with a keyboard (320 dp, text ×2, dark)",
-      "sha256": "69e3c271f2b6f4130a2a12d8256f9efb5375a742e0d224112ad3cbb72fd1a297",
-      "bytes": 165124,
+      "sha256": "fd961d8b6d9f2fda0ea91b508ebb45e9ef0b3e272e22071c5b20d1a6c4e90723",
+      "bytes": 165956,
       "width": 960,
       "height": 2340
     },
@@ -810,8 +810,8 @@
       "file": "categories_back-keyboard_light_320x2.png",
       "state": "FR1",
       "test": "FR1 Categories, its back button focused with a keyboard (320 dp, text ×2, light)",
-      "sha256": "bf20d4767af013ebd9efd7b0a27ef8735583afe4697e9ff0b9da9de43cdc3644",
-      "bytes": 165283,
+      "sha256": "cdede995a1977184f57d1613055d166bc64636e80a5e83257d58ae1347fdf60e",
+      "bytes": 166126,
       "width": 960,
       "height": 2340
     },
@@ -819,8 +819,8 @@
       "file": "categories_plus-end_dark_320x2.png",
       "state": "PC1",
       "test": "PC1 Categories with Plus (320 dp, text ×2, dark)",
-      "sha256": "10753b735b5a4e67734d3e5a215ebd439be46fdc91df1c3d16d384f2fba18af0",
-      "bytes": 145964,
+      "sha256": "3df6865abcd644548dc019a6469529a59c9af13c886c4cdf54b9a83fdf5d81eb",
+      "bytes": 147965,
       "width": 960,
       "height": 2340
     },
@@ -828,8 +828,8 @@
       "file": "categories_plus-end_light_320x2.png",
       "state": "PC1",
       "test": "PC1 Categories with Plus (320 dp, text ×2, light)",
-      "sha256": "96b66a20c4ac71b278085f42395a7b7778a59bf92114e8b864dead1bd47e781e",
-      "bytes": 145264,
+      "sha256": "568a155c7c7207e6f022807b741277fa1b420d2fef820751364c6a914c5ed1a2",
+      "bytes": 147171,
       "width": 960,
       "height": 2340
     },
@@ -837,8 +837,8 @@
       "file": "categories_plus-ended-end_dark_320x2.png",
       "state": "PC2",
       "test": "PC2 Categories after Plus ended (320 dp, text ×2, dark)",
-      "sha256": "a38aeb6946e89815ce7f36e37d3b621635fbef4fb4ebb4f7f6cfc6861cfb462a",
-      "bytes": 186090,
+      "sha256": "57ec018f935610165672bfff396514ff3f22e85c66ee988f11d7b97ba34d81c5",
+      "bytes": 188020,
       "width": 960,
       "height": 2340
     },
@@ -846,8 +846,8 @@
       "file": "categories_plus-ended-end_light_320x2.png",
       "state": "PC2",
       "test": "PC2 Categories after Plus ended (320 dp, text ×2, light)",
-      "sha256": "1ce94ad5fc26568d67855908b5a046a87e0295e17c254b93098834936f3756d9",
-      "bytes": 185652,
+      "sha256": "d1411f3f95b64da64111eccfa60cbb07d9ae897adf8a4a1970e114c98521ee1e",
+      "bytes": 187375,
       "width": 960,
       "height": 2340
     },
@@ -855,8 +855,8 @@
       "file": "categories_plus-ended_dark_320x2.png",
       "state": "PC2",
       "test": "PC2 Categories after Plus ended (320 dp, text ×2, dark)",
-      "sha256": "c9b8bff5202d174b38ff5560f45d8804992c9c96ad2691243fc3521a37e7acd7",
-      "bytes": 163418,
+      "sha256": "341df909516f969a06c2585771c32a623a7c9adf30786552f15d86ac83d6eddf",
+      "bytes": 165185,
       "width": 960,
       "height": 2340
     },
@@ -864,8 +864,8 @@
       "file": "categories_plus-ended_light_320x2.png",
       "state": "PC2",
       "test": "PC2 Categories after Plus ended (320 dp, text ×2, light)",
-      "sha256": "1fcc9c7f4d524e8138c9611d04cd0d82233e9c7d30ad5c1f853b7d21b58a0c55",
-      "bytes": 163617,
+      "sha256": "2595908fae97a821e31d4365ca4f7729f26ce2c314fcd1ee8e750fdd666a6c00",
+      "bytes": 165120,
       "width": 960,
       "height": 2340
     },
@@ -873,8 +873,8 @@
       "file": "categories_plus_dark_320x2.png",
       "state": "PC1",
       "test": "PC1 Categories with Plus (320 dp, text ×2, dark)",
-      "sha256": "c9b8bff5202d174b38ff5560f45d8804992c9c96ad2691243fc3521a37e7acd7",
-      "bytes": 163418,
+      "sha256": "341df909516f969a06c2585771c32a623a7c9adf30786552f15d86ac83d6eddf",
+      "bytes": 165185,
       "width": 960,
       "height": 2340
     },
@@ -882,8 +882,26 @@
       "file": "categories_plus_light_320x2.png",
       "state": "PC1",
       "test": "PC1 Categories with Plus (320 dp, text ×2, light)",
-      "sha256": "1fcc9c7f4d524e8138c9611d04cd0d82233e9c7d30ad5c1f853b7d21b58a0c55",
-      "bytes": 163617,
+      "sha256": "2595908fae97a821e31d4365ca4f7729f26ce2c314fcd1ee8e750fdd666a6c00",
+      "bytes": 165120,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-edit_edit-de_light_320x2.png",
+      "state": "AF3",
+      "test": "AF3 in de: a category of your own, edited (320 dp, text ×2, light)",
+      "sha256": "dcc311d057a1a569e248b183f075ac72de0d32d128e7f2deb2f54e27d4a87354",
+      "bytes": 137123,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "category-edit_edit-fr_light_320x2.png",
+      "state": "AF3",
+      "test": "AF3 in fr: a category of your own, edited (320 dp, text ×2, light)",
+      "sha256": "47bd5834b3a74458586e2acd993015f56af09886cea0242a7bf0ba95f4fbeeb4",
+      "bytes": 132105,
       "width": 960,
       "height": 2340
     },
@@ -1227,6 +1245,24 @@
       "sha256": "1792f06cb531cf5330d2feae10bbebf7419ea911866cfeb9e5d979d283642dda",
       "bytes": 228568,
       "width": 1080,
+      "height": 2340
+    },
+    {
+      "file": "currency_de_light_320x2.png",
+      "state": "AF2",
+      "test": "AF2 in de: Me → Currency (320 dp, text ×2, light)",
+      "sha256": "e65c0c0a1789d32bc17cc456c267ee4e9f9c1f868a71ece5423ee1a9a6c44010",
+      "bytes": 193020,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "currency_fr_light_320x2.png",
+      "state": "AF2",
+      "test": "AF2 in fr: Me → Currency (320 dp, text ×2, light)",
+      "sha256": "812f62bdef555a2f3262419544b34000cffedbc8f81adbb4b68d34a1d5efec63",
+      "bytes": 179345,
+      "width": 960,
       "height": 2340
     },
     {
@@ -3150,8 +3186,8 @@
       "file": "me-privacy_lines-end_dark_320x2.png",
       "state": "M8",
       "test": "M8 Your privacy, no Sentry DSN, the policy's link (320 dp, text ×2, dark)",
-      "sha256": "c76cd224d1b20045a85674ee070911ec41c10777b588f0b046697f73b1d0a7d5",
-      "bytes": 201058,
+      "sha256": "b9dd60a1fead2a141577c2fc693772f83380048e7f685126b90ad1409e93a0ca",
+      "bytes": 202979,
       "width": 960,
       "height": 2340
     },
@@ -3159,8 +3195,8 @@
       "file": "me-privacy_lines-end_light_320x2.png",
       "state": "M8",
       "test": "M8 Your privacy, no Sentry DSN, the policy's link (320 dp, text ×2, light)",
-      "sha256": "81067d6ecc96d597a5119ad498475a1ec9af92b1c1795c0a9bee5dafcebe5044",
-      "bytes": 202219,
+      "sha256": "4fd5776a57cb2deac469981fe085a44e3ba3097a36a75260cac054d276a5cfff",
+      "bytes": 204127,
       "width": 960,
       "height": 2340
     },
@@ -3168,8 +3204,8 @@
       "file": "me-privacy_lines_dark_320x2.png",
       "state": "M8",
       "test": "M8 Your privacy, no Sentry DSN, the policy's link (320 dp, text ×2, dark)",
-      "sha256": "c1626b89620c2d07acddcf066ba044b58ec5ccfd353c30d866a6b986bf250b54",
-      "bytes": 219407,
+      "sha256": "50286be5d9c9a13501160c5128fec4dab26b4c464cedf2a7a67c34f41afd72b7",
+      "bytes": 221327,
       "width": 960,
       "height": 2340
     },
@@ -3177,8 +3213,8 @@
       "file": "me-privacy_lines_light_320x2.png",
       "state": "M8",
       "test": "M8 Your privacy, no Sentry DSN, the policy's link (320 dp, text ×2, light)",
-      "sha256": "7f53820a8ac6d70f078d56794856f56ee16845289ef2dd873a46233ae76df3dd",
-      "bytes": 220169,
+      "sha256": "3b484b0cc1919e6594eed634b87d354047622002542bb6b99cb8177ab1dffc67",
+      "bytes": 221644,
       "width": 960,
       "height": 2340
     },
@@ -3186,8 +3222,8 @@
       "file": "me-privacy_widget-line-end_dark_320x2.png",
       "state": "WG1",
       "test": "WG1 Your privacy with Plus: the widget's line (320 dp, text ×2, dark)",
-      "sha256": "6cb2da5dab4a68be0dfb1b1efb945b1c097acd8211ca452119bf78a8e9c95702",
-      "bytes": 209304,
+      "sha256": "bba6a22969b81b8f87284bec4e1604ad1903af8ca8885c8364535583506164ef",
+      "bytes": 211056,
       "width": 960,
       "height": 2340
     },
@@ -3195,8 +3231,8 @@
       "file": "me-privacy_widget-line-end_light_320x2.png",
       "state": "WG1",
       "test": "WG1 Your privacy with Plus: the widget's line (320 dp, text ×2, light)",
-      "sha256": "5719daccdc63481ce9cbc540e9c42333253b58612a11de9f2507aedb7ab2c79d",
-      "bytes": 210226,
+      "sha256": "0065063e76a4f4f9775ffd9c532ca67d669bc03dbed693807cd8b9a71748fcfb",
+      "bytes": 212014,
       "width": 960,
       "height": 2340
     },
@@ -3204,8 +3240,8 @@
       "file": "me-privacy_widget-line_dark_320x2.png",
       "state": "WG1",
       "test": "WG1 Your privacy with Plus: the widget's line (320 dp, text ×2, dark)",
-      "sha256": "c1626b89620c2d07acddcf066ba044b58ec5ccfd353c30d866a6b986bf250b54",
-      "bytes": 219407,
+      "sha256": "50286be5d9c9a13501160c5128fec4dab26b4c464cedf2a7a67c34f41afd72b7",
+      "bytes": 221327,
       "width": 960,
       "height": 2340
     },
@@ -3213,8 +3249,8 @@
       "file": "me-privacy_widget-line_light_320x2.png",
       "state": "WG1",
       "test": "WG1 Your privacy with Plus: the widget's line (320 dp, text ×2, light)",
-      "sha256": "7f53820a8ac6d70f078d56794856f56ee16845289ef2dd873a46233ae76df3dd",
-      "bytes": 220169,
+      "sha256": "3b484b0cc1919e6594eed634b87d354047622002542bb6b99cb8177ab1dffc67",
+      "bytes": 221644,
       "width": 960,
       "height": 2340
     },
@@ -3807,8 +3843,8 @@
       "file": "patterns_not-yet_dark_320x2.png",
       "state": "PS2",
       "test": "PS2 Patterns: not enough yet (320 dp, text ×2, dark)",
-      "sha256": "1b2f916f7c7aa28d8d9ee188feea7fa2d2d53ab7b88845506ddb68cfc0fbc9f1",
-      "bytes": 199859,
+      "sha256": "b4768665ab9fd25e4d117c01d36006e37cfa08974051a228797c872dda88af67",
+      "bytes": 201794,
       "width": 960,
       "height": 2340
     },
@@ -3816,8 +3852,8 @@
       "file": "patterns_not-yet_dark_360x1.png",
       "state": "PS2",
       "test": "PS2 Patterns: not enough yet (360 dp, text ×1, dark)",
-      "sha256": "106633e82f2ee7bd45b4d5b4cf984c8dc6672fbe3ecf2aab3f40b48f062e4aee",
-      "bytes": 103755,
+      "sha256": "46d0c902e485d54462231e69fcb9373a8c8a11548c80bb82b73a69ffecfcc986",
+      "bytes": 106026,
       "width": 1080,
       "height": 2340
     },
@@ -3825,8 +3861,8 @@
       "file": "patterns_not-yet_light_320x2.png",
       "state": "PS2",
       "test": "PS2 Patterns: not enough yet (320 dp, text ×2, light)",
-      "sha256": "9d751dfd968e91d318cc64bddbd0fb2e5b0dc49e62cf90db84f1353600baaac9",
-      "bytes": 199171,
+      "sha256": "c4a90f7561a88db36a2ad12b0d12a724be5651192d71f3c3b33c33f9939c10b3",
+      "bytes": 200742,
       "width": 960,
       "height": 2340
     },
@@ -3834,8 +3870,8 @@
       "file": "patterns_not-yet_light_360x1.png",
       "state": "PS2",
       "test": "PS2 Patterns: not enough yet (360 dp, text ×1, light)",
-      "sha256": "b32ed542634bed79a225b6dde7adf12f0b024543520811671f06212de717208a",
-      "bytes": 105409,
+      "sha256": "bce706b52d6c45d48716de2aad19098f360d94b44a55a3b1e0ca400d43e6b7eb",
+      "bytes": 106839,
       "width": 1080,
       "height": 2340
     },
@@ -3843,8 +3879,8 @@
       "file": "patterns_three_dark_320x2.png",
       "state": "PS1",
       "test": "PS1 Patterns: three patterns (320 dp, text ×2, dark)",
-      "sha256": "514e5e0d56bcb02b8f464e8d26af6444c41cd338c6929b34bad6476e0191a67b",
-      "bytes": 188147,
+      "sha256": "1e857132667e58d8fa9fde02c30b75b9bb8ee050c659026affffcc82b9234818",
+      "bytes": 190113,
       "width": 960,
       "height": 2340
     },
@@ -3852,8 +3888,8 @@
       "file": "patterns_three_dark_360x1.png",
       "state": "PS1",
       "test": "PS1 Patterns: three patterns (360 dp, text ×1, dark)",
-      "sha256": "0fde15c7bc5a11fd4384a4fffe375710082b598db87c06bec0633a900f02a6ff",
-      "bytes": 146226,
+      "sha256": "1c0ebaafb5d4416871fd23a4aef989d9d80f94e40187a58a474f778b129f96cc",
+      "bytes": 148169,
       "width": 1080,
       "height": 2340
     },
@@ -3861,8 +3897,8 @@
       "file": "patterns_three_light_320x2.png",
       "state": "PS1",
       "test": "PS1 Patterns: three patterns (320 dp, text ×2, light)",
-      "sha256": "0a504d0d67240e7e1e302d97ab274f3a56b00862a0e0a105940601960742d8e7",
-      "bytes": 188950,
+      "sha256": "a5b8c737bb834d2201bbeb4d8f54ac5cc699e1a5d0ba77fa42d8b44372d3bedf",
+      "bytes": 190510,
       "width": 960,
       "height": 2340
     },
@@ -3870,8 +3906,8 @@
       "file": "patterns_three_light_360x1.png",
       "state": "PS1",
       "test": "PS1 Patterns: three patterns (360 dp, text ×1, light)",
-      "sha256": "4d7146fc4f2289ddc29d7544f01e268da90bcc7ed5f2f79f3e9ee31e903cf496",
-      "bytes": 148245,
+      "sha256": "cfa5f7a067b271b2b1ecfaccf8388dcf52bd577a4f942c81d6a6f07b08726c55",
+      "bytes": 149518,
       "width": 1080,
       "height": 2340
     },
@@ -4182,6 +4218,24 @@
       "height": 2340
     },
     {
+      "file": "privacy_de_light_320x2.png",
+      "state": "AF1",
+      "test": "AF1 in de: Me → Your privacy (320 dp, text ×2, light)",
+      "sha256": "84712c526e18dac85d83bfb3058445dbec97b6b085642c7a1b6d020f60b97620",
+      "bytes": 223186,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "privacy_fr_light_320x2.png",
+      "state": "AF1",
+      "test": "AF1 in fr: Me → Your privacy (320 dp, text ×2, light)",
+      "sha256": "9d4677e8b1f8e17744d8b0aa3a3d8136ab08e6ee0aec062d36cdbde950e221d1",
+      "bytes": 213602,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "rainbow_0_dark_320x1.png",
       "state": "R1",
       "test": "the rainbow at 0 % (dark)",
@@ -4257,8 +4311,8 @@
       "file": "reached_list_dark_320x2.png",
       "state": "PG4",
       "test": "PG4 the Reached goals list (320 dp, text ×2, dark)",
-      "sha256": "8a5994e28b576789d609a0a09a7c5076b3afec82cdcbda7c0e35a8b64fae60a5",
-      "bytes": 114686,
+      "sha256": "1c10b1735f39edf42d01209dc1137a7bea468f3da3115d4499721fc16f40f70d",
+      "bytes": 116032,
       "width": 960,
       "height": 2340
     },
@@ -4266,8 +4320,8 @@
       "file": "reached_list_light_320x2.png",
       "state": "PG4",
       "test": "PG4 the Reached goals list (320 dp, text ×2, light)",
-      "sha256": "12c1848211b0b3df0db642a00ee3fe672bb1c5fe2901be696cc83fa7cd4c5d20",
-      "bytes": 114450,
+      "sha256": "e3f785c44f4db64720db0c69fcff5ac06e3ca10db2d29cd55bddfbe56a07886a",
+      "bytes": 115542,
       "width": 960,
       "height": 2340
     },
