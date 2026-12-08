@@ -85,3 +85,8 @@ String? privacyWidgetLine(
 }) => _iPhone(platform)
     ? (iphoneWidget ? l10n.mePrivacyWidgetIos : null)
     : l10n.mePrivacyWidget;
+
+/// The receipt photo's second way in: a gallery on Android, the photo
+/// library on an iPhone (its Photos app's own word).
+String entryPhotoChooseLabel(AppLocalizations l10n, TargetPlatform platform) =>
+    _iPhone(platform) ? l10n.entryPhotoChooseIos : l10n.entryPhotoChoose;

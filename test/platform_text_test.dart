@@ -39,6 +39,7 @@ String twinOf(String key) => storeTwins[key] ?? '${key}Ios';
 /// Chosen by platform too, for the iPhone's own word (passcode, not screen
 /// lock), though they name nothing banned.
 const platformWorded = {
+  'entryPhotoChoose',
   'lockForgotBodyDevice',
   'lockForgotUseDevice',
   'lockForgotBodyEraseOnly',
@@ -139,6 +140,9 @@ void main() {
     expect(plusCancelLine(en, PlusSource.play), en.plusCancelPlay);
     expect(deleteAllPlusLine(en, PlusSource.apple), en.deleteAllPlusApple);
     expect(deleteAllPlusLine(en, PlusSource.play), en.deleteAllPlusPlay);
+    // The receipt photo: the iPhone's library, not a gallery (F-IOS-GALLERY).
+    expect(entryPhotoChooseLabel(en, TargetPlatform.iOS), en.entryPhotoChooseIos);
+    expect(entryPhotoChooseLabel(en, TargetPlatform.android), en.entryPhotoChoose);
   });
 
   testWidgets("an iPhone's Privacy screen names no other platform", (

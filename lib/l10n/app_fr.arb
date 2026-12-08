@@ -686,6 +686,7 @@
   "entryPhotoAdd": "Ajouter une photo du reçu",
   "entryPhotoTake": "Prendre une photo",
   "entryPhotoChoose": "Choisir dans la galerie",
+  "entryPhotoChooseIos": "Choisir dans la photothèque",
   "entryPhotoThumb": "Photo du reçu. Touche pour l'afficher.",
   "entryPhotoReplace": "Remplacer la photo",
   "entryPhotoRemove": "Retirer la photo",

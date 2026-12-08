@@ -33,7 +33,7 @@
     "placeholders": { "screen": { "type": "String" } }
   },
   "meAppLock": "App lock",
-  "meAppLockHint": "Ask for your PIN or fingerprint/face when opening Piggybow.",
+  "meAppLockHint": "Ask for your PIN, fingerprint or face when opening Piggybow.",
   "meAppLockHintFaceId": "Ask for your PIN or Face ID when opening Piggybow.",
   "meAppLockHintTouchId": "Ask for your PIN or Touch ID when opening Piggybow.",
   "meAppLockHintIos": "Ask for your PIN when opening Piggybow.",
@@ -1102,6 +1102,8 @@
   "@entryPhotoTake": {"description":"The receipt photo's choice that opens the phone's camera app."},
   "entryPhotoChoose": "Choose from gallery",
   "@entryPhotoChoose": {"description":"The receipt photo's choice that opens the phone's own photo picker."},
+  "entryPhotoChooseIos": "Choose from library",
+  "@entryPhotoChooseIos": {"description": "iPhone only, in place of entryPhotoChoose: the iPhone's Photos app calls it the library, not a gallery."},
   "entryPhotoThumb": "Receipt photo. Tap to view.",
   "@entryPhotoThumb": {"description":"What TalkBack and VoiceOver read for the entry's receipt photo thumbnail in the Add or Edit sheet; a tap opens it full screen."},
   "entryPhotoReplace": "Replace photo",

@@ -674,6 +674,7 @@
   "entryPhotoAdd": "Adicionar foto do recibo",
   "entryPhotoTake": "Tirar uma foto",
   "entryPhotoChoose": "Escolher da galeria",
+  "entryPhotoChooseIos": "Escolher da fototeca",
   "entryPhotoThumb": "Foto do recibo. Toque para ver.",
   "entryPhotoReplace": "Substituir foto",
   "entryPhotoRemove": "Remover foto",
