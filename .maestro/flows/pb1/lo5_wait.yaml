@@ -55,7 +55,7 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
     notVisible:
       id: lock-screen
     timeout: 5000
-  optional: true
+    optional: true
 - assertVisible:
     id: lock-screen
 - assertVisible: ".*Try again in [0-9]+ seconds?.*"   # lockWait: still the wait
