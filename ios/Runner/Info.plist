@@ -36,6 +36,8 @@
 	<string>Unlock Piggybow with Face ID.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Piggybow uses the camera only when you take a photo of a receipt for an entry. The photo stays on your phone.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Piggybow opens your photos only when you choose a receipt photo for an entry. The photo stays on your phone.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

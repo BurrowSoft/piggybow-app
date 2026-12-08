@@ -1,5 +1,6 @@
 "NSFaceIDUsageDescription" = "Déverrouille Piggybow avec Face ID.";
 "NSCameraUsageDescription" = "Piggybow utilise l'appareil photo uniquement quand tu prends en photo un reçu pour une entrée. La photo reste sur ton téléphone.";
+"NSPhotoLibraryUsageDescription" = "Piggybow ouvre tes photos uniquement quand tu choisis une photo de reçu pour une entrée. La photo reste sur ton téléphone.";
 /* The Home Screen quick action (a long press on the icon): its title, the
    same words as Siri's "Add a spend" (Localizable.strings). */
 "Add a spend" = "Ajouter une dépense";
