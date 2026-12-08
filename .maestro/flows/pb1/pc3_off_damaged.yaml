@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+name: "#260 PC-3 - the PIN damaged: the fingerprint switch off (so the page asks no prompt), Turn off, 1357 says it can't be read; Forgot PIN"
+tags: [pr260]   # only via group-pincorrupt.sh
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-lock }
+- tapOn:
+    id: me-lock
+- extendedWaitUntil:
+    visible:
+      id: me-lock-screen
+    timeout: 10000
+- tapOn:
+    id: me-lock-biometrics                     # off: asks nothing (LO-9)
+- assertVisible:
+    id: me-lock-biometrics
+    selected: false
+- runFlow:
+    file: ../../subflows/lock_off_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- assertNotVisible:
+    id: pin-forgot
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Your saved PIN can't be read\\."
+    timeout: 10000
+- assertVisible:
+    id: pin-forgot
+- takeScreenshot: pc3-off-damaged

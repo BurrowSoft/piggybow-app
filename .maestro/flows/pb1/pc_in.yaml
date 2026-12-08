@@ -1,0 +1,10 @@
+appId: ${APP_ID}
+name: "#260 PC - the app open past the lock screen"
+tags: [pr260]   # only via group-pincorrupt.sh
+---
+- extendedWaitUntil:
+    visible:
+      id: "home-pig|tab-me|tab-home"
+    timeout: 15000
+- assertNotVisible:
+    id: lock-screen

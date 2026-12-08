@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: "#260 PC-4 - the PIN damaged: Change PIN, 1357, Forgot PIN, Erase: the Delete everything? confirm up"
+tags: [pr260]   # only via group-pincorrupt.sh
+# Ends on the confirm: the script taps it itself and dumps through the wipe.
+---
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Your saved PIN can't be read\\."
+    timeout: 10000
+- runFlow:
+    file: pc_forgot_dialog.yaml
+    env: { PICK: lock-forgot-erase, SHOT: erase }
+- extendedWaitUntil:
+    visible:
+      id: lock-erase-confirm
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: pc4-confirm

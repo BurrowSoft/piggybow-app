@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "#260 PC-1 - the PIN damaged: Change PIN, 1357 (+OK: no stored length to auto-submit on) says it can't be read; Forgot PIN shows"
+tags: [pr260]   # only via group-pincorrupt.sh
+---
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- assertNotVisible:
+    id: pin-forgot                             # only once a check has found it damaged
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Your saved PIN can't be read\\."   # lockPinUnreadable
+    timeout: 10000
+- assertVisible:
+    id: pin-forgot
+- assertVisible: "Forgot PIN\\?"
+- assertNotVisible: ".*Wrong PIN.*"
+- takeScreenshot: pc1-change-damaged

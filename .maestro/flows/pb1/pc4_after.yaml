@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "#260 PC-4 - after the erase: onboarding; a cold start, onboarding again, no lock screen (the PIN gone)"
+tags: [pr260]   # only via group-pincorrupt.sh
+---
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 30000
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "onb-start|lock-screen"
+    timeout: 120000
+- assertVisible:
+    id: onb-start
+- assertNotVisible:
+    id: lock-screen

@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "#260 PC - a cold start (no clear): the lock screen"
+tags: [pr260]   # only via group-pincorrupt.sh
+# The script stops the app and damages the PIN before this; it answers the
+# lock screen's fingerprint prompt after it.
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 120000

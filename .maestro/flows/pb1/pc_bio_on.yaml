@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "#260 PC - after the setup's prompt (finger 1): back on App lock, the lock and the fingerprint switch on"
+tags: [pr260]   # only via group-pincorrupt.sh
+---
+- extendedWaitUntil:
+    visible:
+      id: me-app-lock
+      selected: true
+    timeout: 15000
+- assertVisible:
+    id: me-lock-biometrics
+    selected: true

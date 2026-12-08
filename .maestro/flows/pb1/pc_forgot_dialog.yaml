@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "#260 PC - Forgot PIN on the in-app pad: its dialog in the in-app wording, then PICK (lock-forgot-device | lock-forgot-erase)"
+tags: [pr260]   # only via group-pincorrupt.sh
+---
+- tapOn:
+    id: pin-forgot
+- extendedWaitUntil:
+    visible:
+      id: lock-forgot-device
+    timeout: 10000
+- assertVisible: ".*confirm it's you.*"                  # lockForgotBodyDeviceInApp
+- assertVisible: ".*the only way to fix this.*"          # lockForgotBodyEraseInApp
+- assertVisible:
+    id: lock-forgot-erase
+- takeScreenshot: pc-forgot-${SHOT}
+- tapOn:
+    id: ${PICK}

@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "#260 PC-2 - after the screen lock passed on Change PIN: the new PIN 2468 twice, PIN changed."
+tags: [pr260]   # only via group-pincorrupt.sh
+# Needs PIN auto-submit (#257 on): the confirm goes in with no OK.
+---
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"   # lockSetPin
+    timeout: 15000
+- runFlow:
+    file: ../../subflows/pin.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: "Enter it again"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "2", D2: "4", D3: "6", D4: "8" }
+- extendedWaitUntil:
+    visible: ".*PIN changed\\..*"   # lockPinChanged
+    timeout: 10000
