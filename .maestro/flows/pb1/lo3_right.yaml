@@ -1,6 +1,9 @@
 appId: ${APP_ID}
 name: "PR 254 LO-3 - the right PIN turns the lock off: back on App lock, App lock is off., the switch off; no lock screen after the background or a cold start"
 tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never picks it up
+# Needs a build with PIN auto-submit (#257 on): a step before a snack uses
+# digits4 (no OK). On an older APK, or a v2 PIN carried over by upgrade_from,
+# that pad waits for OK and the snack check fails.
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
 - runFlow: ../../subflows/to_home.yaml

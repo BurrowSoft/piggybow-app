@@ -2,6 +2,9 @@ appId: ${APP_ID}
 name: "PR 248 PP-4 - on Change PIN after its wait: 1357, then 2468 twice, \"PIN changed.\" (the tap path still works)"
 tags: [pr248]   # only via group-pinpad.sh
 # Starts on Change PIN's current-PIN pad, counting; ends on the App lock page.
+# Needs a build with PIN auto-submit (#257 on): a step before a snack uses
+# digits4 (no OK). On an older APK, or a v2 PIN carried over by upgrade_from,
+# that pad waits for OK and the snack check fails.
 ---
 - assertVisible:
     id: pin-change-screen

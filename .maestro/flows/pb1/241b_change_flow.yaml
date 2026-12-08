@@ -2,6 +2,9 @@ appId: ${APP_ID}
 name: "PR 241 CP-2 - Change PIN 1357 → 2468: the current PIN first (no Forgot PIN), the new one twice, \"PIN changed.\", still unlocked; a cold start refuses 1357 and opens with 2468"
 tags: [pr241]   # only via group-241.sh: no shared tag, so a tag run never picks it up
 # Run by group-241.sh (en). A fresh install, the lock on with 1357.
+# Needs a build with PIN auto-submit (#257 on): a step before a snack uses
+# digits4 (no OK). On an older APK, or a v2 PIN carried over by upgrade_from,
+# that pad waits for OK and the snack check fails.
 ---
 - runFlow: ../../subflows/fresh_launch.yaml
 - runFlow: ../../subflows/to_home.yaml

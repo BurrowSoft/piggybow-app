@@ -5,6 +5,9 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
 # come in regex-escaped from the ARB: SETPIN (lockSetPin), CONFIRM
 # (lockConfirmPin), CURRENT (lockChangeCurrent), TITLE (lockOffTitle), DONE
 # (lockOffDone).
+# Needs a build with PIN auto-submit (#257 on): a step before a snack uses
+# digits4 (no OK). On an older APK, or a v2 PIN carried over by upgrade_from,
+# that pad waits for OK and the snack check fails.
 ---
 - runFlow: ../../subflows/launch_keep_locale.yaml
 - runFlow: ../../subflows/to_home.yaml
