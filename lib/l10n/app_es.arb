@@ -428,6 +428,8 @@
   "sumPlan": "Plan semanal",
   "sumByCategory": "Por categoría",
   "sumCategoryShare": "{amount} · {percent}",
+  "sumCategoryUnderOne": "<{percent}",
+  "sumCategoryUnderOneSpoken": "menos del {percent}",
   "sumCompareMore": "Un poco más que la semana pasada",
   "sumCompareLess": "Un poco menos que la semana pasada",
   "sumCompareSame": "Más o menos igual que la semana pasada",

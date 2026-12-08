@@ -188,8 +188,8 @@ void main() {
       saved: r'$50.00',
       categories: [
         ('home', 'Home & bills', r'$100.00 · 86%'),
-        ('food', 'Food & drinks', r'$12.50 · 10%'),
-        ('transport', 'Transport', r'$3.20 · 2%'),
+        ('food', 'Food & drinks', r'$12.50 · 11%'),
+        ('transport', 'Transport', r'$3.20 · 3%'),
       ],
       worth: '1 worth it · 1 not sure · 0 not really',
       plan: 77,
@@ -232,7 +232,7 @@ void main() {
         spent: r'$15.70',
         saved: r'$50.00',
         categories: [
-          ('food', 'Food & drinks', r'$12.50 · 79%'),
+          ('food', 'Food & drinks', r'$12.50 · 80%'),
           ('transport', 'Transport', r'$3.20 · 20%'),
         ],
         worth: '1 worth it · 1 not sure · 0 not really',
@@ -247,7 +247,7 @@ void main() {
         spent: r'$145.00',
         saved: r'$20.00',
         categories: [
-          ('home', 'Home & bills', r'$100.00 · 68%'),
+          ('home', 'Home & bills', r'$100.00 · 69%'),
           ('fun', 'Fun & going out', r'$45.00 · 31%'),
         ],
         worth: '0 worth it · 0 not sure · 1 not really',
@@ -312,4 +312,35 @@ void main() {
     expect(byId('sum-spent'), findsOneWidget);
     expect(byId('sum-worth'), findsNothing);
   });
+
+  testWidgets(
+    'a share under 1%: "<1%" on screen, "less than 1%" read aloud; the '
+    'shown percents add up to 100',
+    (tester) async {
+      await open(
+        tester,
+        seed: (app) async {
+          Future<void> spend(int minor, SpendCategory category) =>
+              app.journal.addEntry(
+                type: EntryType.spent,
+                amountMinor: minor,
+                currency: 'USD',
+                localDate: '2026-12-01',
+                category: category,
+              );
+          // Food: 1.00 of 201.00, about 0.5%.
+          await spend(20000, SpendCategory.home);
+          await spend(100, SpendCategory.food);
+        },
+      );
+      expect(textIn('sum-cat-home', r'$200.00 · 100%'), findsOneWidget);
+      expect(textIn('sum-cat-food', r'$1.00 · <1%'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(r'$1.00 · less than 1%'),
+        findsOneWidget,
+        reason: 'a screen reader never says "<"',
+      );
+      expect(textIn('sum-cat-food', r'$1.00 · 0%'), findsNothing);
+    },
+  );
 }

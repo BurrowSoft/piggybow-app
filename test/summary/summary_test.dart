@@ -51,10 +51,10 @@ void main() {
       expect(s.savedMinor, 5000);
       expect(s.categories, const [
         CategoryRow('home', 10000, 86),
-        CategoryRow('food', 1250, 10),
-        CategoryRow('transport', 320, 2),
+        CategoryRow('food', 1250, 11),
+        CategoryRow('transport', 320, 3),
       ]);
-      expect(s.categories.fold<int>(0, (t, r) => t + r.percent), 98);
+      expect(s.categories.fold<int>(0, (t, r) => t + r.percent), 100);
       expect([s.worth, s.notSure, s.notReally], [1, 1, 0]);
       expect(s.showWorth, isTrue);
       expect(s.planPercent, 77);
@@ -80,7 +80,7 @@ void main() {
       expect(s.label, 'December 2026');
       expect(s.spentMinor, 1570);
       expect(s.savedMinor, 5000);
-      expect(s.categories, const [CategoryRow('food', 1250, 79), CategoryRow('transport', 320, 20)]);
+      expect(s.categories, const [CategoryRow('food', 1250, 80), CategoryRow('transport', 320, 20)]);
       expect([s.worth, s.notSure, s.notReally], [1, 1, 0]);
       expect(s.planPercent, isNull, reason: 'week view only');
       expect(s.hasPrev, isTrue);
@@ -92,7 +92,7 @@ void main() {
       expect(s.label, 'November 2026');
       expect(s.spentMinor, 14500);
       expect(s.savedMinor, 2000);
-      expect(s.categories, const [CategoryRow('home', 10000, 68), CategoryRow('fun', 4500, 31)]);
+      expect(s.categories, const [CategoryRow('home', 10000, 69), CategoryRow('fun', 4500, 31)]);
       expect([s.worth, s.notSure, s.notReally], [0, 0, 1]);
       expect(s.hasPrev, isFalse);
       expect(s.hasNext, isTrue);
@@ -202,25 +202,106 @@ void main() {
       expect(s.categories, isEmpty);
     });
 
-    test('floored percents never total more than 100, and are exact past 2^53', () {
+    SummaryEntry spend(String category, int minor) =>
+        SummaryEntry(type: 'spent', amountMinor: minor, category: category, localDate: '2026-12-01');
+    int total(Summary s) => s.categories.fold<int>(0, (t, row) => t + row.percent);
+
+    test('largest remainder: floors of 38, 27, 19, 12 and 1 (97) become 100', () {
+      // Exact shares 38.8, 27.7, 19.6, 12.5 and 1.4: the 3 missing points go to
+      // the 3 largest remainders.
+      final s = run([
+        spend('home', 3880),
+        spend('food', 2770),
+        spend('groceries', 1960),
+        spend('transport', 1250),
+        spend('fun', 140),
+      ]);
+      expect(s.categories.map((r) => r.percent), [39, 28, 20, 12, 1]);
+      expect(total(s), 100);
+      expect(s.categories.where((r) => r.underOne), isEmpty);
+    });
+
+    test('three equal thirds: 34, 33, 33, the extra point first in display order', () {
+      final s = run([spend('home', 100), spend('fun', 100), spend('food', 100)]);
+      expect(s.categories, const [
+        CategoryRow('food', 100, 34),
+        CategoryRow('fun', 100, 33),
+        CategoryRow('home', 100, 33),
+      ]);
+    });
+
+    test('one category: 100', () {
+      expect(run([spend('gifts', 7)]).categories, const [CategoryRow('gifts', 7, 100)]);
+    });
+
+    test('shares under 1% show as "<1%" (percent 0); the rest add up to 100', () {
+      // 40.00 home, 30.01 food, then seven categories of 0.20 each: about
+      // 0.3% of 71.41 each.
+      final s = run([
+        spend('home', 4000),
+        spend('food', 3001),
+        for (final id in ['groceries', 'transport', 'shopping', 'fun', 'health', 'gifts', 'other']) spend(id, 20),
+      ]);
+      final under = s.categories.where((r) => r.underOne).toList();
+      expect(under.map((r) => r.id), ['fun', 'gifts', 'groceries', 'health', 'other', 'shopping', 'transport']);
+      expect(under.map((r) => r.percent).toSet(), {0});
+      // Exact 56.01 and 42.02: floors 56 and 42, the 2 missing points one each.
+      expect(s.categories.take(2), const [CategoryRow('home', 4000, 57), CategoryRow('food', 3001, 43)]);
+      expect(total(s), 100);
+      // Exactly 1% is not under 1%.
+      final one = run([spend('home', 99), spend('food', 1)]);
+      expect(one.categories, const [CategoryRow('home', 99, 99), CategoryRow('food', 1, 1)]);
+      expect(one.categories.last.underOne, isFalse);
+    });
+
+    test('more missing points than rows of 1% or more: round and round in remainder order', () {
+      // 30.00 and 20.00, then 150 categories of 0.50: 24% and 16% exactly,
+      // 150 × 0.4% under 1%, so 60 points to share between 2 rows.
+      final ids = ['big-a', 'big-b', for (var i = 0; i < 150; i++) 'tiny-${i.toString().padLeft(3, '0')}'];
+      final s = summarize(
+        period: periodContaining(PeriodKind.week, s1Today),
+        today: s1Today,
+        entries: [spend('big-a', 3000), spend('big-b', 2000), for (final id in ids.skip(2)) spend(id, 50)],
+        planMinor: null,
+        locale: 'en_US',
+        categoryLabel: (id) => id,
+      );
+      expect(s.categories.take(2), const [CategoryRow('big-a', 3000, 54), CategoryRow('big-b', 2000, 46)]);
+      expect(s.categories.skip(2).every((r) => r.underOne), isTrue);
+      expect(total(s), 100);
+    });
+
+    test('the shown percents add up to 100, never below the floor, the missing points spread evenly; exact past 2^53', () {
       final r = Random(33);
       for (var i = 0; i < 2000; i++) {
         final entries = [
           for (final id in labels.keys)
-            if (r.nextBool())
-              SummaryEntry(type: 'spent', amountMinor: 1 + r.nextInt(1 << 30) * 1000, category: id, localDate: '2026-12-01'),
+            if (r.nextBool()) spend(id, 1 + r.nextInt(1 << 30) * 1000),
         ];
         final s = run(entries);
-        final total = s.categories.fold<int>(0, (t, row) => t + row.percent);
-        expect(total, lessThanOrEqualTo(100));
-        if (entries.isNotEmpty) expect(total, greaterThan(100 - entries.length));
+        if (entries.isEmpty) {
+          expect(s.categories, isEmpty);
+          continue;
+        }
+        expect(total(s), 100, reason: '$entries');
+        final spent = BigInt.from(s.spentMinor);
+        int floor(CategoryRow row) => (BigInt.from(row.amountMinor) * BigInt.from(100) ~/ spent).toInt();
+        final shown = s.categories.where((row) => !row.underOne).toList();
+        final missing = 100 - shown.fold<int>(0, (t, row) => t + floor(row));
+        // One point each, and round again only if more are missing than rows.
+        final most = (missing + shown.length - 1) ~/ shown.length;
+        for (final row in s.categories) {
+          expect(row.underOne, BigInt.from(row.amountMinor) * BigInt.from(100) < spent, reason: '$row');
+          if (row.underOne) continue;
+          expect(row.percent - floor(row), inInclusiveRange(0, most), reason: '$row of ${s.spentMinor}');
+        }
       }
       final huge = run([
-        for (var i = 0; i < 9000; i++)
-          const SummaryEntry(type: 'spent', amountMinor: 999999999999, category: 'home', localDate: '2026-12-01'),
-        const SummaryEntry(type: 'spent', amountMinor: 999999999999, category: 'food', localDate: '2026-12-01'),
+        for (var i = 0; i < 9000; i++) spend('home', 999999999999),
+        spend('food', 999999999999),
       ]);
-      expect(huge.categories.map((r) => r.percent), [99, 0]);
+      expect(huge.categories.map((r) => r.percent), [100, 0]);
+      expect(huge.categories.map((r) => r.underOne), [false, true]);
     });
   });
 }

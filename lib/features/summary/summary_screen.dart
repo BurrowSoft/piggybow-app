@@ -635,7 +635,8 @@ class _PlansCard extends StatelessWidget {
 }
 
 /// Spending by category, largest first: each with its total and its whole
-/// share of the period's spending; the bars are scaled to the largest.
+/// share of the period's spending (adding up to 100; "<1%" under 1%); the bars
+/// are scaled to the largest.
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.rows,
@@ -677,15 +678,33 @@ class _CategoryCard extends StatelessWidget {
                   runSpacing: 2,
                   children: [
                     Text(label(row.id), style: theme.textTheme.bodyMedium),
-                    _Amount(
-                      // The floored whole percent, formatted for the locale;
-                      // the double is for display only (decision 52).
-                      l10n.sumCategoryShare(
-                        money(row.amountMinor),
-                        percent.format(row.percent / 100),
+                    if (row.underOne)
+                      // Under 1%: "<1%" on screen, "less than 1%" read aloud.
+                      Semantics(
+                        label: l10n.sumCategoryShare(
+                          money(row.amountMinor),
+                          l10n.sumCategoryUnderOneSpoken(percent.format(0.01)),
+                        ),
+                        child: ExcludeSemantics(
+                          child: _Amount(
+                            l10n.sumCategoryShare(
+                              money(row.amountMinor),
+                              l10n.sumCategoryUnderOne(percent.format(0.01)),
+                            ),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      )
+                    else
+                      _Amount(
+                        // The whole percent (largest remainder), formatted for
+                        // the locale; the double is for display only.
+                        l10n.sumCategoryShare(
+                          money(row.amountMinor),
+                          percent.format(row.percent / 100),
+                        ),
+                        style: theme.textTheme.bodyMedium,
                       ),
-                      style: theme.textTheme.bodyMedium,
-                    ),
                   ],
                 ),
                 const SizedBox(height: 4),

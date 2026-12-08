@@ -1,5 +1,6 @@
 // The Summary's numbers for one week (Monday to Sunday) or one calendar month (plan §3.7,
-// decision 29): totals, the category rows with floored whole percents, the worth counts, the
+// decision 29): totals, the category rows with whole percents that add up to 100 (largest
+// remainder; a share under 1% shows as "<1%"), the worth counts, the
 // plan bar (current week only), the period's label and whether the arrows can move.
 //
 // All maths is integers. Local dates are "YYYY-MM-DD" strings, so they compare as text.
@@ -72,13 +73,18 @@ class SummaryEntry {
   final String localDate;
 }
 
-/// A "By category" row: the category's spends in the period and its floored whole percent.
+/// A "By category" row: the category's spends in the period and its whole percent, by
+/// largest remainder (see [summarize]); 0 for a share under 1% ([underOne]).
 class CategoryRow {
   const CategoryRow(this.id, this.amountMinor, this.percent);
 
   final String id;
   final int amountMinor;
   final int percent;
+
+  /// Spends whose exact share is under 1%: shown as "<1%", counted as 0. Every
+  /// share of 1% or more gets a percent of at least 1, so 0 says this alone.
+  bool get underOne => percent == 0 && amountMinor > 0;
 
   @override
   bool operator ==(Object other) =>
@@ -200,6 +206,53 @@ String periodLabel(Period p, String today, String locale) {
 int _floorPercent(int part, int whole) =>
     (BigInt.from(part) * BigInt.from(100) ~/ BigInt.from(whole)).toInt();
 
+/// Whole percents of [whole] for [parts] (in display order), by largest
+/// remainder, in exact integers (BigInt: right past 2^53).
+///
+/// A part under 1% of [whole] (part × 100 < whole) gets 0: the screen shows it
+/// as "<1%", so no small share is ever rounded up to look bigger. The others
+/// start at their floor, and the points still missing to the categorised total
+/// (100 when every spend has a category) go one each to the largest remainders;
+/// equal remainders go by display order. Only with about 100 or more tiny
+/// categories can the missing points outnumber the rows of 1% or more: then
+/// they go round and round in the same order until none is left.
+List<int> _sharePercents(List<int> parts, int whole) {
+  if (whole == 0) return [for (final _ in parts) 0];
+  final w = BigInt.from(whole);
+  final hundred = BigInt.from(100);
+  final percents = <int>[];
+  final remainders = <BigInt>[];
+  final big = <int>[];
+  var categorised = BigInt.zero;
+  for (final (i, part) in parts.indexed) {
+    final scaled = BigInt.from(part) * hundred;
+    categorised += BigInt.from(part);
+    if (scaled < w) {
+      percents.add(0);
+      remainders.add(BigInt.zero);
+    } else {
+      percents.add((scaled ~/ w).toInt());
+      remainders.add(scaled.remainder(w));
+      big.add(i);
+    }
+  }
+  if (big.isEmpty) return percents;
+  var missing = (categorised * hundred ~/ w).toInt() - percents.fold<int>(0, (t, p) => t + p);
+  // Largest remainder first; equal remainders in display order.
+  final byRemainder = [...big]..sort((a, b) {
+      final c = remainders[b].compareTo(remainders[a]);
+      return c != 0 ? c : a.compareTo(b);
+    });
+  while (missing > 0) {
+    for (final i in byRemainder) {
+      if (missing == 0) break;
+      percents[i]++;
+      missing--;
+    }
+  }
+  return percents;
+}
+
 /// Everything the Summary shows for [period]. [today] is the phone's local date, read live.
 Summary summarize({
   required Period period,
@@ -254,15 +307,16 @@ Summary summarize({
     }
   }
 
-  final rows = [
-    for (final MapEntry(:key, :value) in byCategory.entries)
-      CategoryRow(key, value, spent == 0 ? 0 : _floorPercent(value, spent)),
-  ]..sort((a, b) {
-      final byAmount = b.amountMinor.compareTo(a.amountMinor);
+  final order = [...byCategory.entries]..sort((a, b) {
+      final byAmount = b.value.compareTo(a.value);
       if (byAmount != 0) return byAmount;
-      final byLabel = categoryLabel(a.id).toLowerCase().compareTo(categoryLabel(b.id).toLowerCase());
-      return byLabel != 0 ? byLabel : a.id.compareTo(b.id);
+      final byLabel = categoryLabel(a.key).toLowerCase().compareTo(categoryLabel(b.key).toLowerCase());
+      return byLabel != 0 ? byLabel : a.key.compareTo(b.key);
     });
+  final percents = _sharePercents([for (final e in order) e.value], spent);
+  final rows = [
+    for (final (i, e) in order.indexed) CategoryRow(e.key, e.value, percents[i]),
+  ];
 
   final current = periodContaining(period.kind, today);
   final plan = planMinor;
