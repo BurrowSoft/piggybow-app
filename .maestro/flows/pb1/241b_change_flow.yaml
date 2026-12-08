@@ -25,8 +25,8 @@ tags: [pr241]   # only via group-241.sh: no shared tag, so a tag run never picks
 - extendedWaitUntil:
     visible: "Enter it again"   # lockConfirmPin
     timeout: 10000
-- runFlow:
-    file: ../../subflows/pin.yaml
+- runFlow:                                    # auto-submits: no OK. (pin.yaml's OK check takes
+    file: ../../subflows/digits4.yaml         # ~7 s once the pad has left: the snack goes)
     env: { D1: "2", D2: "4", D3: "6", D4: "8" }
 - extendedWaitUntil:
     visible: ".*PIN changed\\..*"   # lockPinChanged
