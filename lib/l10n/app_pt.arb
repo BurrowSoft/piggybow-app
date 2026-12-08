@@ -360,7 +360,7 @@
   "outfitPartyHat": "Chapéu de festa",
   "outfitSantaHat": "Gorro de Papai Noel",
   "outfitComesBack": "Nenhum por enquanto · {outfitId, select, sunglasses{{outfit} voltam com o Plus} other{{outfit} volta com o Plus}}",
-  "outfitMore": "Mais visuais chegam com as atualizações do app. 🐷",
+  "outfitMore": "Mais visuais chegam com as atualizações do app.",
   "pigNameTitle": "Nome do seu porquinho",
   "pigNameHint": "Por exemplo, Mochi",
   "themeSystem": "Igual ao aparelho",

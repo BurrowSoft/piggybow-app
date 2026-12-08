@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/clock.dart';
+import 'package:piggybow/features/pig/pig_view.dart';
 import 'package:piggybow/features/plus/fake_plus_store.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/plus/plus_store.dart';
@@ -125,8 +127,30 @@ void main() {
   ) async {
     await open(tester);
     await openSheet(tester);
-    expect(textIn('outfit-more', en.outfitMore), findsOneWidget);
-    expect(en.outfitMore, 'More outfits arrive with app updates. 🐷');
+    expect(
+      find.descendant(
+        of: byId('outfit-more'),
+        matching: find.textContaining(en.outfitMore),
+      ),
+      findsOneWidget,
+    );
+    expect(en.outfitMore, 'More outfits arrive with app updates.');
+    // Our own pig after it, decorative: the line reads as the sentence.
+    expect(
+      find.descendant(of: byId('outfit-more'), matching: find.byType(PigView)),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: find.descendant(
+          of: byId('outfit-more'),
+          matching: find.byType(PigView),
+        ),
+        matching: find.byType(ExcludeSemantics),
+      ),
+      findsWidgets,
+      reason: 'decorative',
+    );
     final line = tester.getRect(byId('outfit-more'));
     for (final id in ['none', 'scarf', 'beanie', 'bow', 'sunglasses',
         'party_hat']) {
@@ -141,6 +165,44 @@ void main() {
     await tester.tapId('outfit-more');
     await tester.pumpAndSettle();
     expect(byId('outfit-sheet'), findsOneWidget);
+  });
+
+  testWidgets('320 dp, text ×2: the line wraps, and the pig stays on the '
+      'last line, after the last word, never alone', (tester) async {
+    await open(tester);
+    // After open(), which sets a 360 dp phone.
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(320 * 3, 780 * 3);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await openSheet(tester);
+    await tester.revealId('outfit-more');
+    await tester.pumpAndSettle();
+    final para = tester.renderObject<RenderParagraph>(
+      find.descendant(of: byId('outfit-more'), matching: find.byType(RichText)),
+    );
+    final text = para.text.toPlainText();
+    final end = text.indexOf(en.outfitMore) + en.outfitMore.length;
+    final word = text.lastIndexOf(' ', end) + 1;
+    final first = para.getBoxesForSelection(
+      const TextSelection(baseOffset: 0, extentOffset: 1),
+    ).single;
+    final last = para.getBoxesForSelection(
+      TextSelection(baseOffset: word, extentOffset: end),
+    ).last;
+    expect(last.top, greaterThan(first.top), reason: 'it wraps here');
+    final pig = tester.getRect(
+      find.descendant(of: byId('outfit-more'), matching: find.byType(PigView)),
+    );
+    final lastWord = MatrixUtils.transformRect(
+      para.getTransformTo(null),
+      last.toRect(),
+    );
+    expect(pig.center.dy, inInclusiveRange(lastWord.top, lastWord.bottom),
+        reason: 'on the last word\'s line');
+    expect(pig.left, greaterThanOrEqualTo(lastWord.right),
+        reason: 'after the last word');
   });
 
   testWidgets('without Plus on, an outfit opens the paywall; None stays',
