@@ -206,8 +206,14 @@ void main() {
     expect(http.paths, isEmpty);
   });
 
-  test("off, or not offered: the day's static tip, and nothing is sent", () async {
+  test("off: the day's static tip, and no summary is sent", () async {
     expect(await tips().tipFor('2026-12-02'), staticToday);
+    expect(http.paths, isEmpty);
+  });
+
+  // Its own test, so no earlier ask of the day stops it before the gate:
+  // the once-a-day check comes after it.
+  test("not offered (on, the app in another language): the day's static tip, and no summary is sent", () async {
     final on = await turnedOn();
     language = 'th';
     expect(await on.tipFor('2026-12-02'), staticToday);
