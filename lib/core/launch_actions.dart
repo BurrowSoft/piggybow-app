@@ -8,7 +8,7 @@ import 'device.dart';
 /// hands the Add over without opening the app, so it can wait for the next
 /// time the person opens it, possibly hours later: once older than this, it
 /// opens nothing (no sheet, no move to Home).
-const voiceAddFreshFor = Duration(minutes: 2);
+const voiceAddFreshFor = Duration(minutes: 10);
 
 /// The home-screen shortcut and widget (Android), and Siri's "Add a spend
 /// in Piggybow" (iOS, AddSpendIntent.swift): "Add a spend" starts the app,

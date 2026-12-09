@@ -166,12 +166,12 @@ void main() {
       });
     }
 
-    test("voice: an Add older than voiceAddFreshFor opens nothing, amount and all; up to it, as before", () async {
+    test("voice: an Add older than 10 minutes opens nothing, amount and all; up to it, as before", () async {
       final asked = DateTime.utc(2026, 12, 9, 8);
       for (final (waited, opens) in [
         (Duration.zero, true),
-        (voiceAddFreshFor, true),
-        (voiceAddFreshFor + const Duration(milliseconds: 1), false),
+        (const Duration(minutes: 10), true),
+        (const Duration(minutes: 10, milliseconds: 1), false),
         (const Duration(hours: 5), false),
       ]) {
         answer(voiceAddSpendAction, '12,50', askedAt: asked.millisecondsSinceEpoch);
