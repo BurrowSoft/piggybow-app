@@ -40,18 +40,8 @@ void main() {
     return lock;
   }
 
-  /// How many digits the dots show (their label: the count).
-  String dots(WidgetTester tester) => tester
-      .widget<Semantics>(
-        find.descendant(
-          of: byId('pin-dots'),
-          matching: find.byWidgetPredicate(
-            (w) => w is Semantics && w.properties.label != null,
-          ),
-        ),
-      )
-      .properties
-      .label!;
+  /// How many digits the dots show: the count their label starts with.
+  String dots(WidgetTester tester) => pinDotsHeld(tester);
 
   const digits = [
     LogicalKeyboardKey.digit0,

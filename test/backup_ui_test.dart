@@ -152,6 +152,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final app = TestApp();
     await app.pump(tester, location: MeRoutes.backup);
+    expect(byId('backup-show'), findsOneWidget);
     final eye = find.descendant(of: byId('backup-show'), matching: find.byType(IconButton));
     final field = find.descendant(of: byId('backup-password'), matching: find.byType(EditableText));
     expect(tester.getSemantics(eye).id, isNot(tester.getSemantics(field).id), reason: 'not folded into the field');
@@ -160,8 +161,9 @@ void main() {
       isSemantics(tooltip: l10n.backupShowPassword, isButton: true, isFocusable: true, hasTapAction: true),
     );
     expect(tester.getSemantics(field).label, isNot(contains(l10n.backupShowPassword)));
-    // What TalkBack's double tap does.
-    tester.semantics.tap(find.semantics.byPredicate((n) => n.tooltip == l10n.backupShowPassword));
+    // What TalkBack's double tap does, on the eye's own node.
+    final eyeId = tester.getSemantics(eye).id;
+    tester.semantics.tap(find.semantics.byPredicate((n) => n.id == eyeId));
     await tester.pump();
     expect(
       tester.getSemantics(eye),
