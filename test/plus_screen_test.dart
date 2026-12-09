@@ -162,9 +162,10 @@ void main() {
     expect(find.text('Cancel anytime in the App Store.'), findsNothing);
     // Where the price shows, the renewal under it (Apple 3.1.2).
     expectRenewsUnder(tester, 'plus-plan-yearly-trial');
-    // No link before its page is live.
-    expect(byId('plus-terms'), findsNothing);
-    expect(byId('plus-privacy'), findsNothing);
+    // Start shows only with both legal links (withPlus has them); without
+    // them, the "neither link" tests below.
+    expect(byId('plus-terms'), findsOneWidget);
+    expect(byId('plus-privacy'), findsOneWidget);
   });
 
   testWidgets('no free week offered: the yearly price line, and its own Start', (
