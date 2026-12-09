@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "GS-4 control - from a fresh start, with no goal, the first save: \"Your first save. Your rainbow has begun.\" (124c's first step only; shot gs-ctl-first-save)"
+tags: [gs]   # only via group-gs.sh
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-saved
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "20", EXPECT: ".*20.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible: "(?s).*Your first save\\. Your rainbow has begun\\..*"
+    timeout: 10000
+- takeScreenshot: gs-ctl-first-save

@@ -12,7 +12,7 @@
 #   GS-3  the first save, to a goal that began with 20: Home's pig says the ordinary
 #         save line ("Into the rainbow it goes!"), never "Your first save. …"
 #   GS-4  control: with no goal, the first save still gets "Your first save. …"
-#         (flow 124c, from a fresh start: its first two steps)
+#         (gs_first_save: 124c's first step only, from a fresh start)
 # On master (before the fix) GS-1..GS-3 fail: the celebration says $100.00, the
 # list has no Already saved row, and the pig says the first-save line.
 . "$(dirname "$0")/lib.sh"
@@ -26,21 +26,28 @@ trap cleanup EXIT
 install_verify || exit $?
 dumpx(){ rm -f "$OUT/$1.xml"; A shell uiautomator dump /sdcard/gs.xml >/dev/null 2>&1; A pull /sdcard/gs.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/gs.xml; [ -s "$OUT/$1.xml" ] && grep -q "<hierarchy" "$OUT/$1.xml"; }
 # saves <tag>: the labels (content-desc, else text) of the nodes from the "Saves" header
-# down, in screen order (top, then left), each with its new lines as " / ", joined by " | "
+# down, in screen order (top, then left), each with its new lines as " / ", joined by " | ".
+# With the header scrolled off the top (3 rows at a small screen or large text), from the
+# first save row instead (a "+$" amount, or a row's own "Saved" / "Already saved" title);
+# which way was used goes to $OUT/<tag>.xml.mode and the log.
 saves(){
   dumpx "$1" || { echo "NO DUMP"; return; }
   perl -CSD -e '
     local $/; my $x = <>; my @n;
-    while ($x =~ /<node ([^>]*?)\/?>/g) { my $a = $1;
+    while ($x =~ /<node ([^>]*?)\/?>/g) { my $a = " $1";   # a leading space: every attribute, the first too, is " name="
       my ($t) = $a =~ / text="([^"]*)"/; my ($d) = $a =~ / content-desc="([^"]*)"/;
       my ($l, $tp) = $a =~ / bounds="\[(\d+),(\d+)\]/;
       my $s = length($d // "") ? $d : ($t // ""); next unless length $s;
       for ($s) { s/&#10;|\n/ \/ /g; s/&amp;/&/g; s/&apos;/\x27/g; s/&quot;/"/g; }
       push @n, [$tp, $l, $s]; }
     @n = sort { $a->[0] <=> $b->[0] || $a->[1] <=> $b->[1] } @n;
-    my $on = 0; my @o;
+    my $on = 0; my @o; my $mode = "header";
     for (@n) { if (!$on) { $on = 1 if $_->[2] eq "Saves"; next } push @o, $_->[2] }
-    print $on ? join(" | ", @o) : "NO SAVES HEADER";' "$OUT/$1.xml"
+    if (!$on) { $mode = "no header on screen: from the first save row";
+      for (@n) { $on = 1 if !$on && $_->[2] =~ /\+\$|^(Saved|Already saved)( \/ |$)/; push @o, $_->[2] if $on } }
+    open my $m, ">", "$ARGV.mode"; print $m $mode; close $m;
+    print $on ? join(" | ", @o) : "NO SAVES ROWS";' "$OUT/$1.xml"
+  echo "$(stamp) saves $1: $(cat "$OUT/$1.xml.mode" 2>/dev/null)" >&2
 }
 # want <seq> <ERE>: the sequence matches, and "Already saved" with +$20.00 is the list's last money
 want(){ printf '%s' "$1" | grep -qE "$2" && ! printf '%s' "$1" | sed -E 's/.*Already saved[^+]*[+][$][0-9.,]+//' | grep -q '+\$' ; }
@@ -84,5 +91,5 @@ else
   else row GS-2 FAIL "not as wanted:$G2E as wanted:${G2:- none}"; fi
 fi
 # GS-4, the control: the plain first save, from a fresh start
-if MF_NAME=gs-ctl mf flows/pb1/124c_milestones.yaml; then row GS-4 PASS "control: with no goal, the first save still says 'Your first save. Your rainbow has begun.' (flow 124c, shot 124c-first-save)"
-else row GS-4 FAIL "control: flow 124c (the first save with no goal, or its later steps: the step is in its log)"; fi
+if MF_NAME=gs-ctl mf flows/pb1/gs_first_save.yaml; then row GS-4 PASS "control: with no goal, the first save still says 'Your first save. Your rainbow has begun.' (gs_first_save, shot gs-ctl-first-save)"
+else row GS-4 FAIL "control: gs_first_save (the first save with no goal: the step is in its log)"; fi
