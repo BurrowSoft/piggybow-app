@@ -89,7 +89,7 @@ setclock "$M1" 12:00:00
 if MF_NAME=ro2 mf flows/pb1/ro2_catch_up.yaml; then
   C=$(ro_count ro2)
   if [ "$C" = "entries=2 repeats=1" ]; then
-    row RO-2 PASS "flow ro2: a month on, 'Added from your repeats'; Timeline row in Coffee runs, 'Repeats every month'; journal: $C"
+    row RO-2 PASS "flow ro2: a month on, 'Added from your repeats'; Timeline shows a Coffee runs row marked repeating (RO-1's own may match it too); the journal proves the added one: $C"
   else row RO-2 FAIL "flow ro2 passed but the journal says: $C (want entries=2 repeats=1)"; fi
 else row RO-2 FAIL "flow ro2"; fi
 

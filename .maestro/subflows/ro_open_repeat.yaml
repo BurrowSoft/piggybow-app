@@ -25,7 +25,10 @@ appId: ${APP_ID}
     visible:
       id: repeat-screen
     timeout: 10000
-- assertVisible: "Coffee runs"                       # the title (before any scroll)
+- assertVisible:                                     # the title: above the amount, so never the grid's cell (below it)
+    text: "Coffee runs"
+    above:
+      id: repeat-amount
 - takeScreenshot: ro-repeat-page-top
 - runFlow:
     file: reveal.yaml
