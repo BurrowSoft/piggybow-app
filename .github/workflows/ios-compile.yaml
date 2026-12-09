@@ -17,8 +17,8 @@ name: iOS compile
 #
 # Runs on a PR that touches ios/, lib/ (Dart that could bring encryption
 # in), pubspec.yaml, pubspec.lock, the Flutter action, the Swift test or the
-# files it reads (test/swift/, test/contracts/, test/fixtures/backup/) or
-# this file, and by
+# files it reads (test/swift/, test/contracts/, test/fixtures/backup/), the release
+# scripts it runs (tool/release/) or this file, and by
 # hand: on its own commit, or on a given commit (sha), which is then the one
 # compiled while this workflow and its action come from their own commit
 # (ci/).
@@ -33,6 +33,7 @@ on:
       - "test/swift/**"
       - "test/contracts/**"
       - "test/fixtures/backup/**"
+      - "tool/release/**"
       - .github/workflows/ios-compile.yaml
   workflow_dispatch:
     inputs:
@@ -105,6 +106,11 @@ jobs:
           "$RUNNER_TEMP/backup-crypto-core-test"
       - uses: ./ci/.github/actions/flutter
       - run: flutter pub get --enforce-lockfile
+      # Flutter links every plugin into the iPhone app, dev dependencies
+      # included (Android leaves them out itself), so a release build drops
+      # them first: the same step as codemagic.yaml's builds.
+      - name: Leave the dev dependencies out (release)
+        run: bash tool/release/drop_dev_dependencies.sh
       - name: Compile (release, unsigned)
         run: |
           set -euo pipefail
@@ -142,3 +148,7 @@ jobs:
             exit 1
           fi
           echo "package:cryptography: not in the binary"
+      # No dev-dependency plugin in the app: not in the registrant, the Swift
+      # package of plugins or the binary (integration_test's by class name).
+      - name: No dev-dependency plugin in the app
+        run: bash tool/release/check_no_dev_plugins_ios.sh build/ios/iphoneos/Runner.app
