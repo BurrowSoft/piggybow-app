@@ -250,6 +250,10 @@ jobs:
           M=build/app/outputs/mapping/prodRelease/mapping.txt
           test -s "$M" || { echo "no R8 mapping at $M" >&2; exit 1; }
           echo "mapping.txt: $(wc -c < "$M") bytes"
+      # Flutter leaves dev-dependency plugins (integration_test) out of Android
+      # release builds itself: checked on the registrant and R8's mapping.
+      - name: No dev-dependency plugin in the AAB
+        run: bash tool/release/check_no_dev_plugins_android.sh build/app/outputs/mapping/prodRelease/mapping.txt
       # The one artifact any workflow keeps (the repo is public): the AAB for the
       # owner's upload, for 3 days. The reports above stay in the log; the
       # universal APK and the mapping are never uploaded.

@@ -34,6 +34,106 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #262 Summary: category percents by largest remainder; "<1%" under 1% — f6de1ffb — 🟢 — 2026-12-09 03:37 UTC
+Build: debug built in the job from f6de1ffb, the merge of d51a80c0 on master ad7f9db6 (`APK sha256 a613caba78d85346cedb3b7d0d922f0857b90d3cd824f0dddb5e66024cdfc0c0`); the control: debug from ad7f9db6, master before this PR (`APK sha256 9d104ed9edb6d9e9caea00607d16677cb4e34aea35f5c4bcbecb3ea65ec0870f`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC, en-US and de-DE
+Rows: `group-sumpct.sh` (run 48218659212, flows tests/retro 9adaf997), `END: 5 pass, 0 fail`. Each share is read from the screen's accessibility tree by `sp_read.pl` and compared with values worked out by hand from the PR's code. A row under 1% must carry only the spoken label ("less than 1%" / "weniger als 1 %"); a "<1%" or "· 0%" node in the tree fails it
+| Row / check | Result | Notes |
+|---|---|---|
+| SP-0: master's APK, en (control) | 🟢 | the old rounding down, so the check can see the change: A 33/33/33, B 50/48/0/0/0, D 33/33/33, C 86/10/2 |
+| SP-3: C (home 100, food 12.50, transport 3.20), master's journal kept over the update | 🟢 | 86 / 11 / 3 in en and de (master: 86 / 10 / 2) |
+| SP-1: A (three spends of 10) | 🟢 | 33 / 33 / 33 in en and de |
+| SP-2: B (food 50.50, groceries 48, three of 0.50) | 🟢 | food 51, groceries 48; the three small rows read "less than 1%" / "weniger als 1 %", with no "0%" and no "<" text in the tree. On screen (shots sp-b-en, sp-b-de): "$0.50 · <1%" and "0,50 $ · <1 %" (a no-break space), each with a short bar |
+| SP-4: D (food 10, groceries 10, transport 9.95) | 🟢 | 33 / 33 / 33 in en and de: the two equal amounts get their points together |
+History: none; f6de1ffb 🟢 (PR comment 7539447969).
+
+### #260 Forgot PIN on Change PIN and Turn off when the saved PIN can't be read — d1571ca0 — 🟢 — 2026-12-08 22:21 UTC
+Build: debug built in the job from d1571ca0 (`APK sha256 1ecefd873fcd07d82f50c1ed266d99518fdaa5100ff2d73b7fb40a63032dab4e`) · Device: CI emulator, Android 14, zone UTC; device screen lock PIN set and fingerprint 1 enrolled by the harness
+Rows: `group-pincorrupt.sh` (run 48171439165, flows tests/retro d104312e), `END: 5 pass, 0 fail`. The damage is made on the device with no app change: with the app stopped, in the secure-storage plugin's prefs file, the saved PIN's ciphertext is replaced by another of the app's values (one key, no associated data), read back byte-equal. The app decrypts it to something that is not a PIN
+| Row / check | Result | Notes |
+|---|---|---|
+| PC-0: a good PIN (control) | 🟢 | no Forgot PIN on Change PIN; a wrong PIN reads the plain "Wrong PIN. Try again.", no "can't be read" |
+| PC-1: Change PIN with the damaged PIN | 🟢 | "Your saved PIN can't be read." and "Forgot PIN?" |
+| PC-2: Forgot PIN → the phone's screen lock → a new PIN | 🟢 | in by fingerprint; new PIN 2468; after a cold start 2468 submits itself and opens the app |
+| PC-3: Turn off app lock with the damaged PIN | 🟢 | "can't be read" and "Forgot PIN?"; Forgot → the system prompt → the phone's PIN: the lock off; no lock screen on the next cold start |
+| PC-4: Change PIN → Forgot → Erase | 🟢 | ends on onboarding with no lock screen: none in the dumps (0 before the wipe, 2 on onboarding) and none in the screen recording's 22 frames (0–5.9 s, one per screen change), each looked at |
+Runs not counted: 48167333324, 3/2: PC-2 and PC-4 stopped on the harness (the lock screen's fingerprint prompt hides the app's own tree); the flow now waits for either. Seen, not a fail: during the in-app erase (about 1 s) Change PIN still shows "can't be read" with no progress sign.
+History: none on the app; d1571ca0 🟢 (PR comment 7533123243).
+
+### #259 Back to Categories, Back to Me on the pages with two ways in — cde2fbe4 — 🟢 — 2026-12-08 22:10 UTC
+Build: staging debug (kind plus-owned) built in the job from cde2fbe4 (`APK sha256 40bf138232a9a9eeab2950897e1ff0714e3d4a6aa038f96fd19d21df10d13692`); the control: the same kind from af92baae, master before this PR (`APK sha256 8e6b8d54c85eef50e7e424b831219cfe372410c7bb50371f0b663d1cd5d7c7d8`), installed first, then upgraded to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-backmulti.sh` (run 48170202456, flows tests/retro 3336e019), `END: 7 pass, 0 fail`
+| Row / check | Result | Notes |
+|---|---|---|
+| BM-0: master's APK (control) | 🟢 | the plain arrow, no round back with a label |
+| BM-1: Categories → + New | 🟢 | the round back reads "Back to Categories" and returns there |
+| BM-2: Categories → a category | 🟢 | "Back to Categories", and returns there |
+| BM-3: Me → Currency | 🟢 | "Back to Me", and returns there |
+| BM-4 / BM-5: the Add sheet → a new category, → currency | 🟢 | the plain "Back" kept, back to the sheet |
+| BM-6: onboarding → currency | 🟢 | the plain "Back" kept |
+Runs not counted: 48166543287, 6/1: BM-4 stopped on the harness (back leaves the sheet scrolled to Add category, the amount above the fold); the flow now waits for Add category.
+History: none on the app; cde2fbe4 🟢 (PR comment 7532845156).
+
+### #257 PIN auto-submit: check the PIN at its last digit — 2ac7db86 — 🟢 — 2026-12-08 18:16 UTC
+Build: debug built in the job from 2ac7db86 (`APK sha256 f7891fd7f9190ae3bb7cf73518e878a3884437bbb0a3136c602183d9e25729e1`); the control: debug from ddd7676c, master before this PR (`APK sha256 e12fd49304d6eb1b6cfdd0263a72ed72c85b769dde7af58da2d41a58a7e5fb7b`), installed first, then upgraded to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-autosubmit.sh` (run 48120896094, flows tests/retro 395fd722), `END: 11 pass, 0 fail`; `group-241.sh` again on the head (run 48120788341), `END: 9 pass, 0 fail`
+| Row / check | Result | Notes |
+|---|---|---|
+| AS-0: master's APK (control) | 🟢 | 1357 with no OK: 3 s later still the lock screen, dots 4; OK opened (the old behaviour) |
+| AS-1: the lock screen | 🟢 | 1357 with no OK: the lock screen gone within 3 s |
+| AS-2: three digits | 🟢 | 1, 3, 5: 3 s later still the lock screen, dots 3, no "Wrong PIN"; the 7 then opened |
+| AS-3: wrong PINs and the wait | 🟢 | 2468 with no OK 4 times: each "Wrong PIN. Try again.", dots 0, counted once; the 5th: the countdown, digits in it ignored; after it 1357 with no OK opened |
+| AS-4: typing on during the check | 🟢 | 2, 4, 6, 8, 9, 9 in 382 ms by adb: "Wrong PIN. Try again." and the dots at 0; the 9s typed during the check are ignored |
+| AS-5 / AS-6: Change PIN | 🟢 | the current PIN with no OK goes to the new PIN; the new PIN's first entry still needs OK (a 4–6 digit choice); the confirm submits itself: "PIN changed."; after a cold start the new PIN with no OK opened |
+| AS-7: a mismatch | 🟢 | "The PINs don't match", back to the first entry; nothing saved |
+| AS-8: Turn off app lock | 🟢 | 1357 with no OK: the lock off; no lock screen on a cold start |
+| AS-9: a PIN saved by master | 🟢 | the head on top of master: OK needed once (6 circles); after a cold start 1357 with no OK opened (4 circles; shots as9-v2-pad, as9-v3-pad) |
+| AS-10: keys and the keyboard | 🟢 | all 12 keys clickable and labelled; a hardware keyboard's 1, 3, 5, 7 with no Enter opened the app |
+| group-241 on the head | 🟢 | Change PIN as before, CP-1 … CP-8 |
+Runs not counted: group-241 48082036000, 5/4: the harness tapped OK after the pad had gone, so the message was over before it was read; the flows now read it after the 4th digit.
+History: none on the app; 2ac7db86 🟢 (PR comment 7526537808).
+
+### #254 Turning App lock off asks for the PIN, or the fingerprint or face — e8416229 — 🟢 (landed as ddd7676c) — 2026-12-08 12:26 UTC
+Build: debug built in the job from e8416229 (`APK sha256 bcca9ff3f5671d808d8325bfdf8ea98d2f7ed959c628f5c81d4e8b4c73cb4b8d`); the control: debug from e561cc87, master before this PR (`APK sha256 9a78ad1a52615790e86f942d9fb23e3446ba13e714e714611119536e4c2cc465`), installed first, then upgraded to the head · Device: CI emulator, Android 14, zone UTC; device screen lock PIN set and fingerprint 1 enrolled by the harness
+Rows: `group-lockoff.sh` (run 48053316669, flows tests/retro 27c6987d), `END: 13 pass, 0 fail`
+| Row / check | Result | Notes |
+|---|---|---|
+| LO-0: master's APK (control) | 🟢 | the switch turns the lock off at once |
+| LO-1: the switch tapped off | 🟢 | the "Turn off app lock" page: "Enter your current PIN", no Forgot PIN, no fingerprint button (fingerprint off) |
+| LO-11: the page's accessibility tree | 🟢 | all 12 keys clickable, enabled, labelled; the back reads "Back to App lock" |
+| LO-2: a wrong PIN | 🟢 | "Wrong PIN. Try again."; Back: the switch still on; the lock screen on a cold start |
+| LO-3: the right PIN | 🟢 | "App lock is off.", the switch off, no Change PIN row; no lock screen after the background or a cold start |
+| LO-4: back | 🟢 | the arrow and Android back: the switch on, the lock screen still comes |
+| LO-5: the wait | 🟢 | 5 wrong PINs start the wait (the 5th at 12:09:12.13, the countdown at :14.66); it holds after Back and on the lock screen, where 1, 3, 5 and 7 typed in it each left the dots at 0 (OK at :41.84); after it 1357 opened, the switch still on |
+| LO-6: wrong PINs count across screens | 🟢 | 3 wrong here, then the lock screen's 5th starts the wait |
+| LO-7: Lock after | 🟢 | changed at once, no Turn off page |
+| LO-8: fingerprint | 🟢 | finger 1 on the page's prompt: "App lock is off." read from a screen dump right after; no lock screen on a cold start |
+| LO-9: a refused finger | 🟢 | finger 2 refused, cancel: still on the page; Back: the switch on; with the fingerprint switch off, no prompt and the PIN turns it off |
+| LO-10: de-DE, fr-FR | 🟢 | the page's title and the off message in each, no English |
+Runs not counted: 48042329827 (LO-5 a flow syntax error; LO-8's message gone before it was read) and 48047637282, 12/13 (LO-5 timing: the 7 landed after the wait and counted, correctly). The message is now read by a screen dump, and LO-5 types only while the countdown shows.
+History: none on the app; e8416229 🟢 (PR comment 7516867567).
+
+### #250 Change PIN: the current-PIN step as its own widget (no change in behaviour) — fa4ffa51 — 🟢 (carried to b3cc9560) — 2026-12-08 07:51 UTC
+Build: debug built in the job from fa4ffa51 (`APK sha256 b02a5ec7b791f3d6c0462701770a45467e66cb2effac026db8b7978681c92fb3`) · Device: CI emulator, Android 14, zone UTC
+Rows: `group-241.sh` (run 48009703287, flows tests/retro 9c9aa2b), `END: 9 pass, 0 fail`
+| Row / check | Result | Notes |
+|---|---|---|
+| CP-1 … CP-7 | 🟢 | Change PIN as in #241: the row, the flow, a mismatch, wrong PINs across both screens, the wait, the count cleared, back |
+| CP-8: de-DE, fr-FR | 🟢 | the texts in each |
+| Carry to b3cc9560 | 🟢 | the merge differs from fa4ffa51 only by #251's three CI files, no app code |
+History: none; fa4ffa51 🟢 (PR comment 7510092794).
+
+### #251 Emulator: stop the emulator within a bound, so a passing run keeps its evidence — 91aa5033 — 🟢 — 2026-12-08 06:56 UTC
+Build: the workflow from fix/emu-shutdown (91aa5033); app debug built in the job from 57ffeb87 (`APK sha256 74c425df5692736f51e3eebc787b721475bff49a57880e16d06c8ed43687110b`) · Device: CI emulator, Android 14, zone UTC
+Rows: `group-227k.sh` (run 48004591369, flows tests/retro 9c9aa2ba), `END: 2 pass, 0 fail`
+| Row / check | Result | Notes |
+|---|---|---|
+| KR-3 / KR-3t (the rows the run carried) | 🟢 | the keypad key's focus ring, and gone after a touch |
+| The emulator stops after the rows | 🟢 | "OK: killing emulator, bye bye" at 06:55:41.11, "emulator stopped" at 06:55:44.10 (3.0 s, clean, not killed); the action's own stop then reads "Connection refused", as expected |
+| The evidence is uploaded | 🟢 | 337659 bytes, 53 files; the run ends "success" |
+| The hang it fixes | 🟢 | before: run 47988665895, cancelled at the job's time limit after `END` |
+A second live check: run 48009703287 on master 8658d71d stopped the same way.
+History: none; 91aa5033 🟢 (PR comment 7508893655).
+
 ### #248 The PIN pad: each key can be pressed with a screen reader — 57ffeb87 — 🟢 (TalkBack / VoiceOver ⏳) — 2026-12-08 06:05 UTC
 Build: debug built in the job from 57ffeb87 (`APK sha256 74c425df5692736f51e3eebc787b721475bff49a57880e16d06c8ed43687110b`); the control: debug from 06c57d3b, master before this PR (`APK sha256 80a96c37fe278f60152c9e0513792bd4a30924de48413cce8c3775bc071ba43c`), installed first, then upgraded to the head · Device: CI emulator, Android 14, zone UTC
 Rows: `group-pinpad.sh` (run 47988665895, flows tests/retro c0634771). Each row dumps the screen and reads every key's `clickable`, `enabled` and `content-desc` (`pad_keys.sh`, host-tested: 27 checks, red controls included)

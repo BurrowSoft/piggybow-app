@@ -227,4 +227,20 @@ void main() {
     expect(memory.files.keys, [id]);
     expect((await app.journal.entry(e.id))!.photo, id);
   });
+
+  testWidgets("the second choice names the phone's own word: a gallery on "
+      'Android, the library on an iPhone (F-IOS-GALLERY)', (tester) async {
+    await open(tester);
+    await startAdd(tester);
+    await tester.revealId('add-photo');
+    await tester.tapId('add-photo');
+    await tester.pumpAndSettle();
+    expect(byId('photo-choose'), findsOneWidget);
+    final iPhone = Theme.of(tester.element(byId('photo-choose'))).platform == TargetPlatform.iOS;
+    expect(
+      find.descendant(of: byId('photo-choose'), matching: find.text(iPhone ? 'Choose from library' : 'Choose from gallery')),
+      findsOneWidget,
+    );
+    expect(find.text(iPhone ? 'Choose from gallery' : 'Choose from library'), findsNothing);
+  }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.android, TargetPlatform.iOS}));
 }
