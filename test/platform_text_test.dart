@@ -39,9 +39,12 @@ String twinOf(String key) => storeTwins[key] ?? '${key}Ios';
 /// Chosen by platform too, for the iPhone's own word (passcode, not screen
 /// lock), though they name nothing banned.
 const platformWorded = {
+  'entryPhotoChoose',
   'lockForgotBodyDevice',
+  'lockForgotBodyDeviceInApp',
   'lockForgotUseDevice',
   'lockForgotBodyEraseOnly',
+  'lockForgotBodyEraseOnlyInApp',
   // The widget: an iPhone's line also says what a locked iPhone shows.
   'mePrivacyWidget',
 };
@@ -139,6 +142,26 @@ void main() {
     expect(plusCancelLine(en, PlusSource.play), en.plusCancelPlay);
     expect(deleteAllPlusLine(en, PlusSource.apple), en.deleteAllPlusApple);
     expect(deleteAllPlusLine(en, PlusSource.play), en.deleteAllPlusPlay);
+    // The receipt photo: the iPhone's library, not a gallery (F-IOS-GALLERY).
+    expect(entryPhotoChooseLabel(en, TargetPlatform.iOS), en.entryPhotoChooseIos);
+    expect(entryPhotoChooseLabel(en, TargetPlatform.android), en.entryPhotoChoose);
+    // Forgot PIN inside the open app (F-PIN-CORRUPT-INAPP).
+    expect(
+      lockForgotBodyDeviceInApp(en, TargetPlatform.iOS),
+      en.lockForgotBodyDeviceInAppIos,
+    );
+    expect(
+      lockForgotBodyDeviceInApp(en, TargetPlatform.android),
+      en.lockForgotBodyDeviceInApp,
+    );
+    expect(
+      lockForgotBodyEraseOnlyInApp(en, TargetPlatform.iOS),
+      en.lockForgotBodyEraseOnlyInAppIos,
+    );
+    expect(
+      lockForgotBodyEraseOnlyInApp(en, TargetPlatform.android),
+      en.lockForgotBodyEraseOnlyInApp,
+    );
   });
 
   testWidgets("an iPhone's Privacy screen names no other platform", (

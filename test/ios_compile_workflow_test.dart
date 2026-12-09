@@ -33,6 +33,7 @@ void main() {
         '      - "test/swift/**"\n'
         '      - "test/contracts/**"\n'
         '      - "test/fixtures/backup/**"\n'
+        '      - "tool/release/**"\n'
         '      - .github/workflows/ios-compile.yaml\n',
       ),
     );

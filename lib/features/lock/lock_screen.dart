@@ -490,9 +490,12 @@ class _LockBodyState extends State<_LockBody> {
     if (!mounted || ok) return;
     final l10n = AppLocalizations.of(context);
     setState(
-      // The PIN couldn't be checked just now (a locked iPhone): not a
+      // A stored PIN that can't be read says so (Forgot PIN is the way
+      // out); one that couldn't be checked just now (a locked iPhone): not a
       // wrong attempt, so no "Wrong PIN".
-      () => _error = widget.lock.couldNotCheck
+      () => _error = widget.lock.pinDamaged
+          ? l10n.lockPinUnreadable
+          : widget.lock.couldNotCheck
           ? l10n.lockReadRetry
           : widget.lock.waitRemaining == null
           ? l10n.lockWrongPin
@@ -503,58 +506,13 @@ class _LockBodyState extends State<_LockBody> {
 
   /// Forgot PIN: the phone's own screen lock first when it has one, then a
   /// new PIN; erase only as the other way, behind a second confirm.
-  Future<void> _forgot() async {
-    final l10n = AppLocalizations.of(context);
-    final paths = forgotPinPaths(
-      deviceHasScreenLock: await widget.lock.biometrics.screenLockSet(),
-    );
-    if (!mounted) return;
-    final choice = await showDialog<ForgotPinChoice>(
-      context: context,
-      builder: (_) => ForgotPinDialog(paths: paths),
-    );
-    if (!mounted) return;
-    switch (choice) {
-      case ForgotPinChoice.screenLock:
-        // A pass shows the new-PIN pad (AppLock.mayResetPin).
-        await widget.lock.verifyWithScreenLock(l10n.lockBiometricReason);
-      case ForgotPinChoice.erase:
-        await _erase();
-      case null:
-        break;
-    }
-  }
-
-  /// Erase and start over: "Delete everything?" once more, then Delete
-  /// everything's own wipe. The journal goes first and the PIN only after
-  /// it (decision 67), so a journal that can't be erased keeps its lock. The
-  /// lock screen stays up until it's done; then onboarding starts, from O1.
-  Future<void> _erase() async {
-    final l10n = AppLocalizations.of(context);
-    final services = context.services;
-    final plus = services.plus;
-    final sure = await confirmDeleteEverything(
-      context,
-      body: l10n.lockEraseBody,
-      idPrefix: 'lock-erase',
-      // As in Me: erasing never cancels the store's subscription.
-      note: plus != null && plus.active
-          ? PlusKeepsRunning(plus: plus, idPrefix: 'lock-erase')
-          : null,
-    );
-    if (!sure || !mounted) return;
-    widget.lock.setErasing(on: true);
-    try {
-      await wipeEverything(
-        context,
-        services,
-        widget.session,
-        idPrefix: 'lock-erase',
-      );
-    } finally {
-      widget.lock.setErasing(on: false);
-    }
-  }
+  Future<void> _forgot() => forgotPin(
+    context,
+    widget.lock,
+    widget.session,
+    // A pass shows the new-PIN pad (AppLock.mayResetPin).
+    screenLock: widget.lock.verifyWithScreenLock,
+  );
 
   /// The PIN pad. While Forgot PIN's erase runs it stays, still, with
   /// nothing to tap: the erase takes a moment, and its "Not everything was
@@ -659,16 +617,90 @@ class _LockBodyState extends State<_LockBody> {
   }
 }
 
+/// Forgot PIN (plan §3.11, decision 19): its dialog, then the phone's own
+/// screen lock through [screenLock], or erase and start over. The lock screen
+/// runs it, and so do Change PIN and Turn off app lock when the stored PIN is
+/// damaged (F-PIN-CORRUPT-INAPP), each with its own [screenLock] and with
+/// [inApp] set.
+Future<void> forgotPin(
+  BuildContext context,
+  AppLock lock,
+  AppSession session, {
+  required Future<bool> Function(String reason) screenLock,
+  bool inApp = false,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final paths = forgotPinPaths(
+    deviceHasScreenLock: await lock.biometrics.screenLockSet(),
+  );
+  if (!context.mounted) return;
+  final choice = await showDialog<ForgotPinChoice>(
+    context: context,
+    builder: (_) => ForgotPinDialog(paths: paths, inApp: inApp),
+  );
+  if (!context.mounted) return;
+  switch (choice) {
+    case ForgotPinChoice.screenLock:
+      await screenLock(l10n.lockBiometricReason);
+    case ForgotPinChoice.erase:
+      await _erase(context, lock, session, inApp: inApp);
+    case null:
+      break;
+  }
+}
+
+/// Erase and start over: "Delete everything?" once more, then Delete
+/// everything's own wipe. The journal goes first and the PIN only after
+/// it (decision 67), so a journal that can't be erased keeps its lock. The
+/// lock screen stays up until it's done; then onboarding starts, from O1.
+/// [inApp] (Change PIN, Turn off app lock): the app is open, so no lock
+/// screen goes up ([AppLock.erasing] would raise it over the app and hide
+/// "Not everything was erased" under it); the wipe runs as Me's Delete
+/// everything does.
+Future<void> _erase(
+  BuildContext context,
+  AppLock lock,
+  AppSession session, {
+  required bool inApp,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final services = context.services;
+  final plus = services.plus;
+  final sure = await confirmDeleteEverything(
+    context,
+    body: l10n.lockEraseBody,
+    idPrefix: 'lock-erase',
+    // As in Me: erasing never cancels the store's subscription.
+    note: plus != null && plus.active
+        ? PlusKeepsRunning(plus: plus, idPrefix: 'lock-erase')
+        : null,
+  );
+  if (!sure || !context.mounted) return;
+  if (inApp) {
+    await wipeEverything(context, services, session, idPrefix: 'lock-erase');
+    return;
+  }
+  lock.setErasing(on: true);
+  try {
+    await wipeEverything(context, services, session, idPrefix: 'lock-erase');
+  } finally {
+    lock.setErasing(on: false);
+  }
+}
+
 /// What the person picked in Forgot PIN's dialog.
 enum ForgotPinChoice { screenLock, erase }
 
 /// Forgot PIN's dialog (plan §3.11): with a phone screen lock, that first
 /// (the filled button) and erase as the secondary text button; without one,
-/// erase only, saying why (decision 71).
+/// erase only, saying why (decision 71). [inApp]: inside the open app the
+/// screen lock confirms it's the person, and erase is the way "to fix
+/// this", not "back in" (F-PIN-CORRUPT-INAPP).
 class ForgotPinDialog extends StatelessWidget {
-  const ForgotPinDialog({super.key, required this.paths});
+  const ForgotPinDialog({super.key, required this.paths, this.inApp = false});
 
   final ForgotPinPaths paths;
+  final bool inApp;
 
   @override
   Widget build(BuildContext context) {
@@ -704,11 +736,25 @@ class ForgotPinDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: device
               ? [
-                  Text(lockForgotBodyDevice(l10n, platform)),
+                  Text(
+                    inApp
+                        ? lockForgotBodyDeviceInApp(l10n, platform)
+                        : lockForgotBodyDevice(l10n, platform),
+                  ),
                   const SizedBox(height: 12),
-                  Text(l10n.lockForgotBodyErase),
+                  Text(
+                    inApp
+                        ? l10n.lockForgotBodyEraseInApp
+                        : l10n.lockForgotBodyErase,
+                  ),
                 ]
-              : [Text(lockForgotBodyEraseOnly(l10n, platform))],
+              : [
+                  Text(
+                    inApp
+                        ? lockForgotBodyEraseOnlyInApp(l10n, platform)
+                        : lockForgotBodyEraseOnly(l10n, platform),
+                  ),
+                ],
         ),
       ),
       actions: [

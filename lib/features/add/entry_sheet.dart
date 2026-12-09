@@ -26,6 +26,7 @@ import '../../journal/note_suggestions.dart';
 import '../../journal/quick_amounts.dart';
 import '../../journal/receipt_picker.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../l10n/platform_text.dart';
 import '../../money/currency.dart';
 import '../../money/money.dart';
 import '../../money/rate.dart';
@@ -516,8 +517,8 @@ class _EntrySheetState extends State<EntrySheet> {
     );
   }
 
-  /// Take a photo or Choose from gallery (or Cancel), then the app's copy,
-  /// kept at once and shown; Save names it.
+  /// Take a photo or Choose from gallery (on an iPhone, from its library),
+  /// or Cancel; then the app's copy, kept at once and shown; Save names it.
   Future<void> _pickPhoto() async {
     final picker = context.services.receiptPicker;
     if (picker == null || _busy) return;
@@ -552,7 +553,9 @@ class _EntrySheetState extends State<EntrySheet> {
               child: FocusRing(builder: (_, focus) => ListTile(
                 focusNode: focus,
                 leading: const Icon(Icons.photo_library_outlined),
-                title: Text(l10n.entryPhotoChoose),
+                title: Text(
+                  entryPhotoChooseLabel(l10n, Theme.of(context).platform),
+                ),
                 onTap: () => Navigator.of(context).pop(ReceiptSource.gallery),
               )),
             ),
