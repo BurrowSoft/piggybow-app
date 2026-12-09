@@ -451,6 +451,13 @@ class AppLock extends ChangeNotifier {
   bool get couldNotCheck => _couldNotCheck;
   bool _couldNotCheck = false;
 
+  /// The stored PIN is there but this app can't read it (damaged, or from a
+  /// newer version), as the last check found: not a blip that passes, so
+  /// Change PIN and Turn off app lock offer Forgot PIN (F-PIN-CORRUPT-INAPP).
+  /// A PIN that reads again, a new PIN, or the lock off clears it.
+  bool get pinDamaged => _pinDamaged;
+  bool _pinDamaged = false;
+
   /// The PIN was there at the start but couldn't be read (a locked iPhone):
   /// on and locked until it's read, when the app comes back ([cameBack]).
   bool _unreadable = false;
@@ -511,6 +518,7 @@ class AppLock extends ChangeNotifier {
     _pinLength = null;
     _biometricsOn = false;
     _mayResetPin = false;
+    _pinDamaged = false;
     _lockAfter = LockAfter.immediately;
     _locked = false;
     _fails = 0;
@@ -645,6 +653,7 @@ class AppLock extends ChangeNotifier {
           '$_v3${pin.length}:${base64Encode(salt)}:$hash',
         );
         _pinLength = pin.length;
+        _pinDamaged = false;
         try {
           await store.delete(_kSalt); // the pre-row-19 separate salt
         } on Object {
@@ -702,11 +711,14 @@ class AppLock extends ChangeNotifier {
       saved = StoredPin.parse(stored, ownSalt);
     } on FormatException {
       // A value this app can't read (damaged, or from a newer version):
-      // "try again", never a wrong attempt, never open. Forgot PIN on the
-      // lock screen is the way out.
+      // never a wrong attempt, never open; the pads say it can't be read
+      // ([pinDamaged]). Forgot PIN is the way out: on the lock screen, and
+      // on Change PIN and Turn off app lock (F-PIN-CORRUPT-INAPP).
       _couldNotCheck = true;
+      _pinDamaged = true;
       return false;
     }
+    _pinDamaged = false;
     // A v3 length that isn't the typed one is a plain wrong PIN.
     final ok =
         constantTimeEquals(await _hashBytes(pin, saved.salt), saved.hash) &&
@@ -813,6 +825,13 @@ class AppLock extends ChangeNotifier {
     notifyListeners();
     return _mayResetPin;
   }
+
+  /// Forgot PIN inside the open app (F-PIN-CORRUPT-INAPP): the phone's own
+  /// screen lock, checked without unlocking and without the lock screen's
+  /// new-PIN step ([mayResetPin] stays as it is). Change PIN and Turn off
+  /// app lock offer it only once the PIN couldn't be checked.
+  Future<bool> checkScreenLock(String reason) =>
+      biometrics.authenticateWithScreenLock(reason);
 
   /// Forgot PIN's erase is running: the lock screen stays up until it's
   /// done, even after the PIN is gone, so a step that still fails is said

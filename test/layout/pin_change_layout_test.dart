@@ -22,7 +22,7 @@ void main() {
 
   /// Me → App lock, the lock on with a PIN, in case [c], with [chosen] in
   /// Me → Language.
-  Future<void> open(
+  Future<AppLock> open(
     WidgetTester tester,
     LayoutCase c, {
     String? chosen,
@@ -47,6 +47,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     tester.expectScreen('me-lock-screen');
+    return lock;
   }
 
   Future<void> golden(
@@ -177,6 +178,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(l10n.lockWrongPin), findsOneWidget);
       await expectSoundLayout(tester, reason: 'CP3 $lang');
+    });
+  }
+
+  // F-PIN-CORRUPT-INAPP: a stored PIN this app can't read: "can't be read",
+  // and under the pad the lock screen's "Forgot PIN?" (CP5): English, German
+  // and French at 320 dp ×2, light.
+  for (final lang in ['en', 'de', 'fr']) {
+    final l10n = lookupAppLocalizations(Locale(lang));
+
+    testWidgets('CP5 in $lang: a damaged PIN, "Forgot PIN?" under the pad '
+        '($tight)', (tester) async {
+      final lock = await open(tester, tight, chosen: lang == 'en' ? null : lang);
+      await tester.tapId('me-lock-change');
+      tester.expectScreen('pin-change-screen');
+      (lock.store as MemorySecretStore).values['app_lock.pin_hash'] =
+          'v9:not-a-pin';
+      for (final digit in '2468'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.pinOk(4);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.lockPinUnreadable), findsOneWidget);
+      await tester.revealId('pin-forgot');
+      expect(
+        find.descendant(of: byId('pin-forgot'), matching: find.text(l10n.lockForgot)),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(byId('pin-dots')).bottom,
+        lessThan(tester.getRect(byId('pin-forgot')).top),
+        reason: 'under the pad',
+      );
+      await expectSoundLayout(tester, reason: 'CP5 $lang');
+      await expectLayoutGolden(
+        tester,
+        tight,
+        screen: 'pin-change',
+        state: lang == 'en' ? 'damaged' : 'damaged-$lang',
+        stateId: 'CP5',
+      );
     });
   }
 }

@@ -258,7 +258,7 @@ void main() {
     });
   });
 
-  testWidgets('a stored PIN the app can\'t read: "couldn\'t check", and '
+  testWidgets('a stored PIN the app can\'t read: "can\'t be read", and '
       'Forgot PIN still leads to a new PIN (v3)', (tester) async {
     await openLocked(tester, stored: 'v2:not:a-pin');
     expect(byId('pin-dots'), findsOneWidget);
@@ -266,7 +266,8 @@ void main() {
     await digits(tester, '2468');
     await tester.tap(byId('pin-key-ok'));
     await settle(tester);
-    expect(find.text(l10n.lockReadRetry), findsOneWidget);
+    expect(find.text(l10n.lockPinUnreadable), findsOneWidget, reason: 'damaged: said so');
+    expect(find.text(l10n.lockReadRetry), findsNothing, reason: 'not "in a moment"');
     expect(lock.locked, isTrue);
     expect(fails(), 0, reason: 'never a try');
     expect(byId('lock-forgot'), findsOneWidget);

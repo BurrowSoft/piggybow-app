@@ -19,8 +19,9 @@ import 'layout_matrix.dart';
 /// F-APPBAR-FIT. Every app bar title is an [AppBarTitle]: one line, all of
 /// it, in German and French at 320 dp with text ×2. The pages with one way
 /// in have the round back that says where it goes (decision 152); the two
-/// with several ways in (a category, the currency) keep the plain back for
-/// now (F-BACK-MULTI). New goldens: privacy, currency, a category (AF1-3).
+/// with several ways in (a category, the currency) say it when the caller
+/// names it, else keep the plain back (F-BACK-MULTI). New goldens: privacy,
+/// currency, a category (AF1-3).
 void main() {
   setUpAll(loadAppFonts);
 
@@ -207,20 +208,47 @@ void main() {
     });
   }
 
-  // The two with several ways in keep the plain back (F-BACK-MULTI).
+  // The two with several ways in (F-BACK-MULTI): the caller names where back
+  // goes. From Categories, "Back to Categories"; from Me, "Back to Me"; and
+  // it goes there.
   for (final p in [
-    (location: '/me/categories', tap: 'categories-add', screen: 'category-edit-screen'),
-    (location: '/me', tap: 'me-currency', screen: 'currency-screen'),
+    (location: '/me/categories', tap: 'categories-add', screen: 'category-edit-screen', id: 'category-edit-back', to: en.categoriesTitle, parent: 'categories-screen'),
+    (location: '/me/categories', tap: 'categories-custom-1', screen: 'category-edit-screen', id: 'category-edit-back', to: en.categoriesTitle, parent: 'categories-screen'),
+    (location: '/me', tap: 'me-currency', screen: 'currency-screen', id: 'currency-back', to: en.tabMe, parent: 'me-screen'),
   ]) {
-    testWidgets('AF5 ${p.location} → ${p.tap}: the plain back, for now',
-        (tester) async {
+    testWidgets('AF5 ${p.location} → ${p.tap}: "Back to ${p.to}", and back '
+        'there', (tester) async {
       await open(tester, wide, p.location);
       await push(tester, p.tap, p.screen);
       tester.expectScreen(p.screen);
       expect(
-        find.descendant(of: byId(p.screen), matching: find.byType(BackButton)),
+        find.descendant(of: byId(p.id), matching: find.byTooltip(en.navBackTo(p.to))),
         findsOneWidget,
+        reason: 'Back to ${p.to}',
       );
+      expect(
+        find.descendant(of: byId(p.screen), matching: find.byType(BackButton)),
+        findsNothing,
+      );
+      await tester.tapId(p.id);
+      await tester.pumpAndSettle();
+      tester.expectScreen(p.parent);
+      expect(byId(p.screen), findsNothing);
     });
   }
+
+  // From the Add sheet, the plain back: back to what you were doing (UX's
+  // call). A caller that names nothing keeps it.
+  testWidgets('AF6 the Add sheet → Add category: the plain back', (tester) async {
+    await open(tester, wide, '/home');
+    await tester.tapId('home-add');
+    await tester.enterId('add-amount', '45');
+    await push(tester, 'add-cat-add', 'category-edit-screen');
+    tester.expectScreen('category-edit-screen');
+    expect(byId('category-edit-back'), findsNothing);
+    expect(
+      find.descendant(of: byId('category-edit-screen'), matching: find.byType(BackButton)),
+      findsOneWidget,
+    );
+  });
 }

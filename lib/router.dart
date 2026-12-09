@@ -100,6 +100,13 @@ abstract final class MeRoutes {
   static const restore = '/me/restore';
 }
 
+/// A page with more than one way in (F-BACK-MULTI): the caller names
+/// where back goes, as go_router's extra; anything else, the default back.
+String? _backTo(GoRouterState state) {
+  final extra = state.extra;
+  return extra is String ? extra : null;
+}
+
 /// A category of your own, made or edited (Plus), over everything: the Add
 /// sheet, itself over the tabs, opens it too. The id is encoded ("c:…"),
 /// and go_router decodes it.
@@ -228,13 +235,17 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: CategoryRoutes.create,
-        builder: (context, state) =>
-            const ScaffoldMessenger(child: CategoryEditScreen()),
+        builder: (context, state) => ScaffoldMessenger(
+          child: CategoryEditScreen(backTo: _backTo(state)),
+        ),
       ),
       GoRoute(
         path: '/category/:id',
         builder: (context, state) => ScaffoldMessenger(
-          child: CategoryEditScreen(categoryId: state.pathParameters['id']),
+          child: CategoryEditScreen(
+            categoryId: state.pathParameters['id'],
+            backTo: _backTo(state),
+          ),
         ),
       ),
       StatefulShellRoute.indexedStack(
