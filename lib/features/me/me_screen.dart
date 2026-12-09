@@ -939,7 +939,7 @@ class _PigTipsSwitch extends StatelessWidget {
           'me-pig-tips',
           child: FocusRing(builder: (_, focus) => SwitchListTile(
             focusNode: focus,
-            title: Text(l10n.mePigTips),
+            title: WholeWordsText(l10n.mePigTips),
             subtitle: Text(
               !on
                   ? l10n.mePigTipsOff
