@@ -1,7 +1,8 @@
 // Goldens: categories (decision 44), at 320 dp ×2, light and dark, for PB
 // UX & PM's look: Categories with Plus and after Plus ended, a new category
 // in the editor, and the Add sheet's grid with your own and Add category
-// (and with one long word).
+// (and with one long word); a repeat in your own category (L38): the Add
+// sheet's Repeat row with one picked, and a repeat's page.
 @Tags(['golden'])
 library;
 
@@ -13,6 +14,8 @@ import 'package:piggybow/features/plus/fake_plus_store.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/plus/plus_store.dart';
 import 'package:piggybow/journal/category.dart';
+import 'package:piggybow/journal/entry.dart';
+import 'package:piggybow/repeat/repeat.dart' show RepeatSchedule;
 
 import '../helpers.dart';
 import '../helpers/fonts.dart';
@@ -51,6 +54,7 @@ void main() {
     required String location,
     bool plusOn = true,
     String firstName = 'Coffee runs',
+    bool coffeeRepeats = false,
   }) async {
     setLayout(tester, c);
     final app = TestApp(
@@ -79,6 +83,18 @@ void main() {
         );
       }
       await app.journal.setBuiltInHidden(SpendCategory.fun, true);
+      // 4.50 of coffee runs every month on the 1st (L38).
+      if (coffeeRepeats) {
+        await app.journal.addEntry(
+          type: EntryType.spent,
+          amountMinor: 450,
+          currency: 'USD',
+          localDate: '2026-10-01',
+          customCategory: '${CustomCategory.idPrefix}a',
+          repeat: const RepeatSchedule.monthly(1),
+          today: '2026-10-01',
+        );
+      }
     });
     await app.pump(tester, location: location);
     await settle(
@@ -162,6 +178,48 @@ void main() {
         screen: 'add',
         state: 'own-long-word',
         stateId: 'PC5',
+      );
+    });
+
+    testWidgets("PC6 the Add sheet: your own category picked, repeating every month ($c)", (tester) async {
+      await open(tester, c, location: '/home');
+      await tester.tapId('home-add');
+      await tester.enterId('add-amount', '4.50');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tapId('add-cat-custom-1');
+      await tester.tapId('add-repeat');
+      await tester.tap(byId('repeat-choice-monthly'));
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(tester.element(byId('add-repeat')), alignment: 0.5);
+      await tester.pumpAndSettle();
+      expect(byId('add-cat-custom-1'), findsOneWidget);
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'add',
+        state: 'repeat-own',
+        stateId: 'PC6',
+      );
+    });
+
+    testWidgets("PC7 a repeat's page in your own category ($c)", (tester) async {
+      await open(tester, c, location: '/home', coffeeRepeats: true);
+      await tester.tapId('tab-me');
+      await tester.tapId('me-repeats');
+      await settle(tester, find.bySemanticsIdentifier(RegExp('^repeat-row-')));
+      await tester.tap(find.bySemanticsIdentifier(RegExp('^repeat-row-')).first);
+      await tester.pumpAndSettle();
+      await settle(tester, byId('repeat-cat-food'));
+      await Scrollable.ensureVisible(tester.element(byId('repeat-cat-food')));
+      await tester.pumpAndSettle();
+      expect(byId('repeat-cat-custom-1'), findsOneWidget);
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'repeat',
+        state: 'own-categories',
+        stateId: 'PC7',
       );
     });
   }
