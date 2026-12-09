@@ -1,5 +1,5 @@
 // Feature 21, what a backup file carries: the plaintext that backup_file.dart
-// seals, schema 8. The person's journal (every entry, goal and repeat, their
+// seals, schema 8, or 9 when it must be. The person's journal (every entry, goal and repeat, their
 // own categories, the journal settings that travel, the wait list, and the
 // receipt photos that fit) and the few settings that matter outside it:
 // language, appearance, the chosen theme, the pig's name and outfit, and the
@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../core/local_prefs.dart';
 import '../data/models.dart' show ReminderTime;
+import '../journal/category.dart' show CustomCategory;
 import '../pig/pig_name.dart' show normalizePigName;
 import 'backup_format.dart' show BackupBytes, BackupTooNew, NotABackup;
 
@@ -31,8 +32,16 @@ import 'backup_format.dart' show BackupBytes, BackupTooNew, NotABackup;
 /// 5: the wait list (feature 35), a part of its own. 6: the gentle
 /// challenge on and the ones done (feature 41), two settings that travel.
 /// 7: the category plans (feature 37), a setting that travels. 8: the
-/// pig's outfit (feature 46), a pref that travels.
-const backupSchema = 8;
+/// pig's outfit (feature 46), a pref that travels. 9: a repeat in a
+/// category of the person's own (L38); written only when the file holds
+/// one (backupSchemaPlain otherwise), so an older build says it needs
+/// updating instead of restoring that repeat as unreadable.
+const backupSchema = 9;
+
+/// The schema a file with no repeat in a category of your own is written
+/// as: byte for byte what builds before schema 9 wrote, so they still
+/// restore it.
+const backupSchemaPlain = 8;
 
 /// The receipt photos' share of a backup file (feature 43): at most this
 /// much JPEG, newest first. The file's own limit is 50 MB, and base64 adds
@@ -53,7 +62,15 @@ const Map<int, BackupMigration> backupMigrations = {
   5: _schema5To6,
   6: _schema6To7,
   7: _schema7To8,
+  8: _schema8To9,
 };
+
+/// Schema 8 → 9: a schema 8 file has no repeat in a category of your own
+/// (L38); everything reads as it is.
+Map<String, Object?> _schema8To9(Map<String, Object?> m) {
+  if (m['journal'] is! Map<String, Object?>) throw const NotABackup();
+  return {...m, 'schema': 9};
+}
 
 /// Schema 7 → 8: a schema 7 file has no outfit (feature 46); everything
 /// else reads as it is.
@@ -279,8 +296,14 @@ class BackupSnapshot {
   /// [journal]'s own photos (a restored file's, as bytes).
   final Map<String, BackupJpeg> photoFiles;
 
+  /// Whether a repeat is in a category of the person's own: only then is
+  /// the file schema 9 (L38).
+  bool get _ownCategoryRepeat => journal.repeats.values.any(
+    (r) => CustomCategory.isCustomId(r['category']),
+  );
+
   Map<String, Object?> toJson() => {
-    'schema': backupSchema,
+    'schema': _ownCategoryRepeat ? backupSchema : backupSchemaPlain,
     'journal': {
       'entries': journal.entries,
       'goals': journal.goals,

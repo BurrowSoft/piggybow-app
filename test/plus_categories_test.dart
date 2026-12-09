@@ -11,6 +11,7 @@ import 'package:piggybow/features/plus/plus_store.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/l10n/gen/app_localizations.dart';
+import 'package:piggybow/repeat/repeat.dart' show RepeatSchedule;
 
 import 'helpers.dart';
 
@@ -249,11 +250,9 @@ void main() {
     expect(textIn('tl-row-${spend.id}', 'Coffee runs'), findsWidgets);
   });
 
-  // A repeat uses the built-in categories for now: with one of your own
-  // picked, the Repeat row says so and can't be tapped, and Add makes no
-  // repeat. Back on a built-in, the choice made is there again.
-  testWidgets('with your own category picked, Repeat is off and says why, and Add makes no repeat', (tester) async {
-    const why = 'Repeats use the built-in categories for now.';
+  // L38: a spend in a category of your own repeats too. The Repeat row
+  // stays as chosen when one is picked, and Add starts a repeat in it.
+  testWidgets('with your own category picked, Repeat stays on and Add starts a repeat in it', (tester) async {
     ListTile row() => tester.widget<ListTile>(
       find.descendant(of: byId('add-repeat'), matching: find.byType(ListTile)),
     );
@@ -265,36 +264,105 @@ void main() {
     final o = await open(tester, plusOn: true, customs: [own('a', 'Coffee')]);
     await tester.tapId('home-add');
     await tester.enterId('add-amount', '45');
-    await reveal('add-cat-food');
-    await tester.tapId('add-cat-food');
+    await reveal('add-cat-custom-1');
+    await tester.tapId('add-cat-custom-1');
     await reveal('add-repeat');
+    expect(row().onTap, isNotNull);
     await tester.tap(byId('add-repeat'));
     await tester.pumpAndSettle();
     await tester.tap(byId('repeat-choice-monthly'));
     await tester.pumpAndSettle();
     expect(textIn('add-repeat', 'Every month on day 2'), findsOneWidget);
-    expect(textIn('add-repeat', why), findsNothing);
 
-    await reveal('add-cat-custom-1');
-    await tester.tapId('add-cat-custom-1');
-    await reveal('add-repeat');
-    expect(textIn('add-repeat', why), findsOneWidget);
-    expect(textIn('add-repeat', "Doesn't repeat"), findsOneWidget);
-    expect(row().onTap, isNull);
-
-    await reveal('add-cat-food');
-    await tester.tapId('add-cat-food');
-    await reveal('add-repeat');
-    expect(textIn('add-repeat', 'Every month on day 2'), findsOneWidget);
-    expect(textIn('add-repeat', why), findsNothing);
-    expect(row().onTap, isNotNull);
-
-    await reveal('add-cat-custom-1');
-    await tester.tapId('add-cat-custom-1');
     await tester.tapId('add-submit');
     final spend = (await spends(tester, o.app)).single;
-    expect((spend.customCategory, spend.repeatId), ('${CustomCategory.idPrefix}a', null));
-    expect(await tester.runAsync(o.app.journal.repeats), isEmpty);
+    final r = (await tester.runAsync(o.app.journal.repeats))!.single;
+    expect((spend.customCategory, spend.repeatId), ('${CustomCategory.idPrefix}a', r.id));
+    expect((r.category, r.customCategory), (null, '${CustomCategory.idPrefix}a'));
+  });
+
+  group("a repeat's page with a repeat in your own category (L38)", () {
+    Future<void> waitFor(WidgetTester tester, Finder f) async {
+      for (var i = 0; i < 60 && f.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    /// Coffee and Tea of your own; 4.50 of coffee every month on the 1st.
+    Future<({TestApp app, FakePlusStore store})> openWithRepeat(
+      WidgetTester tester, {
+      required bool plusOn,
+    }) => open(
+      tester,
+      plusOn: plusOn,
+      customs: [own('a', 'Coffee'), own('b', 'Tea', icon: CategoryIcon.drinks, day: 2)],
+      seed: (app) => app.journal.addEntry(
+        type: EntryType.spent,
+        amountMinor: 450,
+        currency: 'THB',
+        localDate: '2026-10-01',
+        customCategory: '${CustomCategory.idPrefix}a',
+        repeat: const RepeatSchedule.monthly(1),
+        today: '2026-10-01',
+      ),
+    );
+
+    /// Me → Repeating entries → the one repeat's page.
+    Future<String> openPage(WidgetTester tester, TestApp app) async {
+      final id = (await tester.runAsync(app.journal.repeats))!.single.id;
+      await tester.tapId('tab-me');
+      await tester.tapId('me-repeats');
+      await waitFor(tester, byId('repeat-row-$id'));
+      await tester.tapId('repeat-row-$id');
+      await waitFor(tester, byId('repeat-cat-food'));
+      return id;
+    }
+
+    testWidgets('named by its category; after Plus ended its category stays '
+        'offered and picked, your others are out, and a built-in can replace it', (tester) async {
+      final o = await openWithRepeat(tester, plusOn: false);
+      final id = (await tester.runAsync(o.app.journal.repeats))!.single.id;
+      await tester.tapId('tab-me');
+      await tester.tapId('me-repeats');
+      await waitFor(tester, byId('repeat-row-$id'));
+      expect(textIn('repeat-row-$id', 'Coffee'), findsOneWidget);
+      await tester.tapId('repeat-row-$id');
+      await waitFor(tester, byId('repeat-cat-food'));
+
+      await tester.revealId('repeat-cat-custom-1');
+      expect(textIn('repeat-cat-custom-1', 'Coffee'), findsOneWidget);
+      expect(picked(tester, 'repeat-cat-custom-1'), isTrue);
+      expect(picked(tester, 'repeat-cat-food'), isFalse);
+      expect(byId('repeat-cat-custom-2'), findsNothing, reason: 'Tea is Plus's');
+
+      await tester.tapId('repeat-cat-food');
+      expect(picked(tester, 'repeat-cat-food'), isTrue);
+      expect(byId('repeat-cat-custom-1'), findsOneWidget, reason: 'its own category stays offered');
+      await tester.tapId('repeat-save');
+      await waitFor(tester, byId('repeat-row-$id'));
+      final r = (await tester.runAsync(o.app.journal.repeats))!.single;
+      expect((r.category, r.customCategory), (SpendCategory.food, null));
+    });
+
+    testWidgets('with Plus: your others are offered too, and one replaces it', (tester) async {
+      final o = await openWithRepeat(tester, plusOn: true);
+      final id = await openPage(tester, o.app);
+      await tester.revealId('repeat-cat-custom-2');
+      expect(textIn('repeat-cat-custom-2', 'Tea'), findsOneWidget);
+      expect(picked(tester, 'repeat-cat-custom-1'), isTrue);
+      await tester.tapId('repeat-cat-custom-2');
+      expect(picked(tester, 'repeat-cat-custom-2'), isTrue);
+      expect(picked(tester, 'repeat-cat-custom-1'), isFalse);
+      await tester.tapId('repeat-save');
+      await waitFor(tester, byId('repeat-row-$id'));
+      expect(textIn('repeat-row-$id', 'Tea'), findsOneWidget);
+      final r = (await tester.runAsync(o.app.journal.repeats))!.single;
+      expect((r.category, r.customCategory), (null, '${CustomCategory.idPrefix}b'));
+    });
   });
 
   testWidgets('the editor: a name is needed, and not one you have: your own '

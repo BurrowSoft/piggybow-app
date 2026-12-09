@@ -64,8 +64,8 @@ void main() {
   });
 
   test('a repeat\'s name: its note, else its category, else "Save"', () {
-    expect(repeatName(l10n, note: 'Rent', category: SpendCategory.home), 'Rent');
-    expect(repeatName(l10n, note: '', category: SpendCategory.home), 'Home & bills');
-    expect(repeatName(l10n, note: '', category: null), 'Save');
+    expect(repeatName(l10n, note: 'Rent', categoryId: 'home'), 'Rent');
+    expect(repeatName(l10n, note: '', categoryId: 'home'), 'Home & bills');
+    expect(repeatName(l10n, note: '', categoryId: null), 'Save');
   });
 }

@@ -333,28 +333,83 @@ void main() {
     expect(await store.isBlank(), isTrue);
   });
 
-  test('a repeating spend in a category of your own is refused, and nothing is written', () async {
+  group('a repeating spend in a category of your own (L38)', () {
     final mine = CustomCategory(
       id: '${CustomCategory.idPrefix}a',
       name: 'Coffee',
       icon: CategoryIcon.coffee,
-      createdAt: clock.nowUtc(),
+      createdAt: DateTime.utc(2026, 9, 1),
     );
-    await store.putCustomCategory(mine);
-    await expectLater(
-      store.addEntry(
+
+    Future<Entry> coffee({String? category}) async {
+      await store.putCustomCategory(mine);
+      return store.addEntry(
         type: EntryType.spent,
         amountMinor: 450,
         currency: 'THB',
         localDate: '2026-10-01',
-        customCategory: mine.id,
+        customCategory: category ?? mine.id,
+        note: '',
         repeat: const RepeatSchedule.monthly(1),
         today: '2026-10-01',
-      ),
-      throwsArgumentError,
-    );
-    expect(await store.entries(), isEmpty);
-    expect(await store.repeats(), isEmpty);
+      );
+    }
+
+    test('starts a repeat in it, and each day it adds is in it', () async {
+      final first = await coffee();
+      expect(first.customCategory, mine.id);
+      final r = await theRepeat();
+      expect(r.id, first.repeatId);
+      expect((r.category, r.customCategory, r.categoryId), (null, mine.id, mine.id));
+      clock.now = DateTime.utc(2026, 12, 15, 2);
+      final added = await store.catchUpRepeats(today: '2026-12-15');
+      expect([for (final e in added) e.localDate], ['2026-11-01', '2026-12-01']);
+      expect([for (final e in added) (e.category, e.customCategory, e.auto)], [
+        (null, mine.id, true),
+        (null, mine.id, true),
+      ]);
+    });
+
+    test('read back the same, as one category key', () async {
+      await coffee();
+      final r = await theRepeat();
+      final map = r.toMap();
+      expect(map['category'], mine.id);
+      expect(Repeat.fromMap(r.id, map), r);
+      final built = Repeat.fromMap(r.id, {...map, 'category': 'food'})!;
+      expect((built.category, built.customCategory), (SpendCategory.food, null));
+      expect(Repeat.fromMap(r.id, {...map, 'category': 'no-such'}), isNull);
+    });
+
+    test('it keeps adding once that category is hidden', () async {
+      await coffee();
+      await store.setCustomHidden(mine.id, true);
+      clock.now = DateTime.utc(2026, 11, 2, 2);
+      final added = await store.catchUpRepeats(today: '2026-11-02');
+      expect([for (final e in added) e.customCategory], [mine.id]);
+    });
+
+    test('one that does not exist is refused, and nothing is written', () async {
+      await expectLater(coffee(category: '${CustomCategory.idPrefix}gone'), throwsArgumentError);
+      expect(await store.entries(), isEmpty);
+      expect(await store.repeats(), isEmpty);
+    });
+
+    test('an edit moves it to a built-in and back; never to one that does not exist', () async {
+      final first = await rent();
+      await store.putCustomCategory(mine);
+      final r = await theRepeat();
+      final own = await store.updateRepeat(r.copyWith(customCategory: mine.id));
+      expect((own.category, own.customCategory), (null, mine.id));
+      final back = await store.updateRepeat(own.copyWith(category: SpendCategory.food));
+      expect((back.category, back.customCategory), (SpendCategory.food, null));
+      await expectLater(
+        store.updateRepeat(back.copyWith(customCategory: '${CustomCategory.idPrefix}gone')),
+        throwsArgumentError,
+      );
+      expect((await theRepeat()).category, SpendCategory.food);
+      expect(first.category, SpendCategory.home, reason: 'the first entry stays as added');
+    });
   });
 
   test('Delete everything erases the repeats too', () async {

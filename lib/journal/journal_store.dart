@@ -699,11 +699,6 @@ class JournalStore extends ChangeNotifier {
     final now = _clock.nowUtc();
     final spend = type == EntryType.spent;
     if (spend && customCategory != null) await _checkCustom(customCategory);
-    // A repeat uses the built-in categories for now: the sheet offers none
-    // for a category of your own.
-    if (repeat != null && spend && customCategory != null) {
-      throw ArgumentError.value(customCategory, 'customCategory', 'a repeat uses a built-in category');
-    }
     final repeatId = repeat == null ? null : _newId();
     final converted = await _converted(amountMinor, currency, rate);
     if (repeat != null && converted != null) {
@@ -743,6 +738,8 @@ class JournalStore extends ChangeNotifier {
         amountMinor: entry.amountMinor,
         currency: currency,
         category: entry.category,
+        // A category of your own repeats too (L38), checked above.
+        customCategory: entry.customCategory,
         goalId: entry.goalId,
         note: entry.note,
         schedule: repeat,
@@ -1340,6 +1337,10 @@ class JournalStore extends ChangeNotifier {
   Future<Repeat> updateRepeat(Repeat changed) async {
     final old = await repeat(changed.id);
     if (old == null) throw StateError('no repeat ${changed.id}');
+    // A spend goes only to a category of your own that exists; the one it
+    // already has stays, hidden or after Plus ended, as on any entry.
+    final custom = old.type == EntryType.spent ? changed.customCategory : null;
+    if (custom != null && custom != old.customCategory) await _checkCustom(custom);
     final skip = skipAfterChange(
       old: old.schedule,
       changed: changed.schedule,
@@ -1350,6 +1351,7 @@ class JournalStore extends ChangeNotifier {
     final updated = old.copyWith(
       amountMinor: changed.amountMinor,
       category: changed.category,
+      customCategory: changed.customCategory,
       note: changed.note.trim(),
       schedule: changed.schedule,
       skipThrough: skip == null || (earlier != null && !skip.isAfter(earlier))
@@ -1442,6 +1444,8 @@ class JournalStore extends ChangeNotifier {
             amountMinor: r.amountMinor,
             currency: r.currency,
             category: spend ? r.category : null,
+            // Its own category stays, hidden or after Plus ended (L38).
+            customCategory: spend ? r.customCategory : null,
             note: r.note,
             goalId: spend ? null : await _repeatGoalIn(txn, r.goalId),
             localDate: wireDate(date),
@@ -1919,7 +1923,12 @@ class JournalStore extends ChangeNotifier {
       },
       goals: {for (final s in goals) s.key: ?_goalRecord(s.key, s.value)},
       categories: categories,
-      repeats: {for (final s in repeats) s.key: ?_repeatRecord(s.key, s.value)},
+      repeats: {
+        for (final s in repeats)
+          if (_repeatRecord(s.key, s.value) case final m?
+              when _categoryKnown(m, categories))
+            s.key: m,
+      },
       wants: {for (final s in wants) s.key: ?_wantRecord(s.key, s.value)},
       settings: {
         for (final s in settings)
@@ -2043,8 +2052,12 @@ class JournalStore extends ChangeNotifier {
     }
     final repeats = <String, Map<String, Object?>>{};
     for (final MapEntry(:key, :value) in snapshot.repeats.entries) {
-      repeats[key] =
+      final record =
           _repeatRecord(key, value) ?? (throw FormatException('repeat $key'));
+      if (!_categoryKnown(record, categories)) {
+        throw FormatException('repeat $key: no such category');
+      }
+      repeats[key] = record;
     }
     final wants = <String, Map<String, Object?>>{};
     for (final MapEntry(:key, :value) in snapshot.wants.entries) {
@@ -2081,8 +2094,8 @@ class JournalStore extends ChangeNotifier {
     return category.copyWith(name: name).toMap();
   }
 
-  /// Whether an entry's category of your own, if it has one, is in
-  /// [categories] (a spend goes only to one that exists).
+  /// Whether an entry's or a repeat's category of your own, if it has one,
+  /// is in [categories] (a spend goes only to one that exists).
   static bool _categoryKnown(
     Map<String, Object?> entry,
     Map<String, Map<String, Object?>> categories,
@@ -2354,7 +2367,7 @@ class JournalStore extends ChangeNotifier {
     if (!r.schedule.isValid) {
       throw ArgumentError.value(r.schedule, 'schedule');
     }
-    if (r.type == EntryType.spent && r.category == null) {
+    if (r.type == EntryType.spent && r.categoryId == null) {
       throw ArgumentError('a repeating spend needs a category');
     }
     if (r.note.characters.length > maxNoteLength) {
