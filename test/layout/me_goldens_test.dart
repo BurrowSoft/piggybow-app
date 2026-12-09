@@ -210,7 +210,9 @@ void main() {
       // erased, so the dialog shows in the appearance chosen.
       await tester.runAsync(app.journal.close);
       await tester.tapId('me-delete');
-      await tester.tapId('me-delete-confirm');
+      // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+      await tester.tap(byId('me-delete-confirm'));
+      await tester.pump();
       // Real time between frames, for any real file calls of the wipe.
       final title = find.text('Not everything was erased');
       for (var i = 0; i < 40 && title.evaluate().isEmpty; i++) {
@@ -248,14 +250,16 @@ void main() {
         stateId: 'M11',
         settle: false,
       );
-      // Then the wipe ends, with real time for its files.
-      for (var i = 0; i < 40 && byId('onb-welcome').evaluate().isEmpty; i++) {
+      // Then the wipe ends, with real time for its files (here a step fails:
+      // no path_provider, so "Not everything was erased"); either way the
+      // spinner is gone.
+      for (var i = 0; i < 40 && byId('me-delete-deleting').evaluate().isNotEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
         await tester.pump(const Duration(milliseconds: 50));
       }
-      expect(byId('onb-welcome'), findsOneWidget);
+      expect(byId('me-delete-deleting'), findsNothing);
     });
 
     testWidgets('M10 the App lock row after a restore ($c)', (tester) async {

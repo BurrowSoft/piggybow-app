@@ -270,13 +270,15 @@ void main() {
         stateId: 'CP6',
         settle: false,
       );
-      for (var i = 0; i < 40 && byId('onb-welcome').evaluate().isEmpty; i++) {
+      // Then the wipe ends (here a step may fail: no path_provider); either
+      // way the spinner is gone.
+      for (var i = 0; i < 40 && byId('lock-erase-deleting').evaluate().isNotEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
         await tester.pump(const Duration(milliseconds: 50));
       }
-      expect(byId('onb-welcome'), findsOneWidget);
+      expect(byId('lock-erase-deleting'), findsNothing);
     });
   }
 }

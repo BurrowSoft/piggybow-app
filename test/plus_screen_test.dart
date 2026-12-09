@@ -356,7 +356,9 @@ void main() {
     final o = await open(tester, store: FakePlusStore()..owns = const [owned]);
     expect(o.hint.until, isNotNull);
     await tester.tapId('me-delete');
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, byId('onb-welcome'));
     tester.expectScreen('onb-welcome');
     expect(o.hint.until, isNull);

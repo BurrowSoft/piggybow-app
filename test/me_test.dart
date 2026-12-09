@@ -246,7 +246,9 @@ void main() {
     File('${temp.path}/stray.bin').writeAsStringSync('x');
     await tester.tapId('me-delete');
     expect(find.text('Delete everything?'), findsOneWidget);
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, byId('onb-welcome'));
 
     tester.expectScreen('onb-welcome');
@@ -299,7 +301,9 @@ void main() {
       );
       expect(await tester.runAsync(app.journal.currency), before);
       await tester.tapId('me-delete');
-      await tester.tapId('me-delete-confirm');
+      // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+      await tester.tap(byId('me-delete-confirm'));
+      await tester.pump();
       await waitFor(tester, byId('onb-welcome'));
       expect(await tester.runAsync(app.journal.currency), after);
     });
@@ -314,7 +318,9 @@ void main() {
     );
     app.reminders.failCancel = true;
     await tester.tapId('me-delete');
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, find.text('Not everything was erased'));
     expect(find.text('Not everything was erased'), findsOneWidget);
     expect(
@@ -324,7 +330,9 @@ void main() {
     );
     expect(app.services.onboarded.value, isTrue, reason: 'only full success');
     app.reminders.failCancel = false;
-    await tester.tapId('me-delete-retry');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-retry'));
+    await tester.pump();
     await waitFor(tester, byId('onb-welcome'));
     tester.expectScreen('onb-welcome');
   });
@@ -394,7 +402,9 @@ void main() {
     // A journal that can't be wiped: its store is closed.
     await tester.runAsync(app.journal.close);
     await tester.tapId('me-delete');
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, find.text('Not everything was erased'));
     expect(find.text('Not everything was erased'), findsOneWidget);
     expect(lock.enabled, isTrue, reason: 'the lock still on');
@@ -421,7 +431,9 @@ void main() {
     expect(find.text('Delete everything?'), findsOneWidget);
     // A journal that can't be wiped: "Not everything was erased".
     await tester.runAsync(app.journal.close);
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, find.text('Not everything was erased'));
     expect(find.text('Not everything was erased'), findsOneWidget);
     expect(tester.takeException(), isNull);
