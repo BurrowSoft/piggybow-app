@@ -151,6 +151,46 @@ void main() {
   }
 
   for (final c in layoutCases.where((c) => c.takesGolden)) {
+    // The offer's title in Spanish, the longest beside the close icon:
+    // "¿Un pequeño recordatorio?" keeps its words whole, its "?" never alone
+    // on a line.
+    testWidgets('LG1c Home in Spanish: the reminder offer at the top ($c)', (
+      tester,
+    ) async {
+      setLayout(tester, c);
+      final app = TestApp(
+        shippedLocales: AppConfig.shippedLanguages,
+        deviceLanguage: 'es',
+        deviceCountry: 'ES',
+        deviceLocaleName: 'es_ES',
+        currency: 'EUR',
+        config: _plusBuild,
+        plus: PlusEntitlement(
+          store: FakePlusStore(),
+          hint: MemoryPlusHint(),
+          clock: testClock,
+        ),
+      )..prefs.appearance = c.appearance;
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() => week(app));
+      await app.pump(tester);
+      await settle(tester, byId('home-reminder-later'));
+      expect(
+        Localizations.localeOf(tester.element(byId('home-screen'))).languageCode,
+        'es',
+        reason: 'shown in Spanish',
+      );
+      expect(find.text('¿Un pequeño recordatorio?'), findsOneWidget);
+      expectOfferAtRest(tester, c, 'LG1c');
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'home',
+        state: 'es-offer',
+        stateId: 'LG1c',
+      );
+    });
+
     testWidgets('LG1 Home in German: a week of data ($c)', (tester) async {
       await openHome(tester, c);
       await expectLayoutGoldens(
