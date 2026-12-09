@@ -1,0 +1,73 @@
+appId: ${APP_ID}
+name: Repeats in own categories (#269) - RO-1 the head, Plus on - a $9 spend in Coffee runs repeats every month; the list and the repeat's page name Coffee runs; the page's picker offers Book club too (the Plus-on side of RO-3)
+tags: [repeat, plus]
+# Run by group-repeatown.sh after RO-0 and the head's APK installed over it.
+---
+- launchApp:
+    appId: ${APP_ID}
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 30000
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "9", EXPECT: ".*9.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-custom-1 }
+- tapOn:
+    id: add-cat-custom-1
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-repeat }
+- assertVisible:
+    id: add-repeat
+    enabled: true
+    text: "(?s).*Doesn't repeat.*"
+- assertNotVisible: "(?s).*Repeats use the built-in categories for now.*"
+- tapOn:
+    id: add-repeat
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: repeat-choice-monthly
+    timeout: 5000
+- tapOn:
+    id: repeat-choice-monthly
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: add-repeat
+      text: "(?s).*Every month on day .*"
+    timeout: 5000
+- takeScreenshot: ro1-add-repeat
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:                            # by where Add is drawn: after a Repeat choice its node keeps an old position (F-AS-1)
+    point: "50%,93%"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
+- runFlow: ../../subflows/ro_open_repeat.yaml
+- assertVisible:                                     # Plus on: the other own category is offered
+    id: repeat-cat-custom-2
+    text: "(?s).*Book club.*"
+- takeScreenshot: ro1-picker-plus-on
+- back
+- back
+- tapOn:
+    id: tab-home

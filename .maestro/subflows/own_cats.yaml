@@ -1,0 +1,32 @@
+# Two categories of your own, made in Me → Categories (Plus on): Coffee runs
+# (categories-custom-1) and Book club (categories-custom-2). Starts and ends
+# on Home.
+appId: ${APP_ID}
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: reveal.yaml
+    env: { ID: me-categories }
+- tapOn:
+    id: me-categories
+- runFlow:
+    file: own_cat_one.yaml
+    env: { NAME: "Coffee runs" }
+- runFlow:
+    file: own_cat_one.yaml
+    env: { NAME: "Book club" }
+- assertVisible:
+    id: categories-custom-1
+    text: "(?s).*Coffee runs.*"
+- assertVisible:
+    id: categories-custom-2
+    text: "(?s).*Book club.*"
+- takeScreenshot: ro-own-cats
+- back
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000

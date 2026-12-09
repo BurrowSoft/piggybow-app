@@ -1,0 +1,65 @@
+appId: ${APP_ID}
+name: Repeats in own categories (#269) - RO-4 part 2 - Delete all my data, restore the file on the same build; the Coffee runs repeat is back with its category, Book club still offered (Plus on)
+tags: [repeat, plus, backup]
+# Run by group-repeatown.sh after ro4a and the script's copy of the file.
+---
+- back                                             # dismiss the share sheet
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- tapOn:
+    id: me-delete
+- tapOn:
+    id: me-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: onb-start
+    timeout: 15000
+- tapOn:
+    id: onb-restore
+- extendedWaitUntil:
+    visible:
+      id: restore-screen
+    timeout: 10000
+- tapOn:
+    id: restore-choose
+- runFlow:
+    file: ../../subflows/pick_download.yaml
+    env: { FILE: "piggybow-backu" }
+- extendedWaitUntil:
+    visible:
+      id: restore-password
+    timeout: 15000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: restore-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- tapOn:
+    id: restore-go
+- extendedWaitUntil:
+    visible:
+      id: restore-done
+    timeout: 60000
+- tapOn:
+    id: restore-finish
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 15000
+- runFlow: ../../subflows/ro_open_repeat.yaml
+- assertVisible:
+    id: repeat-cat-custom-2
+    text: "(?s).*Book club.*"
+- takeScreenshot: ro4-restored-repeat
+- back
+- back
+- tapOn:
+    id: tab-home

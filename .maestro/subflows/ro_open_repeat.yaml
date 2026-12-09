@@ -1,0 +1,41 @@
+# group-repeatown: Me → Repeating entries → the Coffee runs repeat. Asserts
+# the list row and the page name the own category, and the page's category
+# picker has Coffee runs picked. Ends on the repeat's page, scrolled to the
+# note (below the picker: the whole picker passed through view).
+appId: ${APP_ID}
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: reveal.yaml
+    env: { ID: me-repeats }
+- tapOn:
+    id: me-repeats
+- extendedWaitUntil:
+    visible:
+      id: me-repeats-screen
+    timeout: 10000
+- assertVisible:
+    id: "repeat-row-.*"
+    text: "(?s).*Coffee runs.*\$9\.00.*Every month on day.*"
+- tapOn:
+    id: "repeat-row-.*"
+    text: "(?s).*Coffee runs.*"
+- extendedWaitUntil:
+    visible:
+      id: repeat-screen
+    timeout: 10000
+- assertVisible: "Coffee runs"                       # the title (before any scroll)
+- takeScreenshot: ro-repeat-page-top
+- runFlow:
+    file: reveal.yaml
+    env: { ID: repeat-cat-custom-1 }
+- assertVisible:
+    id: repeat-cat-custom-1
+    text: "(?s).*Coffee runs.*"
+    selected: true
+- runFlow:
+    file: reveal.yaml
+    env: { ID: repeat-note }
+- assertVisible:
+    id: repeat-screen

@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+name: Repeats in own categories (#269) - RO-3 Plus off (plus-rows over plus-owned) - a month on, the repeat still adds in Coffee runs; its page keeps Coffee runs and no longer offers Book club
+tags: [repeat, plus]
+# Run by group-repeatown.sh after RO-4: the switch_kind APK (plus-rows, Plus
+# not owned) installed in place, the app stopped, the clock one more month on.
+# Book club's absence is read at the same scroll RO-1 and RO-4 found it
+# present, then again after absent.yaml's full scroll (no pass by not looking).
+---
+- launchApp:
+    appId: ${APP_ID}
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-repeats }
+- assertVisible: ".*Added from your repeats.*"
+- takeScreenshot: ro3-catch-up
+- tapOn:
+    id: home-repeats-ok
+# Plus is off on this build
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-plus }
+- assertVisible:
+    id: me-plus
+- assertNotVisible: ".*On\. Thanks for your support!.*"
+- takeScreenshot: ro3-me-plus-off
+- tapOn:
+    id: tab-home
+- runFlow: ../../subflows/ro_open_repeat.yaml
+- assertNotVisible:
+    id: repeat-cat-custom-2
+- assertNotVisible: "(?s).*Book club.*"
+- takeScreenshot: ro3-picker-plus-off
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: repeat-cat-custom-2, ANCHOR: repeat-screen }
+- assertNotVisible: "(?s).*Book club.*"
+- back
+- back
+- tapOn:
+    id: tab-home

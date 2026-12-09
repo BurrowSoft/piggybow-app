@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: Repeats in own categories (#269) - RO-4 part 1 - Me → Back up to a file opens the share sheet (the row script copies the file while it's open)
+tags: [repeat, plus, backup]
+# Run by group-repeatown.sh after RO-2 (Plus on, the head).
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-backup }
+- tapOn:
+    id: me-backup
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-again, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: backup-go }
+- tapOn:
+    id: backup-go
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ro4-share-sheet

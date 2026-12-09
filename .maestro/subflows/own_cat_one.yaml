@@ -1,0 +1,25 @@
+# One category of your own (Plus on), from Me → Categories; ends there.
+# env: NAME
+appId: ${APP_ID}
+---
+- runFlow:
+    file: reveal.yaml
+    env: { ID: categories-add }
+- tapOn:
+    id: categories-add
+- extendedWaitUntil:
+    visible:
+      id: category-edit-screen
+    timeout: 10000
+- runFlow:
+    file: paste_into.yaml
+    env: { ID: category-name, TEXT: "${NAME}", EXPECT: ".*${NAME}.*" }
+- runFlow:
+    file: reveal.yaml
+    env: { ID: category-save }
+- tapOn:
+    id: category-save
+- extendedWaitUntil:
+    visible:
+      id: categories-screen
+    timeout: 10000

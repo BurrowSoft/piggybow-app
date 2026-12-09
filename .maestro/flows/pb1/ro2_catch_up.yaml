@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+name: Repeats in own categories (#269) - RO-2 a month later a cold start adds the $9 Coffee runs spend; Home says "Added from your repeats"; Timeline's added row is in Coffee runs and marked as repeating
+tags: [repeat, plus]
+# Run by group-repeatown.sh after RO-1, the app stopped and the clock moved
+# one month on by root. The script also counts the entries in the journal.
+---
+- launchApp:
+    appId: ${APP_ID}
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-repeats }
+- assertVisible: ".*Added from your repeats.*"
+- takeScreenshot: ro2-catch-up
+- tapOn:
+    id: home-repeats-ok
+- assertNotVisible:
+    id: home-repeats
+- tapOn:
+    id: tab-timeline
+- assertVisible:
+    id: "tl-row-.*"
+    text: "(?s)(?=.*Coffee runs)(?=.*Repeats every month).*"
+- takeScreenshot: ro2-timeline
+- tapOn:
+    id: tab-home

@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+name: Repeats in own categories (#269) - RO-0 control on master's plus-owned build - two own categories made; a spend in Coffee runs has the Repeat row off, with "Repeats use the built-in categories for now."
+tags: [repeat, plus]
+# Run by group-repeatown.sh on the upgrade_from (master) APK, kind plus-owned.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow: ../../subflows/own_cats.yaml
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "9", EXPECT: ".*9.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-custom-1 }
+- tapOn:
+    id: add-cat-custom-1
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-repeat }
+- assertVisible:
+    id: add-repeat
+    enabled: false
+    text: "(?s).*Repeats use the built-in categories for now\..*"
+- takeScreenshot: ro0-repeat-off
+- tapOn:
+    id: add-repeat                                   # tapping it does nothing
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible:
+    id: repeat-choice-monthly
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-back }
+- tapOn:
+    id: add-back
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
