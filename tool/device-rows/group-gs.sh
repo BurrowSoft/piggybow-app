@@ -9,8 +9,9 @@
 #         after the 80 (+80, +30, then it). Read in screen order from a dump. The
 #         journal: the goal's start_minor stays 2000, the entries are the two saves
 #         only (the row is the goal's own amount, not an entry)
-#   GS-3  the first save, to a goal that began with 20: Home's pig says the ordinary
-#         save line ("Into the rainbow it goes!"), never "Your first save. …"
+#   GS-3  the first save, to a goal that began with 20: never "Your first save. …";
+#         Home's pig says the line the code gives it: 20% to 50% crosses the 40%
+#         band, so "Band 2 of 5 colored in!" (it outranks "Into the rainbow it goes!")
 #   GS-4  control: with no goal, the first save still gets "Your first save. …"
 #         (gs_first_save: 124c's first step only, from a fresh start)
 # On master (before the fix) GS-1..GS-3 fail: the celebration says $100.00, the
@@ -74,9 +75,9 @@ else
   echo "$(stamp) GS-2 start: [$S0] $J0"
   if want "$S0" '^Already saved.*\+\$20\.00' && [ "$J0" = "goals=1 start=2000 saves=[] other=0" ]; then G2="$G2 setup only: [$S0];"; else G2E="$G2E setup only: [${S0:-not reached}] $J0;"; fi
   # GS-3: the first save, 30, from Home
-  if MF_NAME=gs-save30 mf flows/pb1/gs_home_save.yaml -e AMOUNT=30 && MF_NAME=gs-pig mf flows/pb1/gs_pig.yaml; then
-    row GS-3 PASS "the first save (30) to a goal that began with 20: Home's pig says 'Into the rainbow it goes!', never the first-save line (shot gs-pig)"
-  else row GS-3 FAIL "after the first save (30) to Bike (began with 20): not the ordinary save line, or the first-save line showed (flows gs-save30, gs-pig; shot in their logs)"; fi
+  if MF_NAME=gs-save30 mf flows/pb1/gs_home_save.yaml -e AMOUNT=30 && MF_NAME=gs-pig mf flows/pb1/gs_pig.yaml -e "LINE=Band 2 of 5 colored in!"; then
+    row GS-3 PASS "the first save (30) to a goal that began with 20: never the first-save line; Home's pig says 'Band 2 of 5 colored in!' (20% to 50% crosses the 40% band, whose line outranks the after-save one) (shot gs-pig)"
+  else row GS-3 FAIL "after the first save (30) to Bike (began with 20): the first-save line showed, or not the band line (flows gs-save30, gs-pig; shot in their logs)"; fi
   J1=$(jgs gs1); S1=""; MF_NAME=gs-open1 mf flows/pb1/gs_open_goal.yaml && MF_NAME=gs-saves-30 mf flows/pb1/gs_saves.yaml -e TAG=30 && S1=$(saves gs-saves-30)
   echo "$(stamp) GS-2 after 30: [$S1] $J1"
   if want "$S1" '\+\$30\.00.*Already saved.*\+\$20\.00' && [ "$J1" = "goals=1 start=2000 saves=[3000] other=0" ]; then G2="$G2 after 30: [$S1];"; else G2E="$G2E after 30: [${S1:-not reached}] $J1;"; fi

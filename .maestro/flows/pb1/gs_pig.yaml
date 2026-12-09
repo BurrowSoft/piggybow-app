@@ -1,6 +1,10 @@
 appId: ${APP_ID}
-name: "M-03 GS - Home after the first save to a goal that began with 20: the pig's ordinary save line, never the first-save one (shot gs-pig)"
-tags: [gs]   # only via group-gs.sh
+name: "M-03 GS - Home after the first save to a goal that began with 20: the pig's line LINE, never the first-save one (shot gs-pig)"
+# env LINE: the line the head's code gives for this save. The report's steps (20 of 100,
+# then 30) cross the rainbow's 40% band, whose line ("Band 2 of 5 colored in!",
+# pigDelightedBand) outranks the plain after-save line (pigAfterSave); the M-03 check
+# is that the first-save milestone line never shows.
+tags: [gs]   # only via group-gs.sh; env LINE (a regex)
 ---
 - extendedWaitUntil:
     visible:
@@ -9,5 +13,5 @@ tags: [gs]   # only via group-gs.sh
 - assertNotVisible: "(?s).*Your first save.*"
 - assertVisible:
     id: home-pig-line
-    text: "(?s).*Into the rainbow it goes!.*"
+    text: "(?s).*${LINE}.*"
 - takeScreenshot: gs-pig
