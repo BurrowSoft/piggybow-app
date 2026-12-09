@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
 import 'package:piggybow/core/device.dart';
+import 'package:piggybow/features/me/delete_dialogs.dart' show deletingShowsAfter;
 import 'package:piggybow/features/me/me_actions.dart';
 import 'package:piggybow/features/me/me_screen.dart';
 import 'package:piggybow/journal/category.dart';
@@ -245,7 +246,9 @@ void main() {
     File('${temp.path}/stray.bin').writeAsStringSync('x');
     await tester.tapId('me-delete');
     expect(find.text('Delete everything?'), findsOneWidget);
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, byId('onb-welcome'));
 
     tester.expectScreen('onb-welcome');
@@ -298,7 +301,9 @@ void main() {
       );
       expect(await tester.runAsync(app.journal.currency), before);
       await tester.tapId('me-delete');
-      await tester.tapId('me-delete-confirm');
+      // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+      await tester.tap(byId('me-delete-confirm'));
+      await tester.pump();
       await waitFor(tester, byId('onb-welcome'));
       expect(await tester.runAsync(app.journal.currency), after);
     });
@@ -313,7 +318,9 @@ void main() {
     );
     app.reminders.failCancel = true;
     await tester.tapId('me-delete');
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, find.text('Not everything was erased'));
     expect(find.text('Not everything was erased'), findsOneWidget);
     expect(
@@ -323,10 +330,52 @@ void main() {
     );
     expect(app.services.onboarded.value, isTrue, reason: 'only full success');
     app.reminders.failCancel = false;
-    await tester.tapId('me-delete-retry');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-retry'));
+    await tester.pump();
     await waitFor(tester, byId('onb-welcome'));
     tester.expectScreen('onb-welcome');
   });
+
+  testWidgets(
+    'while it deletes: nothing for a moment, then "Deleting everything…", said once; '
+    'Back and taps do nothing; gone before onboarding',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openMe(
+        tester,
+        seed: (app) => app.journal.setPicks({HappyPick.save}),
+      );
+      await tester.tapId('me-delete');
+      expect(find.text('Delete everything?'), findsOneWidget);
+      // Tapped, not settled: the wipe waits on the journal's files, which
+      // only move with runAsync, so it runs on through these pumps.
+      await tester.tap(byId('me-delete-confirm'));
+      await tester.pump();
+      await tester.pump(deletingShowsAfter - const Duration(milliseconds: 50));
+      expect(byId('me-delete-deleting'), findsNothing, reason: 'a quick wipe shows nothing');
+      expect(find.text('Deleting everything…'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(byId('me-delete-deleting'), findsOneWidget);
+      expect(find.text('Deleting everything…'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Deleting everything…')),
+        isSemantics(label: 'Deleting everything…', isLiveRegion: true),
+        reason: 'said once, as it appears',
+      );
+      // Back, and a tap on Me below: nothing.
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(tester.getCenter(byId('me-delete')));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Delete everything?'), findsNothing);
+      expect(byId('me-delete-deleting'), findsOneWidget);
+      await waitFor(tester, byId('onb-welcome'));
+      tester.expectScreen('onb-welcome');
+      expect(byId('me-delete-deleting'), findsNothing);
+      semantics.dispose();
+    },
+  );
 
   testWidgets('a failed journal wipe keeps the PIN, the prefs, the account', (
     tester,
@@ -354,7 +403,9 @@ void main() {
     // A journal that can't be wiped: its store is closed.
     await tester.runAsync(app.journal.close);
     await tester.tapId('me-delete');
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, find.text('Not everything was erased'));
     expect(find.text('Not everything was erased'), findsOneWidget);
     expect(lock.enabled, isTrue, reason: 'the lock still on');
@@ -381,7 +432,9 @@ void main() {
     expect(find.text('Delete everything?'), findsOneWidget);
     // A journal that can't be wiped: "Not everything was erased".
     await tester.runAsync(app.journal.close);
-    await tester.tapId('me-delete-confirm');
+    // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+    await tester.tap(byId('me-delete-confirm'));
+    await tester.pump();
     await waitFor(tester, find.text('Not everything was erased'));
     expect(find.text('Not everything was erased'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -266,6 +266,7 @@ Future<void> expectLayoutGolden(
   required String state,
   required String stateId,
   bool keyboardFocus = false,
+  bool settle = true,
 }) {
   return expectGolden(
     tester,
@@ -277,6 +278,7 @@ Future<void> expectLayoutGolden(
     width: c.width.toInt(),
     textScale: c.textScale.toInt(),
     keyboardFocus: keyboardFocus,
+    settle: settle,
   );
 }
 
