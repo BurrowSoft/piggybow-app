@@ -34,6 +34,18 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #276 The off Repeat row is heard as unavailable — dd7368a7 — 🟢 — 2026-12-09 11:08 UTC
+Build: debug built in the job from dd7368a7, the merge on master d9a46249 (`APK sha256 b61ef0f8c5d673eaa6006f798b681f5182b269270398664e1199b4f9883d5904`); the control: debug from d9a46249, master before this PR (`APK sha256 b1f1a8155837c6d2f72060b610085ba76fac63f3acb92e230ad45830aea41662`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC, en-US (home currency USD)
+Rows: `group-repeatoff.sh` (run 48286084195, flows tests/retro b8201eac), `END: 3 pass, 0 fail`. The Add sheet with a $20 spend in EUR at 1.10; add-repeat's own node read from a uiautomator dump
+| Row / check | Result | Notes |
+|---|---|---|
+| RF-0: master's APK (control) | 🟢 | "Repeats work in your home currency for now." under the row; its node reads `enabled=true`, `clickable=false`: what this PR fixes |
+| RF-1: the head, EUR | 🟢 | `enabled=false`, `clickable=false`, content-desc "Repeat / Doesn't repeat / Repeats work in your home currency for now."; a tap opens no choices |
+| RF-2: the head, back to USD on the same sheet | 🟢 | `enabled=true`, `clickable=true`, content-desc "Repeat / Doesn't repeat" (no home-currency line); a tap opens the choices |
+| ⏳ TalkBack, VoiceOver (owner) | | the words actually spoken: only a real screen reader proves it |
+Runs before the counted one, same head: 48283600017 2/1 (RF-0 and RF-1 as above; RF-2 stopped in the test flow, a `hideKeyboard` with no keyboard up closed the sheet: fixed in b8201eac).
+History: none; dd7368a7 🟢 (PR comment 7549028845).
+
 ### #269 Repeats in a category of your own — 1e4840ba — 🟢 — 2026-12-09 09:44 UTC
 Build: plus-owned built in the job from 1e4840ba, the merge of ef8dc82a on master ccd0ce7d (`APK sha256 845370f83086e42d0a7947e40e01abcc65f1a04eded3af98ed3faff27e18ffcd`); Plus off: plus-rows from 1e4840ba, the same job (`APK sha256 788c17c840bad7374bdcd79e5b3ba70853bf3a51107dc6380fdfc07af1bb6eb1`), installed in place over it (the same uid); the control: plus-owned from ccd0ce7d, master before this PR (`APK sha256 03669ac06a42c9997ee7dfc4f4e5f70ada92a95c1afe59903f6ba8a0e147a558`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
 Rows: `group-repeatown.sh` (run 48270817107, flows tests/retro 70745e18), `END: 5 pass, 0 fail`. The device clock moved forward by root, one month a step (the 10th, noon UTC). After each row the journal itself is read: the $9 entries in Coffee runs' category id, and the repeats in it
