@@ -1,4 +1,7 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/features/add/entry_sheet.dart';
 import 'package:piggybow/journal/category.dart';
@@ -184,6 +187,28 @@ void main() {
       expect(await tester.runAsync(app.journal.repeats), isEmpty);
     },
   );
+
+  // Off, the row has no tap, so a screen reader must hear it as unavailable,
+  // and still hear why; back in the home currency it's a button again.
+  testWidgets('in another currency, a screen reader hears Repeat as unavailable, and why', (tester) async {
+    const why = 'Repeats work in your home currency for now.';
+    SemanticsData row() => tester.getSemantics(byId('add-repeat')).getSemanticsData();
+    await openAdd(tester);
+    await pickCurrency(tester, 'EUR');
+    await show(tester, 'add-repeat');
+    expect(row().flagsCollection.isEnabled, Tristate.isFalse);
+    expect(row().hasAction(SemanticsAction.tap), isFalse);
+    expect(row().flagsCollection.isButton, isFalse);
+    expect(row().label, "Repeat\nDoesn't repeat\n$why");
+
+    await pickCurrency(tester, 'THB');
+    await show(tester, 'add-repeat');
+    expect(row().flagsCollection.isEnabled, Tristate.isTrue);
+    expect(row().hasAction(SemanticsAction.tap), isTrue);
+    expect(row().flagsCollection.isButton, isTrue);
+    expect(row().label, contains('Repeat'));
+    expect(row().label, isNot(contains(why)));
+  });
 
   testWidgets('a new entry starts in the home currency, with no rate', (
     tester,

@@ -1989,10 +1989,7 @@ class _RepeatRow extends StatelessWidget {
         ? l10n.repeatNone
         : scheduleText(l10n, context.session.dateLocale, schedule);
     final hint = off ?? scheduleHint(l10n, schedule);
-    return TestId(
-      'add-repeat',
-      button: off == null,
-      child: FocusRing(builder: (_, focus) => ListTile(
+    final tile = FocusRing(builder: (_, focus) => ListTile(
         focusNode: focus,
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.repeat),
@@ -2012,7 +2009,19 @@ class _RepeatRow extends StatelessWidget {
         ),
         trailing: off == null ? const Icon(Icons.chevron_right) : null,
         onTap: off == null ? onTap : null,
-      )),
+      ));
+    return TestId(
+      'add-repeat',
+      button: off == null,
+      // Off, a screen reader hears the row as unavailable, and why. The
+      // tile keeps its look (a greyed row would dim the reason too), so its
+      // own node, which says enabled, is left out of the merge. One tree
+      // either way, so switching currency keeps the row's focus.
+      child: Semantics(
+        enabled: off == null ? null : false,
+        label: off == null ? null : [l10n.addRepeat, value, off].join('\n'),
+        child: ExcludeSemantics(excluding: off != null, child: tile),
+      ),
     );
   }
 }
