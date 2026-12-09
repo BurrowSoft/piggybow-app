@@ -156,6 +156,21 @@ void main() {
       expect(find.byType(EntrySheet), findsOneWidget);
       expect(amountText(tester), '12.50');
     });
+
+    testWidgets('with the Add sheet open: that sheet stays as it was, and the amount said is dropped', (tester) async {
+      // Any Add, fresh or not: the shell leaves an open sheet alone.
+      final app = german();
+      await app.pump(tester);
+      await tester.tapId('home-add');
+      await tester.enterId('add-amount', '7');
+      app.launchActions.useVoice('12,50');
+      await tester.pumpAndSettle();
+      expect(app.launchActions.addSpendPending.value, isFalse, reason: 'taken and answered');
+      expect(app.launchActions.takeAddSpendAmount(), isNull, reason: 'taken with the Add');
+      expect(find.byType(EntrySheet), findsOneWidget, reason: 'no second sheet');
+      expect(amountText(tester), '7', reason: 'not the 12,50 said');
+      expect(find.byType(SnackBar), findsNothing);
+    });
   });
 
   group("Siri: an Add asked over 10 minutes ago, in the app's shell", () {
@@ -195,17 +210,6 @@ void main() {
       expect(app.services.launchActions.addSpendPending.value, isFalse, reason: 'taken and answered');
       expect(find.byType(EntrySheet), findsNothing);
       tester.expectScreen('home-screen');
-      expect(find.byType(SnackBar), findsNothing);
-    });
-
-    testWidgets('with the Add sheet open: the same sheet stays, as it was', (tester) async {
-      final app = staleApp();
-      await app.pump(tester);
-      await tester.tapId('home-add');
-      await tester.enterId('add-amount', '7');
-      await askStale(tester, app);
-      expect(find.byType(EntrySheet), findsOneWidget, reason: 'no second sheet');
-      expect(amountText(tester), '7', reason: 'not the 12,50 said');
       expect(find.byType(SnackBar), findsNothing);
     });
   });
