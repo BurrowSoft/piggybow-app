@@ -37,6 +37,7 @@ The rows script's side (from the runner only, 127.0.0.1):
   POST /__mock/report?m=ok|cap                                report's answers
   POST /__mock/suggest?m=ok|used|cap|off|error|timeout        suggestions/send's answers
   GET  /__mock/log                                  every request so far, JSON lines
+  POST /__mock/forget?s=N                           hold each pig-tip/forget answer N s (0: none)
   POST /__mock/reset                                forget everything
 
 Every request is logged with its path, the anonymous id behind its token,
@@ -246,10 +247,15 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/__mock/suggest" and local:
             STATE["sg_mode"] = (q.get("m") or ["ok"])[0]
             return self.reply(204)
+        if u.path == "/__mock/forget" and local:
+            # group-wipeprogress: hold each /pig-tip/forget answer this many
+            # seconds (a slow network; the app waits up to its 15 s timeout)
+            STATE["forget_hold"] = float((q.get("s") or ["0"])[0])
+            return self.reply(204)
         if u.path == "/__mock/reset" and local:
             with LOCK:
                 STATE.update(tokens={}, refresh={}, users=set(), count=0, mode="tip",
-                             report_mode="ok", served={}, sg_mode="ok", sg_items={}, sg_used={})
+                             report_mode="ok", served={}, sg_mode="ok", sg_items={}, sg_used={}, forget_hold=0)
             open(LOG, "w").close()
             return self.reply(204)
         has_key = bool(self.headers.get("apikey"))
@@ -325,10 +331,13 @@ class Handler(BaseHTTPRequestHandler):
             log({"path": u.path, "id": sub, "code": 204 if ok else 400, "report": body})
             return self.reply(204) if ok else self.reply(400, {"code": "invalid_value"})
         if u.path == "/functions/v1/pig-tip/forget":
+            hold = STATE.get("forget_hold", 0)
+            if hold:
+                time.sleep(hold)
             with LOCK:
                 if sub:
                     STATE["users"].discard(sub)
-            log({"path": u.path, "id": sub, "code": 204 if sub else 401})
+            log({"path": u.path, "id": sub, "code": 204 if sub else 401, "held": hold})
             return self.reply(204) if sub else self.reply(401, {"code": "unauthorized"})
         if u.path.startswith("/functions/v1/suggestions/"):
             return self.suggestions(u.path, sub, body, has_key)

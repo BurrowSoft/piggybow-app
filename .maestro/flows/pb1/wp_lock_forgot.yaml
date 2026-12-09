@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: "#271 WP-3 - the lock screen's Forgot PIN → Erase: the Delete everything? confirm up (the script taps it)"
+tags: [pr271]   # only via group-wipeprogress.sh
+# After pc_cold_locked (no finger enrolled yet: no prompt over the lock screen).
+---
+- extendedWaitUntil:
+    visible:
+      id: lock-forgot
+    timeout: 20000
+- tapOn:
+    id: lock-forgot
+- extendedWaitUntil:
+    visible:
+      id: lock-forgot-erase
+    timeout: 10000
+- tapOn:
+    id: lock-forgot-erase
+- extendedWaitUntil:
+    visible:
+      id: lock-erase-confirm
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: wp3-confirm

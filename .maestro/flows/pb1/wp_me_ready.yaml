@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "#271 WP - Me scrolled to Delete everything (the script reads its place here)"
+tags: [pr271]   # only via group-wipeprogress.sh
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-delete }
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: me-delete

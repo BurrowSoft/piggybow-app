@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "#271 WP - Me → Delete everything: its confirm up (the script taps it and dumps through the wipe)"
+tags: [pr271]   # only via group-wipeprogress.sh
+---
+- tapOn:
+    id: me-delete
+- extendedWaitUntil:
+    visible:
+      id: me-delete-confirm
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: wp-me-confirm

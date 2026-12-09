@@ -1,0 +1,5 @@
+appId: ${APP_ID}
+name: "#271 WP-3 - App lock on with 1357 (no finger enrolled: no prompt)"
+tags: [pr271]   # only via group-wipeprogress.sh
+---
+- runFlow: ../../subflows/set_lock_1357.yaml

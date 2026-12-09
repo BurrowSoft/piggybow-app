@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+name: "#271 WP - a fresh install on Me (where the script turns tips on with 94b)"
+tags: [pr271]   # only via group-wipeprogress.sh
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me

@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "#271 WP-2 - from App lock's own page back to Me (for 94b)"
+tags: [pr271]   # only via group-wipeprogress.sh
+---
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
+- tapOn:
+    id: tab-me

@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "#271 WP - a cold start that keeps the journal and the app's language, then Me"
+tags: [pr271]   # only via group-wipeprogress.sh
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 30000
+- tapOn:
+    id: tab-me
