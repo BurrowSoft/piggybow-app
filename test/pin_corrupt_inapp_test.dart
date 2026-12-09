@@ -240,7 +240,9 @@ void main() {
         expect(find.text(l10n.lockForgotBodyEraseOnly), findsNothing, reason: '"back in"');
         await tester.tapId('lock-forgot-erase');
         expect(find.text(l10n.lockEraseBody), findsOneWidget);
-        await tester.tapId('lock-erase-confirm');
+        // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+        await tester.tap(byId('lock-erase-confirm'));
+        await tester.pump();
         await waitFor(tester, byId('onb-welcome'));
         expect(find.text('Not everything was erased'), findsNothing);
         expect(s.lock.enabled, isFalse);
@@ -264,7 +266,9 @@ void main() {
         await tester.tapId('lock-forgot-erase');
         // A journal that can't be wiped: its store is closed.
         await tester.runAsync(s.app.journal.close);
-        await tester.tapId('lock-erase-confirm');
+        // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+        await tester.tap(byId('lock-erase-confirm'));
+        await tester.pump();
         await waitFor(tester, find.text('Not everything was erased'));
 
         expect(find.text('Not everything was erased'), findsOneWidget);
@@ -274,7 +278,12 @@ void main() {
         expect(s.lock.enabled, isTrue, reason: 'decision 67: the journal first');
         expect(store.values[_hashKey], _damaged);
 
-        await tester.tapId('lock-erase-retry');
+        // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+        await tester.tap(byId('lock-erase-retry'));
+        await tester.pump();
+        // The last dialog's gone first, or waitFor finds it on its way out.
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Not everything was erased'), findsNothing);
         await waitFor(tester, find.text('Not everything was erased'));
         expect(find.text('Not everything was erased'), findsOneWidget);
         expect(byId('lock-screen'), findsNothing);

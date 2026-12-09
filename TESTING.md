@@ -34,6 +34,45 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #271 Delete everything: "Deleting everything…" over the app while the wipe runs — 748397c2 — 🟢 — 2026-12-09 08:17 UTC
+Build: tips-mock built in the job from 748397c2, based on master e0b66e83 (`APK sha256 6bdbc9195f61962804d1e32b6bee7294aa9b5f20456b015dec4fbd703ac73ced`); the control: tips-mock from e0b66e83, master before this PR (`APK sha256 0feed8c757e0b04a277979d4b0274e2beec23f60228d5f634d30cc7150a3cbfb`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-wipeprogress.sh` (run 48255259473, flows tests/retro 03f33c02), `END: 5 pass, 0 fail`. The card shows only after 300 ms, so each wipe was made slow on purpose: tips on before it, and the runner's own tips mock held the anonymous id's delete (`pig-tip/forget`, which the wipe's first step awaits) for 10 s. Every wipe took 13.7 to 14.4 s from the confirm's tap to onboarding. The screen was dumped back to back through each wipe, and recorded
+| Row / check | Result | Notes |
+|---|---|---|
+| WP-0: master's APK (control) | 🟢 | 13.7 s; Me (`me-delete`) in 5 of 5 dumps before onboarding, no `*-deleting` id in any |
+| WP-1: Me → Delete everything | 🟢 | 14.0 s; `me-delete-deleting` "Deleting everything…" in 3 of 3 dumps; Back, then a tap on Delete everything's place while it was up: the card stayed to onboarding, no confirm over onboarding. A frame of the recording: centred, the page dimmed, a spinner |
+| WP-2: Change PIN, the PIN damaged (#260 PC-4's setup) → Forgot PIN → Erase | 🟢 | 14.0 s; `lock-erase-deleting` in 3 of 3 dumps; Back and a tap: the card held; no lock screen in any dump |
+| WP-3: the lock screen's Forgot PIN → Erase | 🟢 | 13.7 s; the lock screen in 5 of 5 dumps, no card: as before this PR |
+| WP-4: de-DE, fr-FR | 🟢 | "Alles wird gelöscht…" in 3 of 3 dumps (14.4 s); "Suppression de toutes les données…" in 3 of 3 (14.1 s) |
+| ⏳ TalkBack, VoiceOver (owner) | | the card read once as it appears: only a real screen reader proves it |
+Runs before the counted one, same head: 48248074619 1/4 (the tips setup expected one fixed tip, the mock rotates three: fixed in 03f33c02); 48251271193 4/1 (WP-3: Maestro quit before its first command; the same flow passed four times in that run).
+History: none; 748397c2 🟢 (PR comment 7544839505), landed as master 748397c2.
+
+### #268 Back up: the same-password-again field gets its own eye — e0b66e83 — 🟢 — 2026-12-09 06:17 UTC
+Build: debug built in the job from e0b66e83, the merge of 4ceaffbf on master 33557369 (`APK sha256 9881cfe87cdf03c35fb2d1c09e400f45bc5b452f454a902fb61e15f14484b46b`); the control: debug from 33557369, master before this PR (`APK sha256 6d1f2ced75a5de55b5b7f39b655e94a487317fa8ba2807439ece0298fde3d4f2`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-againeye.sh` (run 48240687732, flows tests/retro 0896e564), `END: 3 pass, 0 fail`. The two fields hold different texts ("correct horse battery", "staple again ninety"), so each check says which field is shown
+| Row / check | Result | Notes |
+|---|---|---|
+| AE-0: master's APK (control) | 🟢 | no eye on the again field; the one eye showed both passwords (shot 91g0-master-both) |
+| AE-1: the two eyes | 🟢 | two nodes of their own: `backup-show` "Show password" / "Hide password", `backup-again-show` "Show password again" / "Hide password again", read on both at every step. The again eye alone showed only the again field; both on showed both; the again eye off hid only its own; the first off hid the first (shots 91g-again-shown, 91g-both-shown, 91g-first-shown, 91g-both-hidden, looked at) |
+| AE-2: the first eye as before | 🟢 | flow 91f: its own labelled node; it shows and hides the typed password |
+History: none; e0b66e83 🟢 (PR comment 7542303974).
+
+### #267 PIN pad: the dots say "n of 4 digits"; semantics tests for Change PIN and the new-PIN pad — 33557369 — 🟢 — 2026-12-09 05:50 UTC
+Build: debug built in each job from 33557369, the merge of feba45b9 on master a1f896bd (`APK sha256 de968cbcd1b0f49eda28cdf6a0b067a814e251d091b2e086409ee4d4a0e366c1`); the controls, each from the master before the feature its group checks, installed first, then upgraded to the head: ddd7676c for group-autosubmit (`APK sha256 e12fd49304d6eb1b6cfdd0263a72ed72c85b769dde7af58da2d41a58a7e5fb7b`), e561cc87 for group-lockoff (`APK sha256 9a78ad1a52615790e86f942d9fb23e3446ba13e714e714611119536e4c2cc465`) · Device: CI emulator, Android 14, zone UTC
+Rows: `group-autosubmit.sh` (run 48234348239, flows tests/retro 0896e564), `END: 13 pass, 0 fail`; `group-lockoff.sh` (run 48233988536, flows tests/retro 9881abe8), `END: 13 pass, 0 fail`. The dots' label is read whole from the accessibility tree after 1, then 2 digits typed by adb
+| Row / check | Result | Notes |
+|---|---|---|
+| AS-11c: master's APK, the lock screen (control) | 🟢 | "1", "2": the bare count |
+| AS-11: a v2 PIN carried over from master (length unknown, 6 circles) | 🟢 | "1 digit", "2 digits"; never "of 6" |
+| AS-11: the lock screen, a PIN of 4 | 🟢 | en-US "1 of 4 digits", "2 of 4 digits"; de-DE "1 von 4 Ziffern", "2 von 4 Ziffern"; fr-FR "1 chiffre sur 4", "2 chiffres sur 4" |
+| AS-11: Change PIN, the new PIN's first entry (length not fixed), en | 🟢 | "1 digit", "2 digits" |
+| AS-0 … AS-10: PIN auto-submit | 🟢 | as in #257's rows, each reading the dots by the count the label starts with; AS-0 (master needs OK) and AS-9 (a v2 PIN after the update) included |
+| LO-0 … LO-11: Turn off app lock | 🟢 | as in #254's rows; LO-5's wait: on the lock screen 1, 3, 5 and 7 each typed with 5 s or more left on the countdown, each refused (dots 0); OK left out once under 5 s; after the wait 1357 opened, the lock still on |
+| ⏳ TalkBack on an Android phone, VoiceOver on an iPhone (owner) | | the words actually spoken: only a real screen reader proves it |
+Runs before the counted ones, on the test flows: with the dots read by their leading count (tests/retro d7608275) both groups ran on master f6de1ffb with the old label: group-autosubmit 48222832851 11/0; group-lockoff 48222983675 11/2, its first run on an auto-submit build (LO-9 read "App lock is off." too late after the PIN, LO-5 tapped as the wait ended: flows fixed in 0956b2f1 and 9881abe8), then 48228280172 13/0. group-autosubmit on feba45b9 (48232016914, 11/0) was an early signal; the counted runs are on the merge.
+History: none; 33557369 🟢 (PR comment 7541813453).
+
 ### #262 Summary: category percents by largest remainder; "<1%" under 1% — f6de1ffb — 🟢 — 2026-12-09 03:37 UTC
 Build: debug built in the job from f6de1ffb, the merge of d51a80c0 on master ad7f9db6 (`APK sha256 a613caba78d85346cedb3b7d0d922f0857b90d3cd824f0dddb5e66024cdfc0c0`); the control: debug from ad7f9db6, master before this PR (`APK sha256 9d104ed9edb6d9e9caea00607d16677cb4e34aea35f5c4bcbecb3ea65ec0870f`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC, en-US and de-DE
 Rows: `group-sumpct.sh` (run 48218659212, flows tests/retro 9adaf997), `END: 5 pass, 0 fail`. Each share is read from the screen's accessibility tree by `sp_read.pl` and compared with values worked out by hand from the PR's code. A row under 1% must carry only the spoken label ("less than 1%" / "weniger als 1 %"); a "<1%" or "· 0%" node in the tree fails it
@@ -114,7 +153,7 @@ History: none on the app; e8416229 🟢 (PR comment 7516867567).
 
 ### #250 Change PIN: the current-PIN step as its own widget (no change in behaviour) — fa4ffa51 — 🟢 (carried to b3cc9560) — 2026-12-08 07:51 UTC
 Build: debug built in the job from fa4ffa51 (`APK sha256 b02a5ec7b791f3d6c0462701770a45467e66cb2effac026db8b7978681c92fb3`) · Device: CI emulator, Android 14, zone UTC
-Rows: `group-241.sh` (run 48009703287, flows tests/retro 9c9aa2b), `END: 9 pass, 0 fail`
+Rows: `group-241.sh` (run 48009703287, flows tests/retro 9c9aa2ba), `END: 9 pass, 0 fail`
 | Row / check | Result | Notes |
 |---|---|---|
 | CP-1 … CP-7 | 🟢 | Change PIN as in #241: the row, the flow, a mismatch, wrong PINs across both screens, the wait, the count cleared, back |
