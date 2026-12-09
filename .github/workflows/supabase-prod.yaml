@@ -191,9 +191,8 @@ jobs:
       # nothing else, with its own token, never the deploy token. That
       # secret isn't set, by design: we keep no second account token just
       # to read logs. Unset, it
-      # arrives empty and the script stops before any call, with
-      # "SUPABASE_PROD_LOGS_TOKEN is not set (by design); no logs read."
-      # (missingSetting in the script). since and until reach
+      # arrives empty and the script stops before any call, with one plain
+      # line (missingSetting in the script). since and until reach
       # the script only as env, and it puts neither in the query: they're
       # checked, then sent as the window.
       - name: Pig-tip's logs, problems only
