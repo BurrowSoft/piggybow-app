@@ -1754,10 +1754,18 @@ class _EntrySheetState extends State<EntrySheet> {
                             child: TestId(
                               'add-wait-instead',
                               button: true,
+                              // At the start like the form's other rows,
+                              // every line when it wraps.
                               child: TextButton(
+                                style: TextButton.styleFrom(
+                                  alignment: AlignmentDirectional.centerStart,
+                                ),
                                 onPressed:
                                     _waitReady(l10n) ? _waitInstead : null,
-                                child: ButtonLabel(l10n.addWaitInstead),
+                                child: WholeWordsText(
+                                  l10n.addWaitInstead,
+                                  textAlign: TextAlign.start,
+                                ),
                               ),
                             ),
                           ),
