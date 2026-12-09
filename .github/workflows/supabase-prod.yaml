@@ -30,7 +30,9 @@ name: Supabase prod
 #           the names of the other whys seen. Never a volume, as the log is
 #           public. Fails on a 5xx or a region refusal, and a window
 #           with no lines at all is inconclusive (exit 3), never held
-#           (supabase/scripts/logs-check.ts).
+#           (supabase/scripts/logs-check.ts). Its token,
+#           SUPABASE_PROD_LOGS_TOKEN, isn't set, on purpose: so this stops
+#           at once with a plain line and reads nothing (see the step).
 # On a new project: deploy, then region and check; enable last, on a run of
 # its own. Manual, from master only: the supabase-prod environment holds the
 # tokens and the publishable key, and gives them to master runs only.
@@ -186,8 +188,12 @@ jobs:
           --allow-env=SUPABASE_DEPLOY_TOKEN,PROJECT_REF,ANON_KEY
           supabase/scripts/auth-check.ts
       # Read-only: the functions list (pig-tip's id) and the logs endpoint,
-      # nothing else, with its own read-only token (logs and functions read,
-      # this project only), never the deploy token. since and until reach
+      # nothing else, with its own token, never the deploy token. That
+      # secret isn't set, by design: a Supabase access token can't be made
+      # read-only, so it would be one more full-power secret. Unset, it
+      # arrives empty and the script stops before any call, with
+      # "SUPABASE_PROD_LOGS_TOKEN is not set (by design); no logs read."
+      # (missingSetting in the script). since and until reach
       # the script only as env, and it puts neither in the query: they're
       # checked, then sent as the window.
       - name: Pig-tip's logs, problems only

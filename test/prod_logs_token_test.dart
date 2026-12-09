@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Prod's logs check reads with its own read-only token (logs and functions
-/// read, this project only), never the deploy token; and that token goes to
+/// Prod's logs check reads with its own token (unset by design: then it
+/// stops before any call), never the deploy token; and that token goes to
 /// the logs step alone, never to a step that deploys or changes settings.
 void main() {
   final workflow = File('.github/workflows/supabase-prod.yaml')

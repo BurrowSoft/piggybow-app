@@ -235,12 +235,25 @@ export async function getJson(
   return { json: await res.json().catch(() => null) };
 }
 
+/** The line to stop on before any call, or null when both are set. The
+ * prod environment has no logs token, on purpose: a Supabase access token
+ * can't be made read-only, so one would be another full-power secret. An
+ * unset secret reaches the step as an empty string, so the run says that
+ * plainly instead of failing at auth. It names the settings, never their
+ * values. */
+export function missingSetting(token: string, ref: string): string | null {
+  if (token.trim() === "") return "SUPABASE_PROD_LOGS_TOKEN is not set (by design); no logs read.";
+  if (ref.trim() === "") return "PROJECT_REF is not set; no logs read.";
+  return null;
+}
+
 if (import.meta.main) {
   const env = (k: string) => Deno.env.get(k) ?? "";
   const token = env("SUPABASE_LOGS_TOKEN");
   const ref = env("PROJECT_REF");
-  if (!token || !ref) {
-    console.error("SUPABASE_LOGS_TOKEN and PROJECT_REF are needed");
+  const missing = missingSetting(token, ref);
+  if (missing !== null) {
+    console.error(missing);
     Deno.exit(2);
   }
   const window = windowOf(env("SINCE"), env("UNTIL"), new Date());

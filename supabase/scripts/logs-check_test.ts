@@ -6,6 +6,7 @@ import {
   KNOWN_WHYS,
   languageOf,
   MAX_WINDOW,
+  missingSetting,
   nameOf,
   pigTipId,
   queryFor,
@@ -219,4 +220,16 @@ Deno.test("a read: the JSON on a 2xx, the refusal line otherwise, the token only
   assertEquals(await getJson("the logs query", "https://api.example/l", "tok", fake(403, refusal)), {
     failure: "the logs query: HTTP 403; missing permissions: analytics_logs_read",
   });
+});
+
+Deno.test("no logs token, by design: one plain line before any call, never a value", () => {
+  const ref = "abcdefghijklmnopqrst";
+  assertEquals(missingSetting("", ref), "SUPABASE_PROD_LOGS_TOKEN is not set (by design); no logs read.");
+  assertEquals(missingSetting("  \n", ref), "SUPABASE_PROD_LOGS_TOKEN is not set (by design); no logs read.");
+  assertEquals(missingSetting("", ""), "SUPABASE_PROD_LOGS_TOKEN is not set (by design); no logs read.");
+  assertEquals(missingSetting(MARKER, ""), "PROJECT_REF is not set; no logs read.");
+  assertEquals(missingSetting(MARKER, ref), null);
+  for (const line of [missingSetting("", ref), missingSetting(MARKER, "")]) {
+    assert(line !== null && !line.includes(ref) && !line.includes(MARKER), `${line}`);
+  }
 });
