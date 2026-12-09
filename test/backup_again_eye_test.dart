@@ -22,8 +22,15 @@ void main() {
       )
       .obscureText;
 
-  SemanticsFinder eyeNode(String id) =>
-      find.semantics.byPredicate((n) => n.identifier == id);
+  /// The eye's node as a screen reader has it: the one its IconButton's
+  /// semantics merge into, which carries the tap. (Its id's own node is
+  /// merged up into it, with no actions of its own.)
+  SemanticsFinder eyeNode(WidgetTester tester, String id) {
+    final node = tester.getSemantics(
+      find.descendant(of: byId(id), matching: find.byType(IconButton)),
+    );
+    return find.semantics.byPredicate((n) => n.id == node.id);
+  }
 
   testWidgets('the again field\'s eye is its own TalkBack node: "Show '
       'password again", then "Hide password again"', (tester) async {
@@ -61,7 +68,7 @@ void main() {
       isNot(contains(l10n.backupShowPasswordAgain)),
     );
     // What TalkBack's double tap does.
-    tester.semantics.tap(eyeNode('backup-again-show'));
+    tester.semantics.tap(eyeNode(tester, 'backup-again-show'));
     await tester.pump();
     expect(
       tester.getSemantics(eye),
@@ -87,17 +94,17 @@ void main() {
     expect(hidden(tester, 'backup-password'), isTrue);
     expect(hidden(tester, 'backup-again'), isTrue);
 
-    tester.semantics.tap(eyeNode('backup-again-show'));
+    tester.semantics.tap(eyeNode(tester, 'backup-again-show'));
     await tester.pump();
     expect(hidden(tester, 'backup-again'), isFalse, reason: 'its own field');
     expect(hidden(tester, 'backup-password'), isTrue, reason: 'not the other');
 
-    tester.semantics.tap(eyeNode('backup-show'));
+    tester.semantics.tap(eyeNode(tester, 'backup-show'));
     await tester.pump();
     expect(hidden(tester, 'backup-password'), isFalse);
     expect(hidden(tester, 'backup-again'), isFalse);
 
-    tester.semantics.tap(eyeNode('backup-again-show'));
+    tester.semantics.tap(eyeNode(tester, 'backup-again-show'));
     await tester.pump();
     expect(hidden(tester, 'backup-again'), isTrue);
     expect(hidden(tester, 'backup-password'), isFalse, reason: 'left as it was');
