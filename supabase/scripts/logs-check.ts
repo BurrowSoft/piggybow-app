@@ -236,8 +236,8 @@ export async function getJson(
 }
 
 /** The line to stop on before any call, or null when both are set. The
- * prod environment has no logs token, on purpose: a Supabase access token
- * can't be made read-only, so one would be another full-power secret. An
+ * prod environment has no logs token, on purpose: we keep no second
+ * account token just to read logs. An
  * unset secret reaches the step as an empty string, so the run says that
  * plainly instead of failing at auth. It names the settings, never their
  * values. */
