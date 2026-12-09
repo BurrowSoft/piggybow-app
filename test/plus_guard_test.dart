@@ -2,16 +2,27 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Plus never runs in a release build until its own release PR lifts this
-/// with its gates met (decision 79). The Dart guard covers Android and the
-/// iPhone alike; the Android build's own refusal is pinned in
+/// Plus runs in a release build only once it's ready (AppConfig.plusReady:
+/// the terms' version and both legal links). The Dart guard covers Android
+/// and the iPhone alike; the Android build's own refusal is pinned in
 /// release_no_network_test.dart.
 void main() {
-  test('PLUS_ENABLED counts only outside release builds (or in the Plus probe build), and is read once', () {
+  test('PLUS_ENABLED counts in a release build only once Plus is ready (or in '
+      'the Plus probe build), and is read once', () {
     final config = File('lib/core/app_config.dart').readAsStringSync();
     expect(
       RegExp(
-        r"plusEnabled: const bool\.fromEnvironment\('PLUS_ENABLED'\) &&\s*\(!kReleaseMode \|\|\s*plusProbeBuild\(",
+        r"plusEnabled: const bool\.fromEnvironment\('PLUS_ENABLED'\) &&\s*"
+        r"\(!kReleaseMode \|\|\s*"
+        r"plusReady\(\s*"
+        r"termsVersion: PolicyVersions\.terms,\s*"
+        r"termsUrl: const String\.fromEnvironment\('TERMS_URL'\),\s*"
+        r"privacyUrl: const String\.fromEnvironment\('PRIVACY_URL'\),\s*"
+        r"\) \|\|\s*"
+        r"plusProbeBuild\(\s*"
+        r"testTrack: const bool\.fromEnvironment\('PLUS_TEST_TRACK'\),\s*"
+        r"buildName: const String\.fromEnvironment\('FLUTTER_BUILD_NAME'\),\s*"
+        r"\)\),",
       ).hasMatch(config),
       isTrue,
     );

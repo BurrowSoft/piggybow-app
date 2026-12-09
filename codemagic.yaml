@@ -25,6 +25,12 @@
 # - Plugins use Swift Package Manager. If Flutter ever generates a Podfile,
 #   map all 9 configurations in it: Debug and Debug-<flavor> → :debug, every
 #   Release/Profile one → :release (CocoaPods treats unknown ones as release).
+# - Flutter links every plugin into the iPhone app, dev dependencies included
+#   (Android leaves them out of release builds itself), so every build here
+#   drops the dev dependencies first (tool/release/drop_dev_dependencies.sh)
+#   and checks the app for them after (tool/release/check_no_dev_plugins_ios.sh).
+#   Flutter issue: flutter/flutter#163874. When a Flutter release leaves dev
+#   dependencies out of iOS builds itself, the drop can go (keep the check).
 workflows:
   ios-staging:
     name: iOS staging → TestFlight (internal)
@@ -44,6 +50,8 @@ workflows:
         script: xcode-project use-profiles
       - name: Packages
         script: flutter pub get
+      - name: Leave the dev dependencies out (release)
+        script: bash tool/release/drop_dev_dependencies.sh
       - name: Build the ipa
         script: |
           # The store version is pubspec's version name, the same as Android's;
@@ -58,6 +66,8 @@ workflows:
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
+      - name: No dev-dependency plugin in the app
+        script: bash tool/release/check_no_dev_plugins_ios.sh build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
@@ -85,6 +95,8 @@ workflows:
         script: xcode-project use-profiles
       - name: Packages
         script: flutter pub get
+      - name: Leave the dev dependencies out (release)
+        script: bash tool/release/drop_dev_dependencies.sh
       - name: Build the ipa
         script: |
           # The store version is pubspec's version name, the same as Android's;
@@ -99,6 +111,8 @@ workflows:
             --build-name="$BUILD_NAME" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist
+      - name: No dev-dependency plugin in the app
+        script: bash tool/release/check_no_dev_plugins_ios.sh build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
@@ -119,6 +133,8 @@ workflows:
     scripts:
       - name: Packages
         script: flutter pub get
+      - name: Leave the dev dependencies out (release)
+        script: bash tool/release/drop_dev_dependencies.sh
       - name: Compile (release, unsigned)
         script: |
           flutter build ios --release --no-codesign --flavor prod \
@@ -126,6 +142,8 @@ workflows:
             --dart-define=BACKUP_FILE=false \
             --dart-define=BACKUP_CRYPTO=native \
             --analyze-size --code-size-directory=build/code-size
+      - name: No dev-dependency plugin in the app
+        script: bash tool/release/check_no_dev_plugins_ios.sh build/ios/iphoneos/Runner.app
     artifacts:
       - /tmp/xcodebuild_logs/*.log
       # The size analysis: what's in the binary, for the export check.

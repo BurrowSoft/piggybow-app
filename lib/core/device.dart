@@ -91,6 +91,11 @@ const widgetOpenAction = 'widgetOpen';
 const voiceAddSpendAction = 'voiceAddSpend';
 const takeLaunchAmountMethod = 'takeLaunchAmount';
 
+/// When Siri's Add was asked, in milliseconds since 1970 on the phone's
+/// clock, read once with it: an Add older than voiceAddFreshFor
+/// (launch_actions.dart) opens nothing.
+const takeLaunchAskedAtMethod = 'takeLaunchAskedAt';
+
 /// Me → Appearance for the launch screen (PiggybowActivity.kt, LaunchNightMode.kt):
 /// on Android 12+, the app's own night mode, which Android keeps for
 /// Piggybow outside its prefs, so the screen before Flutter's first frame

@@ -19,7 +19,12 @@ import 'helpers.dart';
 /// a build without Plus showing none of it.
 void main() {
   const owned = PlusProof(token: 't1', productId: plusPlayProductId);
-  const withPlus = AppConfig(flavor: Flavor.staging, plusEnabled: true);
+  // The paywall's Start needs both legal links.
+  const withPlus = AppConfig(
+    flavor: Flavor.staging,
+    plusEnabled: true,
+    termsUrl: 'https://example.invalid/terms', privacyUrl: 'https://example.invalid/privacy',
+  );
 
   /// What Plus gives, as the paywall lists it: every Plus feature built.
   const benefits = [
@@ -157,9 +162,10 @@ void main() {
     expect(find.text('Cancel anytime in the App Store.'), findsNothing);
     // Where the price shows, the renewal under it (Apple 3.1.2).
     expectRenewsUnder(tester, 'plus-plan-yearly-trial');
-    // No link before its page is live.
-    expect(byId('plus-terms'), findsNothing);
-    expect(byId('plus-privacy'), findsNothing);
+    // Start shows only with both legal links (withPlus has them); without
+    // them, the "neither link" tests below.
+    expect(byId('plus-terms'), findsOneWidget);
+    expect(byId('plus-privacy'), findsOneWidget);
   });
 
   testWidgets('no free week offered: the yearly price line, and its own Start', (
@@ -251,6 +257,28 @@ void main() {
     tester.expectScreen('plus-on');
     expect(find.text('Plus is back on. Welcome back!'), findsOneWidget);
   });
+
+  // The stores' rule: no Start without the Terms of Use and the Privacy
+  // Policy to link. Each missing link alone is enough to hold the plans back.
+  for (final (name, config) in [
+    ('neither link', const AppConfig(flavor: Flavor.staging, plusEnabled: true)),
+    (
+      'no Terms of Use',
+      const AppConfig(flavor: Flavor.staging, plusEnabled: true, privacyUrl: 'https://example.invalid/privacy'),
+    ),
+    (
+      'no Privacy Policy',
+      const AppConfig(flavor: Flavor.staging, plusEnabled: true, termsUrl: 'https://example.invalid/terms'),
+    ),
+  ]) {
+    testWidgets('$name: no Start, the unavailable line, and Restore still there', (tester) async {
+      await open(tester, config: config, location: '/plus');
+      expect(byId('plus-unavailable'), findsOneWidget);
+      expect(find.text("Plus isn't available right now. Please try again later."), findsOneWidget);
+      expect(byId('plus-plan-yearly'), findsNothing);
+      expect(byId('plus-restore'), findsOneWidget);
+    });
+  }
 
   testWidgets('no plans on this phone: its line, and Restore still there', (tester) async {
     await open(tester, store: FakePlusStore()..available = false, location: '/plus');
