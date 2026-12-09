@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "M-0x GS - Home's goal card opens Bike's page (active, or Reached: Bike once reached)"
+tags: [gs]   # only via group-gs.sh
+---
+- runFlow:
+    when:
+      visible:
+        id: goal-screen
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: "goal-card|goal-card-reached"
+    timeout: 10000
+- tapOn:
+    id: "goal-card|goal-card-reached"
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 10000

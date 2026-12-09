@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "M-02 GS - on the goal's page, down to its Saves list's Already saved row (shot gs-saves-TAG; group-gs reads the list's order from a dump)"
+tags: [gs]   # only via group-gs.sh; env TAG
+---
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "(?s).*Already saved.*"
+    direction: DOWN
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: gs-saves-${TAG}

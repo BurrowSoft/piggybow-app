@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "M-01 GS - the save that reaches Bike: the celebration says what was saved, $130.00, not the goal's $100.00 (shot gs-done); then the reached goal's page, $130.00 of $100.00 (shot gs-page)"
+tags: [gs]   # only via group-gs.sh
+---
+- extendedWaitUntil:
+    visible:
+      id: goal-done-screen
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "(?s).*Bike: \\$130\\.00 saved\\. Every bit of it was you\\..*"
+- assertNotVisible: "(?s).*\\$100\\.00 saved.*"
+- takeScreenshot: gs-done
+- tapOn:
+    id: goal-done-close
+- runFlow: gs_open_goal.yaml
+- assertVisible: "(?s).*\\$130\\.00 of \\$100\\.00.*"
+- takeScreenshot: gs-page

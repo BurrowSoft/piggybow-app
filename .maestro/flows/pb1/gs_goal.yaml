@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "M-0x GS - from Home: the goal Bike, 100, with 20 already saved; its page shows $20.00 of $100.00 (shot gs-goal)"
+tags: [gs]   # only via group-gs.sh
+---
+- runFlow:
+    file: ../../subflows/create_goal.yaml
+    env: { NAME: "Bike", AMOUNT: "100", START: "20" }
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 10000
+- assertVisible: "(?s).*\\$20\\.00 of \\$100\\.00.*"
+- takeScreenshot: gs-goal

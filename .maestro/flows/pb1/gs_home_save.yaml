@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+name: "M-0x GS - from Home's Add (as the report did): Saved, going to Bike, AMOUNT"
+tags: [gs]   # only via group-gs.sh; env AMOUNT
+---
+- runFlow:
+    when:
+      visible:
+        id: goal-screen
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-saved
+- assertVisible: ".*Goes to Bike.*"
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "${AMOUNT}", EXPECT: ".*${AMOUNT}.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    notVisible:
+      id: add-submit
+    timeout: 10000
