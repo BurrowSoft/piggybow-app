@@ -179,34 +179,47 @@ void main() {
 
     tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
 
-    // The real launch actions with the phone's clock 10 minutes and 1 ms on
-    // from when Siri was asked: the shell takes the Add and answers nothing.
-    // With the lock on, the lock screen still comes back first for such an
-    // Add (onFromWidget runs before the age is read): accepted, as it errs
-    // on the safe side.
-    TestApp staleApp() => TestApp(
+    // The real launch actions with the phone's clock [waited] on from when
+    // Siri was asked. Over 10 minutes, the shell takes the Add and answers
+    // nothing. With the lock on, the lock screen still comes back first for
+    // such an Add (onFromWidget runs before the age is read): accepted, as
+    // it errs on the safe side.
+    TestApp appAfter(Duration waited) => TestApp(
       currency: 'EUR',
-      realLaunchActions: PlatformLaunchActions(
-        phoneNow: () => asked.add(const Duration(minutes: 10, milliseconds: 1)),
-      ),
+      realLaunchActions: PlatformLaunchActions(phoneNow: () => asked.add(waited)),
     );
 
-    Future<void> askStale(WidgetTester tester, TestApp app) async {
+    // Siri's Add on the channel, heard in the test's own zone, so whatever
+    // the shell opens after the frame is there when the frames settle.
+    Future<void> ask(WidgetTester tester, TestApp app) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == takeLaunchActionMethod) return voiceAddSpendAction;
-        if (call.method == takeLaunchAmountMethod) return '12,50';
+        if (call.method == takeLaunchAmountMethod) return '12.50';
         if (call.method == takeLaunchAskedAtMethod) return asked.millisecondsSinceEpoch;
         return null;
       });
-      await tester.runAsync(app.services.launchActions.listen);
+      final listening = app.services.launchActions.listen();
+      await tester.pumpAndSettle();
+      await listening;
       await tester.pumpAndSettle();
     }
 
-    testWidgets('on Home: Home stays, with no sheet and no message', (tester) async {
-      final app = staleApp();
+    testWidgets('exactly 10 minutes on, still in time: the sheet on Spent with the amount, as ever', (tester) async {
+      final app = appAfter(const Duration(minutes: 10));
       await app.pump(tester);
       tester.expectScreen('home-screen');
-      await askStale(tester, app);
+      await ask(tester, app);
+      expect(app.services.launchActions.addSpendPending.value, isFalse, reason: 'taken and answered');
+      expect(find.byType(EntrySheet), findsOneWidget);
+      expect(sheetStart(tester), EntryType.spent);
+      expect(amountText(tester), '12.50');
+    });
+
+    testWidgets('on Home: Home stays, with no sheet and no message', (tester) async {
+      final app = appAfter(const Duration(minutes: 10, milliseconds: 1));
+      await app.pump(tester);
+      tester.expectScreen('home-screen');
+      await ask(tester, app);
       expect(app.services.launchActions.addSpendPending.value, isFalse, reason: 'taken and answered');
       expect(find.byType(EntrySheet), findsNothing);
       tester.expectScreen('home-screen');
