@@ -388,7 +388,7 @@ void main() {
                 id: 'g1',
                 name: 'Bike',
                 targetMinor: 10000,
-                startMinor: 2000,
+                startMinor: 1000,
                 createdAt: t,
                 updatedAt: t,
               ),
@@ -397,7 +397,8 @@ void main() {
         );
         await tester.tapId('home-add');
         await tester.tapId('add-seg-saved');
-        await tester.enterId('add-amount', '20');
+        // 10 % to 15 %: no band of the rainbow crossed, so no band's line.
+        await tester.enterId('add-amount', '5');
         await tester.tapId('add-submit');
         await settle(tester);
         expect(line('Into the rainbow it goes!'), findsOneWidget);

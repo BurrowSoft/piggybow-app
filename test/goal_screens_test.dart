@@ -506,6 +506,17 @@ void main() {
       // Reached and not yet celebrated: Home opens the celebration.
       await settle(tester, byId('goal-done-screen'));
       tester.expectScreen('goal-done-screen');
+      // Under the pig and the rainbow: built once scrolled to.
+      await tester.scrollUntilVisible(
+        find.textContaining('Every bit of it was you.'),
+        200,
+        scrollable: find
+            .descendant(
+              of: byId('goal-done-screen'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(
         find.text('Bike: ${money(13000)} saved. Every bit of it was you.'),
         findsOneWidget,
