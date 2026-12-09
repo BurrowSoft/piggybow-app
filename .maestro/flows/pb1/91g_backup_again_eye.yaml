@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: Backup file (F-QA-5) - the same-password-again field has its own eye - each eye shows and hides only its own field, each is its own node labelled Show / Hide password
+name: Backup file (F-QA-5) - the same-password-again field has its own eye - each eye shows and hides only its own field, the first labelled Show / Hide password, the again one Show / Hide password again
 tags: [backup, a11y]
 # Run by group-againeye.sh (AE-1) on a head with backup-again-show. The two
 # fields get different texts (A in backup-password, B in backup-again), so
@@ -32,10 +32,10 @@ tags: [backup, a11y]
 # Two nodes of their own, each labelled; both fields hidden
 - assertVisible:
     id: backup-show
-    text: "(?s).*Show password.*"
+    text: "(?s).*Show password(?! again).*"
 - assertVisible:
     id: backup-again-show
-    text: "(?s).*Show password.*"
+    text: "(?s).*Show password again.*"
 - assertNotVisible: ".*correct horse battery.*"
 - assertNotVisible: ".*staple again ninety.*"
 # 1. again's eye: only the again field shown
@@ -45,10 +45,10 @@ tags: [backup, a11y]
 - assertNotVisible: ".*correct horse battery.*"
 - assertVisible:
     id: backup-again-show
-    text: "(?s).*Hide password.*"
+    text: "(?s).*Hide password again.*"
 - assertVisible:
     id: backup-show
-    text: "(?s).*Show password.*"
+    text: "(?s).*Show password(?! again).*"
 - takeScreenshot: 91g-again-shown
 # 2. the first eye too: both shown
 - tapOn:
@@ -57,10 +57,10 @@ tags: [backup, a11y]
 - assertVisible: ".*staple again ninety.*"
 - assertVisible:
     id: backup-show
-    text: "(?s).*Hide password.*"
+    text: "(?s).*Hide password(?! again).*"
 - assertVisible:
     id: backup-again-show
-    text: "(?s).*Hide password.*"
+    text: "(?s).*Hide password again.*"
 - takeScreenshot: 91g-both-shown
 # 3. again's eye off: the again field hidden, the first still shown
 - tapOn:
@@ -69,10 +69,10 @@ tags: [backup, a11y]
 - assertVisible: ".*correct horse battery.*"
 - assertVisible:
     id: backup-again-show
-    text: "(?s).*Show password.*"
+    text: "(?s).*Show password again.*"
 - assertVisible:
     id: backup-show
-    text: "(?s).*Hide password.*"
+    text: "(?s).*Hide password(?! again).*"
 - takeScreenshot: 91g-first-shown
 # 4. the first eye off: both hidden
 - tapOn:
@@ -81,10 +81,10 @@ tags: [backup, a11y]
 - assertNotVisible: ".*staple again ninety.*"
 - assertVisible:
     id: backup-show
-    text: "(?s).*Show password.*"
+    text: "(?s).*Show password(?! again).*"
 - assertVisible:
     id: backup-again-show
-    text: "(?s).*Show password.*"
+    text: "(?s).*Show password again.*"
 - takeScreenshot: 91g-both-hidden
 - back
 - extendedWaitUntil:

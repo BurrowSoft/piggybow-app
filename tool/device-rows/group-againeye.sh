@@ -5,7 +5,8 @@
 #   AE-0  master's APK: no backup-again-show; backup-show shows both fields
 #         (flow 91g0). Anything else: STOP.
 #   AE-1  the head: each eye shows and hides only its own field; each is its
-#         own node labelled "Show password" / "Hide password" (flow 91g)
+#         own node, labelled "Show / Hide password" and "Show / Hide password
+#         again" (flow 91g)
 #   AE-2  the head: the first eye as before (flow 91f, #104's BK-9)
 . "$(dirname "$0")/lib.sh"
 guard_emulator
@@ -28,7 +29,7 @@ else row AE-0 FAIL "control: master didn't show the old behaviour (flow 91g0). S
 upgrade_to_head || { echo "$(stamp) the head's APK didn't go on: STOP"; exit 8; }
 
 if MF_NAME=ae1 mf flows/pb1/91g_backup_again_eye.yaml; then
-  row AE-1 PASS "flow 91g: backup-show and backup-again-show are two labelled nodes; again's eye showed only the again field, both together showed both, again's off hid only its own, the first off hid the first (shots 91g-again-shown, 91g-both-shown, 91g-first-shown, 91g-both-hidden)"
+  row AE-1 PASS "flow 91g: backup-show (Show/Hide password) and backup-again-show (Show/Hide password again) are two labelled nodes; again's eye showed only the again field, both together showed both, again's off hid only its own, the first off hid the first (shots 91g-again-shown, 91g-both-shown, 91g-first-shown, 91g-both-hidden)"
 else row AE-1 FAIL "flow 91g: see the failing step and its screenshot"; fi
 
 if MF_NAME=ae2 mf flows/pb1/91f_backup_eye.yaml; then
