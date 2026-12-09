@@ -1,7 +1,7 @@
 {
-  "source_sha": "2c5267c99ad61d0dddd3c8c5d5e9106910c60dd0",
-  "ref": "2c5267c99ad61d0dddd3c8c5d5e9106910c60dd0",
-  "run_id": "48136822970",
+  "source_sha": "04e0cd860e4a28abd91721d06a6736696d910e91",
+  "ref": "04e0cd860e4a28abd91721d06a6736696d910e91",
+  "run_id": "48243835737",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -488,6 +488,24 @@
       "test": "PC5 the Add sheet's grid: one long word of your own (320 dp, text ×2, light)",
       "sha256": "ec9863bbc34be66e4886e5eb1365f40ee0241d89afe9072a23a34062ca2d1430",
       "bytes": 140035,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add_repeat-own_dark_320x2.png",
+      "state": "PC6",
+      "test": "PC6 the Add sheet: your own category picked, repeating every month (320 dp, text ×2, dark)",
+      "sha256": "d0b250859675874e7a0dd06fcc6b75eeb947c99bce1b5dbd99a0dc97a47e6791",
+      "bytes": 137918,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add_repeat-own_light_320x2.png",
+      "state": "PC6",
+      "test": "PC6 the Add sheet: your own category picked, repeating every month (320 dp, text ×2, light)",
+      "sha256": "82dd0a5517bfd6d32fe68832b27624a388d3d1c7ac9536d9180a5981e4cbc4d0",
+      "bytes": 139025,
       "width": 960,
       "height": 2340
     },
@@ -2913,6 +2931,15 @@
       "height": 2340
     },
     {
+      "file": "lock-off_damaged_light_320x2.png",
+      "state": "LO5",
+      "test": "LO5 a damaged PIN: \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "f514b97129af5500ff2b12fd3d39ea5722e87f3f34b5768661d43dfed3db0e7e",
+      "bytes": 160640,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "lock-off_wait_dark_320x2.png",
       "state": "LO3",
       "test": "LO3 Turn off app lock: the wait after five wrong (320 dp, text ×2, dark)",
@@ -4110,6 +4137,33 @@
       "height": 2340
     },
     {
+      "file": "pin-change_damaged-de_light_320x2.png",
+      "state": "CP5",
+      "test": "CP5 in de: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "ccfe3e16c3c5b85a9d93438b98fdb39431af12899657fbb31ab3ca4af84bfc9e",
+      "bytes": 161278,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_damaged-fr_light_320x2.png",
+      "state": "CP5",
+      "test": "CP5 in fr: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "988b046a7df0f3211327430f6a56104bb42653f99421864bba2f2868c0a480ea",
+      "bytes": 165224,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_damaged_light_320x2.png",
+      "state": "CP5",
+      "test": "CP5 in en: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
+      "sha256": "8d8d6a40e1c03a2ffca287b2529eebe6576a90d9c724f6f640b6ad48f0e944d6",
+      "bytes": 159694,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "pin-change_wrong_dark_320x2.png",
       "state": "CP3",
       "test": "CP3 Change PIN: a wrong current PIN, said gently (320 dp, text ×2, dark)",
@@ -4394,6 +4448,24 @@
       "test": "RC3 the receipt photo full screen (320 dp, text ×2, light)",
       "sha256": "f8a5114101fa8a2ce6cf2756db677c05d2f3d2a6ec653dbe1d72bf0ca22fd699",
       "bytes": 113399,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "repeat_own-categories_dark_320x2.png",
+      "state": "PC7",
+      "test": "PC7 a repeat's page in your own category (320 dp, text ×2, dark)",
+      "sha256": "db4158e2983118f32ca37565127c3363f7883286a0b1608cf6a493b05a1af0e1",
+      "bytes": 133936,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "repeat_own-categories_light_320x2.png",
+      "state": "PC7",
+      "test": "PC7 a repeat's page in your own category (320 dp, text ×2, light)",
+      "sha256": "9294ea6bac0a189e70aa188382cfd8e6f53bdca93c17c26d63c2338982da30fa",
+      "bytes": 134191,
       "width": 960,
       "height": 2340
     },
@@ -5827,42 +5899,6 @@
       "bytes": 44841,
       "width": 296,
       "height": 733
-    },
-    {
-      "file": "lock-off_damaged_light_320x2.png",
-      "state": "LO5",
-      "test": "LO5 a damaged PIN: \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
-      "sha256": "f514b97129af5500ff2b12fd3d39ea5722e87f3f34b5768661d43dfed3db0e7e",
-      "bytes": 160640,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "pin-change_damaged_light_320x2.png",
-      "state": "CP5",
-      "test": "CP5 in en: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
-      "sha256": "8d8d6a40e1c03a2ffca287b2529eebe6576a90d9c724f6f640b6ad48f0e944d6",
-      "bytes": 159694,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "pin-change_damaged-de_light_320x2.png",
-      "state": "CP5",
-      "test": "CP5 in de: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
-      "sha256": "ccfe3e16c3c5b85a9d93438b98fdb39431af12899657fbb31ab3ca4af84bfc9e",
-      "bytes": 161278,
-      "width": 960,
-      "height": 2340
-    },
-    {
-      "file": "pin-change_damaged-fr_light_320x2.png",
-      "state": "CP5",
-      "test": "CP5 in fr: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
-      "sha256": "988b046a7df0f3211327430f6a56104bb42653f99421864bba2f2868c0a480ea",
-      "bytes": 165224,
-      "width": 960,
-      "height": 2340
     }
   ]
 }
