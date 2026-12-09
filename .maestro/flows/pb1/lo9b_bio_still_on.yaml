@@ -11,7 +11,7 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
 - assertNotVisible: "App lock is off\\."
 - assertVisible:
     id: pin-dots
-    text: "0"
+    text: "0( .*)?"
 - assertVisible:
     id: lock-off-biometrics
 - takeScreenshot: lo-bio-failed

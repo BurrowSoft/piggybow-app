@@ -11,4 +11,4 @@ appId: ${APP_ID}
     id: pin-key-1
 - assertVisible:
     id: pin-dots
-    text: "0"
+    text: "0( .*)?"

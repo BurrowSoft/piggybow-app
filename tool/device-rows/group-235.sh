@@ -23,7 +23,7 @@ install_verify || exit $?
 dump(){ local k; for k in 1 2 3; do rm -f "${OUT:?}/${1:?}.xml"; A shell uiautomator dump /sdcard/235.xml >/dev/null 2>&1; A pull /sdcard/235.xml "$OUT/$1.xml" >/dev/null 2>&1; A shell rm -f /sdcard/235.xml; [ -s "$OUT/$1.xml" ] && return 0; sleep 1; done; return 1; }
 dots(){ # dots <dump name>: the digit count on the dots, or NODOTS / NODUMP
   dump "$1" || { echo NODUMP; return; }
-  local d; d=$(grep -oE '<node [^>]*resource-id="pin-dots"[^>]*>' "$OUT/$1.xml" | head -1 | grep -oE 'content-desc="[0-9]*"' | grep -oE '[0-9]+')
+  local d; d=$(grep -oE '<node [^>]*resource-id="pin-dots"[^>]*>' "$OUT/$1.xml" | head -1 | grep -oE 'content-desc="[0-9]+' | grep -oE '[0-9]+')
   echo "${d:-NODOTS}"; }
 keys(){ local k; for k in "$@"; do A shell input keyevent "$k"; sleep 0.4; done; sleep 0.6; }
 locked(){ # a fresh start with the lock on: the lock screen and its keypad

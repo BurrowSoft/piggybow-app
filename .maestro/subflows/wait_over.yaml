@@ -10,9 +10,9 @@ appId: ${APP_ID}
     id: pin-key-1
 - assertVisible:
     id: pin-dots
-    text: "1"
+    text: "1( .*)?"
 - tapOn:
     id: pin-key-delete
 - assertVisible:
     id: pin-dots
-    text: "0"
+    text: "0( .*)?"

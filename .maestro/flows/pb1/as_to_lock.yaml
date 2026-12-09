@@ -11,4 +11,4 @@ tags: [pinas]
     visible:
       id: lock-screen
     timeout: 20000
-- assertVisible: { id: pin-dots, text: "0" }
+- assertVisible: { id: pin-dots, text: "0( .*)?" }

@@ -33,14 +33,14 @@ tags: [pinas]   # only via group-autosubmit.sh
       - extendedWaitUntil:
           notVisible:
             id: pin-dots
-            text: "4"
+            text: "4( .*)?"
           timeout: 3000
           optional: true
       - assertVisible:
           id: lock-screen
       - assertVisible:
           id: pin-dots
-          text: "4"
+          text: "4( .*)?"
       - takeScreenshot: as-stay
       - tapOn:
           id: pin-key-ok

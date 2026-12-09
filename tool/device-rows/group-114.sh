@@ -43,7 +43,7 @@ stamp_of(){ # stamp_of [file]: the time fields of Piggybow's notification record
   awk -v p="pkg=$P" 'index($0,p){on=1;n=0} on{n++; print; if (n>80) on=0}' "$f" | grep -oE '(when|mCreationTimeMs|mUpdateTimeMs|postTime)=[0-9]+' | sort -u | tr '\n' ' '
 }
 dots_of(){ # dots_of <dump tag>: pin-dots' label (content-desc, else text), or nothing
-  grep -oE '<node [^>]*resource-id="pin-dots"[^>]*>' "$OUT/$1.xml" 2>/dev/null | head -1 | grep -oE ' (content-desc|text)="[^"]+"' | head -1 | cut -d'"' -f2
+  grep -oE '<node [^>]*resource-id="pin-dots"[^>]*>' "$OUT/$1.xml" 2>/dev/null | head -1 | grep -oE ' (content-desc|text)="[^"]+"' | head -1 | cut -d'"' -f2 | cut -d" " -f1
 }
 ok_if_four(){ # ok_if_four <dump tag of the pad>: after 4 digits, OK only if the dots still read 4
   # F-PIN-AUTOSUBMIT: a pad that auto-submits leaves 4 (unlocks, or clears on

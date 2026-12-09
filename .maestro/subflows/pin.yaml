@@ -21,14 +21,14 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible:
       id: pin-dots
-      text: "4"
+      text: "4( .*)?"
     timeout: 3000
     optional: true
 - runFlow:
     when:
       visible:
         id: pin-dots
-        text: "4"
+        text: "4( .*)?"
     commands:
       - tapOn:
           id: pin-key-ok

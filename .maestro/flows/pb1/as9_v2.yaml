@@ -14,12 +14,12 @@ tags: [pinas]
     file: ../../subflows/digits4.yaml
     env: { D1: "1", D2: "3", D3: "5", D4: "7" }
 - extendedWaitUntil:
-    notVisible: { id: pin-dots, text: "4" }
+    notVisible: { id: pin-dots, text: "4( .*)?" }
     timeout: 3000
     optional: true
 - assertVisible:
     id: lock-screen
-- assertVisible: { id: pin-dots, text: "4" }
+- assertVisible: { id: pin-dots, text: "4( .*)?" }
 - tapOn:
     id: pin-key-ok
 - extendedWaitUntil:

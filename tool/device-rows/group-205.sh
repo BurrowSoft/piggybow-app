@@ -187,7 +187,7 @@ pin(){ # pin <tag>: 1357 on the lock screen in that dump
   # place comes from the pad's own dump (the pad hasn't moved).
   for k in 1 2 3; do
     sleep 1; dump "$1-dots$k" || continue
-    d=$(att "$(node "$1-dots$k" pin-dots)" content-desc); [ -n "$d" ] || d=$(att "$(node "$1-dots$k" pin-dots)" text)
+    d=$(att "$(node "$1-dots$k" pin-dots)" content-desc); [ -n "$d" ] || d=$(att "$(node "$1-dots$k" pin-dots)" text); d=${d%% *}
     [ -n "$d" ] || d=gone
     [ "$d" = 4 ] || break
   done

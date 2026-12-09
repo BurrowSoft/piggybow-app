@@ -20,14 +20,14 @@ tags: [pinas]
 - extendedWaitUntil:
     notVisible:
       id: pin-dots
-      text: "3"
+      text: "3( .*)?"
     timeout: 3000
     optional: true
 - assertVisible:
     id: lock-screen
 - assertVisible:
     id: pin-dots
-    text: "3"
+    text: "3( .*)?"
 - assertNotVisible: ".*Wrong PIN\\. Try again\\..*"
 - tapOn:
     id: pin-key-7

@@ -19,16 +19,16 @@ tags: [pinas]
 - takeScreenshot: as-wait
 - tapOn:
     id: pin-key-1
-- assertVisible: { id: pin-dots, text: "0" }
+- assertVisible: { id: pin-dots, text: "0( .*)?" }
 - tapOn:
     id: pin-key-3
-- assertVisible: { id: pin-dots, text: "0" }
+- assertVisible: { id: pin-dots, text: "0( .*)?" }
 - tapOn:
     id: pin-key-5
-- assertVisible: { id: pin-dots, text: "0" }
+- assertVisible: { id: pin-dots, text: "0( .*)?" }
 - tapOn:
     id: pin-key-7
-- assertVisible: { id: pin-dots, text: "0" }
+- assertVisible: { id: pin-dots, text: "0( .*)?" }
 - assertVisible:
     id: lock-screen
 - runFlow: ../../subflows/wait_over.yaml

@@ -48,7 +48,7 @@ centre(){ # centre <tag> <resource id>: "x y", or nothing
       printf "%d %d\n", ($b[0] + $b[2]) / 2, ($b[1] + $b[3]) / 2; exit 0 }
     exit 1' "$OUT/$1.xml" "$2"
 }
-dots(){ $DIN "$OUT/$1.xml" pin-dots attr:content-desc; }
+dots(){ $DIN "$OUT/$1.xml" pin-dots attr:content-desc | cut -d" " -f1; }
 has_id(){ grep -q "resource-id=\"$2\"" "$OUT/$1.xml" 2>/dev/null; }
 
 if [ -z "${UPGRADE_APK:-}" ]; then

@@ -7,7 +7,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible:
       id: pin-dots
-      text: "0"
+      text: "0( .*)?"
     timeout: 5000
 - runFlow:
     file: digits4.yaml
@@ -19,7 +19,7 @@ appId: ${APP_ID}
       - extendedWaitUntil:
           visible:
             id: pin-dots
-            text: "0"
+            text: "0( .*)?"
           timeout: 5000
       - assertVisible: ".*Wrong PIN\\. Try again\\..*"   # lockWrongPin
       - assertNotVisible: ".*Try again in [0-9]+ seconds?.*"   # lockWait
@@ -32,4 +32,4 @@ appId: ${APP_ID}
           timeout: 5000
       - assertVisible:
           id: pin-dots
-          text: "0"
+          text: "0( .*)?"

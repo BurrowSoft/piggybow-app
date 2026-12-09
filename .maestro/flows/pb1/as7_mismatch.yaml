@@ -29,7 +29,7 @@ tags: [pinas]
 - extendedWaitUntil:
     visible: "Choose a 4.6 digit PIN"
     timeout: 5000
-- assertVisible: { id: pin-dots, text: "0" }
+- assertVisible: { id: pin-dots, text: "0( .*)?" }
 - takeScreenshot: as-mismatch
 - stopApp
 - launchApp
