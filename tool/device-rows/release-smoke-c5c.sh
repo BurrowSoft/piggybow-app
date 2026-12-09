@@ -31,14 +31,24 @@
 #        the same
 . "$(dirname "$0")/lib.sh"
 guard_emulator
-cleanup(){
+# The store's build only (F-RC-EXIT): any other kind is refused before anything is installed,
+# and after the install the package itself must not be debuggable (release_guard below).
+case "${KIND:-}" in prod-release) ;; *) echo "REFUSING: release-smoke-c5c runs on kind=prod-release only (the store's build); this run's kind is '${KIND:-unset}'"; exit 9;; esac
+[ "$P" = com.burrowsoft.piggybow ] || { echo "REFUSING: release-smoke-c5c needs the store's app id com.burrowsoft.piggybow; this run's is '$P'"; exit 9; }
+cleanup(){ RC=$?
   A shell cmd statusbar collapse >/dev/null 2>&1
   A shell settings put global auto_time 1 >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
-  rows_exit
+  rows_exit_want 3   # RC-5c-a, RC-5c-b, RC-5c: a short run is not a pass
 }
 trap cleanup EXIT
 install_verify || exit $?
+release_guard(){ # the installed package's flags are read, and must not say DEBUGGABLE
+  local f; f=$(A shell dumpsys package "$P" | tr -d '\r' | grep -m1 -oE 'pkgFlags=\[[^]]*\]')
+  [ -n "$f" ] || { echo "REFUSING: no pkgFlags for $P in dumpsys: can't tell a release build"; return 9; }
+  case "$f" in *DEBUGGABLE*) echo "REFUSING: the installed $P is debuggable ($f): not the store's release build"; return 9;; esac
+}
+release_guard || exit 9   # no row has run: rows_exit_want 3 fails the run too
 A root >/dev/null 2>&1 || { sleep 3; A wait-for-device; A root >/dev/null 2>&1; }
 sleep 3; A wait-for-device
 LAUNCHER=$(A shell cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN 2>/dev/null | tr -d '\r' | tail -1)
