@@ -118,8 +118,9 @@ void main() {
     }
   }
 
-  bool selected(WidgetTester tester, String id) =>
-      tester.getSemantics(byId(id)).getSemanticsData().flagsCollection.isSelected == Tristate.isTrue;
+  // A screen reader says "selected" or "not selected" on every choice: never no state at all.
+  Tristate selected(WidgetTester tester, String id) =>
+      tester.getSemantics(byId(id)).getSemanticsData().flagsCollection.isSelected;
 
   for (final (where, language, width, textScale, shown) in [
     // Summary's Week / Month are a pill in every language and size.
@@ -131,9 +132,11 @@ void main() {
         final ids = rows[what]!;
         await show(tester, language, width, textScale, what);
         expect(chips(ids.first), where == 'chips', reason: '$what as $where');
-        expect([for (final id in ids) selected(tester, id)], [true, for (final _ in ids.skip(1)) false], reason: what);
+        expect([for (final id in ids) selected(tester, id)], [Tristate.isTrue, for (final _ in ids.skip(1)) Tristate.isFalse],
+            reason: what);
         await tester.tapId(ids.last);
-        expect([for (final id in ids) selected(tester, id)], [for (final _ in ids.skip(1)) false, true], reason: '$what after a tap');
+        expect([for (final id in ids) selected(tester, id)], [for (final _ in ids.skip(1)) Tristate.isFalse, Tristate.isTrue],
+            reason: '$what after a tap');
         for (final id in ids) {
           final data = tester.getSemantics(byId(id)).getSemanticsData();
           expect(data.hasAction(SemanticsAction.tap), isTrue, reason: '$what $id taps');
