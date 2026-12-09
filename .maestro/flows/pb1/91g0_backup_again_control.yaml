@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+name: Backup file (F-QA-5 control, master) - the again field has no eye of its own - the first eye shows both fields
+tags: [backup, a11y]
+# Run by group-againeye.sh (AE-0) on master's APK (upgrade_from), before
+# F-QA-5: no backup-again-show node, and backup-show shows both texts. If
+# this fails, the control doesn't see the old behaviour: STOP.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-backup }
+- tapOn:
+    id: me-backup
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-again, TEXT: "staple again ninety", EXPECT: ".*" }
+- hideKeyboard
+- assertNotVisible:
+    id: backup-again-show
+- assertNotVisible: ".*staple again ninety.*"
+- tapOn:
+    id: backup-show
+- assertVisible: ".*correct horse battery.*"
+- assertVisible: ".*staple again ninety.*"
+- takeScreenshot: 91g0-master-both
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000

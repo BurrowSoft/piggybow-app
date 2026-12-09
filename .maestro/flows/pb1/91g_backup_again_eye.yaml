@@ -1,0 +1,93 @@
+appId: ${APP_ID}
+name: Backup file (F-QA-5) - the same-password-again field has its own eye - each eye shows and hides only its own field, each is its own node labelled Show / Hide password
+tags: [backup, a11y]
+# Run by group-againeye.sh (AE-1) on a head with backup-again-show. The two
+# fields get different texts (A in backup-password, B in backup-again), so
+# each assert says which field is shown. Order: again's eye alone, then both,
+# then again's eye back off (the first stays shown), then the first off.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-backup }
+- tapOn:
+    id: me-backup
+- extendedWaitUntil:
+    visible:
+      id: backup-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-password, TEXT: "correct horse battery", EXPECT: ".*" }
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: backup-again, TEXT: "staple again ninety", EXPECT: ".*" }
+- hideKeyboard
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: backup-again-show }
+# Two nodes of their own, each labelled; both fields hidden
+- assertVisible:
+    id: backup-show
+    text: "(?s).*Show password.*"
+- assertVisible:
+    id: backup-again-show
+    text: "(?s).*Show password.*"
+- assertNotVisible: ".*correct horse battery.*"
+- assertNotVisible: ".*staple again ninety.*"
+# 1. again's eye: only the again field shown
+- tapOn:
+    id: backup-again-show
+- assertVisible: ".*staple again ninety.*"
+- assertNotVisible: ".*correct horse battery.*"
+- assertVisible:
+    id: backup-again-show
+    text: "(?s).*Hide password.*"
+- assertVisible:
+    id: backup-show
+    text: "(?s).*Show password.*"
+- takeScreenshot: 91g-again-shown
+# 2. the first eye too: both shown
+- tapOn:
+    id: backup-show
+- assertVisible: ".*correct horse battery.*"
+- assertVisible: ".*staple again ninety.*"
+- assertVisible:
+    id: backup-show
+    text: "(?s).*Hide password.*"
+- assertVisible:
+    id: backup-again-show
+    text: "(?s).*Hide password.*"
+- takeScreenshot: 91g-both-shown
+# 3. again's eye off: the again field hidden, the first still shown
+- tapOn:
+    id: backup-again-show
+- assertNotVisible: ".*staple again ninety.*"
+- assertVisible: ".*correct horse battery.*"
+- assertVisible:
+    id: backup-again-show
+    text: "(?s).*Show password.*"
+- assertVisible:
+    id: backup-show
+    text: "(?s).*Hide password.*"
+- takeScreenshot: 91g-first-shown
+# 4. the first eye off: both hidden
+- tapOn:
+    id: backup-show
+- assertNotVisible: ".*correct horse battery.*"
+- assertNotVisible: ".*staple again ninety.*"
+- assertVisible:
+    id: backup-show
+    text: "(?s).*Show password.*"
+- assertVisible:
+    id: backup-again-show
+    text: "(?s).*Show password.*"
+- takeScreenshot: 91g-both-hidden
+- back
+- extendedWaitUntil:
+    visible:
+      id: tab-me
+    timeout: 10000
