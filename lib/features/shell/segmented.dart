@@ -84,7 +84,7 @@ class PiggybowSegmented<T> extends StatelessWidget {
                           ),
                           // One line that shrinks to fit at large text, never
                           // broken mid-word ("Calend / ar", 03 M15), every
-                          // segment's at one size (L61).
+                          // segment's at one size.
                           child: SegmentLabel(
                             label,
                             all: [for (final (_, l, _) in segments) l],
