@@ -1743,6 +1743,25 @@ class _EntrySheetState extends State<EntrySheet> {
                             off: abroad ? l10n.repeatHomeCurrencyOnly : null,
                           ),
                         ],
+                        // A new spend's quieter way out, the form's last
+                        // row: on the wait list for a day instead. Off
+                        // (heard as unavailable, no tap) until there's a
+                        // name and an amount or a note.
+                        if (_waitOffered) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TestId(
+                              'add-wait-instead',
+                              button: true,
+                              child: TextButton(
+                                onPressed:
+                                    _waitReady(l10n) ? _waitInstead : null,
+                                child: ButtonLabel(l10n.addWaitInstead),
+                              ),
+                            ),
+                          ),
+                        ],
                         // Editing an entry of a repeat: which one, and
                         // where to change it.
                         if (_editing && _repeatOf != null)
@@ -1803,34 +1822,16 @@ class _EntrySheetState extends State<EntrySheet> {
                           ),
                         ],
                       )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TestId(
-                            'add-submit',
-                            button: true,
-                            child: FilledButton(
-                              onPressed: _busy ? null : _submit,
-                              child: ButtonLabel(l10n.addSubmit),
-                            ),
+                    : SizedBox(
+                        width: double.infinity,
+                        child: TestId(
+                          'add-submit',
+                          button: true,
+                          child: FilledButton(
+                            onPressed: _busy ? null : _submit,
+                            child: ButtonLabel(l10n.addSubmit),
                           ),
-                          // A quieter way out for a new spend: on the wait
-                          // list instead. Off (heard as unavailable, no tap)
-                          // until there's a name and an amount or a note.
-                          if (_waitOffered) ...[
-                            const SizedBox(height: 4),
-                            TestId(
-                              'add-wait-instead',
-                              button: true,
-                              child: TextButton(
-                                onPressed:
-                                    _waitReady(l10n) ? _waitInstead : null,
-                                child: ButtonLabel(l10n.addWaitInstead),
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
               ),
             ),

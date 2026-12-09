@@ -72,16 +72,41 @@ void main() {
     return app;
   }
 
+  /// The sheet at its end, where the form's last row is (built then).
+  Future<void> toEnd(WidgetTester tester) async {
+    final position = tester.state<ScrollableState>(sheetList()).position;
+    for (var i = 0; i < 10; i++) {
+      final extent = position.maxScrollExtent;
+      position.jumpTo(extent);
+      await tester.pumpAndSettle();
+      if (position.maxScrollExtent == extent) break;
+    }
+  }
+
+  /// The sheet at its top.
+  Future<void> toTop(WidgetTester tester) async {
+    tester.state<ScrollableState>(sheetList()).position.jumpTo(0);
+    await tester.pumpAndSettle();
+  }
+
+  /// Types the amount, at the sheet's top.
+  Future<void> amount(WidgetTester tester, String text) async {
+    await toTop(tester);
+    await amount(tester, text);
+  }
+
   SemanticsData wait(WidgetTester tester) =>
       tester.getSemantics(byId('add-wait-instead')).getSemanticsData();
 
-  void expectOff(WidgetTester tester, String why) {
+  Future<void> expectOff(WidgetTester tester, String why) async {
+    await toEnd(tester);
     expect(wait(tester).flagsCollection.isEnabled, Tristate.isFalse,
         reason: why);
     expect(wait(tester).hasAction(SemanticsAction.tap), isFalse, reason: why);
   }
 
-  void expectOn(WidgetTester tester, String why) {
+  Future<void> expectOn(WidgetTester tester, String why) async {
+    await toEnd(tester);
     expect(wait(tester).flagsCollection.isEnabled, Tristate.isTrue,
         reason: why);
     expect(wait(tester).hasAction(SemanticsAction.tap), isTrue, reason: why);
@@ -93,10 +118,11 @@ void main() {
   Future<List<Entry>> entries(WidgetTester tester, TestApp app) async =>
       (await tester.runAsync(app.journal.entries))!;
 
-  testWidgets('shown under Add for a new spend, as a text button', (
+  testWidgets("shown for a new spend as the form's last row, a text button", (
     tester,
   ) async {
     await openAdd(tester);
+    await toEnd(tester);
     expect(byId('add-wait-instead'), findsOneWidget);
     expect(find.text('Wait a day instead'), findsOneWidget);
     expect(
@@ -108,8 +134,13 @@ void main() {
     );
     expect(
       tester.getRect(byId('add-wait-instead')).top,
-      greaterThanOrEqualTo(tester.getRect(byId('add-submit')).bottom),
-      reason: 'under Add',
+      greaterThanOrEqualTo(tester.getRect(byId('add-repeat')).bottom),
+      reason: 'after Repeat',
+    );
+    expect(
+      tester.getRect(byId('add-wait-instead')).bottom,
+      lessThanOrEqualTo(tester.getRect(byId('add-submit')).top),
+      reason: 'in the form, above Add (which stays alone)',
     );
   });
 
@@ -126,18 +157,25 @@ void main() {
         category: SpendCategory.food,
       ),
     );
+    await toEnd(tester);
     expect(byId('add-wait-instead'), findsOneWidget, reason: 'a new spend');
+    await toTop(tester);
     await tester.tapId('add-seg-saved');
-    expect(byId('add-submit'), findsOneWidget);
+    await toEnd(tester);
+    expect(byId('add-repeat'), findsOneWidget, reason: 'the last row before');
     expect(byId('add-wait-instead'), findsNothing, reason: 'a save');
+    await toTop(tester);
     await tester.tapId('add-seg-spent');
+    await toEnd(tester);
     expect(byId('add-wait-instead'), findsOneWidget, reason: 'a spend again');
 
-    await tester.enterId('add-amount', '120');
+    await amount(tester, '120');
     await sheetTap(tester, 'add-cat-food');
     await sheetTap(tester, 'add-repeat');
     await tester.tap(byId('repeat-choice-weekly'));
     await tester.pumpAndSettle();
+    await toEnd(tester);
+    expect(byId('add-repeat'), findsOneWidget);
     expect(byId('add-wait-instead'), findsNothing, reason: 'Repeat on');
 
     // Closed without adding; then an entry opened to edit.
@@ -147,6 +185,7 @@ void main() {
     await tester.tapId('tab-timeline');
     await tester.tapId('tl-row-${saved.id}');
     expect(byId('edit-save'), findsOneWidget);
+    await toEnd(tester);
     expect(byId('add-wait-instead'), findsNothing, reason: 'editing');
   });
 
@@ -160,7 +199,8 @@ void main() {
       showEntrySheet(tester.element(byId('home-screen')), wantId: 'w1'),
     );
     await tester.pumpAndSettle();
-    expect(byId('add-submit'), findsOneWidget);
+    await toEnd(tester);
+    expect(byId('add-repeat'), findsOneWidget);
     expect(byId('add-wait-instead'), findsNothing);
   });
 
@@ -169,26 +209,26 @@ void main() {
     'it off',
     (tester) async {
       await openAdd(tester);
-      expectOff(tester, 'nothing typed');
+      await expectOff(tester, 'nothing typed');
 
-      await tester.enterId('add-amount', '120');
-      expectOff(tester, 'an amount, but no category and no note: no name');
+      await amount(tester, '120');
+      await expectOff(tester, 'an amount, but no category and no note: no name');
       await sheetTap(tester, 'add-cat-food');
-      expectOn(tester, 'an amount and a category');
+      await expectOn(tester, 'an amount and a category');
 
-      await tester.enterId('add-amount', '0');
-      expectOff(tester, 'zero, no note');
-      await tester.enterId('add-amount', '12..5');
-      expectOff(tester, 'an amount Add would refuse');
-      await tester.enterId('add-amount', '9999999999999');
-      expectOff(tester, 'too big');
+      await amount(tester, '0');
+      await expectOff(tester, 'zero, no note');
+      await amount(tester, '12..5');
+      await expectOff(tester, 'an amount Add would refuse');
+      await amount(tester, '9999999999999');
+      await expectOff(tester, 'too big');
 
-      await tester.enterId('add-amount', '');
-      expectOff(tester, 'no amount, no note');
+      await amount(tester, '');
+      await expectOff(tester, 'no amount, no note');
       await note(tester, 'Headphones');
-      expectOn(tester, 'a note, no amount');
-      await tester.enterId('add-amount', '0');
-      expectOff(tester, 'a note, but an amount Add would refuse');
+      await expectOn(tester, 'a note, no amount');
+      await amount(tester, '0');
+      await expectOff(tester, 'a note, but an amount Add would refuse');
     },
   );
 
@@ -197,7 +237,7 @@ void main() {
     'nothing in the journal; Undo takes it off again',
     (tester) async {
       final app = await openAdd(tester);
-      await tester.enterId('add-amount', '1290');
+      await amount(tester, '1290');
       await sheetTap(tester, 'add-cat-shopping');
       await note(tester, 'New\nheadphones');
       await tester.tapId('add-wait-instead');
@@ -230,7 +270,7 @@ void main() {
       final app = await openAdd(tester);
       await tester.tapId('add-currency');
       await tester.tapId('currency-EUR');
-      await tester.enterId('add-amount', '40');
+      await amount(tester, '40');
       await sheetTap(tester, 'add-cat-food');
       await tester.tapId('add-wait-instead');
 

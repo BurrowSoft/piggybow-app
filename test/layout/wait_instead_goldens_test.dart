@@ -1,6 +1,6 @@
 // Goldens at 320 dp ×2, light and dark, in English and German: the Add
-// sheet with "Wait a day instead" under Add (WI1, WI2), and Home right after
-// it, "On your wait list" with Undo (WI3, WI4).
+// sheet at its end, "Wait a day instead" after Repeat (WI1, WI2), and
+// Home right after it, "On your wait list" with Undo (WI3, WI4).
 @Tags(['golden'])
 library;
 
@@ -14,8 +14,8 @@ import '../helpers/fonts.dart';
 import 'layout_matrix.dart';
 
 /// In every layout case: a new spend typed (an amount, a category, a note),
-/// "Wait a day instead" ready under Add; then tapped, Home with the message
-/// and Undo.
+/// "Wait a day instead" ready as the form's last row; then tapped, Home
+/// with the message and Undo.
 void main() {
   setUpAll(loadAppFonts);
 
@@ -54,12 +54,10 @@ void main() {
     await tester.scrollUntilVisible(byId('add-note'), 120, scrollable: sheetList());
     await tester.pumpAndSettle();
     await tester.enterId('add-note', german ? 'Kopfhörer' : 'Headphones');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
+    // At its end: the form's last rows, Repeat and Wait a day instead.
+    await settleForGolden(tester, sheetList(), end: true);
+    expect(byId('add-repeat'), findsOneWidget);
     expect(byId('add-wait-instead'), findsOneWidget);
-    final top = tester.state<ScrollableState>(sheetList()).position;
-    top.jumpTo(0);
-    await tester.pumpAndSettle();
   }
 
   for (final c in layoutCases) {
@@ -67,14 +65,18 @@ void main() {
       final lang = german ? 'German' : 'English';
       final suffix = german ? '-de' : '';
       testWidgets(
-        '${german ? 'WI2' : 'WI1'} the Add sheet: Wait a day instead under '
-        'Add, in $lang ($c)',
+        '${german ? 'WI2' : 'WI1'} the Add sheet: Wait a day instead at the end of '
+        'the form, in $lang ($c)',
         (tester) async {
           await open(tester, c, german: german);
           await expectSoundLayout(tester, reason: 'WI sheet');
           expect(
             tester.getRect(byId('add-wait-instead')).top,
-            greaterThanOrEqualTo(tester.getRect(byId('add-submit')).bottom),
+            greaterThanOrEqualTo(tester.getRect(byId('add-repeat')).bottom),
+          );
+          expect(
+            tester.getRect(byId('add-wait-instead')).bottom,
+            lessThanOrEqualTo(tester.getRect(byId('add-submit')).top),
           );
           if (c.takesGolden) {
             await expectLayoutGolden(
