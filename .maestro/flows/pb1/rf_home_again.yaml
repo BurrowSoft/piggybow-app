@@ -12,7 +12,8 @@ tags: [pr276]   # only via group-repeatoff.sh
     env: { ID: currency-USD }
 - tapOn:
     id: currency-USD
-- hideKeyboard
+# No hideKeyboard here: no keyboard is up after the picker, and it then acts
+# as Back and closes the sheet (run 48283600017, RF-2 on Home)
 - waitForAnimationToEnd:
     timeout: 3000
 - runFlow:
