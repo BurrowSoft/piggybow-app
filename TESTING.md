@@ -34,6 +34,19 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #269 Repeats in a category of your own — 1e4840ba — 🟢 — 2026-12-09 09:44 UTC
+Build: plus-owned built in the job from 1e4840ba, the merge of ef8dc82a on master ccd0ce7d (`APK sha256 845370f83086e42d0a7947e40e01abcc65f1a04eded3af98ed3faff27e18ffcd`); Plus off: plus-rows from 1e4840ba, the same job (`APK sha256 788c17c840bad7374bdcd79e5b3ba70853bf3a51107dc6380fdfc07af1bb6eb1`), installed in place over it (the same uid); the control: plus-owned from ccd0ce7d, master before this PR (`APK sha256 03669ac06a42c9997ee7dfc4f4e5f70ada92a95c1afe59903f6ba8a0e147a558`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-repeatown.sh` (run 48270817107, flows tests/retro 70745e18), `END: 5 pass, 0 fail`. The device clock moved forward by root, one month a step (the 10th, noon UTC). After each row the journal itself is read: the $9 entries in Coffee runs' category id, and the repeats in it
+| Row / check | Result | Notes |
+|---|---|---|
+| RO-0: master's APK (control) | 🟢 | two own categories (Coffee runs, Book club); a spend in Coffee runs: the Repeat row reads "Repeats use the built-in categories for now." and a tap opens no choices |
+| RO-1: a monthly repeat in Coffee runs | 🟢 | the list row and the repeat page's title read Coffee runs; its picker has Coffee runs picked and offers Book club (Plus on); journal 1 entry, 1 repeat |
+| RO-2: a month later | 🟢 | "Added from your repeats"; a Coffee runs row marked repeating on Timeline; journal 2 entries, 1 repeat |
+| RO-4: backup and restore on the same build | 🟢 | a 1070-byte backup, Delete everything, restore: the repeat back in Coffee runs (list, page, picker); the repeats and categories records the same before and after; journal 2, 1 |
+| RO-3: Plus off (plus-rows in place) | 🟢 | Me no longer "On"; a month later the repeat still adds in Coffee runs (journal 3, 1); its page keeps Coffee runs picked and no longer offers Book club, at the scroll where RO-1 and RO-4 showed it and after a full scroll (shots ro1-picker-plus-on, ro3-picker-plus-off) |
+Runs before the counted one, on ef8dc82a (the merge on master 902b1802): 48266360423 and 48268335268 stopped at RO-0 on the test flows, not the app (a YAML escape, fixed in 09e98b7c; an `enabled` check, while master's off Repeat row reads enabled in the accessibility tree and only not clickable, fixed in 70745e18).
+History: none; 1e4840ba 🟢 (PR comment 7546933346).
+
 ### #271 Delete everything: "Deleting everything…" over the app while the wipe runs — 748397c2 — 🟢 — 2026-12-09 08:17 UTC
 Build: tips-mock built in the job from 748397c2, based on master e0b66e83 (`APK sha256 6bdbc9195f61962804d1e32b6bee7294aa9b5f20456b015dec4fbd703ac73ced`); the control: tips-mock from e0b66e83, master before this PR (`APK sha256 0feed8c757e0b04a277979d4b0274e2beec23f60228d5f634d30cc7150a3cbfb`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
 Rows: `group-wipeprogress.sh` (run 48255259473, flows tests/retro 03f33c02), `END: 5 pass, 0 fail`. The card shows only after 300 ms, so each wipe was made slow on purpose: tips on before it, and the runner's own tips mock held the anonymous id's delete (`pig-tip/forget`, which the wipe's first step awaits) for 10 s. Every wipe took 13.7 to 14.4 s from the confirm's tap to onboarding. The screen was dumped back to back through each wipe, and recorded
