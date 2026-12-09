@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: "F-TIPS-OFF-1 TO-1 - tips on, the app in German: Me keeps the switch, on, 'Pausiert, solange die App nicht auf Englisch ist.' (shot tf-paused)"
+tags: [tipsoff]   # only via group-tipsoff.sh
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- runFlow: ../../subflows/to_home.yaml
+# The app really is in German (otherwise an English app would pass for the wrong reason)
+- assertVisible:
+    id: tab-me
+    text: "(?s).*Ich.*"
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-pig-tips }
+- assertVisible:
+    id: me-pig-tips
+    text: "(?s).*Pausiert, solange die App nicht auf Englisch ist.*"
+    checked: true
+- takeScreenshot: tf-paused

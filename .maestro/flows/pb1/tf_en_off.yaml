@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+name: "F-TIPS-OFF-1 TO-3 - back in English after the German Off: Me's switch is there and off, Home's idea is the built-in one; ends on Me for 94b (shot tf-en-off)"
+tags: [tipsoff]   # only via group-tipsoff.sh, after `cmd locale set-app-locales en-US` and wp_keep_me (on Me)
+---
+- assertVisible:
+    id: tab-me
+    text: "(?s).*Me.*"
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-pig-tips }
+- assertVisible:
+    id: me-pig-tips
+    text: "(?s).*Home shows your pig's built-in tips.*"
+    checked: false
+- takeScreenshot: tf-en-off
+- tapOn:
+    id: tab-home
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-idea-ai, ANCHOR: home-screen }
+- tapOn:
+    id: tab-me

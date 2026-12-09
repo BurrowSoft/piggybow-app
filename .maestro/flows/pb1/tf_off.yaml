@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: "F-TIPS-OFF-1 TO-2 - on Me in German, the paused switch tapped: off at once (no consent sheet), the off note, and the row goes (shot tf-off)"
+tags: [tipsoff]   # only via group-tipsoff.sh, right after tf_paused
+---
+- tapOn:
+    id: me-pig-tips
+- extendedWaitUntil:
+    visible: "(?s).*Schweinchen-Tipps sind aus.*"
+    timeout: 5000
+- assertNotVisible:
+    id: tips-sheet
+- extendedWaitUntil:
+    notVisible:
+      id: me-pig-tips
+    timeout: 5000
+- takeScreenshot: tf-off

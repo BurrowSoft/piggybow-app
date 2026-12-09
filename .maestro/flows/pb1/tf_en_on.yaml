@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: "F-TIPS-OFF-1 TO-3 - in English on Me, the switch turned on again: the consent sheet, Yes, 'On: one idea a day from your pig's AI.' (shot tf-en-on)"
+tags: [tipsoff]   # only via group-tipsoff.sh, after tf_en_off (on Me). No written tip asked: off then on the same day makes no new tip call (TI-7b)
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-pig-tips }
+- tapOn:
+    id: me-pig-tips
+- extendedWaitUntil:
+    visible:
+      id: tips-sheet-yes
+    timeout: 10000
+- tapOn:
+    id: tips-sheet-yes
+- extendedWaitUntil:
+    notVisible:
+      id: tips-sheet
+    timeout: 20000
+- assertVisible:
+    id: me-pig-tips
+    text: "(?s).*On: one idea a day from your pig's AI.*"
+    checked: true
+- takeScreenshot: tf-en-on
