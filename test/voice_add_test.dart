@@ -107,6 +107,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(EntrySheet), findsNothing, reason: 'nothing opens in the background');
       tester.expectScreen('me-screen');
+      expect(
+        app.launchActions.addSpendPending.value,
+        isTrue,
+        reason: 'left waiting, so its age is checked when the app is back, not when it was asked',
+      );
       for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
         tester.binding.handleAppLifecycleStateChanged(state);
       }
