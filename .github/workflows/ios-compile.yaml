@@ -108,7 +108,8 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       # Flutter links every plugin into the iPhone app, dev dependencies
       # included (Android leaves them out itself), so a release build drops
-      # them first: the same step as codemagic.yaml's builds.
+      # them first: the same step as codemagic.yaml's builds. Flutter issue:
+      # flutter/flutter#163874.
       - name: Leave the dev dependencies out (release)
         run: bash tool/release/drop_dev_dependencies.sh
       - name: Compile (release, unsigned)

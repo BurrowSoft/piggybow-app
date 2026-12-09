@@ -29,6 +29,8 @@
 #   (Android leaves them out of release builds itself), so every build here
 #   drops the dev dependencies first (tool/release/drop_dev_dependencies.sh)
 #   and checks the app for them after (tool/release/check_no_dev_plugins_ios.sh).
+#   Flutter issue: flutter/flutter#163874. When a Flutter release leaves dev
+#   dependencies out of iOS builds itself, the drop can go (keep the check).
 workflows:
   ios-staging:
     name: iOS staging → TestFlight (internal)
