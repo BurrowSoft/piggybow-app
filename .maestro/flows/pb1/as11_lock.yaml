@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "F-PINPAD-A11Y AS-11 setup - a cold start in the app's current language: the lock screen, nothing typed"
+tags: [pinas]
+# The row script sets the language first (cmd locale set-app-locales, as
+# LO-10 does); a stop and launch keep it. It then taps keys by adb and reads
+# the dots' whole label from a dump.
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertVisible: { id: pin-dots, text: "0( .*)?" }

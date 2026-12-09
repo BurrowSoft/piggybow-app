@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: "F-PINPAD-A11Y AS-11 setup - unlocked with 1357, Change PIN, the current PIN: the new PIN's first entry (its length not fixed), nothing typed"
+tags: [pinas]
+# Run in en after AS-11's lock-screen reads. The lock is on with 1357 (AS-10's
+# setup). Ends on the first new-PIN entry; the row script taps by adb.
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    notVisible:
+      id: lock-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/change_pin_open.yaml
+    env: { CURRENT: "Enter your current PIN" }
+- runFlow:
+    file: ../../subflows/digits4.yaml
+    env: { D1: "1", D2: "3", D3: "5", D4: "7" }
+- extendedWaitUntil:
+    visible: "Choose a 4.6 digit PIN"
+    timeout: 10000
+- assertVisible: { id: pin-dots, text: "0( .*)?" }
