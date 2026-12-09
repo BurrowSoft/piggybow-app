@@ -1,6 +1,6 @@
 import noGuilt from "../../contracts/no-guilt.json" with { type: "json" };
 import staging from "../../fixtures/tips-staging-texts.json" with { type: "json" };
-import { checkTip, MAX_TIP_CHARS, validWhyDetail, whyDetail } from "./filter.ts";
+import { checkTip, frenchSpacing, MAX_TIP_CHARS, validWhyDetail, whyDetail } from "./filter.ts";
 import { RULES, type TipLanguage } from "./languages.ts";
 import { assert, assertEquals } from "./test_util.ts";
 
@@ -183,4 +183,46 @@ Deno.test("a detail has one of three shapes, each part from a fixed list; anythi
     "elision:te+o ",
   ];
   for (const detail of refused) assert(!validWhyDetail(detail), JSON.stringify(detail));
+});
+
+Deno.test("French: a non-breaking space before ? ! : and ;, so a line never starts with the mark", () => {
+  // The four marks, each after a plain space.
+  assertEquals(frenchSpacing("Une pause ?"), "Une pause\u00a0?");
+  assertEquals(frenchSpacing("Une pause !"), "Une pause\u00a0!");
+  assertEquals(frenchSpacing("Une pause : un plaisir"), "Une pause\u00a0: un plaisir");
+  assertEquals(frenchSpacing("Une pause ; un plaisir"), "Une pause\u00a0; un plaisir");
+  assertEquals(frenchSpacing("Vraiment ?!"), "Vraiment\u00a0?!");
+  // Already non-breaking: unchanged.
+  assertEquals(frenchSpacing("Une pause\u00a0?"), "Une pause\u00a0?");
+  // No space before the mark: nothing added.
+  assertEquals(frenchSpacing("Une pause?"), "Une pause?");
+  // A time and a link have no space before their marks: untouched.
+  for (const s of ["à 12:30", "12:30:45", "https://example.com/a?b=c;d", "mailto:a@example.com", "https://example.com/?q=a!b"]) {
+    assertEquals(frenchSpacing(s), s, s);
+  }
+  assertEquals(frenchSpacing("à 12:30, https://example.com/a?b=c;d"), "à 12:30, https://example.com/a?b=c;d");
+  // Through the filter: a French tip goes out with it, whatever space the
+  // model wrote (plain, several, or U+00A0 itself).
+  for (const raw of [
+    "Et si tu prenais une pause douce cette semaine ?",
+    "Et si tu prenais une pause douce cette semaine   ?",
+    "Et si tu prenais une pause douce cette semaine\u00a0?",
+  ]) {
+    assertEquals(
+      checkTip(raw, "fr"),
+      { ok: true, tip: "Et si tu prenais une pause douce cette semaine\u00a0?" },
+      raw,
+    );
+  }
+  // The other languages keep a plain space.
+  assertEquals(
+    checkTip("Talvez uma pausa tranquila te faça bem nesta semana ?", "pt"),
+    { ok: true, tip: "Talvez uma pausa tranquila te faça bem nesta semana ?" },
+  );
+  assertEquals(
+    checkTip("Quizás esta semana te venga bien una pausa tranquila ?", "es"),
+    { ok: true, tip: "Quizás esta semana te venga bien una pausa tranquila ?" },
+  );
+  // The checks read the tip with plain spaces: the length is the same.
+  assertEquals(frenchSpacing("a ?").length, "a ?".length);
 });
