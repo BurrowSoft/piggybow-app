@@ -235,6 +235,7 @@
   "mePigTips": "Astuces du petit cochon",
   "mePigTipsOn": "Activé : chaque jour, une idée de l'IA de ton petit cochon",
   "mePigTipsOff": "Désactivé. L'onglet Accueil affiche les astuces intégrées de ton petit cochon.",
+  "mePigTipsPaused": "En pause tant que l'app n'est pas en anglais.",
   "pigTipsOffNote": "Les astuces du petit cochon sont désactivées. Ton petit cochon partagera ses astuces intégrées.",
   "tipsSheetTitle": "Tu veux que ton petit cochon t'écrive des astuces ?",
   "tipsSheetIntro": "Ton petit cochon peut utiliser l'IA pour te proposer une idée par jour, adaptée au déroulement de ta semaine.",

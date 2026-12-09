@@ -479,10 +479,10 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                           context.services.journal.setLettersOn(on),
                     )),
                   ),
-                  // Pig tips (decision 90): only where they're offered. On
-                  // asks first (the consent sheet); off is at once.
-                  if (context.services.pigTips case final tips?
-                      when tips.offered)
+                  // Pig tips: where they're offered, and
+                  // wherever they're on (the switch hides itself otherwise).
+                  // On asks first (the consent sheet); off is at once.
+                  if (context.services.pigTips case final tips?)
                     _PigTipsSwitch(tips: tips),
                   _Section(l10n.meSecMoney),
                   _Row(
@@ -919,7 +919,10 @@ class MeLockPage extends StatelessWidget {
 }
 
 /// Me → Your pig → Pig tips: the switch follows the client's own state, so
-/// it shows on only once tips really are on.
+/// it shows on only once tips really are on. It's there where tips are
+/// offered, and wherever they're on: turned on in English, then the app in
+/// another language, Off stays one tap away, and says why nothing comes.
+/// Once off where tips aren't offered, the row goes.
 class _PigTipsSwitch extends StatelessWidget {
   const _PigTipsSwitch({required this.tips});
 
@@ -930,16 +933,25 @@ class _PigTipsSwitch extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return ValueListenableBuilder<bool>(
       valueListenable: tips.on,
-      builder: (context, on, _) => TestId(
-        'me-pig-tips',
-        child: FocusRing(builder: (_, focus) => SwitchListTile(
-          focusNode: focus,
-          title: Text(l10n.mePigTips),
-          subtitle: Text(on ? l10n.mePigTipsOn : l10n.mePigTipsOff),
-          value: on,
-          onChanged: (value) => switchPigTips(context, tips, value),
-        )),
-      ),
+      builder: (context, on, _) {
+        if (!on && !tips.offered) return const SizedBox.shrink();
+        return TestId(
+          'me-pig-tips',
+          child: FocusRing(builder: (_, focus) => SwitchListTile(
+            focusNode: focus,
+            title: Text(l10n.mePigTips),
+            subtitle: Text(
+              !on
+                  ? l10n.mePigTipsOff
+                  : tips.offered
+                  ? l10n.mePigTipsOn
+                  : l10n.mePigTipsPaused,
+            ),
+            value: on,
+            onChanged: (value) => switchPigTips(context, tips, value),
+          )),
+        );
+      },
     );
   }
 }
@@ -958,8 +970,11 @@ class PrivacyScreen extends StatelessWidget {
     final lines = [
       privacyStorage(l10n, theme.platform),
       l10n.privacy2,
-      // Pig tips: only where they're offered (decision 90).
-      if (context.services.pigTips?.offered ?? false) l10n.privacyTips,
+      // Pig tips: where they're offered, and wherever they're
+      // on, as Me's switch.
+      if (context.services.pigTips case final tips?
+          when tips.offered || tips.on.value)
+        l10n.privacyTips,
       if (config.sentryDsn.isNotEmpty) l10n.privacy3,
       l10n.privacy4,
       l10n.privacy5,

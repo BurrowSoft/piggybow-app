@@ -226,6 +226,7 @@
   "mePigTips": "Consejos del cerdito",
   "mePigTipsOn": "Activado: una idea al día de la IA de tu cerdito",
   "mePigTipsOff": "Desactivado. La pestaña Inicio muestra los consejos predeterminados de tu cerdito.",
+  "mePigTipsPaused": "En pausa mientras la app no esté en inglés.",
   "pigTipsOffNote": "Los consejos del cerdito están desactivados. Tu cerdito compartirá sus consejos predeterminados.",
   "tipsSheetTitle": "¿Quieres que tu cerdito te escriba consejos?",
   "tipsSheetIntro": "Tu cerdito puede usar IA para sugerirte una idea al día que encaje con cómo va tu semana.",
