@@ -17,7 +17,7 @@ appId: ${APP_ID}
     timeout: 10000
 - assertVisible:
     id: "repeat-row-.*"
-    text: "(?s).*Coffee runs.*\$9\.00.*Every month on day.*"
+    text: "(?s).*Coffee runs.*\\$9\\.00.*Every month on day.*"
 - tapOn:
     id: "repeat-row-.*"
     text: "(?s).*Coffee runs.*"

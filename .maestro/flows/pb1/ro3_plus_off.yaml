@@ -28,7 +28,7 @@ tags: [repeat, plus]
     env: { ID: me-plus }
 - assertVisible:
     id: me-plus
-- assertNotVisible: ".*On\. Thanks for your support!.*"
+- assertNotVisible: ".*On\\. Thanks for your support!.*"
 - takeScreenshot: ro3-me-plus-off
 - tapOn:
     id: tab-home

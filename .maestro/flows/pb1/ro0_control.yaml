@@ -27,7 +27,7 @@ tags: [repeat, plus]
 - assertVisible:
     id: add-repeat
     enabled: false
-    text: "(?s).*Repeats use the built-in categories for now\..*"
+    text: "(?s).*Repeats use the built-in categories for now\\..*"
 - takeScreenshot: ro0-repeat-off
 - tapOn:
     id: add-repeat                                   # tapping it does nothing
