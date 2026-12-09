@@ -34,6 +34,20 @@ Rules for a row:
 
 <!-- rows start here -->
 
+### #271 Delete everything: "Deleting everything…" over the app while the wipe runs — 748397c2 — 🟢 — 2026-12-09 08:17 UTC
+Build: tips-mock built in the job from 748397c2, based on master e0b66e83 (`APK sha256 6bdbc9195f61962804d1e32b6bee7294aa9b5f20456b015dec4fbd703ac73ced`); the control: tips-mock from e0b66e83, master before this PR (`APK sha256 0feed8c757e0b04a277979d4b0274e2beec23f60228d5f634d30cc7150a3cbfb`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-wipeprogress.sh` (run 48255259473, flows tests/retro 03f33c02), `END: 5 pass, 0 fail`. The card shows only after 300 ms, so each wipe was made slow on purpose: tips on before it, and the runner's own tips mock held the anonymous id's delete (`pig-tip/forget`, which the wipe's first step awaits) for 10 s. Every wipe took 13.7 to 14.4 s from the confirm's tap to onboarding. The screen was dumped back to back through each wipe, and recorded
+| Row / check | Result | Notes |
+|---|---|---|
+| WP-0: master's APK (control) | 🟢 | 13.7 s; Me (`me-delete`) in 5 of 5 dumps before onboarding, no `*-deleting` id in any |
+| WP-1: Me → Delete everything | 🟢 | 14.0 s; `me-delete-deleting` "Deleting everything…" in 3 of 3 dumps; Back, then a tap on Delete everything's place while it was up: the card stayed to onboarding, no confirm over onboarding. A frame of the recording: centred, the page dimmed, a spinner |
+| WP-2: Change PIN, the PIN damaged (#260 PC-4's setup) → Forgot PIN → Erase | 🟢 | 14.0 s; `lock-erase-deleting` in 3 of 3 dumps; Back and a tap: the card held; no lock screen in any dump |
+| WP-3: the lock screen's Forgot PIN → Erase | 🟢 | 13.7 s; the lock screen in 5 of 5 dumps, no card: as before this PR |
+| WP-4: de-DE, fr-FR | 🟢 | "Alles wird gelöscht…" in 3 of 3 dumps (14.4 s); "Suppression de toutes les données…" in 3 of 3 (14.1 s) |
+| ⏳ TalkBack, VoiceOver (owner) | | the card read once as it appears: only a real screen reader proves it |
+Runs before the counted one, same head: 48248074619 1/4 (the tips setup expected one fixed tip, the mock rotates three: fixed in 03f33c02); 48251271193 4/1 (WP-3: Maestro quit before its first command; the same flow passed four times in that run).
+History: none; 748397c2 🟢 (PR comment 7544839505), landed as master 748397c2.
+
 ### #268 Back up: the same-password-again field gets its own eye — e0b66e83 — 🟢 — 2026-12-09 06:17 UTC
 Build: debug built in the job from e0b66e83, the merge of 4ceaffbf on master 33557369 (`APK sha256 9881cfe87cdf03c35fb2d1c09e400f45bc5b452f454a902fb61e15f14484b46b`); the control: debug from 33557369, master before this PR (`APK sha256 6d1f2ced75a5de55b5b7f39b655e94a487317fa8ba2807439ece0298fde3d4f2`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
 Rows: `group-againeye.sh` (run 48240687732, flows tests/retro 0896e564), `END: 3 pass, 0 fail`. The two fields hold different texts ("correct horse battery", "staple again ninety"), so each check says which field is shown
