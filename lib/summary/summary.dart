@@ -1,7 +1,8 @@
 // The Summary's numbers for one week (Monday to Sunday) or one calendar month (plan §3.7,
 // decision 29): totals, the category rows with whole percents (largest remainder, each its
-// share rounded down or up; a share under 1% shows as "<1%"), the worth counts, the
-// plan bar (current week only), the period's label and whether the arrows can move.
+// share rounded down or up, equal amounts alike; a share under 1% shows as "<1%"), the worth
+// counts, the plan bar (current week only), the period's label and whether the arrows
+// can move.
 //
 // All maths is integers. Local dates are "YYYY-MM-DD" strings, so they compare as text.
 // DateFormat needs the locale's date symbols loaded first (initializeDateFormatting); the app
@@ -208,16 +209,20 @@ int _floorPercent(int part, int whole) =>
 
 /// Whole percents of [whole] for [parts] (in display order), by largest
 /// remainder, in exact integers (BigInt: right past 2^53). Every percent is
-/// its own share rounded down or up, never more (decision 185).
+/// its own share rounded down or up, never more, and equal amounts always
+/// show equal percents (decision 185).
 ///
 /// A part under 1% of [whole] (part × 100 < whole) gets 0: the screen shows it
 /// as "<1%". The others start at their floor, and the points missing to
-/// round(the sum of their shares), half up, go one each to the largest
-/// remainders; equal remainders go by display order. That target is at most
-/// the floors plus the number of non-zero remainders, so no row gets more
-/// than one point, and an exact whole share never moves. With no "<1%" row
-/// (and every spend in a category) the percents add up to exactly 100; with
-/// some, the total can be under 100, and the "<1%" rows are the gap.
+/// round(the sum of their shares), half up, go to the largest remainders.
+/// Rows of equal amount are one group that gets its points all together or
+/// not at all; different amounts that share a remainder go one by one, in
+/// display order. When the points left can't cover the next group, the
+/// handing out stops there, so a smaller remainder never gets a point that a
+/// larger one did not (nine equal shares: 11% each, 99 in all). The target is
+/// at most the floors plus the number of non-zero remainders, so no row gets
+/// more than one point, and an exact whole share never moves. The total is
+/// exactly 100 unless a "<1%" row or a group left out holds it under.
 List<int> _sharePercents(List<int> parts, int whole) {
   if (whole == 0) return [for (final _ in parts) 0];
   final w = BigInt.from(whole);
@@ -241,15 +246,26 @@ List<int> _sharePercents(List<int> parts, int whole) {
   final two = BigInt.two;
   final target = ((two * bigSum * hundred + w) ~/ (two * w)).toInt();
   var missing = target - percents.fold<int>(0, (t, p) => t + p);
-  // Largest remainder first; equal remainders in display order.
+  // Largest remainder first, then display order: equal amounts (equal
+  // remainders, next to each other in display order) end up side by side.
   final byRemainder = [...big]..sort((a, b) {
       final c = remainders[b].compareTo(remainders[a]);
       return c != 0 ? c : a.compareTo(b);
     });
-  for (final i in byRemainder) {
-    if (missing <= 0) break;
-    percents[i]++;
-    missing--;
+  var start = 0;
+  while (start < byRemainder.length && missing > 0) {
+    if (remainders[byRemainder[start]] == BigInt.zero) break;
+    final amount = parts[byRemainder[start]];
+    var end = start + 1;
+    while (end < byRemainder.length && parts[byRemainder[end]] == amount) {
+      end++;
+    }
+    if (end - start > missing) break;
+    for (final i in byRemainder.sublist(start, end)) {
+      percents[i]++;
+    }
+    missing -= end - start;
+    start = end;
   }
   return percents;
 }

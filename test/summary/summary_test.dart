@@ -170,7 +170,7 @@ void main() {
         SummaryEntry(type: 'spent', amountMinor: 1000, category: 'fun', localDate: '2026-12-01'),
       ]);
       expect(s.categories.map((r) => r.id), ['fun', 'groceries', 'transport']); // Fun, Groceries, Transport
-      expect(s.categories.map((r) => r.percent), [33, 33, 33]);
+      expect(s.categories.map((r) => r.percent), [33, 33, 33], reason: 'equal amounts, equal percents');
     });
 
     test('saves never make a category row; only categories with spends appear', () {
@@ -221,13 +221,38 @@ void main() {
       expect(s.categories.where((r) => r.underOne), isEmpty);
     });
 
-    test('three equal thirds: 34, 33, 33, the extra point first in display order', () {
+    test('equal amounts show equal percents: three thirds are 33, 33, 33 (99 in all)', () {
       final s = run([spend('home', 100), spend('fun', 100), spend('food', 100)]);
       expect(s.categories, const [
-        CategoryRow('food', 100, 34),
+        CategoryRow('food', 100, 33),
         CategoryRow('fun', 100, 33),
         CategoryRow('home', 100, 33),
       ]);
+      // Nine equal: 11% each, never one 12% that would look bigger.
+      final nine = run([for (final id in labels.keys) spend(id, 2500)]);
+      expect(nine.categories.map((r) => r.percent), List.filled(9, 11));
+      expect(total(nine), 99);
+    });
+
+    test('different amounts that share a remainder go one by one, in display order', () {
+      // 65.0, 22.5 and 12.5: one point missing, to 22.5 (shown first).
+      expect(run([spend('home', 650), spend('food', 225), spend('fun', 125)]).categories, const [
+        CategoryRow('home', 650, 65),
+        CategoryRow('food', 225, 23),
+        CategoryRow('fun', 125, 12),
+      ]);
+    });
+
+    test('a group of equal amounts that the points left cannot cover stops the handing out', () {
+      // 39.2, 30.4 and 30.4: one point missing; the two 30.4s can't both
+      // have it, and 39.2's smaller remainder never goes before them.
+      final s = run([spend('home', 392), spend('food', 304), spend('fun', 304)]);
+      expect(s.categories, const [
+        CategoryRow('home', 392, 39),
+        CategoryRow('food', 304, 30),
+        CategoryRow('fun', 304, 30),
+      ]);
+      expect(total(s), 99);
     });
 
     test('one category: 100', () {
@@ -285,15 +310,22 @@ void main() {
       expect(total(s), 99);
     });
 
-    test('every percent is its share rounded down or up; 100 in all without "<1%" rows; exact past 2^53', () {
+    test('every percent is its share rounded down or up, equal amounts alike; 100 in all '
+        'unless a "<1%" row or a group of equal amounts holds it under; exact past 2^53', () {
       final r = Random(33);
       var withTiny = 0;
+      var withTies = 0;
       for (var i = 0; i < 2000; i++) {
         final entries = [
           for (final id in labels.keys)
             if (r.nextBool())
-              // One in four is a few cents beside amounts of millions: under 1%.
-              spend(id, r.nextInt(4) == 0 ? 1 + r.nextInt(50) : 1 + r.nextInt(1 << 30) * 1000),
+              spend(id, switch (r.nextInt(4)) {
+                // A few cents beside amounts of millions: under 1%.
+                0 => 1 + r.nextInt(50),
+                // One of two round amounts, so some rows are equal.
+                1 => 5000000 * (1 + r.nextInt(2)),
+                _ => 1 + r.nextInt(1 << 30) * 1000,
+              }),
         ];
         final s = run(entries);
         if (entries.isEmpty) {
@@ -307,15 +339,25 @@ void main() {
           final ceil = scaled.remainder(spent) == BigInt.zero ? floor : floor + 1;
           expect(row.underOne, scaled < spent, reason: '$row of ${s.spentMinor}');
           expect(row.percent, row.underOne ? 0 : inInclusiveRange(floor, ceil), reason: '$row of ${s.spentMinor}');
+          for (final other in s.categories) {
+            if (other.amountMinor == row.amountMinor) {
+              expect(other.percent, row.percent, reason: 'equal amounts: $row, $other');
+            }
+          }
         }
-        if (s.categories.any((row) => row.underOne)) {
-          withTiny++;
+        final tiny = s.categories.any((row) => row.underOne);
+        final amounts = [for (final row in s.categories) row.amountMinor];
+        final ties = amounts.toSet().length < amounts.length;
+        if (tiny) withTiny++;
+        if (ties) withTies++;
+        if (tiny || ties) {
           expect(total(s), lessThanOrEqualTo(100), reason: '$entries');
         } else {
           expect(total(s), 100, reason: '$entries');
         }
       }
       expect(withTiny, greaterThan(100), reason: 'the sweep reaches "<1%" rows');
+      expect(withTies, greaterThan(100), reason: 'the sweep reaches equal amounts');
       final huge = run([
         for (var i = 0; i < 9000; i++) spend('home', 999999999999),
         spend('food', 999999999999),

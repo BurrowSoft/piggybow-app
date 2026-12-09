@@ -334,11 +334,12 @@ void main() {
       );
       expect(textIn('sum-cat-home', r'$200.00 · 100%'), findsOneWidget);
       expect(textIn('sum-cat-food', r'$1.00 · <1%'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(r'$1.00 · less than 1%'),
-        findsOneWidget,
-        reason: 'a screen reader never says "<"',
-      );
+      // The row's node (its name and its share) is what a screen reader
+      // says: "less than 1%", never "<".
+      final spoken = tester.getSemantics(byId('sum-cat-food')).label;
+      expect(spoken, contains('Food & drinks'));
+      expect(spoken, contains(r'$1.00 · less than 1%'));
+      expect(spoken, isNot(contains('<')));
       expect(textIn('sum-cat-food', r'$1.00 · 0%'), findsNothing);
     },
   );
