@@ -241,6 +241,7 @@ void main() {
     final app = await openLocked(tester);
     await tester.tapId('lock-forgot');
     await tester.tapId('lock-forgot-erase');
+    expect(byId('lock-erase-confirm'), findsOneWidget);
     await tester.tap(byId('lock-erase-confirm'));
     await tester.pump();
     // The lock screen covers the wipe: no Deleting everything over it, even

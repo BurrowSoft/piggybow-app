@@ -242,6 +242,8 @@ void main() {
       await tester.pump();
       await tester.pump(deletingShowsAfter + const Duration(milliseconds: 100));
       expect(byId('me-delete-deleting'), findsOneWidget);
+      // The spinner a little way round, not its first frame (a dot).
+      await tester.pump(const Duration(milliseconds: 400));
       await expectLayoutGolden(
         tester,
         c,

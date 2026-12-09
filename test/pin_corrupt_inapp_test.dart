@@ -281,6 +281,9 @@ void main() {
         // A plain tap: past a moment the wipe's spinner turns, so it never settles.
         await tester.tap(byId('lock-erase-retry'));
         await tester.pump();
+        // The last dialog's gone first, or waitFor finds it on its way out.
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Not everything was erased'), findsNothing);
         await waitFor(tester, find.text('Not everything was erased'));
         expect(find.text('Not everything was erased'), findsOneWidget);
         expect(byId('lock-screen'), findsNothing);

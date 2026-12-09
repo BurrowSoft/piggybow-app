@@ -258,6 +258,8 @@ void main() {
       await tester.pump();
       await tester.pump(deletingShowsAfter + const Duration(milliseconds: 100));
       expect(byId('lock-erase-deleting'), findsOneWidget);
+      // The spinner a little way round, not its first frame (a dot).
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text(l10n.deleteAllWorking), findsOneWidget);
       final card = tester.getRect(byId('lock-erase-deleting'));
       expect(card.left, greaterThanOrEqualTo(0), reason: 'fits the width');

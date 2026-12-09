@@ -347,6 +347,7 @@ void main() {
         seed: (app) => app.journal.setPicks({HappyPick.save}),
       );
       await tester.tapId('me-delete');
+      expect(find.text('Delete everything?'), findsOneWidget);
       // Tapped, not settled: the wipe waits on the journal's files, which
       // only move with runAsync, so it runs on through these pumps.
       await tester.tap(byId('me-delete-confirm'));
