@@ -26,7 +26,9 @@
 #   AS-11 the head: the dots' label read whole after 1 and 2 digits typed by
 #         adb: the lock screen "N of 4 digits" (en), "N von 4 Ziffern" (de-DE),
 #         "1 chiffre sur 4" / "2 chiffres sur 4" (fr-FR); Change PIN's first
-#         new-PIN entry "1 digit" / "2 digits" (en)
+#         new-PIN entry "1 digit" / "2 digits" (en); and first, right after the
+#         update, the v2 PIN from master (length unknown, 6 circles): "1 digit" /
+#         "2 digits", never "of 6"
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 WANT_ROWS=13   # AS-0..AS-10, AS-11c, AS-11; one less when AS-4 is INFO
@@ -93,6 +95,14 @@ if [ -z "$E11" ]; then row AS-11c PASS "master's APK, the lock screen: the dots 
 else row AS-11c FAIL "control:$E11 so AS-11 can't count"; fi
 
 upgrade_to_head || { echo "$(stamp) the head's APK didn't go on: STOP"; exit 8; }
+
+# AS-11, its first reading: the head on top, the v2 PIN from master still
+# saved (before AS-9 makes it v3). Its length isn't known: the dots must read
+# "1 digit" / "2 digits", never "of 6". Typed by adb and deleted, nothing
+# submitted, so AS-9 still sees the v2 PIN.
+E11=""; L11=""
+if MF_NAME=as11-v2 mf flows/pb1/as11_lock.yaml; then lab_read as11-v2 "1 digit" "2 digits"; else E11="v2 PIN: no lock screen (flow as11_lock);"; fi
+E11V=$E11; L11V=$L11
 
 run_row(){ # run_row <row> <flow> <pass text> <fail text> [maestro args…]
   local r=$1 f=$2 p=$3 x=$4; shift 4
@@ -173,7 +183,7 @@ fi
 # AS-11: the dots' spoken label, read whole (pinDotsOf on the lock screen, a
 # v3 PIN of 4: en, de-DE, fr-FR, the language set as LO-10 does; pinDotsCount
 # on Change PIN's first new-PIN entry, its length not fixed: en)
-E11=""; L11=""
+E11=$E11V; L11=$L11V   # the v2 reading, after the upgrade
 for loc in "en-US|1 of 4 digits|2 of 4 digits" "de-DE|1 von 4 Ziffern|2 von 4 Ziffern" "fr-FR|1 chiffre sur 4|2 chiffres sur 4"; do
   IFS='|' read -r tag w1 w2 <<<"$loc"
   A shell cmd locale set-app-locales "$P" --locales "$tag" >/dev/null 2>&1
@@ -183,5 +193,5 @@ done
 A shell cmd locale set-app-locales "$P" --locales en-US >/dev/null 2>&1
 if MF_NAME=as11-new mf flows/pb1/as11_newpin.yaml; then lab_read as11-new "1 digit" "2 digits"; else E11="$E11 new PIN: flow as11_newpin;"; fi
 if [ -n "$CTL11" ]; then row AS-11 FAIL "the control AS-11c failed ($CTL11); the head read:$L11"
-elif [ -z "$E11" ]; then row AS-11 PASS "the dots' spoken label, whole:$L11 (the lock screen in en, de, fr; Change PIN's first new-PIN entry in en; dumps as11-*)"
+elif [ -z "$E11" ]; then row AS-11 PASS "the dots' spoken label, whole:$L11 (the v2 PIN from master right after the update; the lock screen in en, de, fr; Change PIN's first new-PIN entry in en; dumps as11-*)"
 else row AS-11 FAIL "$E11"; fi
