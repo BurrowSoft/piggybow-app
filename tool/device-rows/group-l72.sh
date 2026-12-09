@@ -148,12 +148,25 @@ if MF_NAME=wd7e-open mf flows/pb1/wd_open.yaml && MF_NAME=wd7e-a mf flows/pb1/wd
 # the next day, Home asks about one of the wants; Yes, add it
 A root >/dev/null 2>&1 || { sleep 3; A wait-for-device; A root >/dev/null 2>&1; }
 sleep 3; A wait-for-device
-TODAY=$(A shell date -u +%Y-%m-%d | tr -d '\r'); NEXT=$(date -u -d "$TODAY +1 day" +%m%d%Y 2>/dev/null)
+# The app's day, not UTC's: the wants' added_on (the latest, from the last journal read) is
+# the day they were made in the phone's zone; noon the day after, set in local time (no -u).
+ADDED=$(python3 - "$OUT"/journal-wd*.json <<'PY'
+import json, sys
+d = []
+for p in sys.argv[1:]:
+    try: d += [w.get("added_on") for w in json.load(open(p, encoding="utf-8")).get("wants", {}).values() if w.get("added_on")]
+    except Exception: pass
+print(max(d) if d else "")
+PY
+)
+[ -n "$ADDED" ] || ADDED=$(A shell date +%Y-%m-%d | tr -d '\r')   # no want read: the phone's local date
+NEXT=$(date -u -d "$ADDED +1 day" +%m%d%Y 2>/dev/null)
+echo "$(stamp) before: device local $(A shell date '+%Y-%m-%d %H:%M %Z' | tr -d '\r'); the wants' added_on $ADDED"
 A shell settings put global auto_time 0; A shell settings put global auto_time_zone 0
-A shell date -u "${NEXT:0:4}1200${NEXT:4:4}.00" >/dev/null; A shell am force-stop "$P"; sleep 20
-echo "$(stamp) device now: $(A shell date -u | tr -d '\r') (was $TODAY)"
+A shell date "${NEXT:0:4}1200${NEXT:4:4}.00" >/dev/null; A shell am force-stop "$P"; sleep 20
+echo "$(stamp) device now: local $(A shell date '+%Y-%m-%d %H:%M %Z' | tr -d '\r') (UTC $(A shell date -u '+%Y-%m-%d %H:%M' | tr -d '\r')); due_on wanted: ${NEXT:4:4}-${NEXT:0:2}-${NEXT:2:2}"
 WANTS="(Food & drinks|Concert tickets|Paris|xxx)"
 if MF_NAME=wd7y-relaunch mf flows/pb1/137a_relaunch.yaml && MF_NAME=wd7y-card mf flows/pb1/165h_home_card.yaml -e "NAME=$WANTS" \
    && MF_NAME=wd7y-yes mf flows/pb1/wd_yes.yaml -e "AMOUNT=" && MF_NAME=wd7y mf flows/pb1/wd_hidden.yaml -e TAG=yes; then H="$H Yes, add it (the next day);"; else E="$E Yes, add it (flows wd7y-*);"; fi
-if [ -z "$E" ]; then row WD-7 PASS "hidden, looked for down the whole form each time:$H (shots wd-hidden-saved, -repeat, -edit, -yes); WD-1's sheet is the positive control (the same search finds it on a new spend)"
+if [ -z "$E" ]; then row WD-7 PASS "hidden, looked for down the whole form each time:$H (shots wd-hidden-saved, -repeat, -edit, -yes; the Yes case proves the sheet opened from the card, not its amount); WD-1's sheet is the positive control (the same search finds it on a new spend)"
 else row WD-7 FAIL "not shown as hidden:$E hidden:${H:- none}"; fi

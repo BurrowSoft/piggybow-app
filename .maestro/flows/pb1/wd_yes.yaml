@@ -1,6 +1,6 @@
 appId: ${APP_ID}
-name: "L72 WD - Home's Still want it? card for NAME: Yes, add it opens the Add sheet with the want's amount AMOUNT"
-tags: [l72]   # only via group-l72.sh, the next day (165h first); env NAME, AMOUNT
+name: "L72 WD - Home's Still want it? card for NAME: Yes, add it opens the Add sheet (its amount field; AMOUNT, when given, a regex its text must match)"
+tags: [l72]   # only via group-l72.sh, the next day (165h first); env NAME, AMOUNT (group-l72 passes it empty: the card may be any of 4 wants, one with no amount, so the amount is not checked there)
 ---
 - runFlow:
     file: ../../subflows/reveal.yaml
