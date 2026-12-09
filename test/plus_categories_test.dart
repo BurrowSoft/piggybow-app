@@ -337,7 +337,7 @@ void main() {
       expect(textIn('repeat-cat-custom-1', 'Coffee'), findsOneWidget);
       expect(picked(tester, 'repeat-cat-custom-1'), isTrue);
       expect(picked(tester, 'repeat-cat-food'), isFalse);
-      expect(byId('repeat-cat-custom-2'), findsNothing, reason: 'Tea is Plus's');
+      expect(byId('repeat-cat-custom-2'), findsNothing, reason: "Tea is Plus's");
 
       await tester.tapId('repeat-cat-food');
       expect(picked(tester, 'repeat-cat-food'), isTrue);

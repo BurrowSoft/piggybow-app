@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/features/repeat/repeat_choice.dart';
-import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/repeat/repeat.dart';
 
