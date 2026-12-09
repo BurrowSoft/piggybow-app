@@ -209,7 +209,7 @@ void main() {
       expect(want.waiting, isTrue);
       expect(await entries(tester, app), isEmpty, reason: 'not noted');
 
-      expect(find.text('On your wait list. Asks tomorrow.'), findsOneWidget);
+      expect(find.text("On your wait list. I'll ask you tomorrow."), findsOneWidget);
       await tester.tapId('add-wait-undo');
       expect(await wants(tester, app), isEmpty, reason: 'Undo');
       expect(await entries(tester, app), isEmpty);

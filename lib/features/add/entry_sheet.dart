@@ -198,7 +198,7 @@ class _WaitedInstead {
   final Want want;
 }
 
-/// "On your wait list. Asks tomorrow.", with Undo, which takes the want
+/// "On your wait list. I'll ask you tomorrow.", with Undo, which takes the want
 /// off the list again (and nothing else: the sheet stays closed).
 void sayWaitedInstead(
   AppServices services,

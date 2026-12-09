@@ -132,7 +132,7 @@
   "addNoGoal": "Ainda não há meta. Mesmo assim, conta como guardado.",
   "addSubmit": "Adicionar",
   "addWaitInstead": "Melhor esperar um dia",
-  "addWaitInsteadDone": "Na sua lista de espera. Pergunta amanhã.",
+  "addWaitInsteadDone": "Na sua lista de espera. Vou te perguntar amanhã.",
   "addedSnack": "Adicionado",
   "addedSnackLead": "Adicionado.",
   "addedRoundUp": "Arredondar e guardar {amount} para {goalName}?",

@@ -135,7 +135,7 @@
   "addNoGoal": "Noch kein Ziel. Es zählt trotzdem als gespart.",
   "addSubmit": "Hinzufügen",
   "addWaitInstead": "Lieber einen Tag warten",
-  "addWaitInsteadDone": "Auf deiner Warteliste. Fragt morgen.",
+  "addWaitInsteadDone": "Auf deiner Warteliste. Ich frage dich morgen.",
   "addedSnack": "Hinzugefügt",
   "addedSnackLead": "Hinzugefügt.",
   "addedRoundUp": "Aufrunden und {amount} für {goalName} sparen?",
