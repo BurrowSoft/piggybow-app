@@ -29,8 +29,7 @@ tags: [repeat, plus]
     file: ../../subflows/reveal.yaml
     env: { ID: add-repeat }
 - assertVisible:
-    id: add-repeat
-    enabled: true
+    id: add-repeat                                   # no enabled check: master's off row reads enabled too; the tap opening the choices below is the check
     text: "(?s).*Doesn't repeat.*"
 - assertNotVisible: "(?s).*Repeats use the built-in categories for now.*"
 - tapOn:

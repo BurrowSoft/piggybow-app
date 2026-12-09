@@ -25,8 +25,7 @@ tags: [repeat, plus]
     file: ../../subflows/reveal.yaml
     env: { ID: add-repeat }
 - assertVisible:
-    id: add-repeat
-    enabled: false
+    id: add-repeat                                   # its node reads enabled, only not clickable (run 48268335268): the line and the dead tap below are the control
     text: "(?s).*Repeats use the built-in categories for now\\..*"
 - takeScreenshot: ro0-repeat-off
 - tapOn:

@@ -71,7 +71,7 @@ setclock "$M0" 12:00:00
 install_verify || exit $?   # master's plus-owned APK (UPGRADE_APK)
 
 if MF_NAME=ro0 mf flows/pb1/ro0_control.yaml; then
-  row RO-0 PASS "master's APK: two own categories made; a \$9 spend in Coffee runs: Repeat row off (enabled=false) with 'Repeats use the built-in categories for now.', a tap opened no choices (shot ro0-repeat-off): the control sees the old behaviour"
+  row RO-0 PASS "master's APK: two own categories made; a \$9 spend in Coffee runs: the Repeat row with 'Repeats use the built-in categories for now.', a tap opened no choices (shot ro0-repeat-off): the control sees the old behaviour"
 else row RO-0 FAIL "control: master didn't show the old behaviour (flow ro0). STOP, no other row"; exit 1; fi
 
 upgrade_to_head || { echo "$(stamp) the head's APK didn't go on: STOP"; exit 8; }
