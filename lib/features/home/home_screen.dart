@@ -857,7 +857,9 @@ class _ReminderOffer extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Text(
+                    // Words whole beside the icon: as much smaller as the
+                    // longest one needs, never below normal size.
+                    child: WholeWordsText(
                       l10n.reminderOfferTitle,
                       style: theme.textTheme.titleMedium,
                     ),

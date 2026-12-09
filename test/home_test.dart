@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/journal/entry.dart';
 import 'package:piggybow/journal/goal.dart';
@@ -193,6 +194,18 @@ void main() {
         expectOfferFirst(tester);
         await tester.tapId('home-reminder-later');
         await letJournalAnswer(tester);
+        // The tap scrolls the list to show the icon whole (once Home is
+        // long enough to scroll): back to the top to see what's first.
+        final list = tester.state<ScrollableState>(
+          find
+              .descendant(
+                of: byId('home-screen'),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        list.position.jumpTo(0);
+        await tester.pumpAndSettle();
         expectPigFirst(tester);
       }
 
@@ -233,18 +246,23 @@ void main() {
     },
   );
 
-  for (final (lang, label) in [
-    ('en', 'Not today'),
-    ('de', 'Heute nicht'),
-    ('es', 'Hoy no'),
-    ('fr', "Pas aujourd'hui"),
-    ('pt', 'Hoje não'),
+  for (final (lang, locale, label) in [
+    ('en', 'en_US', 'Not today'),
+    ('de', 'de_DE', 'Heute nicht'),
+    ('es', 'es_ES', 'Hoy no'),
+    ('fr', 'fr_FR', "Pas aujourd'hui"),
+    ('pt', 'pt_BR', 'Hoje não'),
   ]) {
     testWidgets('TalkBack reads the offer\'s close icon as "$label" ($lang)', (
       tester,
     ) async {
       tallPhone(tester);
-      final app = TestApp(deviceLanguage: lang);
+      // A phone in this language, in a build that ships them all.
+      final app = TestApp(
+        shippedLocales: AppConfig.shippedLanguages,
+        deviceLanguage: lang,
+        deviceLocaleName: locale,
+      );
       await tester.runAsync(app.openJournal);
       await tester.runAsync(() => spend(app, 5000, '2026-10-02'));
       await app.pump(tester);
