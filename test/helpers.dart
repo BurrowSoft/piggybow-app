@@ -191,6 +191,7 @@ class TestApp {
     this.drafts,
     this.appIcons,
     this.letters = false,
+    this.realLaunchActions,
     Clock? clock,
   }) : clock = clock ?? testClock,
        prefs = MemoryLocalPrefs(
@@ -210,6 +211,10 @@ class TestApp {
   final reminders = FakeReminderScheduler();
   final notifications = FakeNotifications();
   final launchActions = FakeLaunchActions();
+
+  /// The real launch actions in place of [launchActions], for a test of
+  /// what the shell does with an Add they turn down; null: the fake.
+  final LaunchActions? realLaunchActions;
   int stagingErrors = 0;
   final List<String> shippedLocales;
 
@@ -269,7 +274,7 @@ class TestApp {
     journal: journal,
     reminders: reminders,
     notifications: notifications,
-    launchActions: launchActions,
+    launchActions: realLaunchActions ?? launchActions,
     // On the real channel: a test that wants its calls mocks it.
     rating: RatingPrompt(
       prefs: prefs,
