@@ -155,9 +155,11 @@ void main() {
       // The time on one line: "PM" never breaks off from "8:00" (a
       // no-break space).
       expect(find.text('Remind me at 8:00\u00a0PM'), findsOneWidget);
+      expectOfferFirst(tester);
       await tester.tapId('home-reminder-no');
       await letJournalAnswer(tester);
       expect(byId('home-reminder-yes'), findsNothing);
+      expectPigFirst(tester);
       expect(await tester.runAsync(app.journal.reminderOfferAnswered), isTrue);
       expect(app.notifications.requests, 0, reason: 'No thanks asks nothing');
     },
@@ -170,6 +172,7 @@ void main() {
       tester,
       seed: (app) => spend(app, 5000, '2026-10-02'),
     );
+    expectOfferFirst(tester);
     await tester.tapId('home-reminder-yes');
     await letJournalAnswer(tester);
     final account = app.session.accountState!;
@@ -178,6 +181,7 @@ void main() {
     expect(app.notifications.requests, 1);
     tester.expectScreen('home-screen');
     expect(byId('home-reminder-yes'), findsNothing);
+    expectPigFirst(tester);
   });
 
   testWidgets('the goal card: the active goal with its numbers', (
@@ -395,5 +399,39 @@ void main() {
         [1],
       );
     },
+  );
+}
+
+/// The reminder offer's card, found by its yes button.
+Finder _offerCard() => find
+    .ancestor(of: byId('home-reminder-yes'), matching: find.byType(Card))
+    .first;
+
+/// Home's list, at rest: its own top, under the 8 dp of padding.
+double _listTop(WidgetTester tester) => tester
+    .getRect(
+      find.descendant(of: byId('home-screen'), matching: find.byType(ListView)),
+    )
+    .top;
+
+/// While it's unanswered, the offer is Home's first card, above the pig,
+/// with 16 dp under it.
+void expectOfferFirst(WidgetTester tester) {
+  final card = tester.getRect(_offerCard());
+  expect(card.top, moreOrLessEquals(_listTop(tester) + 8), reason: 'first');
+  expect(
+    tester.getRect(byId('home-pig')).top,
+    moreOrLessEquals(card.bottom + 16),
+    reason: 'the pig 16 dp under the offer',
+  );
+}
+
+/// Answered, the offer is gone and the pig is first again.
+void expectPigFirst(WidgetTester tester) {
+  expect(find.text('A gentle nudge?'), findsNothing);
+  expect(
+    tester.getRect(byId('home-pig')).top,
+    moreOrLessEquals(_listTop(tester) + 8),
+    reason: 'the pig first again',
   );
 }

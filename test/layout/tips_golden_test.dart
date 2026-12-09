@@ -27,9 +27,14 @@ void main() {
     LayoutCase c, {
     required PigTips tips,
     String? location,
+    String? language,
   }) async {
     setLayout(tester, c);
-    final app = TestApp(pigTips: tips)..prefs.appearance = c.appearance;
+    final app = TestApp(
+      pigTips: tips,
+      chosenLocale: language,
+      shippedLocales: ['en', if (language != null && language != 'en') language],
+    )..prefs.appearance = c.appearance;
     await tester.runAsync(app.openJournal);
     await app.pump(tester, location: location);
     for (var i = 0; i < 60 && byId(location == null ? 'home-idea' : 'me-screen').evaluate().isEmpty; i++) {
@@ -99,6 +104,21 @@ void main() {
         screen: 'me',
         state: 'pig-tips-on',
         stateId: 'TP4',
+      );
+    });
+
+    // On in English, then the app in German, where tips aren't offered:
+    // the switch stays, and says why no written tip comes.
+    testWidgets('TP5 Me with pig tips on, the app in German ($c)', (tester) async {
+      await open(tester, c, tips: FakePigTips(offered: false, on: true), location: '/me', language: 'de');
+      await centre(tester, 'me-pig-tips');
+      await expectSoundLayout(tester, reason: 'TP5');
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'me',
+        state: 'pig-tips-paused-de',
+        stateId: 'TP5',
       );
     });
   }

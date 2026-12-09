@@ -430,6 +430,21 @@ void main() {
     expect(await t.tipFor('2026-12-02'), staticToday);
   });
 
+  test('turnOff where tips are not offered (on in English, then another language): the withdrawal is still recorded', () async {
+    final t = await turnedOn();
+    language = 'de';
+    expect(t.offered, isFalse);
+    http.answer(forgetPath, const TipsResponse(204));
+    await t.turnOff();
+    expect(t.on.value, isFalse);
+    expect(consents, [
+      [const ConsentItem(ConsentKind.ai, 'ai-1', granted: false)],
+    ]);
+    expect(consents.single.single.locale, 'de');
+    expect(http.paths, [forgetPath]);
+    expect(store.values, isEmpty);
+  });
+
   test('turnOff with no connection: the delete waits for a later resume, after its queued report', () async {
     final t = await turnedOn();
     http.offline = true;

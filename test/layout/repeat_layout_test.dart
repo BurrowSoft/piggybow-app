@@ -223,6 +223,8 @@ void main() {
         await expectLayoutGoldens(tester, c, home, screen: 'home', state: 'repeats', stateId: 'RP7');
         // The card alone, whole: at text ×2 it falls between those two.
         await settleForGolden(tester, home, end: false);
+        // Under the reminder offer and the pig: built only once scrolled to.
+        await tester.scrollUntilVisible(byId('home-repeats'), 120, scrollable: home);
         await tester.ensureVisible(byId('home-repeats'));
         await tester.pumpAndSettle();
         await expectGolden(

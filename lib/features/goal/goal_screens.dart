@@ -708,8 +708,9 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                         ),
                       ),
                     ],
-                    // No saves yet: no header over nothing (decision 57).
-                    if (_saves.isNotEmpty) ...[
+                    // No saves yet and nothing saved at the start: no header
+                    // over nothing.
+                    if (_saves.isNotEmpty || goal.startMinor > 0) ...[
                       const SizedBox(height: 24),
                       Semantics(
                         header: true,
@@ -773,6 +774,32 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                                       // converted).
                                       amount: '+${money(e.homeMinor)}',
                                     ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    // What was already saved when the goal was made, last
+                    // (the oldest): part of its progress, but not an entry,
+                    // so not a button (Edit goal changes it).
+                    if (goal.startMinor > 0)
+                      TestId(
+                        'goal-save-start',
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 56),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: _SaveRow(
+                              title: l10n.goalAlreadySavedRow,
+                              day: dayLabel(
+                                l10n,
+                                context.session.dateLocale,
+                                Clock.localDateOf(
+                                  goal.createdAt,
+                                  context.services.localDay.zone,
+                                ),
+                                today: context.services.localDay.today,
+                              ),
+                              amount: '+${money(goal.startMinor)}',
                             ),
                           ),
                         ),
@@ -870,16 +897,22 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
   Goal? _goal;
   String _currency = 'USD';
 
+  /// What it has when it's reached, which can be more than its target:
+  /// the amount the celebration names.
+  int _progress = 0;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final store = context.services.journal;
       final goal = await store.goal(widget.goalId);
+      final progress = goal == null ? 0 : await store.goalProgress(goal);
       final currency = await store.currency() ?? 'USD';
       if (!mounted) return;
       setState(() {
         _goal = goal;
+        _progress = progress;
         _currency = currency;
       });
     });
@@ -932,7 +965,7 @@ class _GoalDoneScreenState extends State<GoalDoneScreen> {
                     WholeWordsText(
                       l10n.goalDoneBody(
                         goal.name,
-                        formatMoney(goal.targetMinor, _currency, locale),
+                        formatMoney(_progress, _currency, locale),
                       ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge?.copyWith(

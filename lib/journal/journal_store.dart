@@ -596,10 +596,35 @@ class JournalStore extends ChangeNotifier {
           if (now.contains(m)) m.id,
       ]);
       changed = true;
+      // A first save into a goal that already had money in it begins no
+      // rainbow: it counts as shown, and the pig's usual line for a save
+      // stays.
+      if (due == Milestone.firstSave &&
+          await _firstSaveWentToAStartedGoal(txn, ownEntries)) {
+        return null;
+      }
       return due;
     });
     if (changed) notifyListeners();
     return shown;
+  }
+
+  /// Whether the first of [own] saves (by when it was added) went to a goal
+  /// that was made with money already saved in it.
+  Future<bool> _firstSaveWentToAStartedGoal(
+    DatabaseClient client,
+    List<Entry> own,
+  ) async {
+    Entry? first;
+    for (final e in own) {
+      if (e.type != EntryType.saved) continue;
+      if (first == null || e.createdAt.isBefore(first.createdAt)) first = e;
+    }
+    final goalId = first?.goalId;
+    if (goalId == null) return false;
+    final m = await _goals.record(goalId).get(client);
+    final goal = m == null ? null : Goal.fromMap(goalId, m);
+    return goal != null && goal.startMinor > 0;
   }
 
   /// The milestones the newest of [own] entries (by when it was added)

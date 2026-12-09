@@ -22,6 +22,7 @@ import 'package:piggybow/router.dart';
 import '../helpers.dart';
 import '../helpers/fonts.dart';
 import '../helpers/no_error_colour.dart';
+import 'home_offer.dart';
 import 'layout_matrix.dart';
 import 'stress.dart';
 
@@ -210,6 +211,18 @@ void main() {
       (tester) async {
         await open(tester, c, seed: fullWeek);
         expect(byId('home-reminder-yes'), findsOneWidget);
+        expectOfferAtRest(tester, c, 'H2');
+        // Home with the offer at the default size, at rest: what most see
+        // after their first spend.
+        if (c.width == 360 && c.textScale == 1) {
+          await expectLayoutGolden(
+            tester,
+            c,
+            screen: 'home',
+            state: 'offer-rest',
+            stateId: 'H2',
+          );
+        }
         // The offer's buttons (decision 57): one line at the end when both
         // fit, else full width, the yes on top and No thanks 8 dp under it.
         final pair = tester.renderObject<RenderButtonRow>(
@@ -556,3 +569,4 @@ void main() {
     });
   }
 }
+
