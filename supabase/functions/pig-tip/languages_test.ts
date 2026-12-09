@@ -306,7 +306,8 @@ Deno.test("French: a missed elision holds the tip back; a right one, h, y and a 
       "Garde la ou les envies qui te font du bien pour la fin de semaine.",
     ]
   ) {
-    assertEquals(checkTip(tip, "fr"), { ok: true, tip }, tip);
+    // A "?" after a space goes out with U+00A0 before it.
+    assertEquals(checkTip(tip, "fr"), { ok: true, tip: tip.replaceAll(" ?", "\u00a0?") }, tip);
   }
   // Only French has the check.
   for (const language of LANGUAGES) {
@@ -338,7 +339,7 @@ Deno.test(`the app's word for the plan is "plan": "budget" and its kin hold a ti
     ["pt", "Seu plano da semana está quase completo: deixe os próximos dias simples."],
     ["de", "Dein Plan für diese Woche ist fast erreicht: halte die nächsten Tage einfach."],
   ];
-  for (const [language, tip] of passes) assertEquals(checkTip(tip, language), { ok: true, tip }, `${language}: ${tip}`);
+  for (const [language, tip] of passes) assertEquals(checkTip(tip, language), { ok: true, tip: language === "fr" ? tip.replace(" :", "\u00a0:") : tip }, `${language}: ${tip}`);
   // English is as it was: its filter has no such words.
   assertEquals(RULES.en.planWords, undefined);
   const english = checkTip("Your budget for the week is nearly reached, so keep the rest simple.", "en");

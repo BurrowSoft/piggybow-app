@@ -135,7 +135,16 @@ function shown(raw: string): string {
     .trim();
 }
 
-/** The tip as shown (quotes and extra spaces gone), or why it's held back. */
+/** French typography: the plain space before ? ! : and ; becomes U+00A0, so
+ * a line never starts with the mark. Only a space already there changes: a
+ * time ("12:30") or a link's "?" and ":" have none, and stay as they are. */
+export function frenchSpacing(tip: string): string {
+  return tip.replace(/ ([?!:;])/g, "\u00a0$1");
+}
+
+/** The tip as shown (quotes and extra spaces gone), or why it's held back.
+ * The checks read it with plain spaces; a French tip then goes out with
+ * [frenchSpacing]'s non-breaking ones (the same length). */
 export function checkTip(raw: string, language: TipLanguage = "en"): Verdict {
   const lists = LISTS[language];
   const tip = shown(raw);
@@ -152,5 +161,5 @@ export function checkTip(raw: string, language: TipLanguage = "en"): Verdict {
   if (lists.advice.test(tip)) return { ok: false, why: "advice" };
   if (!inLanguage(tip, language)) return { ok: false, why: "language" };
   if (lists.elision?.test(tip)) return { ok: false, why: "elision" };
-  return { ok: true, tip };
+  return { ok: true, tip: language === "fr" ? frenchSpacing(tip) : tip };
 }

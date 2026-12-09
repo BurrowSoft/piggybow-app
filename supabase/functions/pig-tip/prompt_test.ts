@@ -131,10 +131,10 @@ Deno.test("tips that use the gentle forms pass their language's filter", () => {
     pt: ["Você poderia guardar um tempinho para você nesta semana.", "Talvez uma pausa tranquila te faça bem nesta semana."],
   };
   for (const [language, both] of Object.entries(tips) as Array<["es" | "fr" | "pt", string[]]>) {
-    // The filter shows any whitespace, U+00A0 before French's "?" too, as one
-    // plain space.
+    // The filter shows any whitespace as one plain space; French then puts
+    // U+00A0 back before its "?", so these come out as written.
     for (const tip of both) {
-      assertEquals(checkTip(tip, language), { ok: true, tip: tip.replaceAll("\u00a0", " ") }, `${language}: ${tip}`);
+      assertEquals(checkTip(tip, language), { ok: true, tip }, `${language}: ${tip}`);
     }
   }
 });
