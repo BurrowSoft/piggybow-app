@@ -380,9 +380,6 @@ class _EntrySheetState extends State<EntrySheet> {
 
   bool get _hasCategory => _category != null || _custom != null;
 
-  /// A spend in a category of the person's own: it can't repeat yet.
-  bool get _ownCategory => _type == EntryType.spent && _custom != null;
-
   Future<(Set<SpendCategory>, List<CustomCategory>)> _readCategories() async {
     final store = context.services.journal;
     return (await store.hiddenBuiltIns(), await store.customCategories());
@@ -880,10 +877,9 @@ class _EntrySheetState extends State<EntrySheet> {
       // shows as a new stamp after it (feature 34).
       goalsBefore = {for (final g in await store.goals()) g.id: g};
       if (editing == null) {
-        // A repeat stays in the home currency and the built-in categories for
-        // now: in another currency, or in a category of your own, Add makes
-        // none.
-        final repeat = abroad || _ownCategory ? null : scheduleFor(_repeat, date);
+        // A repeat stays in the home currency for now: in another currency,
+        // Add makes none. A category of your own repeats too (L38).
+        final repeat = abroad ? null : scheduleFor(_repeat, date);
         saved = await store.addEntry(
           type: _type,
           amountMinor: parsed.minor!,
@@ -1628,10 +1624,7 @@ class _EntrySheetState extends State<EntrySheet> {
                             choice: _repeat,
                             date: date,
                             onTap: _pickRepeat,
-                            // The home currency's reason first, when both apply.
-                            off: abroad
-                                ? l10n.repeatHomeCurrencyOnly
-                                : (_ownCategory ? l10n.repeatBuiltInCategoryOnly : null),
+                            off: abroad ? l10n.repeatHomeCurrencyOnly : null,
                           ),
                         ],
                         // Editing an entry of a repeat: which one, and

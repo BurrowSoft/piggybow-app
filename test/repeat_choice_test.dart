@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/features/repeat/repeat_choice.dart';
-import 'package:piggybow/journal/category.dart';
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 import 'package:piggybow/repeat/repeat.dart';
 
@@ -64,8 +63,8 @@ void main() {
   });
 
   test('a repeat\'s name: its note, else its category, else "Save"', () {
-    expect(repeatName(l10n, note: 'Rent', category: SpendCategory.home), 'Rent');
-    expect(repeatName(l10n, note: '', category: SpendCategory.home), 'Home & bills');
-    expect(repeatName(l10n, note: '', category: null), 'Save');
+    expect(repeatName(l10n, note: 'Rent', categoryId: 'home'), 'Rent');
+    expect(repeatName(l10n, note: '', categoryId: 'home'), 'Home & bills');
+    expect(repeatName(l10n, note: '', categoryId: null), 'Save');
   });
 }

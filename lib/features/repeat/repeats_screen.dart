@@ -32,6 +32,9 @@ class RepeatsScreen extends StatefulWidget {
 
 class _RepeatsScreenState extends State<RepeatsScreen> {
   List<Repeat>? _repeats;
+
+  /// Your own categories by id: a repeat's name can be one's.
+  Map<String, CustomCategory> _customs = const {};
   AppServices? _services;
 
   @override
@@ -52,9 +55,15 @@ class _RepeatsScreenState extends State<RepeatsScreen> {
   }
 
   Future<void> _load() async {
-    final all = await _services?.journal.repeats();
-    if (all == null || !mounted) return;
-    setState(() => _repeats = [for (final r in all) if (r.running) r]);
+    final store = _services?.journal;
+    if (store == null) return;
+    final all = await store.repeats();
+    final customs = await store.customCategories();
+    if (!mounted) return;
+    setState(() {
+      _repeats = [for (final r in all) if (r.running) r];
+      _customs = {for (final c in customs) c.id: c};
+    });
   }
 
   @override
@@ -93,7 +102,12 @@ class _RepeatsScreenState extends State<RepeatsScreen> {
                       child: FocusRing(builder: (_, focus) => ListTile(
                         focusNode: focus,
                         title: Text(
-                          repeatName(l10n, note: r.note, category: r.category),
+                          repeatName(
+                            l10n,
+                            note: r.note,
+                            categoryId: r.categoryId,
+                            customs: _customs,
+                          ),
                         ),
                         subtitle: Text(
                           [
@@ -129,7 +143,15 @@ class _RepeatScreenState extends State<RepeatScreen> {
 
   /// Null until read; stays null for a repeat that's gone or stopped.
   Repeat? _repeat;
-  SpendCategory? _category;
+
+  /// The picked category's id: a built-in's or your own's (L38).
+  String? _categoryId;
+
+  /// What the grid offers besides: built-ins hidden, your own (oldest
+  /// first), as on the Add sheet.
+  Set<SpendCategory> _hidden = const {};
+  List<CustomCategory> _customs = const [];
+  AppServices? _services;
   RepeatSchedule? _schedule;
   String? _amountError;
   bool _busy = false;
@@ -142,24 +164,39 @@ class _RepeatScreenState extends State<RepeatScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Plus ending or starting changes what the grid offers.
+      (_services = context.services).plus?.addListener(_plusChanged);
+      _load();
+    });
+  }
+
+  void _plusChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _services?.plus?.removeListener(_plusChanged);
     _amount.dispose();
     _note.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
-    final r = await context.services.journal.repeat(widget.repeatId);
+    final store = context.services.journal;
+    final r = await store.repeat(widget.repeatId);
+    final hidden = await store.hiddenBuiltIns();
+    final customs = await store.customCategories();
     if (!mounted || r == null || !r.running) return;
     setState(() {
+      _hidden = hidden;
+      _customs = customs;
       _repeat = r;
       _amount.text = inputAmount(r.amountMinor, r.currency, _locale);
       _note.text = r.note;
-      _category = r.category;
+      _categoryId = r.categoryId;
       _schedule = r.schedule;
     });
   }
@@ -215,7 +252,10 @@ class _RepeatScreenState extends State<RepeatScreen> {
       await context.services.journal.updateRepeat(
         r.copyWith(
           amountMinor: parsed.minor,
-          category: _category,
+          category: SpendCategory.fromId(_categoryId),
+          customCategory: CustomCategory.isCustomId(_categoryId)
+              ? _categoryId
+              : null,
           note: _note.text,
           schedule: schedule,
         ),
@@ -239,7 +279,12 @@ class _RepeatScreenState extends State<RepeatScreen> {
         // 200 % text, smaller only if it must be.
         title: WholeWordsText(
           l10n.repeatStopTitle(
-            repeatName(l10n, note: r.note, category: r.category),
+            repeatName(
+              l10n,
+              note: r.note,
+              categoryId: r.categoryId,
+              customs: {for (final c in _customs) c.id: c},
+            ),
           ),
           style: Theme.of(dialog).textTheme.headlineSmall,
         ),
@@ -315,7 +360,12 @@ class _RepeatScreenState extends State<RepeatScreen> {
           title: AppBarTitle(
             r == null
                 ? l10n.meRepeats
-                : repeatName(l10n, note: r.note, category: r.category),
+                : repeatName(
+                    l10n,
+                    note: r.note,
+                    categoryId: r.categoryId,
+                    customs: {for (final c in _customs) c.id: c},
+                  ),
           ),
         ),
         body: r == null || schedule == null
@@ -349,10 +399,19 @@ class _RepeatScreenState extends State<RepeatScreen> {
                       style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: 8),
+                    // What the Add sheet offers, the repeat's own category
+                    // and the one picked always among them (L38).
                     CategoryGrid(
-                      selected: _category,
+                      ids: offeredCategories(
+                        hidden: _hidden,
+                        customs: _customs,
+                        plus: context.services.plus?.active ?? false,
+                        keep: [?r.categoryId, ?_categoryId],
+                      ),
+                      customs: _customs,
+                      selected: _categoryId,
                       idPrefix: 'repeat-cat',
-                      onPick: (c) => setState(() => _category = c),
+                      onPick: (id) => setState(() => _categoryId = id),
                     ),
                     const SizedBox(height: 8),
                   ],

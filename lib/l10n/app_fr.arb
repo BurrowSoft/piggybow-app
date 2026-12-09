@@ -587,7 +587,6 @@
   "addRepeat": "Répéter",
   "repeatNone": "Pas de répétition",
   "repeatHomeCurrencyOnly": "Pour l'instant, les répétitions se font dans ta devise principale.",
-  "repeatBuiltInCategoryOnly": "Pour l'instant, les répétitions utilisent les catégories par défaut.",
   "repeatMonthly": "Chaque mois le {day}",
   "repeatMonthlyLast": "Chaque mois le dernier jour",
   "repeatShortMonths": "Les mois plus courts, le dernier jour.",

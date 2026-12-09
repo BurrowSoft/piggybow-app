@@ -575,7 +575,6 @@
   "addRepeat": "Repetir",
   "repeatNone": "Não repete",
   "repeatHomeCurrencyOnly": "Por enquanto, as repetições só funcionam na sua moeda principal.",
-  "repeatBuiltInCategoryOnly": "Por enquanto, as repetições usam só as categorias padrão.",
   "repeatMonthly": "Todo mês no dia {day}",
   "repeatMonthlyLast": "Todo mês no último dia",
   "repeatShortMonths": "Nos meses mais curtos, no último dia.",
