@@ -1,7 +1,7 @@
 {
-  "source_sha": "6b95f83296b027cdbb7fded4804b51952f722156",
-  "ref": "6b95f83296b027cdbb7fded4804b51952f722156",
-  "run_id": "48323365592",
+  "source_sha": "f8fffcc7c21356254389920e119b2ec118822195",
+  "ref": "f8fffcc7c21356254389920e119b2ec118822195",
+  "run_id": "48347496502",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1608,6 +1608,78 @@
       "height": 2340
     },
     {
+      "file": "goal-detail_already-saved-de-end_dark_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, dark)",
+      "sha256": "9cb9c06349cb1011dc0f07f57c5463e398c0fb3bd36b7cc7b0e3b6bd43b5fb16",
+      "bytes": 164266,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-de-end_light_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, light)",
+      "sha256": "6400154d9574865bc476a39adaa1927ae4693c8f726f6c120098a82d5c8a635c",
+      "bytes": 164818,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-de_dark_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, dark)",
+      "sha256": "5b5af568337f711aea23e09d711509ae4698619a392b620bb003d4dc1eefeb86",
+      "bytes": 184002,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-de_light_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, light)",
+      "sha256": "c729f1dc269440061f4802211ec46b7876ea8f701c5925eaa9389028add6fe61",
+      "bytes": 178840,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-end_dark_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, dark)",
+      "sha256": "0fca4e47ecd009433e2a924366fab27f4e485967a2424c0e02c6bf54511e455c",
+      "bytes": 177356,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-end_light_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, light)",
+      "sha256": "524c150f342d5a68121693fb0b66a237ec9b5c19a03fb66cb27ea477154949e8",
+      "bytes": 177461,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved_dark_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, dark)",
+      "sha256": "22f9d65bd2e8d822b6252faad057dc637f890150c84e1f825ba67ab89b78f64d",
+      "bytes": 190242,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved_light_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, light)",
+      "sha256": "22ccb5a8756baae58c3c8055f2c2bc6959937f775888b54e285e6a34f3f16b5f",
+      "bytes": 184925,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "goal-detail_pace_dark_320x2.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (320 dp, text ×2, dark)",
@@ -1620,8 +1692,8 @@
       "file": "goal-detail_pace_dark_360x1.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (360 dp, text ×1, dark)",
-      "sha256": "9e0bf7875b73345a77817feada1548035f1b131e07e01a5578c6f4bdc748ce0e",
-      "bytes": 165473,
+      "sha256": "329f6cef059d04aaedea3015244ec08e1378b90c1ca50d3e7bdf87b9134f5ac3",
+      "bytes": 181835,
       "width": 1080,
       "height": 2340
     },
@@ -1638,8 +1710,8 @@
       "file": "goal-detail_pace_light_360x1.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (360 dp, text ×1, light)",
-      "sha256": "f68296215a6a52c3cdb8033f2e1d6fd82b61de347abbabd19abaee88eda40058",
-      "bytes": 158937,
+      "sha256": "4d1015b26a3b4df3008b3e5747010eca4bc83c684d91d9879bc2d787422f4107",
+      "bytes": 175193,
       "width": 1080,
       "height": 2340
     },
@@ -1728,8 +1800,8 @@
       "file": "goal-detail_target_dark_360x1.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (360 dp, text ×1, dark)",
-      "sha256": "1a6ce62a17ef1cb500ebc91015b3c51188f7fdf4d41d540aaaad2ecdac823bc2",
-      "bytes": 156654,
+      "sha256": "4d902d98b4b3c344d2b930ccfdfa6c7e92f11f05a45f26323467903c318158b1",
+      "bytes": 173094,
       "width": 1080,
       "height": 2340
     },
@@ -1746,8 +1818,8 @@
       "file": "goal-detail_target_light_360x1.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (360 dp, text ×1, light)",
-      "sha256": "070eba8a440facce2d47195388f7099117838681d03756d0283fbe458b855e4a",
-      "bytes": 150508,
+      "sha256": "72f6917066383e8b2a3dea200a169204711951a1849889c92de6a3aca985f13f",
+      "bytes": 167039,
       "width": 1080,
       "height": 2340
     },
@@ -1784,6 +1856,78 @@
       "test": "G3 the celebration (320 dp, text ×2, light)",
       "sha256": "3db04654337d0c1a7cc312c03fb4c52f7b4fda15c09a6079b1cd18db4e8d9773",
       "bytes": 190703,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de-end_dark_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, dark)",
+      "sha256": "386ff3ec67e7b09a0d24a3214be124edff04e8319536dd66373b3adc9442251f",
+      "bytes": 153733,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de-end_light_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, light)",
+      "sha256": "32792a4d76bf80418c3040614fa128410fa54ac0196449ad70e92ba9ebce6502",
+      "bytes": 154400,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de_dark_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, dark)",
+      "sha256": "4ce2d4a0c91f5d42644cadd4be2929dd0aa6cb104c6632f3077f6ed7a912a7f0",
+      "bytes": 187588,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de_light_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, light)",
+      "sha256": "eb347fcb7c1d0ca901367a2f22c0a8d51a5fe0debc34d1dd9e0c4b77f9334ef2",
+      "bytes": 179703,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-end_dark_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, dark)",
+      "sha256": "c8e63333c8c4765acf98cb7f1f163073ab248f7d24c9604169e4f18b7f5ef42a",
+      "bytes": 187295,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-end_light_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, light)",
+      "sha256": "4a31c4cc5897c5e9d4667e3811434fb7e82d2757229ef851ec45e563e7ea8c61",
+      "bytes": 181773,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target_dark_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, dark)",
+      "sha256": "48eea5d1a6ec67728c1af92adb381bf354294027e275923c04974eaf30c6a2d9",
+      "bytes": 184986,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target_light_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, light)",
+      "sha256": "4e6d90f19e443472eccf2141a8d911a8a51addf34e993eb2501f28c85ae22f61",
+      "bytes": 176748,
       "width": 960,
       "height": 2340
     },
