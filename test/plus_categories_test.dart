@@ -79,7 +79,12 @@ void main() {
     addTearDown(tester.view.reset);
     final store = FakePlusStore()..owns = plusOn ? const [owned] : const [];
     final app = TestApp(
-      config: AppConfig(flavor: Flavor.staging, plusEnabled: plusBuild),
+      config: AppConfig(
+        flavor: Flavor.staging,
+        plusEnabled: plusBuild,
+        // The paywall's Start needs both legal links.
+        termsUrl: 'https://example.invalid/terms', privacyUrl: 'https://example.invalid/privacy',
+      ),
       plus: plusBuild
           ? PlusEntitlement(store: store, hint: MemoryPlusHint(), clock: testClock)
           : null,

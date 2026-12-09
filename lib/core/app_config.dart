@@ -74,15 +74,22 @@ class AppConfig {
         'APP_LOCK_ENABLED',
         defaultValue: true,
       ),
-      // Plus stays out of every release build, Android and iPhone alike,
-      // until its own release PR lifts this with its gates met. The one
-      // exception is the Plus probe's closed-test build (plusProbeBuild):
-      // PLUS_TEST_TRACK together with a build name ending in -plusprobe.
-      // Both are compile-time constants, so any other release build has no
-      // Plus whatever its env file says. android/app/build.gradle.kts refuses
-      // the same combinations.
+      // Plus in a release build, Android and iPhone alike, only once it's
+      // ready (plusReady): the terms' version set, and both the terms' and
+      // the privacy policy's pages linked. The one other case is the Plus
+      // probe's closed-test build (plusProbeBuild): PLUS_TEST_TRACK together
+      // with a build name ending in -plusprobe. All are compile-time
+      // constants, so any other release build has no Plus whatever its env
+      // file says. android/app/build.gradle.kts still refuses PLUS_ENABLED
+      // in any release but the probe's, until the release PR changes it with
+      // the release manifest and the store's texts.
       plusEnabled: const bool.fromEnvironment('PLUS_ENABLED') &&
           (!kReleaseMode ||
+              plusReady(
+                termsVersion: PolicyVersions.terms,
+                termsUrl: const String.fromEnvironment('TERMS_URL'),
+                privacyUrl: const String.fromEnvironment('PRIVACY_URL'),
+              ) ||
               plusProbeBuild(
                 testTrack: const bool.fromEnvironment('PLUS_TEST_TRACK'),
                 buildName: const String.fromEnvironment('FLUTTER_BUILD_NAME'),
@@ -130,6 +137,18 @@ class AppConfig {
   /// The build name's mark for the Plus probe's build.
   static const plusProbeSuffix = '-plusprobe';
 
+  /// Plus may be offered in a release build: the Terms of Use have their
+  /// version (PolicyVersions.terms) and both legal pages are linked.
+  static bool plusReady({
+    required String termsVersion,
+    required String termsUrl,
+    required String privacyUrl,
+  }) => termsVersion.isNotEmpty && termsUrl.isNotEmpty && privacyUrl.isNotEmpty;
+
+  /// The paywall's Start needs both legal pages linked: without either, it
+  /// shows "Plus isn't available right now" instead of the plans.
+  bool get plusLinksReady => termsUrl.isNotEmpty && privacyUrl.isNotEmpty;
+
   final Flavor flavor;
 
   /// Empty (dev, CI, tests, and v0.1 until a Sentry project exists): Sentry
@@ -168,9 +187,8 @@ class AppConfig {
   /// settings.
   final bool appLockEnabled;
 
-  /// Piggybow Plus (decision 79): its row in Me, the paywall and its
-  /// features. Never in a release build yet (fromEnvironment above), and off
-  /// in every env file (a test checks).
+  /// Piggybow Plus: its row in Me, the paywall and its features. In a
+  /// release build only once plusReady (fromEnvironment above).
   final bool plusEnabled;
 
   /// PLUS_FAKE_STORE: a store with prices that never buys, for the
