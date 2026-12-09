@@ -30,9 +30,53 @@ Rules for a row:
 - **Public-safe:** rows name the sha, the CI emulator, the build kind, the flows and what was seen. They never name people, devices, serials, emails or internal notes.
 - The file is LF.
 
+Harness note: **undo snacks stay up while Maestro drives the app.** A snack that closes by itself after about 8 s by touch can still be up 12 s or more while a Maestro flow runs and polls the screen, because the app then keeps it up as it does for a screen reader. This is an unverified explanation: the tree Maestro reads may make Flutter see accessible navigation, though the phone's accessibility settings read off. A flow doesn't wait for such a snack to close: it swipes it away and goes on. Its closing is timed separately, by plain uiautomator dumps with Maestro idle (#280 WD-8).
+
 ---
 
 <!-- rows start here -->
+
+### #282 Goals: name what was saved, list what was already saved, no first-save line into a started goal — 649ad579 — 🟢 — 2026-12-09 17:05 UTC
+Build: debug built in the job from 649ad579 (`APK sha256 1fd449f7ed0a09a4e94c1d58523e434272d6cd158db3e06009eb22ee2e64488c`) · Device: CI emulator, Android 14, zone UTC, en-US (home currency USD)
+Rows: `group-gs.sh` (run 48354412707, flows tests/retro 25ff1bb0), `END: 4 pass, 0 fail`. From a fresh start: a goal Bike of 100 with 20 already saved, then saves of 30 and 80 from Home's Add. The Saves list read in screen order from a uiautomator dump
+| Row / check | Result | Notes |
+|---|---|---|
+| GS-1: the save that reaches the goal | 🟢 | the celebration says "Bike: $130.00 saved. Every bit of it was you.", not $100.00; the reached goal's page shows $130.00 of $100.00 |
+| GS-2: the Saves list | 🟢 | ends with "Already saved · Today · +$20.00": alone under its header after the setup; after 30: +$30.00, then that row; after 80: +$80.00, +$30.00, then that row. Journal: start_minor stays 2000 and the only entries are the two saves (3000, 8000), so the row isn't an entry |
+| GS-3: the first save (30) into a goal that began with 20 | 🟢 | the first-save line never shows; Home's pig says "Band 2 of 5 colored in!" (20% to 50% crosses the 40% band, whose line outranks the after-save one, by design) |
+| GS-4: control, no goal | 🟢 | the first save still says "Your first save. Your rainbow has begun." |
+Runs before the counted one: none.
+History: none; 649ad579 🟢 (PR comment 7559310347), landed as master 649ad579.
+
+### #280 Add sheet: Wait a day instead, for a new spend — f30a3ad5 — 🟢 — 2026-12-09 15:23 UTC
+Build: debug built in the job from f30a3ad5 (`APK sha256 bfeda3dd9c7dae3a4dee4948ac06f3d4a0f3cc9d69d4842a0b2bb6d7e09db73c`) · Device: CI emulator, Android 14, zone UTC until WD-7's last case moved the clock to the next local day, en-US (home currency USD)
+Rows: `group-l72.sh` (run 48329721832, flows tests/retro bf1b2abd), `END: 8 pass, 0 fail`. Each want read from the journal by run-as (kind debug)
+| Row / check | Result | Notes |
+|---|---|---|
+| WD-1: shown for a new spend, and its state | 🟢 | the sheet ends with "Wait a day instead": empty → off; 12 without a name → off (`enabled=false`, `clickable=false`: unavailable to TalkBack); with Food & drinks → on |
+| WD-3: tapped (12, Food & drinks, no note) | 🟢 | the snack "On your wait list. I'll ask you tomorrow." with Undo, the sheet gone; the want "Food & drinks", amount_minor 1200, USD, wait_days 1, waiting, added_on 2026-12-09, due_on 2026-12-10; no entry; the wait list's row asks tomorrow, Timeline has none |
+| WD-2: with a note | 🟢 | the note is the name ("Concert tickets", 4500); the same list and Timeline checks |
+| WD-4: another currency (20 EUR at 1.10) | 🟢 | amount_minor null, currency USD: never converted |
+| WD-5: Undo on the snack | 🟢 | the want goes; the wants and entries record for record as before; the sheet doesn't come back |
+| WD-6: a 45-character note, an emoji at 38 | 🟢 | the name is 39 characters and "…", the emoji whole |
+| WD-8: the snack by touch, timed | 🟢 | closes by itself: the wait snack gone 9 s after the flow saw it, the plain Add "Added" snack (control) 4 s after its flow ended (about 8 s wanted from the tap). The phone's accessibility settings, read before and after: `accessibility_interactive_ui_timeout_ms=null touch_exploration_enabled=0 enabled_accessibility_services=null` (accessibility_enabled=0) |
+| WD-7: hidden | 🟢 | looked for down the whole form on Saved, with Repeat on, on an entry's edit sheet, and from Home's "Yes, add it" the next day; WD-1's sheet is the positive control |
+| WD-SNACK (INFO, not counted) | | in WD-3 and WD-2 the wait snack was still up 12 s after the tap while Maestro drove the app, and was swiped away to go on; timed with Maestro idle (WD-8) it closes on time: the automation, not the app (see the harness note above) |
+Runs before the counted one: 48317579792 3/4 on the pre-merge head 3606684d, harness only (the snack still up under Maestro; a `hideKeyboard` acted as Back and closed the sheet; the edit sheet's button is `edit-save`): fixed in the flows above; not counted.
+History: none; f30a3ad5 🟢 (PR comment 7556001470), landed as master f30a3ad5.
+
+### #281 Pig tips: Me keeps the switch wherever tips are on, so Off is always there — 2fe139a4 — 🟢 — 2026-12-09 14:16 UTC
+Build: tips-mock built in the job from 2fe139a4 (`APK sha256 361ff144010178d7aff4c19b3097b86fa9cae39643abb58cb9c2ef9b48662d94`); the control: tips-mock from c37d2cb9, master before this PR (`APK sha256 13dead3133a9e6c89b193291c3dd30ba36a4b0575ded4da0d7feb869e6dd607f`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC
+Rows: `group-tipsoff.sh` (run 48318720063, flows tests/retro 16b7c630), `END: 4 pass, 0 fail`. The runner's own tips mock answers signups and tips
+| Row / check | Result | Notes |
+|---|---|---|
+| TO-0: master's APK (control) | 🟢 | tips on in English (a signup and a written tip from the mock), then the app in German: no Pig tips row anywhere on Me, so Off can't be reached: what this PR fixes |
+| TO-1: the head over master's, same data, still German | 🟢 | Me keeps the row, on, "Pausiert, solange die App nicht auf Englisch ist." |
+| TO-2: tapped in German | 🟢 | off at once, no consent sheet, "Schweinchen-Tipps sind aus.", the row gone; after a cold start in German still no row; forget calls at the mock 0 → 1 |
+| TO-3: back in English | 🟢 | Me's row there and off, Home's idea the built-in one; on again from Me through the consent sheet, "On: one idea a day…", a new signup at the mock (1 → 2); no new tip the same day, by design |
+| Your privacy's tips line | ⚪ | not a device row: covered by the widget test `test/tips/tips_ui_test.dart` |
+Runs before the counted one: none.
+History: none; 2fe139a4 🟢 (PR comment 7553924057), landed as master 2fe139a4.
 
 ### #276 The off Repeat row is heard as unavailable — dd7368a7 — 🟢 — 2026-12-09 11:08 UTC
 Build: debug built in the job from dd7368a7, the merge on master d9a46249 (`APK sha256 b61ef0f8c5d673eaa6006f798b681f5182b269270398664e1199b4f9883d5904`); the control: debug from d9a46249, master before this PR (`APK sha256 b1f1a8155837c6d2f72060b610085ba76fac63f3acb92e230ad45830aea41662`), installed first, then upgraded in place to the head · Device: CI emulator, Android 14, zone UTC, en-US (home currency USD)
