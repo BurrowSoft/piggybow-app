@@ -48,7 +48,10 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
 # The wait is 30 s and Maestro takes ~2 s a tap, so the wait can end partway
 # (run 48047637282: the 7 landed 1.8 s after it, and counted, as it should).
 # The 1 always goes in during the wait; each later digit, and OK, only while
-# the countdown still shows. commands.json shows which were skipped.
+# the countdown still shows, and its dots-0 check only if the countdown is
+# still up after the tap (the wait can end between the check and the tap:
+# run 48222983675, the 5 counted). A digit that counted is deleted, so
+# wait_over starts from an empty pad. commands.json shows which were skipped.
 - assertVisible: ".*Try again in [0-9]+ seconds?.*"   # lockWait
 - tapOn:
     id: pin-key-1
@@ -59,21 +62,51 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
     commands:
       - tapOn:
           id: pin-key-3
-      - assertVisible: { id: pin-dots, text: "0( .*)?" }
+      - runFlow:                              # the countdown still up after the tap:
+          when:                               # the tap was in the wait, refused
+            visible: ".*Try again in [0-9]+ seconds?.*"
+          commands:
+            - assertVisible: { id: pin-dots, text: "0( .*)?" }
+      - runFlow:                              # the wait ended under the tap: it counted,
+          when:                               # as it should; taken back, so wait_over
+            visible: { id: pin-dots, text: "1( .*)?" }   # starts from an empty pad
+          commands:
+            - tapOn:
+                id: pin-key-delete
 - runFlow:
     when:
       visible: ".*Try again in [0-9]+ seconds?.*"
     commands:
       - tapOn:
           id: pin-key-5
-      - assertVisible: { id: pin-dots, text: "0( .*)?" }
+      - runFlow:                              # the countdown still up after the tap:
+          when:                               # the tap was in the wait, refused
+            visible: ".*Try again in [0-9]+ seconds?.*"
+          commands:
+            - assertVisible: { id: pin-dots, text: "0( .*)?" }
+      - runFlow:                              # the wait ended under the tap: it counted,
+          when:                               # as it should; taken back, so wait_over
+            visible: { id: pin-dots, text: "1( .*)?" }   # starts from an empty pad
+          commands:
+            - tapOn:
+                id: pin-key-delete
 - runFlow:
     when:
       visible: ".*Try again in [0-9]+ seconds?.*"
     commands:
       - tapOn:
           id: pin-key-7
-      - assertVisible: { id: pin-dots, text: "0( .*)?" }
+      - runFlow:                              # the countdown still up after the tap:
+          when:                               # the tap was in the wait, refused
+            visible: ".*Try again in [0-9]+ seconds?.*"
+          commands:
+            - assertVisible: { id: pin-dots, text: "0( .*)?" }
+      - runFlow:                              # the wait ended under the tap: it counted,
+          when:                               # as it should; taken back, so wait_over
+            visible: { id: pin-dots, text: "1( .*)?" }   # starts from an empty pad
+          commands:
+            - tapOn:
+                id: pin-key-delete
 - runFlow:
     when:
       visible: ".*Try again in [0-9]+ seconds?.*"

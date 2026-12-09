@@ -27,8 +27,8 @@ tags: [pr254]   # only via group-lockoff.sh: no shared tag, so a tag run never p
     env: { CURRENT: "Enter your current PIN" }
 - assertNotVisible:
     id: lock-off-biometrics
-- runFlow:
-    file: ../../subflows/pin.yaml
+- runFlow:                                    # auto-submits: no OK. (pin.yaml's OK check takes
+    file: ../../subflows/digits4.yaml         # ~7 s once the pad has left: the snack goes)
     env: { D1: "1", D2: "3", D3: "5", D4: "7" }
 - extendedWaitUntil:
     visible:
