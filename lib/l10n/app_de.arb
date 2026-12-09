@@ -248,6 +248,7 @@
   "reminderOfferBody": "Ich kann dich jeden Abend daran erinnern, deinen Tag zu notieren.",
   "reminderOfferYes": "Erinnere mich um {time}",
   "reminderOfferNo": "Nein, danke",
+  "reminderOfferNotToday": "Heute nicht",
   "goalTitle": "Sparziel",
   "goalNameLabel": "Wofür?",
   "goalNameHint": "Z. B. eine Reise",

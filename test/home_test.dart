@@ -165,6 +165,97 @@ void main() {
     },
   );
 
+  testWidgets(
+    '"Not today" puts the offer away until a later day; the third answers it',
+    (tester) async {
+      tallPhone(tester);
+      // 09:00 on 2 October in Bangkok.
+      final clock = MovableClock(DateTime.utc(2026, 10, 2, 2));
+      final app = TestApp(clock: clock);
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() => spend(app, 5000, '2026-10-02'));
+      await app.pump(tester);
+      await settle(tester, byId('home-idea'));
+
+      // A journal change made in runAsync reloads Home on real time.
+      Future<void> reload(String day) async {
+        await tester.runAsync(() => spend(app, 100, day));
+        for (var i = 0; i < 20; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> notToday() async {
+        expectOfferFirst(tester);
+        await tester.tapId('home-reminder-later');
+        await letJournalAnswer(tester);
+        expectPigFirst(tester);
+      }
+
+      expect(
+        find.byTooltip('Not today'),
+        findsOneWidget,
+        reason: "the close icon's label",
+      );
+      await notToday();
+      expect(await tester.runAsync(app.journal.reminderOfferAnswered), isFalse);
+      expect(await tester.runAsync(app.journal.reminderOfferLaterCount), 1);
+
+      // Later the same day: still away.
+      await reload('2026-10-02');
+      expectPigFirst(tester);
+
+      // The next day it's back; away again.
+      clock.now = DateTime.utc(2026, 10, 3, 2);
+      await reload('2026-10-03');
+      await notToday();
+      expect(await tester.runAsync(app.journal.reminderOfferAnswered), isFalse);
+
+      // The day after, the third "Not today" answers it, as No thanks does.
+      clock.now = DateTime.utc(2026, 10, 4, 2);
+      await reload('2026-10-04');
+      await notToday();
+      expect(await tester.runAsync(app.journal.reminderOfferAnswered), isTrue);
+      expect(await tester.runAsync(app.journal.reminderOfferLaterCount), 3);
+
+      // Never back.
+      clock.now = DateTime.utc(2026, 10, 5, 2);
+      await reload('2026-10-05');
+      expectPigFirst(tester);
+
+      // Nothing asked or switched on along the way.
+      expect(app.notifications.requests, 0);
+      expect(app.session.accountState?.reminderOn, isNot(true));
+    },
+  );
+
+  for (final (lang, label) in [
+    ('en', 'Not today'),
+    ('de', 'Heute nicht'),
+    ('es', 'Hoy no'),
+    ('fr', "Pas aujourd'hui"),
+    ('pt', 'Hoje não'),
+  ]) {
+    testWidgets('TalkBack reads the offer\'s close icon as "$label" ($lang)', (
+      tester,
+    ) async {
+      tallPhone(tester);
+      final app = TestApp(deviceLanguage: lang);
+      await tester.runAsync(app.openJournal);
+      await tester.runAsync(() => spend(app, 5000, '2026-10-02'));
+      await app.pump(tester);
+      await settle(tester, byId('home-reminder-later'));
+      expect(
+        tester.getSemantics(byId('home-reminder-later')),
+        isSemantics(tooltip: label, isButton: true),
+      );
+    });
+  }
+
   testWidgets('Yes: the reminder on at 20:00, and the permission asked', (
     tester,
   ) async {

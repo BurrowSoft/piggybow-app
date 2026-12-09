@@ -374,6 +374,38 @@ class JournalStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// How many "Not today"s answer the offer for good, as "No thanks" does.
+  static const reminderOfferLaterMax = 3;
+
+  /// The day (YYYY-MM-DD) "Not today" put the reminder offer away: it stays
+  /// away for the rest of that day.
+  Future<String?> reminderOfferLaterOn() async =>
+      await _settings.record('reminder_offer_later_day').get(_db) as String?;
+
+  /// How many times "Not today" was used on the reminder offer.
+  Future<int> reminderOfferLaterCount() async =>
+      await _settings.record('reminder_offer_later_count').get(_db) as int? ??
+      0;
+
+  /// "Not today" on Home's reminder offer: away for [today]; the
+  /// [reminderOfferLaterMax]th time it's answered for good, with the
+  /// reminder left off.
+  Future<void> putReminderOfferAway(String today) async {
+    await _db.transaction((txn) async {
+      final count = (await _settings
+                  .record('reminder_offer_later_count')
+                  .get(txn) as int? ??
+              0) +
+          1;
+      await _settings.record('reminder_offer_later_day').put(txn, today);
+      await _settings.record('reminder_offer_later_count').put(txn, count);
+      if (count >= reminderOfferLaterMax) {
+        await _settings.record('reminder_offer').put(txn, true);
+      }
+    });
+    notifyListeners();
+  }
+
   /// Whether Home asks how yesterday's spends felt (Me → Your pig): on until
   /// it's switched off. Delete everything clears it with the journal.
   Future<bool> yesterdayFeelOn() async =>
@@ -1877,11 +1909,16 @@ class JournalStore extends ChangeNotifier {
   /// Journal settings that never leave this phone: today's "Not now" on
   /// Home's yesterday question, a one-day state (UX, 28 Nov); and the
   /// journal's format, this database's own (#74), never a backup's; and the
-  /// year whose review Home's card was put away for, a seasonal state.
+  /// year whose review Home's card was put away for, a seasonal state; and
+  /// "Not today" on Home's reminder offer (the day and how many times), a
+  /// one-day state like the yesterday question's (a restore may offer it
+  /// again; "No thanks", here as reminder_offer, travels).
   static const staysOnPhone = {
     'yesterday_feel_hidden',
     'format',
     'year_review_hidden',
+    'reminder_offer_later_day',
+    'reminder_offer_later_count',
   };
 
   /// The stores a backup carries. A new store is a choice too: the test that

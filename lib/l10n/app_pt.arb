@@ -245,6 +245,7 @@
   "reminderOfferBody": "Posso lembrar você toda noite de anotar seu dia.",
   "reminderOfferYes": "Lembrar às {time}",
   "reminderOfferNo": "Prefiro não",
+  "reminderOfferNotToday": "Hoje não",
   "goalTitle": "Meta de economia",
   "goalNameLabel": "Para quê?",
   "goalNameHint": "Ex.: uma viagem",

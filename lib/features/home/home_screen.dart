@@ -73,7 +73,7 @@ class _HomeData {
     required this.progress,
     required this.picks,
     required this.plan,
-    required this.offerAnswered,
+    required this.offerAway,
     required this.currency,
     required this.unfeltYesterday,
     required this.customs,
@@ -114,7 +114,8 @@ class _HomeData {
   final Map<String, int> progress;
   final Set<HappyPick> picks;
   final int? plan;
-  final bool offerAnswered;
+  /// The reminder offer answered, or put away for today ("Not today").
+  final bool offerAway;
   final String currency;
 
   /// The pig's letter about last month, in a month's first days; null when
@@ -380,7 +381,8 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
       progress: {for (final g in actives) g.id: await store.goalProgress(g)},
       picks: await store.picks(),
       plan: await store.planMinor(),
-      offerAnswered: await store.reminderOfferAnswered(),
+      offerAway: await store.reminderOfferAnswered() ||
+          await store.reminderOfferLaterOn() == localDay.todayWire,
       currency: currency,
       unfeltYesterday: unfelt,
       customs: {for (final c in await store.customCategories()) c.id: c},
@@ -551,9 +553,10 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                 children: [
                   // First, above the pig, while it's unanswered: lower down,
                   // with large text on a small phone, the + sat over it at
-                  // rest. Once answered it's gone, and the pig is first again.
+                  // rest. Once answered it's gone, and the pig is first again;
+                  // "Not today" puts it away until a later day.
                   if (data.entries.isNotEmpty &&
-                      !data.offerAnswered &&
+                      !data.offerAway &&
                       context.session.accountState?.reminderOn != true) ...[
                     const _ReminderOffer(),
                     const SizedBox(height: 16),
@@ -807,7 +810,8 @@ class _RepeatsCard extends StatelessWidget {
   }
 }
 
-/// Once, after the first entry, until answered (plan §3.2).
+/// Once, after the first entry, until answered (plan §3.2); "Not today" puts
+/// it away until a later day, and the third one answers it.
 class _ReminderOffer extends StatelessWidget {
   const _ReminderOffer();
 
@@ -832,39 +836,76 @@ class _ReminderOffer extends StatelessWidget {
       await services.journal.answerReminderOffer();
     }
 
+    // "Not today": away until a later day, the reminder left off; the
+    // third one answers it, as "No thanks" does.
+    Future<void> later() => context.services.journal
+        .putReminderOfferAway(context.services.localDay.todayWire);
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        // The close icon's 48 dp target sits over the top and end padding,
+        // so the title starts where it did and the rest keeps its 16.
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.reminderOfferTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              l10n.reminderOfferBody,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // At large text the title wraps beside the icon, which
+                // stays at the top.
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      l10n.reminderOfferTitle,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                ),
+                TestId(
+                  'home-reminder-later',
+                  button: true,
+                  child: IconButton(
+                    tooltip: l10n.reminderOfferNotToday,
+                    icon: const Icon(Icons.close),
+                    onPressed: later,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            // One line when both fit; else full width, the yes on top
-            // (decision 57).
-            ButtonPair(
-              secondary: TestId(
-                'home-reminder-no',
-                button: true,
-                child: TextButton(
-                  onPressed: () => answer(yes: false),
-                  child: ButtonLabel(l10n.reminderOfferNo),
-                ),
-              ),
-              primary: TestId(
-                'home-reminder-yes',
-                button: true,
-                child: FilledButton(
-                  onPressed: () => answer(yes: true),
-                  child: ButtonLabel(l10n.reminderOfferYes(at)),
-                ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.reminderOfferBody,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // One line when both fit; else full width, the yes on top.
+                  ButtonPair(
+                    secondary: TestId(
+                      'home-reminder-no',
+                      button: true,
+                      child: TextButton(
+                        onPressed: () => answer(yes: false),
+                        child: ButtonLabel(l10n.reminderOfferNo),
+                      ),
+                    ),
+                    primary: TestId(
+                      'home-reminder-yes',
+                      button: true,
+                      child: FilledButton(
+                        onPressed: () => answer(yes: true),
+                        child: ButtonLabel(l10n.reminderOfferYes(at)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

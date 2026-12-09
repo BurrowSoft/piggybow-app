@@ -407,6 +407,8 @@
   "reminderOfferYes": "Remind me at {time}",
   "@reminderOfferYes": {"description": "Home's one-time offer of a daily reminder (a button). {time} is a time of day in the phone's format (8:00 PM, 20:00), kept on one line.", "placeholders": {"time": {"type": "String"}}},
   "reminderOfferNo": "No thanks",
+  "reminderOfferNotToday": "Not today",
+  "@reminderOfferNotToday": {"description": "Home's reminder offer: the close icon's tooltip and screen-reader label. Hides the offer until tomorrow."},
   "goalTitle": "Savings goal",
   "goalNameLabel": "What for?",
   "goalNameHint": "A trip, a bike, a rainy day…",
