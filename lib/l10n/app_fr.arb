@@ -428,6 +428,7 @@
   "goalPaceWeeks": "{count, plural, =1{Encore environ 1 semaine à ce rythme} other{Encore environ {count} semaines à ce rythme}}",
   "goalTargetOn": "Date cible : {date}",
   "goalSavesHeader": "Épargnes",
+  "goalAlreadySavedRow": "Déjà épargné",
   "goalAddSavings": "Ajouter de l'épargne",
   "goalEdit": "Modifier",
   "goalEnd": "Clôturer",

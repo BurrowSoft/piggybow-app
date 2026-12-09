@@ -416,6 +416,7 @@
   "goalPaceWeeks": "{count, plural, =1{Falta más o menos 1 semana a este ritmo} other{Faltan unas {count} semanas a este ritmo}}",
   "goalTargetOn": "Fecha objetivo: {date}",
   "goalSavesHeader": "Ahorros",
+  "goalAlreadySavedRow": "Ya ahorrado",
   "goalAddSavings": "Agregar ahorro",
   "goalEdit": "Editar meta",
   "goalEnd": "Terminar meta",

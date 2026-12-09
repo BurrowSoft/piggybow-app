@@ -428,6 +428,7 @@
   "goalPaceWeeks": "{count, plural, =1{In diesem Tempo noch etwa 1 Woche} other{In diesem Tempo noch etwa {count} Wochen}}",
   "goalTargetOn": "Zieldatum: {date}",
   "goalSavesHeader": "Einzahlungen",
+  "goalAlreadySavedRow": "Bereits gespart",
   "goalAddSavings": "Geld hinzufügen",
   "goalEdit": "Ziel bearbeiten",
   "goalEnd": "Ziel beenden",
