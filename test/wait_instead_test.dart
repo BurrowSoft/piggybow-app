@@ -51,6 +51,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Types the note, once scrolled to (the sheet builds it then).
+  Future<void> note(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(byId('add-note'), 100, scrollable: sheetList());
+    await tester.pumpAndSettle();
+    await tester.enterId('add-note', text);
+  }
+
   Future<TestApp> openAdd(
     WidgetTester tester, {
     Future<void> Function(TestApp)? seed,
@@ -178,7 +185,7 @@ void main() {
 
       await tester.enterId('add-amount', '');
       expectOff(tester, 'no amount, no note');
-      await tester.enterId('add-note', 'Headphones');
+      await note(tester, 'Headphones');
       expectOn(tester, 'a note, no amount');
       await tester.enterId('add-amount', '0');
       expectOff(tester, 'a note, but an amount Add would refuse');
@@ -192,7 +199,7 @@ void main() {
       final app = await openAdd(tester);
       await tester.enterId('add-amount', '1290');
       await sheetTap(tester, 'add-cat-shopping');
-      await tester.enterId('add-note', 'New\nheadphones');
+      await note(tester, 'New\nheadphones');
       await tester.tapId('add-wait-instead');
 
       expect(byId('home-screen'), findsOneWidget);

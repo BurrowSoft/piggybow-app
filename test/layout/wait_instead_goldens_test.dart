@@ -50,6 +50,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterId('add-amount', '129');
     await sheetTap(tester, 'add-cat-shopping');
+    // Lower in the sheet: built once scrolled to (German at text ×2).
+    await tester.scrollUntilVisible(byId('add-note'), 120, scrollable: sheetList());
+    await tester.pumpAndSettle();
     await tester.enterId('add-note', german ? 'Kopfhörer' : 'Headphones');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
