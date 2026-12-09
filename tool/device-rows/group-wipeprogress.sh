@@ -50,7 +50,7 @@ DIN="perl $HERE/dump_in.pl"
 FSS=shared_prefs/FlutterSecureStorage.xml
 WORK=$T/group-wipeprogress; mkdir -p "$WORK"
 REASON='Unlock Piggybow'
-TIP="Try one no-spend day"                    # the mock's tip (mode tip), as group-tips
+TIP="(Try one no-spend day|Look back at what felt worth it|Put a small amount toward your goal)"   # any of the mock's three (it rotates them per call: run 48248074619)
 E=""
 
 held(){ jq -s '[.[] | select(.path == "/functions/v1/pig-tip/forget" and (.held // 0) >= 10)] | length' "$LOG"; }
