@@ -196,8 +196,9 @@ class _DeletingState extends State<_Deleting> {
       children: [
         ModalBarrier(
           dismissible: false,
+          // The dialogs' own barrier (showDialog's): busy, like a dialog.
           color: _shown
-              ? theme.colorScheme.scrim.withValues(alpha: 0.32)
+              ? DialogTheme.of(context).barrierColor ?? Colors.black54
               : Colors.transparent,
         ),
         if (_shown)
