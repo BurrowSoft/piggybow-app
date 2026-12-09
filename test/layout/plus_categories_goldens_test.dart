@@ -214,7 +214,10 @@ void main() {
       await tester.tap(find.bySemanticsIdentifier(RegExp('^repeat-row-')).first);
       await tester.pumpAndSettle();
       await settle(tester, byId('repeat-cat-food'));
-      await Scrollable.ensureVisible(tester.element(byId('repeat-cat-food')));
+      // The picked tile of your own in the middle: at text x2 the grid is
+      // one column, and the built-ins come first.
+      await tester.revealId('repeat-cat-custom-1');
+      await Scrollable.ensureVisible(tester.element(byId('repeat-cat-custom-1')), alignment: 0.5);
       await tester.pumpAndSettle();
       expect(byId('repeat-cat-custom-1'), findsOneWidget);
       await expectLayoutGolden(
