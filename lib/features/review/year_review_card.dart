@@ -5,6 +5,7 @@ import '../../core/button_label.dart';
 import '../../core/button_pair.dart';
 import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
+import '../../core/tonal_button.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../pig/pig_mood.dart';
 import '../../session/session_scope.dart';
@@ -77,7 +78,7 @@ class YearReviewHomeCard extends StatelessWidget {
                 primary: TestId(
                   'home-year-review-open',
                   button: true,
-                  child: FilledButton.tonal(
+                  child: TonalButton(
                     onPressed: onOpen,
                     child: ButtonLabel(l10n.yirHomeLine),
                   ),

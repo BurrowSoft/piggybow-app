@@ -7,6 +7,7 @@ import '../../core/button_pair.dart';
 import '../../core/fit_text.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/tonal_button.dart';
 import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
@@ -225,13 +226,8 @@ class _Teaser extends StatelessWidget {
     final see = TestId(
       'sum-patterns-see-plus',
       button: true,
-      child: FilledButton.tonal(
-        // Tonal, quieter than the content: the theme's filled-button style
-        // would otherwise give it the accent fill.
-        style: FilledButton.styleFrom(
-          backgroundColor: theme.colorScheme.secondaryContainer,
-          foregroundColor: theme.colorScheme.onSecondaryContainer,
-        ),
+      // Tonal, quieter than the content.
+      child: TonalButton(
         onPressed: () => requirePlus(context),
         child: ButtonLabel(l10n.patternsPlusSee),
       ),

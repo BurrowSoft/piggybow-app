@@ -10,6 +10,7 @@ import '../../core/fit_text.dart';
 import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
+import '../../core/tonal_button.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../session/session_scope.dart';
 
@@ -165,7 +166,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                                 TestId(
                                   'challenge-start-${kind.id}',
                                   button: true,
-                                  child: FilledButton.tonal(
+                                  child: TonalButton(
                                     onPressed: () => unawaited(_start(kind)),
                                     child: ButtonLabel(l10n.chStart),
                                   ),

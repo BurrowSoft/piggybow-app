@@ -900,7 +900,8 @@ class _NoGoalCard extends StatelessWidget {
             TestId(
               'goal-create',
               button: true,
-              child: FilledButton.tonal(
+              // A plain filled button: its approved look (the accent fill).
+              child: FilledButton(
                 onPressed: () => context.push(GoalRoutes.create),
                 child: ButtonLabel(l10n.goalCardEmptyButton),
               ),
