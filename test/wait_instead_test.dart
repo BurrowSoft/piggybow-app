@@ -92,7 +92,7 @@ void main() {
   /// Types the amount, at the sheet's top.
   Future<void> amount(WidgetTester tester, String text) async {
     await toTop(tester);
-    await amount(tester, text);
+    await tester.enterId('add-amount', text);
   }
 
   SemanticsData wait(WidgetTester tester) =>
