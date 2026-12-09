@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/action_snack.dart';
+import '../../core/adaptive_choice.dart';
 import '../../core/button_label.dart';
 import '../../core/chip_label.dart';
 import '../../core/clock.dart';
@@ -15,6 +16,7 @@ import '../../core/focus_ring.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
 import '../../core/reveal_focused.dart';
+import '../../core/segment_label.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -1233,42 +1235,51 @@ class _EntrySheetState extends State<EntrySheet> {
                   child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       children: [
-                        SegmentedButton<EntryType>(
-                          showSelectedIcon: false,
-                          segments: [
-                            for (final (t, id, label) in [
-                              (
-                                EntryType.spent,
-                                'add-seg-spent',
-                                l10n.addSegSpent,
-                              ),
-                              (
-                                EntryType.saved,
-                                'add-seg-saved',
-                                l10n.addSegSaved,
-                              ),
-                            ])
-                              ButtonSegment(
-                                value: t,
-                                label: TestId(
-                                  id,
-                                  button: true,
-                                  selected: _type == t,
-                                  // One word: whole, smaller only if it must.
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
+                        // A pill while its labels fit at 0.75 or more, both
+                        // at one size, else chips at full size (decision 121).
+                        AdaptiveChoice<EntryType>(
+                          choices: [
+                            ('add-seg-spent', l10n.addSegSpent, EntryType.spent),
+                            ('add-seg-saved', l10n.addSegSaved, EntryType.saved),
+                          ],
+                          selected: _type,
+                          onSelected: (t) => setState(() => _type = t),
+                          labelRoom: (context, width) =>
+                              segmentedButtonLabelRoom(context, width, 2),
+                          pill: (context) => SegmentedButton<EntryType>(
+                            showSelectedIcon: false,
+                            segments: [
+                              for (final (t, id, label) in [
+                                (
+                                  EntryType.spent,
+                                  'add-seg-spent',
+                                  l10n.addSegSpent,
+                                ),
+                                (
+                                  EntryType.saved,
+                                  'add-seg-saved',
+                                  l10n.addSegSaved,
+                                ),
+                              ])
+                                ButtonSegment(
+                                  value: t,
+                                  label: TestId(
+                                    id,
+                                    button: true,
+                                    selected: _type == t,
+                                    // One word: whole, smaller only if it
+                                    // must, and both at one size.
+                                    child: SegmentLabel(
                                       label,
-                                      maxLines: 1,
-                                      softWrap: false,
+                                      all: [l10n.addSegSpent, l10n.addSegSaved],
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                          selected: {_type},
-                          onSelectionChanged: (s) =>
-                              setState(() => _type = s.first),
+                            ],
+                            selected: {_type},
+                            onSelectionChanged: (s) =>
+                                setState(() => _type = s.first),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TestId(
