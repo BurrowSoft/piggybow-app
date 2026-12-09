@@ -41,21 +41,29 @@ int categoryGridColumns(
   return 1;
 }
 
-/// The nine categories, as many to a row as their words allow whole at the
+/// The categories [ids] (built-ins by id, your own by theirs: see
+/// offeredCategories), as many to a row as their words allow whole at the
 /// person's text size (categoryGridColumns); each row as tall as its
 /// tallest label, and a short last row keeps the same cell width. A
 /// repeat's page uses it; each cell's Semantics id is
-/// `<idPrefix>-<category id>`.
+/// `<idPrefix>-<category id>` for a built-in and `<idPrefix>-custom-<n>`
+/// for your own (n: its place among [customs], from 1, as on the Add sheet).
 class CategoryGrid extends StatelessWidget {
   const CategoryGrid({
     super.key,
+    required this.ids,
     required this.selected,
     required this.onPick,
+    this.customs = const [],
     this.idPrefix = 'add-cat',
   });
 
-  final SpendCategory? selected;
-  final ValueChanged<SpendCategory> onPick;
+  final List<String> ids;
+  final String? selected;
+  final ValueChanged<String> onPick;
+
+  /// Your own categories, oldest first: their names, icons and numbers.
+  final List<CustomCategory> customs;
   final String idPrefix;
 
   @override
@@ -63,57 +71,64 @@ class CategoryGrid extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    const all = SpendCategory.values;
+    final byId = {for (final c in customs) c.id: c};
+    final number = {for (final (i, c) in customs.indexed) c.id: i + 1};
     return LayoutBuilder(
       builder: (context, box) {
         final columns = categoryGridColumns(
           context,
-          labels: [for (final c in all) c.label(l10n)],
+          labels: [for (final id in ids) categoryName(l10n, id, byId)],
           style: theme.textTheme.bodySmall,
           width: box.maxWidth,
         );
-        Widget cell(SpendCategory c) => TestId(
-          '$idPrefix-${c.id}',
-          button: true,
-          selected: selected == c,
-          child: Material(
-            color: selected == c
-                ? context.palette.pillBackground
-                : theme.colorScheme.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: selected == c ? accent : theme.colorScheme.outlineVariant,
-                width: selected == c ? 2 : 1,
+        Widget cell(String id) {
+          final on = selected == id;
+          return TestId(
+            number.containsKey(id)
+                ? '$idPrefix-custom-${number[id]}'
+                : '$idPrefix-$id',
+            button: true,
+            selected: on,
+            child: Material(
+              color: on
+                  ? context.palette.pillBackground
+                  : theme.colorScheme.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: on ? accent : theme.colorScheme.outlineVariant,
+                  width: on ? 2 : 1,
+                ),
               ),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => onPick(c),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 72),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(c.icon, color: selected == c ? accent : null),
-                      const SizedBox(height: 4),
-                      Text(
-                        c.label(l10n),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => onPick(id),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 72),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(categoryIcon(id, byId), color: on ? accent : null),
+                        const SizedBox(height: 4),
+                        Text(
+                          categoryName(l10n, id, byId),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
+          );
+        }
+
         return Column(
           children: [
-            for (var row = 0; row < all.length; row += columns)
+            for (var row = 0; row < ids.length; row += columns)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: IntrinsicHeight(
@@ -123,8 +138,8 @@ class CategoryGrid extends StatelessWidget {
                       for (var i = 0; i < columns; i++) ...[
                         if (i > 0) const SizedBox(width: 8),
                         Expanded(
-                          child: row + i < all.length
-                              ? cell(all[row + i])
+                          child: row + i < ids.length
+                              ? cell(ids[row + i])
                               : const SizedBox.shrink(),
                         ),
                       ],

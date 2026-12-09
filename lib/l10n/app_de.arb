@@ -590,7 +590,6 @@
   "addRepeat": "Wiederholen",
   "repeatNone": "Keine Wiederholung",
   "repeatHomeCurrencyOnly": "Wiederholungen funktionieren vorerst in deiner Hauptwährung.",
-  "repeatBuiltInCategoryOnly": "Wiederholungen nutzen vorerst die Standard-Kategorien.",
   "repeatMonthly": "Jeden Monat am {day}.",
   "repeatMonthlyLast": "Jeden Monat am letzten Tag",
   "repeatShortMonths": "In kürzeren Monaten am letzten Tag.",

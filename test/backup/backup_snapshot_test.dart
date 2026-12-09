@@ -650,6 +650,9 @@ void main() {
         'a repeating spend with no category': withRepeat(
           (m) => m['category'] = null,
         ),
+        // L38: a repeat's category of your own is in the file too.
+        'a repeating spend in a category of your own the file doesn\'t have':
+            withRepeat((m) => m['category'] = 'c:gone'),
         'a repeat with no id': JournalSnapshot(
           entries: good.entries,
           goals: good.goals,
@@ -858,8 +861,9 @@ void main() {
       // and is added here. Schema 4 (receipt photos, feature 43) and schema 5
       // (the wait list's store, feature 35) added no setting; schema 6 the
       // gentle challenges (feature 41); schema 7 the category plans (feature
-      // 37); schema 8 the pig's outfit (feature 46), in prefs.
-      expect(backupSchema, 8);
+      // 37); schema 8 the pig's outfit (feature 46), in prefs; schema 9 a
+      // repeat in your own category (L38), no setting.
+      expect(backupSchema, 9);
       expect(JournalStore.travels, {
         'currency',
         'picks',
@@ -975,6 +979,73 @@ void main() {
     });
   });
 
+  group('schema 9: a repeat in a category of your own (L38)', () {
+    /// [fill]'s journal (filled here unless [filled]), its rent repeating
+    /// in Bubble tea instead.
+    Future<JournalSnapshot> ownRepeat({bool filled = false}) async {
+      if (!filled) await fill(store);
+      final rent = (await store.repeats()).single;
+      await store.updateRepeat(rent.copyWith(customCategory: 'c:bubble'));
+      return store.snapshot();
+    }
+
+    test('only a file that holds one is schema 9; any other is schema 8, '
+        'as before', () async {
+      await fill(store);
+      final plainFile = BackupSnapshot(journal: await store.snapshot(), prefs: prefs);
+      expect(plainFile.toJson()['schema'], 8);
+      expect(jsonEncode(plainFile.toJson()), startsWith('{"schema":8,"journal":{'));
+      final own = BackupSnapshot(journal: await ownRepeat(filled: true), prefs: prefs);
+      expect(own.toJson()['schema'], 9);
+      expect(
+        (own.toJson()['journal']! as Map<String, Object?>)['repeats'],
+        own.journal.repeats,
+      );
+    });
+
+    for (final (way, roundTrip) in ways) {
+      test('it comes back whole, through a sealed file$way', () async {
+        final before = await ownRepeat();
+        final repeat = before.repeats.values.single;
+        expect(repeat['category'], 'c:bubble');
+        final back = BackupSnapshot.fromJson(
+          await roundTrip(BackupSnapshot(journal: before, prefs: prefs).toJson()),
+        );
+        final target = await other();
+        await target.replaceWith(back.journal);
+        expect(plain(await target.snapshot()), plain(before));
+        final r = (await target.repeats()).single;
+        expect((r.category, r.customCategory), (null, 'c:bubble'));
+      });
+    }
+
+    test('a build that reads only schema 8 says it needs updating, and '
+        'restores none of it', () async {
+      final json = jsonDecode(
+        jsonEncode(BackupSnapshot(journal: await ownRepeat(), prefs: prefs).toJson()),
+      );
+      expect(
+        () => BackupSnapshot.fromJson(json, schema: 8),
+        throwsA(isA<BackupTooNew>()),
+      );
+    });
+
+    test('a schema 8 file reads through its step to 9, as it is', () async {
+      await fill(store);
+      final eight = jsonDecode(
+        jsonEncode(BackupSnapshot(journal: await store.snapshot(), prefs: prefs).toJson()),
+      ) as Map<String, Object?>;
+      expect(eight['schema'], 8);
+      final stepped = backupMigrations[8]!(eight);
+      expect(stepped['schema'], 9);
+      expect({...stepped}..remove('schema'), {...eight}..remove('schema'));
+      expect(
+        () => backupMigrations[8]!({'schema': 8}),
+        throwsA(isA<NotABackup>()),
+      );
+    });
+  });
+
   group('a snapshot this build can\'t read', () {
     Map<String, Object?> json() => BackupSnapshot(
       journal: const JournalSnapshot(entries: {}, goals: {}, settings: {}),
@@ -1042,8 +1113,9 @@ void main() {
 
     test('an older schema is migrated first, and a missing step refuses', () {
       const next = backupSchema + 1;
+      final newest = {...json(), 'schema': backupSchema};
       final migrated = BackupSnapshot.fromJson(
-        json(),
+        newest,
         schema: next,
         migrations: {
           backupSchema: (m) => {
@@ -1055,7 +1127,7 @@ void main() {
       );
       expect(migrated.prefs.palette, 'p');
       expect(
-        () => BackupSnapshot.fromJson(json(), schema: next, migrations: const {}),
+        () => BackupSnapshot.fromJson(newest, schema: next, migrations: const {}),
         throwsA(isA<NotABackup>()),
       );
     });

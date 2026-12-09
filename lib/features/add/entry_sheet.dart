@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/action_snack.dart';
+import '../../core/adaptive_choice.dart';
 import '../../core/button_label.dart';
 import '../../core/chip_label.dart';
 import '../../core/clock.dart';
@@ -15,6 +16,7 @@ import '../../core/focus_ring.dart';
 import '../../core/line_breaks.dart';
 import '../../core/menu_item.dart';
 import '../../core/reveal_focused.dart';
+import '../../core/segment_label.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../journal/category.dart';
@@ -377,9 +379,6 @@ class _EntrySheetState extends State<EntrySheet> {
   }
 
   bool get _hasCategory => _category != null || _custom != null;
-
-  /// A spend in a category of the person's own: it can't repeat yet.
-  bool get _ownCategory => _type == EntryType.spent && _custom != null;
 
   Future<(Set<SpendCategory>, List<CustomCategory>)> _readCategories() async {
     final store = context.services.journal;
@@ -878,10 +877,9 @@ class _EntrySheetState extends State<EntrySheet> {
       // shows as a new stamp after it (feature 34).
       goalsBefore = {for (final g in await store.goals()) g.id: g};
       if (editing == null) {
-        // A repeat stays in the home currency and the built-in categories for
-        // now: in another currency, or in a category of your own, Add makes
-        // none.
-        final repeat = abroad || _ownCategory ? null : scheduleFor(_repeat, date);
+        // A repeat stays in the home currency for now: in another currency,
+        // Add makes none. A category of your own repeats too (L38).
+        final repeat = abroad ? null : scheduleFor(_repeat, date);
         saved = await store.addEntry(
           type: _type,
           amountMinor: parsed.minor!,
@@ -1233,42 +1231,51 @@ class _EntrySheetState extends State<EntrySheet> {
                   child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       children: [
-                        SegmentedButton<EntryType>(
-                          showSelectedIcon: false,
-                          segments: [
-                            for (final (t, id, label) in [
-                              (
-                                EntryType.spent,
-                                'add-seg-spent',
-                                l10n.addSegSpent,
-                              ),
-                              (
-                                EntryType.saved,
-                                'add-seg-saved',
-                                l10n.addSegSaved,
-                              ),
-                            ])
-                              ButtonSegment(
-                                value: t,
-                                label: TestId(
-                                  id,
-                                  button: true,
-                                  selected: _type == t,
-                                  // One word: whole, smaller only if it must.
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
+                        // A pill while its labels fit at 0.75 or more, both
+                        // at one size, else chips at full size (decision 121).
+                        AdaptiveChoice<EntryType>(
+                          choices: [
+                            ('add-seg-spent', l10n.addSegSpent, EntryType.spent),
+                            ('add-seg-saved', l10n.addSegSaved, EntryType.saved),
+                          ],
+                          selected: _type,
+                          onSelected: (t) => setState(() => _type = t),
+                          labelRoom: (context, width) =>
+                              segmentedButtonLabelRoom(context, width, 2),
+                          pill: (context) => SegmentedButton<EntryType>(
+                            showSelectedIcon: false,
+                            segments: [
+                              for (final (t, id, label) in [
+                                (
+                                  EntryType.spent,
+                                  'add-seg-spent',
+                                  l10n.addSegSpent,
+                                ),
+                                (
+                                  EntryType.saved,
+                                  'add-seg-saved',
+                                  l10n.addSegSaved,
+                                ),
+                              ])
+                                ButtonSegment(
+                                  value: t,
+                                  label: TestId(
+                                    id,
+                                    button: true,
+                                    selected: _type == t,
+                                    // One word: whole, smaller only if it
+                                    // must, and both at one size.
+                                    child: SegmentLabel(
                                       label,
-                                      maxLines: 1,
-                                      softWrap: false,
+                                      all: [l10n.addSegSpent, l10n.addSegSaved],
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                          selected: {_type},
-                          onSelectionChanged: (s) =>
-                              setState(() => _type = s.first),
+                            ],
+                            selected: {_type},
+                            onSelectionChanged: (s) =>
+                                setState(() => _type = s.first),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TestId(
@@ -1617,10 +1624,7 @@ class _EntrySheetState extends State<EntrySheet> {
                             choice: _repeat,
                             date: date,
                             onTap: _pickRepeat,
-                            // The home currency's reason first, when both apply.
-                            off: abroad
-                                ? l10n.repeatHomeCurrencyOnly
-                                : (_ownCategory ? l10n.repeatBuiltInCategoryOnly : null),
+                            off: abroad ? l10n.repeatHomeCurrencyOnly : null,
                           ),
                         ],
                         // Editing an entry of a repeat: which one, and
@@ -1996,10 +2000,7 @@ class _RepeatRow extends StatelessWidget {
         ? l10n.repeatNone
         : scheduleText(l10n, context.session.dateLocale, schedule);
     final hint = off ?? scheduleHint(l10n, schedule);
-    return TestId(
-      'add-repeat',
-      button: off == null,
-      child: FocusRing(builder: (_, focus) => ListTile(
+    final tile = FocusRing(builder: (_, focus) => ListTile(
         focusNode: focus,
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.repeat),
@@ -2019,7 +2020,19 @@ class _RepeatRow extends StatelessWidget {
         ),
         trailing: off == null ? const Icon(Icons.chevron_right) : null,
         onTap: off == null ? onTap : null,
-      )),
+      ));
+    return TestId(
+      'add-repeat',
+      button: off == null,
+      // Off, a screen reader hears the row as unavailable, and why. The
+      // tile keeps its look (a greyed row would dim the reason too), so its
+      // own node, which says enabled, is left out of the merge. One tree
+      // either way, so switching currency keeps the row's focus.
+      child: Semantics(
+        enabled: off == null ? null : false,
+        label: off == null ? null : [l10n.addRepeat, value, off].join('\n'),
+        child: ExcludeSemantics(excluding: off != null, child: tile),
+      ),
     );
   }
 }
