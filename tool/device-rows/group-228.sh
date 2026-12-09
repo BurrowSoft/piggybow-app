@@ -42,14 +42,15 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
   local i t0 f r R0="" DG="" D0=""; SEQ=""
   # DIAG=1 (the SB2 starts, F-SB-2): `dumpsys window` at about +0.1 s, in the background beside the burst: which window is on top then (the Splash Screen window or Piggybow's)
   [ "${DIAG:-0}" = 1 ] && DG="(sleep 0.1; cut -d' ' -f1 /proc/uptime > /data/local/tmp/sbw.txt; dumpsys window | grep -E 'WINDOW MANAGER|Display: mDisplayId=|mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen' >> /data/local/tmp/sbw.txt) &"
-  # DIAG=1, frame 0 (F-SB-PROOF): a second `dumpsys window`, started in the burst's
-  # first pass right after screencap 0 returns, with its start and end (/proc/uptime).
-  # sb_proof.sh judges it against frame 0's and frame 1's stamps (the launcher, then
-  # Android's splash, then the app's window, never back): a system window still on
-  # top after frame 1's stamp → "system window (not the app)"; "splash" also needs
-  # frame 0's pixels and the launcher's (read before am start). See sb_proof.sh.
-  # Single quotes: $i is the phone's shell's, not this one's.
-  [ "${DIAG:-0}" = 1 ] && D0='[ $i = 0 ] && (sleep 0.05; cut -d" " -f1 /proc/uptime > /data/local/tmp/sbw0.txt; dumpsys window | grep -E "WINDOW MANAGER|Display: mDisplayId=|mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen" >> /data/local/tmp/sbw0.txt; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbw0.txt) & '
+  # DIAG=1, frame 0 (F-SB-PROOF part 2): frame 0 is bracketed in the phone's shell, in
+  # one line, with no background step: dump A, frame 0's stamp, screencap 0, an end
+  # stamp, dump B (/data/local/tmp/sbx.txt: "A <t>", A's lines, "A_END <t>",
+  # "F0_END <t>", "B <t>", B's lines, "B_END <t>"). The burst's loop then goes on from
+  # frame 1. The windows go one way (the launcher, the splash, the app), so when A and
+  # B name the same window, it was on top for all of frame 0; anything else is "not
+  # proven" (sb_proof.sh --bracket). Frame 0 comes one dump later than without DIAG:
+  # 228p only, never in a release pass. Single quotes: the phone's shell expands it.
+  [ "${DIAG:-0}" = 1 ] && D0='G="WINDOW MANAGER|Display: mDisplayId=|mCurrentFocus|mFocusedApp|mTopFullscreenOpaqueWindowState|Splash Screen"; X=/data/local/tmp/sbx.txt; echo "A $(cut -d" " -f1 /proc/uptime)" > $X; dumpsys window | grep -E "$G" >> $X; echo "A_END $(cut -d" " -f1 /proc/uptime)" >> $X; cut -d" " -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb0.raw; echo "F0_END $(cut -d" " -f1 /proc/uptime)" >> $X; echo "B $(cut -d" " -f1 /proc/uptime)" >> $X; dumpsys window | grep -E "$G" >> $X; echo "B_END $(cut -d" " -f1 /proc/uptime)" >> $X; i=1; '
   A shell am force-stop "$P"; sleep 2
   local RL="" LF=""   # DIAG=1: the launcher's own pixels, read just before am start, and what had focus just before that screencap (sb_proof uses RL only if LF is the launcher)
   if [ "${DIAG:-0}" = 1 ]; then
@@ -57,7 +58,7 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
     A pull /data/local/tmp/sbl.raw "$T/sbl.raw" >/dev/null 2>&1; RL=$($SBR "$T/sbl.raw" "$OUT/shots/$1-launcher.png"); rm -f "$T/sbl.raw"
     echo "$(stamp) $1 F-SB-PROOF before am start: $RL; on top just before it: ${LF:-none}"
   fi
-  A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt /data/local/tmp/sbw.txt /data/local/tmp/sbw0.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & $DG i=0; while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; $D0 i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
+  A shell "rm -f /data/local/tmp/sb*.raw /data/local/tmp/sbt.txt /data/local/tmp/sbw.txt /data/local/tmp/sbx.txt; am start -n $P/com.burrowsoft.piggybow.MainActivity >/dev/null 2>&1 & $DG i=0; $D0 while [ \$i -lt 8 ]; do cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb\$i.raw; i=\$((i+1)); done; sleep 1.4; cut -d' ' -f1 /proc/uptime >> /data/local/tmp/sbt.txt; screencap /data/local/tmp/sb8.raw" >/dev/null 2>&1
   A pull /data/local/tmp/sbt.txt "$T/sbt-$1.txt" >/dev/null 2>&1; t0=$(head -1 "$T/sbt-$1.txt" | tr -d '\r')
   [ "${DIAG:-0}" = 1 ] && cp "$T/sbt-$1.txt" "$OUT/$1-frame-stamps.txt" 2>/dev/null   # F-SB-PROOF: the raw stamps (uptime) beside the dumps
   for i in 0 1 2 3 4 5 6 7 8; do
@@ -71,13 +72,9 @@ cold(){ # cold <tag>: a force-stop and a cold start with a capture burst; SEQ = 
     sleep 1; A pull /data/local/tmp/sbw.txt "$OUT/$1-diag.txt" >/dev/null 2>&1
     DT=$(head -1 "$OUT/$1-diag.txt" 2>/dev/null | tr -d '\r')
     echo "$(stamp) $1 F-SB-2 at +$(awk -v a="$t0" -v b="${DT:-0}" 'BEGIN { printf "%.2f", b - a }')s after the burst began: $(tail -n +2 "$OUT/$1-diag.txt" 2>/dev/null | tr -d '\r' | sed 's/^ *//' | tr '\n' '|' | cut -c1-600)"
-    local W0="$OUT/$1-frame0-window.txt" k
-    for k in 1 2 3 4 5 6; do   # up to about 3 s for the dump's end stamp
-      A pull /data/local/tmp/sbw0.txt "$W0" >/dev/null 2>&1
-      tail -1 "$W0" 2>/dev/null | tr -d '\r' | grep -qE '^[0-9]+\.[0-9]+$' && [ "$(wc -l < "$W0" | tr -d ' ')" -ge 2 ] && break
-      sleep 0.5
-    done
-    echo "$(stamp) $1 F-SB-PROOF frame 0: $(bash "$HERE/sb_proof.sh" "$W0" "$t0" "$(sed -n 2p "$T/sbt-$1.txt" | tr -d '\r')" "$P" "$R0" "$RL" "$LF")"
+    local W0="$OUT/$1-frame0-bracket.txt"   # written in the burst's own line, so it's complete once the burst returns
+    A pull /data/local/tmp/sbx.txt "$W0" >/dev/null 2>&1
+    echo "$(stamp) $1 F-SB-PROOF frame 0: $(bash "$HERE/sb_proof.sh" --bracket "$W0" "$t0" "$P" "$R0")"
   fi
   A shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v p="$P" 'index($0, "Window{") && index($0, p) { on = 1 } on && /APPEARANCE|mAppearance|LIGHT_STATUS/ { print; n++ } on && n > 3 { exit }' > "$OUT/$1-window.txt"
 }

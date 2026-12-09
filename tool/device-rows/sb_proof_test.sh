@@ -95,4 +95,46 @@ red "system window"  spl_early 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
 red "app proven"     app_late 100.00 100.20 $P "$CREAM" "$LWALL" "$LFOC"
 red "splash"         spl_late 100.00 100.20 $P "$CREAM" "$LWALL" "$DLG"
 red "splash"         spl_late 100.00 100.20 $P "$CREAM" "$LWALL"
+
+# --bracket (part 2, group-228p): dump A, screencap 0, dump B in one phone-shell line.
+# bk <file> <A start> <A end> <F0_END> <B start> <B end> <A's lines, joined by |> <B's lines, joined by |>
+bk(){ local f=$1; { echo "A $2"; printf '%s\n' "$7" | tr '|' '\n'; echo "A_END $3"; echo "F0_END $4"; echo "B $5"; printf '%s\n' "$8" | tr '|' '\n'; echo "B_END $6"; } > "$T/$f"; }
+APPF="mCurrentFocus=Window{c u0 $P/$P.MainActivity}"
+bk b_app     99.80 99.95 100.05 100.06 100.20 "$APPF" "$APPF"
+bk b_spl     99.80 99.95 100.05 100.06 100.20 "$NUL|$SPL" "$NUL|$SPL"
+bk b_lau     99.80 99.95 100.05 100.06 100.20 "$LFOC" "$LFOC"
+bk b_spl_app 99.80 99.95 100.05 100.06 100.20 "$NUL|$SPL" "$APPF"
+bk b_lau_spl 99.80 99.95 100.05 100.06 100.20 "$LFOC" "$NUL|$SPL"
+bk b_dis     99.80 99.95 100.05 100.06 100.20 "$NUL|$SPL|$NUL|$LAU" "$NUL|$SPL|$NUL|$LAU"
+bk b_other   99.80 99.95 100.05 100.06 100.20 "$NUL|mTopFullscreenOpaqueWindowState=Window{e u0 com.android.systemui}" "$NUL|mTopFullscreenOpaqueWindowState=Window{e u0 com.android.systemui}"
+bk b_empty   99.80 99.95 100.05 100.06 100.20 "" ""
+bk b_order   99.80 100.02 100.05 100.06 100.20 "$APPF" "$APPF"   # A ended after frame 0's stamp
+bk b_twice   99.80 99.95 100.05 100.06 100.20 "$NUL|$SPL|$NUL|$SPL" "$NUL|$SPL"   # the same block printed twice: agrees
+printf 'A 99.80\n%s\nA_END 99.95\nB 100.06\n%s\nB_END 100.20\n' "$APPF" "$APPF" > "$T/b_nof0"   # no F0_END
+printf 'A 99.80\r\n%s\r\nA_END 99.95\r\nF0_END 100.05\r\nB 100.06\r\n%s\r\nB_END 100.20\r\n' "$APPF" "$APPF" > "$T/b_crlf"   # adb's CR LF
+okb(){ local want=$1 got; shift; got=$(bash "$PR" --bracket "$T/$1" "${@:2}"); n=$((n+1))
+  case "$got" in "$want"*) echo "ok   $n: ${got%%; A *}";; *) bad=$((bad+1)); echo "FAIL $n want '$want': $got";; esac; }
+redb(){ local not=$1 got; shift; got=$(bash "$PR" --bracket "$T/$1" "${@:2}"); n=$((n+1))
+  case "$got" in "$not"*) bad=$((bad+1)); echo "FAIL $n (red control) gave '$not': $got";; *) echo "ok   $n (red control, not '$not'): ${got%%; A *}";; esac; }
+okb "app proven (bracket: the app's window on top before and after frame 0"    b_app 100.00 $P "$CREAM"
+okb "splash proven (bracket: Android's splash on top before and after frame 0" b_spl 100.00 $P "$CREAM"
+okb "system window (not the app; the launcher on both sides of frame 0"        b_lau 100.00 $P
+okb "not proven (bracket: the window changed around frame 0, splash then app"  b_spl_app 100.00 $P
+okb "not proven (bracket: the window changed around frame 0, launcher then splash" b_lau_spl 100.00 $P
+okb "not proven (bracket: disagree on both sides"                              b_dis 100.00 $P
+okb "not proven (bracket: other on both sides"                                 b_other 100.00 $P
+okb "not proven (bracket: none on both sides"                                  b_empty 100.00 $P
+okb "not proven (bracket: stamps out of order"                                 b_order 100.00 $P
+okb "splash proven"                                                            b_twice 100.00 $P
+okb "not proven (bracket: a stamp is missing"                                  b_nof0 100.00 $P
+okb "not proven (bracket: a stamp is missing"                                  b_app x $P
+okb "app proven"                                                               b_crlf 100.00 $P
+okb "not proven (bracket: a stamp is missing"                                  no_such_file 100.00 $P
+# red controls: a proof the bracket must never give
+redb "app proven"    b_spl_app 100.00 $P "$CREAM"
+redb "splash proven" b_spl_app 100.00 $P "$CREAM"
+redb "splash proven" b_lau_spl 100.00 $P "$CREAM"
+redb "app proven"    b_order 100.00 $P
+redb "splash proven" b_dis 100.00 $P "$CREAM"
+redb "app proven"    b_app 100.00 com.burrowsoft.piggybow.staging   # another app id's window is not ours
 echo "sb_proof_test: $n cases, $bad failed"; [ "$bad" = 0 ]
