@@ -184,7 +184,7 @@ void main() {
       expect(
         find.descendant(
           of: row,
-          matching: find.text('Pausiert, solange die App nicht auf Englisch ist. Es wird keine Übersicht gesendet.'),
+          matching: find.text('Pausiert, solange die App nicht auf Englisch ist. Es werden keine Zahlen gesendet.'),
         ),
         findsOneWidget,
       );
