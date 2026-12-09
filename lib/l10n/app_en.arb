@@ -376,6 +376,8 @@
   "@mePigTipsOn": {"description": "Under Me's Pig tips switch while it's on."},
   "mePigTipsOff": "Off. Home shows your pig's built-in tips.",
   "@mePigTipsOff": {"description": "Under Me's Pig tips switch while it's off. Home is the Home tab (tabHome), which then shows the app's own tips."},
+  "mePigTipsPaused": "Paused while the app isn't in English.",
+  "@mePigTipsPaused": {"description": "Under Me's Pig tips switch while it's on but the app is in a language pig tips aren't offered in (only English today): why no written tip comes. Turning it off still works."},
   "pigTipsOffNote": "Pig tips are off. Your pig will share its built-in tips.",
   "@pigTipsOffNote": {"description": "Snackbar once Me's Pig tips switch is turned off."},
   "tipsSheetTitle": "Want your pig to write you tips?",

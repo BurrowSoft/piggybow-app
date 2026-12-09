@@ -39,11 +39,16 @@ void main() {
     WidgetTester tester, {
     PigTips? tips,
     String? location,
+    String? language,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
     addTearDown(tester.view.reset);
-    final app = TestApp(pigTips: tips);
+    final app = TestApp(
+      pigTips: tips,
+      chosenLocale: language,
+      shippedLocales: ['en', if (language != null && language != 'en') language],
+    );
     await app.pump(tester, location: location);
     await tester.pumpAndSettle();
     return app;
@@ -149,6 +154,49 @@ void main() {
         find.text('Pig tips are off. Your pig will share its built-in tips.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('on in English, where they are offered: the On line, never '
+        'the paused one', (tester) async {
+      await open(tester, tips: FakePigTips(on: true), location: '/me');
+      await tester.revealId('me-pig-tips');
+      expect(switchOn(tester), isTrue);
+      final row = byId('me-pig-tips');
+      expect(find.descendant(of: row, matching: find.text(l10n.mePigTipsOn)), findsOneWidget);
+      expect(find.text(l10n.mePigTipsPaused), findsNothing);
+    });
+
+    testWidgets('on, then the app in a language tips are not offered in '
+        '(German): the switch stays and says why nothing comes, Your privacy '
+        'keeps its line, and Off is at once, then the row goes', (
+      tester,
+    ) async {
+      final de = lookupAppLocalizations(const Locale('de'));
+      final tips = FakePigTips(offered: false, on: true);
+      await open(tester, tips: tips, location: MeRoutes.privacy, language: 'de');
+      expect(find.text(de.privacyTips), findsOneWidget);
+
+      await open(tester, tips: tips, location: '/me', language: 'de');
+      await tester.revealId('me-pig-tips');
+      final row = byId('me-pig-tips');
+      expect(switchOn(tester), isTrue);
+      expect(find.descendant(of: row, matching: find.text('Schweinchen-Tipps')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text('Pausiert, solange die App nicht auf Englisch ist.'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(de.mePigTipsOn), findsNothing);
+
+      await tester.tapId('me-pig-tips');
+      expect(byId('tips-sheet'), findsNothing, reason: 'off asks nothing');
+      expect(tips.on.value, isFalse, reason: 'turnOff ran: the withdrawal');
+      expect(byId('me-pig-tips'), findsNothing, reason: 'off where tips are not offered: no row');
+
+      await open(tester, tips: tips, location: MeRoutes.privacy, language: 'de');
+      expect(find.text(de.privacyTips), findsNothing);
     });
 
     testWidgets('Your privacy says what tips send, where they are offered', (

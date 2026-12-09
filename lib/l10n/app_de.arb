@@ -231,6 +231,7 @@
   "mePigTips": "Schweinchen-Tipps",
   "mePigTipsOn": "An: eine Idee am Tag von der KI deines Schweinchens",
   "mePigTipsOff": "Aus. Der Tab Start zeigt die Standard-Tipps deines Schweinchens.",
+  "mePigTipsPaused": "Pausiert, solange die App nicht auf Englisch ist.",
   "pigTipsOffNote": "Schweinchen-Tipps sind aus. Dein Schweinchen teilt jetzt seine Standard-Tipps.",
   "tipsSheetTitle": "Soll dein Schweinchen dir Tipps schreiben?",
   "tipsSheetIntro": "Dein Schweinchen kann mithilfe von KI eine Idee am Tag vorschlagen, die dazu passt, wie deine Woche läuft.",
