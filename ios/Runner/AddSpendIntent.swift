@@ -96,12 +96,19 @@ enum LaunchAction {
   static var pending: String?
   static var amount: String?
 
+  /// When it was asked, in milliseconds since 1970 on the phone's clock.
+  /// Flutter answers Siri's Add only while it's fresh (voiceAddFreshFor in
+  /// lib/core/launch_actions.dart): one left waiting (the app not opened
+  /// from Siri, then opened much later) opens nothing.
+  static var askedAt: Int64?
+
   /// Set by AppDelegate once its channel is up: tells Flutter one is waiting.
   static var onAsk: (() -> Void)?
 
   static func ask(_ action: String, amount: String?) {
     pending = action
     self.amount = amount
+    askedAt = Int64(Date().timeIntervalSince1970 * 1000)
     onAsk?()
   }
 
@@ -117,5 +124,12 @@ enum LaunchAction {
     let said = amount
     amount = nil
     return said
+  }
+
+  /// When it was asked, once.
+  static func takeAskedAt() -> Int64? {
+    let at = askedAt
+    askedAt = nil
+    return at
   }
 }

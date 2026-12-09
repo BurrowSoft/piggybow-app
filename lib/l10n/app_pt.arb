@@ -48,6 +48,8 @@
   "lockUseBiometricsIos": "Usar Face ID ou Touch ID",
   "lockBiometricReason": "Desbloquear o Piggybow",
   "lockDelete": "Excluir",
+  "pinDotsOf": "{count, plural, other{{count} de {total} dígitos}}",
+  "pinDotsCount": "{count, plural, =0{0 dígitos} =1{1 dígito} other{{count} dígitos}}",
   "pinTooShort": "Use pelo menos 4 dígitos.",
   "lockForgotTitle": "Esqueceu seu PIN?",
   "lockForgotBodyDevice": "Use o bloqueio de tela do próprio celular para entrar e depois escolha um novo PIN.",

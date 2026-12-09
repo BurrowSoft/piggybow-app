@@ -31,6 +31,7 @@ import UserNotifications
   // PiggybowActivity.kt hands the shortcut's (lib/core/launch_actions.dart).
   static let takeLaunchAction = "takeLaunchAction"
   static let takeLaunchAmount = "takeLaunchAmount"
+  static let takeLaunchAskedAt = "takeLaunchAskedAt"
   static let launchAction = "launchAction"
 
   // The backup file on iPhone (BackupChannel.swift), kept for its picker's
@@ -147,6 +148,8 @@ import UserNotifications
         result(LaunchAction.take())
       case AppDelegate.takeLaunchAmount:
         result(LaunchAction.takeAmount())
+      case AppDelegate.takeLaunchAskedAt:
+        result(LaunchAction.takeAskedAt())
       default:
         // androidSdk, updateWidget and the rest are Android's: Dart reads
         // "not implemented" as nothing to do (readAndroidSdk gives null).

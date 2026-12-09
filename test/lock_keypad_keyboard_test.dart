@@ -43,19 +43,8 @@ void main() {
     tester.element(find.descendant(of: byId(id), matching: find.byType(Center)).first),
   );
 
-  /// How many digits the dots show (their label: the count, never the
-  /// digits).
-  String dots(WidgetTester tester) => tester
-      .widget<Semantics>(
-        find.descendant(
-          of: byId('pin-dots'),
-          matching: find.byWidgetPredicate(
-            (w) => w is Semantics && w.properties.label != null,
-          ),
-        ),
-      )
-      .properties
-      .label!;
+  /// How many digits the dots show: the count their label starts with.
+  String dots(WidgetTester tester) => pinDotsHeld(tester);
 
   /// [key] pressed on the key [id], once it has the focus.
   Future<void> press(WidgetTester tester, String id, LogicalKeyboardKey key) async {

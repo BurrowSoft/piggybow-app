@@ -247,11 +247,16 @@ class _PinPadState extends State<PinPad> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
-            // The count only (never the digits); spoken as "n of 6".
+            // The count only, never the digits, in words (F-PINPAD-A11Y):
+            // "2 of 4 digits" when the PIN's length is known, else "2
+            // digits" (a new PIN's first entry, an older PIN: never "of 6").
+            // It starts with the count: test flows read that.
             TestId(
               'pin-dots',
               child: Semantics(
-                label: '${_pin.length}',
+                label: widget.length == null
+                    ? l10n.pinDotsCount(_pin.length)
+                    : l10n.pinDotsOf(_pin.length, widget.length!),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

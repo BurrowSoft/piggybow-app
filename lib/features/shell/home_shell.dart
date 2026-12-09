@@ -52,6 +52,10 @@ class _HomeShellState extends State<HomeShell> {
   LaunchActions? _launch;
   AppServices? _services;
 
+  /// Back in front: an Add asked while the app was in the background is
+  /// answered now (see [_addSpendAsked]).
+  AppLifecycleListener? _lifecycle;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +68,7 @@ class _HomeShellState extends State<HomeShell> {
       _reminderTapped();
       final launch = _launch = context.services.launchActions;
       launch.addSpendPending.addListener(_addSpendAsked);
+      _lifecycle = AppLifecycleListener(onResume: _addSpendAsked);
       // A start from the shortcut, the same way.
       _addSpendAsked();
       final services = _services = context.services;
@@ -105,9 +110,15 @@ class _HomeShellState extends State<HomeShell> {
   /// The home-screen shortcut, "Add a spend" (or Siri's): Home, then the
   /// Add sheet on Spent, once per use, and none over a sheet already up;
   /// Siri's with the amount said filled in. Nothing is saved until Save.
+  /// Only while the app is in front: Siri can ask with the app in the
+  /// background, and an Add answered there would wait, sheet open, for the
+  /// next time the app is opened. It waits for [_lifecycle]'s resume
+  /// instead, so its age (voiceAddFreshFor) is judged then.
   /// With the lock on, the lock screen covers it until the person unlocks.
   void _addSpendAsked() {
     final launch = _launch;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
     if (!mounted || launch == null || !launch.takeAddSpend()) return;
     final said = launch.takeAddSpendAmount();
     if (entrySheetOpen) return;
@@ -167,6 +178,7 @@ class _HomeShellState extends State<HomeShell> {
     shellBarHidden.removeListener(_barChanged);
     _reminders?.tapPending.removeListener(_reminderTapped);
     _launch?.addSpendPending.removeListener(_addSpendAsked);
+    _lifecycle?.dispose();
     _services?.pendingDraft.removeListener(_draftWaiting);
     for (final ping in _tabTop.values) {
       ping.dispose();
