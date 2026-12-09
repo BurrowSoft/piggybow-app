@@ -417,7 +417,116 @@ void main() {
     );
   });
 
-  testWidgets('reached at creation, with no saves: no "Saves" header either', (
+  testWidgets(
+    'what was already saved at the start: the last of the saves, on the day '
+    'the goal was made, read as one row and never a button',
+    (tester) async {
+      final app = await openHome(
+        tester,
+        seed: (app) async {
+          await app.journal.putGoal(
+            Goal(
+              id: 'g1',
+              name: 'Bike',
+              targetMinor: 100000,
+              startMinor: 2000,
+              createdAt: t,
+              updatedAt: t,
+            ),
+          );
+          for (final (day, amount) in [('2026-10-01', 3000), ('2026-10-02', 8000)]) {
+            await app.journal.addEntry(
+              type: EntryType.saved,
+              amountMinor: amount,
+              currency: 'THB',
+              localDate: day,
+            );
+          }
+        },
+      );
+      await tester.tapId('goal-card');
+      await settle(tester, byId('goal-screen'));
+      await tester.scrollUntilVisible(
+        byId('goal-save-start'),
+        200,
+        scrollable: find
+            .descendant(
+              of: byId('goal-screen'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('Saves'), findsOneWidget);
+      // The list adds up to the progress: 80 + 30 + 20 = 130.
+      final rows = [
+        for (final e in (await tester.runAsync(app.journal.entries))!)
+          byId('goal-save-${e.id}'),
+        byId('goal-save-start'),
+      ];
+      for (var i = 1; i < rows.length; i++) {
+        expect(
+          tester.getRect(rows[i]).top,
+          greaterThanOrEqualTo(tester.getRect(rows[i - 1]).bottom),
+          reason: 'row $i under the one before: newest first, the start last',
+        );
+      }
+      final start = tester.getSemantics(byId('goal-save-start')).getSemanticsData();
+      expect(start.label, 'Already saved\nSun, Sep 20\n+${money(2000)}');
+      expect(start.flagsCollection.isButton, isFalse);
+      expect(start.actions, 0, reason: 'nothing to tap');
+    },
+  );
+
+  testWidgets(
+    'reached: the celebration names what the goal has, not its target',
+    (tester) async {
+      await openHome(
+        tester,
+        seed: (app) async {
+          await app.journal.putGoal(
+            Goal(
+              id: 'g1',
+              name: 'Bike',
+              targetMinor: 10000,
+              startMinor: 2000,
+              createdAt: t,
+              updatedAt: t,
+            ),
+          );
+          for (final amount in [3000, 8000]) {
+            await app.journal.addEntry(
+              type: EntryType.saved,
+              amountMinor: amount,
+              currency: 'THB',
+              localDate: '2026-10-02',
+            );
+          }
+        },
+      );
+      // Reached and not yet celebrated: Home opens the celebration.
+      await settle(tester, byId('goal-done-screen'));
+      tester.expectScreen('goal-done-screen');
+      // Under the pig and the rainbow: built once scrolled to.
+      await tester.scrollUntilVisible(
+        find.textContaining('Every bit of it was you.'),
+        200,
+        scrollable: find
+            .descendant(
+              of: byId('goal-done-screen'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(
+        find.text('Bike: ${money(13000)} saved. Every bit of it was you.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(money(10000)), findsNothing);
+    },
+  );
+
+  testWidgets('reached at creation, with no saves: the "Saves" header over '
+      'what was already saved', (
     tester,
   ) async {
     await openHome(
@@ -440,6 +549,22 @@ void main() {
     await settle(tester, byId('goal-screen'));
     tester.expectScreen('goal-screen');
     expect(byId('goal-menu'), findsNothing, reason: 'read-only');
-    expect(find.text('Saves'), findsNothing);
+    await tester.scrollUntilVisible(
+      byId('goal-save-start'),
+      200,
+      scrollable: find
+          .descendant(of: byId('goal-screen'), matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('Saves'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: byId('goal-save-start'),
+        matching: find.text('+${money(1000)}'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsIdentifier(RegExp(r'^goal-save-')), findsOneWidget,
+        reason: 'that one row only');
   });
 }

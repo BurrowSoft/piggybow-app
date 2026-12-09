@@ -191,6 +191,43 @@ void main() {
       expect(await check(on: DateTime(2026, 10, 1)), Milestone.oneMonth);
     });
 
+    Future<void> firstSaveInto({required int start}) async {
+      final t = DateTime.utc(2026, 9, 20);
+      await store.putGoal(
+        Goal(
+          id: 'g1',
+          name: 'Bike',
+          targetMinor: 10000,
+          startMinor: start,
+          createdAt: t,
+          updatedAt: t,
+        ),
+      );
+      await store.addEntry(
+        type: EntryType.saved,
+        amountMinor: 500,
+        currency: 'THB',
+        localDate: '2026-10-02',
+      );
+      expect((await store.entries()).single.goalId, 'g1');
+    }
+
+    test('the first save into a goal that already had money in it: counted '
+        'as shown, and never shown', () async {
+      await check();
+      await firstSaveInto(start: 2000);
+      expect(await check(), isNull, reason: 'the rainbow had begun');
+      expect(await store.milestones(), {Milestone.firstSave});
+      expect(await check(), isNull);
+    });
+
+    test('the first save into a goal that had nothing in it: shown', () async {
+      await check();
+      await firstSaveInto(start: 0);
+      expect(await check(), Milestone.firstSave);
+      expect(await store.milestones(), {Milestone.firstSave});
+    });
+
     test("a month since the first entry, once it's come", () async {
       clock.now = DateTime.utc(2026, 9, 1, 5);
       await check(on: DateTime(2026, 9, 1));
@@ -337,6 +374,42 @@ void main() {
       expect(line('Your first save. Your rainbow has begun.'), findsOneWidget);
       expect(face(tester), PigMood.delighted);
     });
+
+    testWidgets(
+      'the first save into a goal that already had money in it: the usual '
+      'line for a save, not the rainbow beginning',
+      (tester) async {
+        final app = await openHome(
+          tester,
+          seed: (app) async {
+            final t = DateTime.utc(2026, 9, 20);
+            await app.journal.putGoal(
+              Goal(
+                id: 'g1',
+                name: 'Bike',
+                targetMinor: 10000,
+                startMinor: 1000,
+                createdAt: t,
+                updatedAt: t,
+              ),
+            );
+          },
+        );
+        await tester.tapId('home-add');
+        await tester.tapId('add-seg-saved');
+        // 10 % to 15 %: no band of the rainbow crossed, so no band's line.
+        await tester.enterId('add-amount', '5');
+        await tester.tapId('add-submit');
+        await settle(tester);
+        expect(line('Into the rainbow it goes!'), findsOneWidget);
+        expect(line('Your first save. Your rainbow has begun.'), findsNothing);
+        expect(
+          await tester.runAsync(app.journal.milestones),
+          contains(Milestone.firstSave),
+          reason: 'counted as shown',
+        );
+      },
+    );
 
     testWidgets("the first save that also reaches a goal: the goal's line, "
         'and the first save never shows after', (tester) async {

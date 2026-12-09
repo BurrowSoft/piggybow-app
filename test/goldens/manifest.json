@@ -1,7 +1,7 @@
 {
-  "source_sha": "f9e9f966b4e1a8dc2302842323312e3bc23837fb",
-  "ref": "f9e9f966b4e1a8dc2302842323312e3bc23837fb",
-  "run_id": "48365123403",
+  "source_sha": "f8fffcc7c21356254389920e119b2ec118822195",
+  "ref": "f8fffcc7c21356254389920e119b2ec118822195",
+  "run_id": "48347496502",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -1608,6 +1608,78 @@
       "height": 2340
     },
     {
+      "file": "goal-detail_already-saved-de-end_dark_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, dark)",
+      "sha256": "9cb9c06349cb1011dc0f07f57c5463e398c0fb3bd36b7cc7b0e3b6bd43b5fb16",
+      "bytes": 164266,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-de-end_light_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, light)",
+      "sha256": "6400154d9574865bc476a39adaa1927ae4693c8f726f6c120098a82d5c8a635c",
+      "bytes": 164818,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-de_dark_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, dark)",
+      "sha256": "5b5af568337f711aea23e09d711509ae4698619a392b620bb003d4dc1eefeb86",
+      "bytes": 184002,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-de_light_320x2.png",
+      "state": "QG2",
+      "test": "QG2 the goal detail: what was already saved, the last of its saves, in German (320 dp, text ×2, light)",
+      "sha256": "c729f1dc269440061f4802211ec46b7876ea8f701c5925eaa9389028add6fe61",
+      "bytes": 178840,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-end_dark_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, dark)",
+      "sha256": "0fca4e47ecd009433e2a924366fab27f4e485967a2424c0e02c6bf54511e455c",
+      "bytes": 177356,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved-end_light_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, light)",
+      "sha256": "524c150f342d5a68121693fb0b66a237ec9b5c19a03fb66cb27ea477154949e8",
+      "bytes": 177461,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved_dark_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, dark)",
+      "sha256": "22f9d65bd2e8d822b6252faad057dc637f890150c84e1f825ba67ab89b78f64d",
+      "bytes": 190242,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-detail_already-saved_light_320x2.png",
+      "state": "QG1",
+      "test": "QG1 the goal detail: what was already saved, the last of its saves, in English (320 dp, text ×2, light)",
+      "sha256": "22ccb5a8756baae58c3c8055f2c2bc6959937f775888b54e285e6a34f3f16b5f",
+      "bytes": 184925,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "goal-detail_pace_dark_320x2.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (320 dp, text ×2, dark)",
@@ -1620,8 +1692,8 @@
       "file": "goal-detail_pace_dark_360x1.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (360 dp, text ×1, dark)",
-      "sha256": "9e0bf7875b73345a77817feada1548035f1b131e07e01a5578c6f4bdc748ce0e",
-      "bytes": 165473,
+      "sha256": "329f6cef059d04aaedea3015244ec08e1378b90c1ca50d3e7bdf87b9134f5ac3",
+      "bytes": 181835,
       "width": 1080,
       "height": 2340
     },
@@ -1638,8 +1710,8 @@
       "file": "goal-detail_pace_light_360x1.png",
       "state": "TD2",
       "test": "TD2 the goal with its pace (360 dp, text ×1, light)",
-      "sha256": "f68296215a6a52c3cdb8033f2e1d6fd82b61de347abbabd19abaee88eda40058",
-      "bytes": 158937,
+      "sha256": "4d1015b26a3b4df3008b3e5747010eca4bc83c684d91d9879bc2d787422f4107",
+      "bytes": 175193,
       "width": 1080,
       "height": 2340
     },
@@ -1728,8 +1800,8 @@
       "file": "goal-detail_target_dark_360x1.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (360 dp, text ×1, dark)",
-      "sha256": "1a6ce62a17ef1cb500ebc91015b3c51188f7fdf4d41d540aaaad2ecdac823bc2",
-      "bytes": 156654,
+      "sha256": "4d902d98b4b3c344d2b930ccfdfa6c7e92f11f05a45f26323467903c318158b1",
+      "bytes": 173094,
       "width": 1080,
       "height": 2340
     },
@@ -1746,8 +1818,8 @@
       "file": "goal-detail_target_light_360x1.png",
       "state": "TD3",
       "test": "TD3 the goal with its target date (360 dp, text ×1, light)",
-      "sha256": "070eba8a440facce2d47195388f7099117838681d03756d0283fbe458b855e4a",
-      "bytes": 150508,
+      "sha256": "72f6917066383e8b2a3dea200a169204711951a1849889c92de6a3aca985f13f",
+      "bytes": 167039,
       "width": 1080,
       "height": 2340
     },
@@ -1784,6 +1856,78 @@
       "test": "G3 the celebration (320 dp, text ×2, light)",
       "sha256": "3db04654337d0c1a7cc312c03fb4c52f7b4fda15c09a6079b1cd18db4e8d9773",
       "bytes": 190703,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de-end_dark_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, dark)",
+      "sha256": "386ff3ec67e7b09a0d24a3214be124edff04e8319536dd66373b3adc9442251f",
+      "bytes": 153733,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de-end_light_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, light)",
+      "sha256": "32792a4d76bf80418c3040614fa128410fa54ac0196449ad70e92ba9ebce6502",
+      "bytes": 154400,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de_dark_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, dark)",
+      "sha256": "4ce2d4a0c91f5d42644cadd4be2929dd0aa6cb104c6632f3077f6ed7a912a7f0",
+      "bytes": 187588,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-de_light_320x2.png",
+      "state": "QG4",
+      "test": "QG4 the celebration names what the goal has, more than its target, in German (320 dp, text ×2, light)",
+      "sha256": "eb347fcb7c1d0ca901367a2f22c0a8d51a5fe0debc34d1dd9e0c4b77f9334ef2",
+      "bytes": 179703,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-end_dark_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, dark)",
+      "sha256": "c8e63333c8c4765acf98cb7f1f163073ab248f7d24c9604169e4f18b7f5ef42a",
+      "bytes": 187295,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target-end_light_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, light)",
+      "sha256": "4a31c4cc5897c5e9d4667e3811434fb7e82d2757229ef851ec45e563e7ea8c61",
+      "bytes": 181773,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target_dark_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, dark)",
+      "sha256": "48eea5d1a6ec67728c1af92adb381bf354294027e275923c04974eaf30c6a2d9",
+      "bytes": 184986,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "goal-done_over-target_light_320x2.png",
+      "state": "QG3",
+      "test": "QG3 the celebration names what the goal has, more than its target, in English (320 dp, text ×2, light)",
+      "sha256": "4e6d90f19e443472eccf2141a8d911a8a51addf34e993eb2501f28c85ae22f61",
+      "bytes": 176748,
       "width": 960,
       "height": 2340
     },
@@ -2079,8 +2223,8 @@
       "file": "home_chosen-de_dark_320x2.png",
       "state": "ML4",
       "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, dark)",
-      "sha256": "ac05ac79d3277320f299e55890c1b450b1844d2139c3c55d2ce229c62b5f1179",
-      "bytes": 163300,
+      "sha256": "fd87e8cab1dd88a4885c0279b9273fcddbc6359f9e3514e2fea50f4392a30b4f",
+      "bytes": 162320,
       "width": 960,
       "height": 2340
     },
@@ -2088,8 +2232,8 @@
       "file": "home_chosen-de_light_320x2.png",
       "state": "ML4",
       "test": "ML4 Home with Deutsch chosen on an English phone: German words, the phone's money (320 dp, text ×2, light)",
-      "sha256": "c341f4c46409783002094c63fc5224ddb6612613cf950e13f3bc2da0af93aa73",
-      "bytes": 164258,
+      "sha256": "03554c86b14523d4b35a8d8f41c900a4bbe04f9bab08bbf3b5590cae8e157472",
+      "bytes": 163437,
       "width": 960,
       "height": 2340
     },
@@ -2115,8 +2259,8 @@
       "file": "home_de-offer-rest_dark_360x1.png",
       "state": "LG1b",
       "test": "LG1b Home in German at rest: the offer first (360 dp, text ×1, dark)",
-      "sha256": "2718d2ea7cb88544748a20c98976f8e15d6bde5bcc84ac17fadfda158be8e13d",
-      "bytes": 178591,
+      "sha256": "a37e0453d7d77d91ebd4dfaa665721feee7f4e8cd2f70946c281dbebe6817740",
+      "bytes": 179054,
       "width": 1080,
       "height": 2340
     },
@@ -2124,8 +2268,8 @@
       "file": "home_de-offer-rest_light_360x1.png",
       "state": "LG1b",
       "test": "LG1b Home in German at rest: the offer first (360 dp, text ×1, light)",
-      "sha256": "61030de0fb4a93c55c6e54666aa17a98b68bf5f6e8f0ad4a45d28ad762b1b607",
-      "bytes": 177946,
+      "sha256": "d16b30ad8a06553231632ec9c38d0a44b8f5b62eb1789deb65d192ca06b105f7",
+      "bytes": 178874,
       "width": 1080,
       "height": 2340
     },
@@ -2133,8 +2277,8 @@
       "file": "home_de_dark_320x2.png",
       "state": "LG1",
       "test": "LG1 Home in German: a week of data (320 dp, text ×2, dark)",
-      "sha256": "7fe9666e5b1389daae3be1966b7c346e6190bb4b80ffe4c45f3d16a8605ac8ea",
-      "bytes": 164611,
+      "sha256": "0f61dedda155cb8bc19d2ceea2a803e8db217c128b0e25a2adce4ee53ecee98e",
+      "bytes": 163353,
       "width": 960,
       "height": 2340
     },
@@ -2142,8 +2286,8 @@
       "file": "home_de_light_320x2.png",
       "state": "LG1",
       "test": "LG1 Home in German: a week of data (320 dp, text ×2, light)",
-      "sha256": "1ab505adff40bdcd15e14fb893b924338c7eac97ac471c95b9311d2648c5a6ea",
-      "bytes": 165342,
+      "sha256": "6e74d15457fd27e30101055494b0c3576172566a4e0a9dd62e0cfd551904c467",
+      "bytes": 164331,
       "width": 960,
       "height": 2340
     },
@@ -2169,8 +2313,8 @@
       "file": "home_delighted_dark_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig delighted (contract C4) (320 dp, text ×2, dark)",
-      "sha256": "8f0519ece99cb470036f54f503a524e3b4a95bb1516db9028affacdb4f9460ca",
-      "bytes": 161078,
+      "sha256": "538e816eaa4c09f53637a96db508578558c4feb102673f0314f4dafd8429af16",
+      "bytes": 159577,
       "width": 960,
       "height": 2340
     },
@@ -2178,8 +2322,8 @@
       "file": "home_delighted_light_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig delighted (contract C4) (320 dp, text ×2, light)",
-      "sha256": "e21df566e14f0911c12e959a861f67bab2f300a157e4bb2f46f98138b74c16d6",
-      "bytes": 161097,
+      "sha256": "f90461be1d27a9eb1e5a47f02fcfe9bbb8fde1e418d8b0facc0652338fa140c8",
+      "bytes": 159779,
       "width": 960,
       "height": 2340
     },
@@ -2241,8 +2385,8 @@
       "file": "home_full-offer_dark_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, dark)",
-      "sha256": "47ff25571b6458a194d0ce3df51d12dcc52bc0aed3062bb9de028cda636f8d6b",
-      "bytes": 159299,
+      "sha256": "2d9b9060e5c2092d41b520f6e9d3fbc4dae1fb334216f5bde0cd99323319070b",
+      "bytes": 157285,
       "width": 960,
       "height": 2340
     },
@@ -2250,8 +2394,8 @@
       "file": "home_full-offer_light_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, light)",
-      "sha256": "2306943523573f12f6b93d37771e0d29dec8cd0d94709f853bef73c35ae02663",
-      "bytes": 159231,
+      "sha256": "541159775ff9affa288bf4ef436d01728936fd3a8bbf18219f1874cdb12ebfa1",
+      "bytes": 157145,
       "width": 960,
       "height": 2340
     },
@@ -2259,8 +2403,8 @@
       "file": "home_full_dark_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, dark)",
-      "sha256": "8fde7c5928bca985d1a56925c8fabe8ed1138b2b9580fa4a0e64be824417a0b4",
-      "bytes": 158284,
+      "sha256": "0d808a859a0e1e345a5c4c2d3a12363a5ca25dbaa1386086df857be197f72dfd",
+      "bytes": 157468,
       "width": 960,
       "height": 2340
     },
@@ -2268,8 +2412,8 @@
       "file": "home_full_light_320x2.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (320 dp, text ×2, light)",
-      "sha256": "b3918d0da63c33583c922c0e078161fae29b1ea1a09b3dadd7f46cc89e410d4a",
-      "bytes": 158740,
+      "sha256": "8071a7243c5a18bf07087b71a82e0414b16094e97e9d2b232cbd4a637bb1f2e8",
+      "bytes": 157795,
       "width": 960,
       "height": 2340
     },
@@ -2313,8 +2457,8 @@
       "file": "home_happy_dark_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig happy (contract C3) (320 dp, text ×2, dark)",
-      "sha256": "8fde7c5928bca985d1a56925c8fabe8ed1138b2b9580fa4a0e64be824417a0b4",
-      "bytes": 158284,
+      "sha256": "0d808a859a0e1e345a5c4c2d3a12363a5ca25dbaa1386086df857be197f72dfd",
+      "bytes": 157468,
       "width": 960,
       "height": 2340
     },
@@ -2322,8 +2466,8 @@
       "file": "home_happy_light_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig happy (contract C3) (320 dp, text ×2, light)",
-      "sha256": "b3918d0da63c33583c922c0e078161fae29b1ea1a09b3dadd7f46cc89e410d4a",
-      "bytes": 158740,
+      "sha256": "8071a7243c5a18bf07087b71a82e0414b16094e97e9d2b232cbd4a637bb1f2e8",
+      "bytes": 157795,
       "width": 960,
       "height": 2340
     },
@@ -2385,8 +2529,8 @@
       "file": "home_letter_dark_320x2.png",
       "state": "L1",
       "test": "L1 Home with the pig's letter about September (320 dp, text ×2, dark)",
-      "sha256": "73bc5279403252c74b0dd067f7b397ad57d59bb0d85af4723c9bc4911867f331",
-      "bytes": 159506,
+      "sha256": "f8e6d5025a9f8715f91dac293b72965cb77df2283f0a8940a308fa601ae50d13",
+      "bytes": 158570,
       "width": 960,
       "height": 2340
     },
@@ -2394,8 +2538,8 @@
       "file": "home_letter_light_320x2.png",
       "state": "L1",
       "test": "L1 Home with the pig's letter about September (320 dp, text ×2, light)",
-      "sha256": "66b6ce6e2ac8aa676fa232e8a19610116065523a9a2f29028d49abb44674ab55",
-      "bytes": 159804,
+      "sha256": "2b1acff034221a37ce55e58f79e1c1368acfce5f28ad6331e86f9a07cf3a689f",
+      "bytes": 158851,
       "width": 960,
       "height": 2340
     },
@@ -2493,8 +2637,8 @@
       "file": "home_offer-rest_dark_360x1.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (360 dp, text ×1, dark)",
-      "sha256": "5f7509601a3b1f456ab74ed4a65eb01b3fbb11d76c60e5b958c53cafe7c55c17",
-      "bytes": 172855,
+      "sha256": "c66a0cac1c49be78c54fa508b7361be0e4dee12a814728a34d8f1cc496b69029",
+      "bytes": 177228,
       "width": 1080,
       "height": 2340
     },
@@ -2502,8 +2646,8 @@
       "file": "home_offer-rest_light_360x1.png",
       "state": "H2",
       "test": "H2 Home full: a plan, the offer, a long goal, large amounts (360 dp, text ×1, light)",
-      "sha256": "aae21bb9bfe72bfce64f6400988bc1dcf07c6d2a1404d82b4e3ab82819768580",
-      "bytes": 173829,
+      "sha256": "643a5ae4f49b8915a9dff2ca8755a5ea57ba9da407770a8ec5a6209eb1ec8d88",
+      "bytes": 178340,
       "width": 1080,
       "height": 2340
     },
@@ -2601,8 +2745,8 @@
       "file": "home_reached_dark_320x2.png",
       "state": "H4",
       "test": "H4/H5 Home after a goal was reached: \"Reached:\" and the longest line (320 dp, text ×2, dark)",
-      "sha256": "8f0519ece99cb470036f54f503a524e3b4a95bb1516db9028affacdb4f9460ca",
-      "bytes": 161078,
+      "sha256": "538e816eaa4c09f53637a96db508578558c4feb102673f0314f4dafd8429af16",
+      "bytes": 159577,
       "width": 960,
       "height": 2340
     },
@@ -2610,8 +2754,8 @@
       "file": "home_reached_light_320x2.png",
       "state": "H4",
       "test": "H4/H5 Home after a goal was reached: \"Reached:\" and the longest line (320 dp, text ×2, light)",
-      "sha256": "e21df566e14f0911c12e959a861f67bab2f300a157e4bb2f46f98138b74c16d6",
-      "bytes": 161097,
+      "sha256": "f90461be1d27a9eb1e5a47f02fcfe9bbb8fde1e418d8b0facc0652338fa140c8",
+      "bytes": 159779,
       "width": 960,
       "height": 2340
     },
@@ -2655,8 +2799,8 @@
       "file": "home_repeats_dark_320x2.png",
       "state": "RP7",
       "test": "RP7 Home: what repeats added, 3 and \"and 1 more\" (320 dp, text ×2, dark)",
-      "sha256": "80fe6ff0b11fcafedd95cd0e9f93f94ad5e0f37657574f0672f60fbb6499466d",
-      "bytes": 158064,
+      "sha256": "02740686a1740d88f488329fe270775fb5927c7af608b1f33737e97d032746c6",
+      "bytes": 157303,
       "width": 960,
       "height": 2340
     },
@@ -2664,8 +2808,8 @@
       "file": "home_repeats_light_320x2.png",
       "state": "RP7",
       "test": "RP7 Home: what repeats added, 3 and \"and 1 more\" (320 dp, text ×2, light)",
-      "sha256": "7b55a4aea8064674148132b9251d291161337d9e21cd5bbc77985ae48a20f00c",
-      "bytes": 158609,
+      "sha256": "21a1d2638d86edb6d8b7e3b23861031777a3ba431a12d78474555516a1f01627",
+      "bytes": 157760,
       "width": 960,
       "height": 2340
     },
@@ -2727,8 +2871,8 @@
       "file": "home_sleepy_dark_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig sleepy (contract C6) (320 dp, text ×2, dark)",
-      "sha256": "73bc5279403252c74b0dd067f7b397ad57d59bb0d85af4723c9bc4911867f331",
-      "bytes": 159506,
+      "sha256": "f8e6d5025a9f8715f91dac293b72965cb77df2283f0a8940a308fa601ae50d13",
+      "bytes": 158570,
       "width": 960,
       "height": 2340
     },
@@ -2736,8 +2880,8 @@
       "file": "home_sleepy_light_320x2.png",
       "state": "H5",
       "test": "H5 Home with the pig sleepy (contract C6) (320 dp, text ×2, light)",
-      "sha256": "66b6ce6e2ac8aa676fa232e8a19610116065523a9a2f29028d49abb44674ab55",
-      "bytes": 159804,
+      "sha256": "2b1acff034221a37ce55e58f79e1c1368acfce5f28ad6331e86f9a07cf3a689f",
+      "bytes": 158851,
       "width": 960,
       "height": 2340
     },
@@ -2988,8 +3132,8 @@
       "file": "home_yesterday_dark_320x2.png",
       "state": "H12",
       "test": "H12 Home asks how yesterday felt (320 dp, text ×2, dark)",
-      "sha256": "80fe6ff0b11fcafedd95cd0e9f93f94ad5e0f37657574f0672f60fbb6499466d",
-      "bytes": 158064,
+      "sha256": "02740686a1740d88f488329fe270775fb5927c7af608b1f33737e97d032746c6",
+      "bytes": 157303,
       "width": 960,
       "height": 2340
     },
@@ -2997,8 +3141,8 @@
       "file": "home_yesterday_light_320x2.png",
       "state": "H12",
       "test": "H12 Home asks how yesterday felt (320 dp, text ×2, light)",
-      "sha256": "7b55a4aea8064674148132b9251d291161337d9e21cd5bbc77985ae48a20f00c",
-      "bytes": 158609,
+      "sha256": "21a1d2638d86edb6d8b7e3b23861031777a3ba431a12d78474555516a1f01627",
+      "bytes": 157760,
       "width": 960,
       "height": 2340
     },
