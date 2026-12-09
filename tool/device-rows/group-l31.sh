@@ -22,12 +22,15 @@ A shell wm density reset
 W=$(A shell wm size | tr -d '\r' | sed -n 's/^Physical size: \([0-9]*\)x[0-9]*$/\1/p' | tail -1)
 case "$W" in ''|*[!0-9]*) row L31-1 FAIL "setup: no screen width from wm size"; exit 1;; esac
 D=$(( W * 160 / 320 ))
+
+# The fresh start at the normal size (at 320 dp and x2, onboarding's Start sits below the
+# fold and the launch check can't see it); then 320 dp and x2 with Home up, as group-146
+# and group-150 (FS-6) switch them with the app open.
+if ! MF_NAME=l31-home mf flows/pb1/150s_home.yaml; then row L31-1 FAIL "flow 150s (the fresh start to Home)"; exit 1; fi
 A shell wm density "$D"
 A shell settings put system font_scale 2.0
 sleep 3
 echo "$(stamp) width ${W} px, density $D (320 dp wide), font scale $(A shell settings get system font_scale | tr -d '\r'), wm density: $(A shell wm density | tr -d '\r' | tr '\n' ' ')"
-
-if ! MF_NAME=l31-home mf flows/pb1/150s_home.yaml; then row L31-1 FAIL "flow 150s (the fresh start to Home)"; exit 1; fi
 if ! mf flows/pb1/l31_offer_rest.yaml; then row L31-1 FAIL "flow l31_offer_rest (the first spend, the snack gone; the step is in its log)"; exit 1; fi
 
 X="$OUT/l31-ui.xml"
