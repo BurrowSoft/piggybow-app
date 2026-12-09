@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - Me > Reminders after three Not todays: off, and it turns on (Allow); the time row shows (shot nt-me-on)"
+tags: [nt]
+# Notifications were left unset at the start, so turning it on asks: Allow.
+---
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-reminder }
+- assertVisible:
+    id: me-reminder
+    checked: false
+- takeScreenshot: nt-me-off
+- tapOn:
+    id: me-reminder
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: me-reminder
+      checked: true
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-reminder-time }
+- assertVisible:
+    id: me-reminder-time
+    text: ".*8:00.PM.*"
+- assertNotVisible: ".*Notifications are off for Piggybow.*"
+- takeScreenshot: nt-me-on

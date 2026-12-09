@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - a relaunch (journal kept) on a later day: the offer is back (shot nt-back-TAG)"
+tags: [nt]
+---
+- runFlow: 137a_relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-reminder-later
+    timeout: 15000
+- assertVisible:
+    id: home-reminder-yes
+- takeScreenshot: nt-back-${TAG}

@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - a fresh start keeping the per-app language the script set (after pm clear); the offer"
+tags: [nt]
+# env: TAG
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- runFlow:
+    file: nt_offer.yaml
+    env: { TAG: "${TAG}" }

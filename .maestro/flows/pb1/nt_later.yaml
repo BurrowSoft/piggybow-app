@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - Not today (the x) on Home's reminder offer: the card goes, no permission asked (shot nt-later-TAG)"
+tags: [nt]
+# env: TAG. Home with the offer showing (asserted first: the positive control
+# for the absent checks after it).
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-reminder-later }
+- assertVisible:
+    id: home-reminder-yes
+- tapOn:
+    id: home-reminder-later
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: "Allow"           # nothing asked: no permission dialog
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-reminder-yes, ANCHOR: home-screen }
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-reminder-later, ANCHOR: home-screen }
+- scrollUntilVisible:
+    element:
+      id: home-pig
+    direction: UP
+    timeout: 10000
+- takeScreenshot: nt-later-${TAG}

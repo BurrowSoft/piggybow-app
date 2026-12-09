@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - a relaunch (journal kept): the offer stays away (shot nt-gone-TAG)"
+tags: [nt]
+---
+- runFlow: 137a_relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-reminder-yes, ANCHOR: home-screen }
+- runFlow:
+    file: ../../subflows/absent.yaml
+    env: { ID: home-reminder-later, ANCHOR: home-screen }
+- takeScreenshot: nt-gone-${TAG}

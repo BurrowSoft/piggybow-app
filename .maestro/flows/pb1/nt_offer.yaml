@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - from a fresh Home, a first spend; Home's reminder offer with its Not today icon (shot nt-offer-TAG)"
+tags: [nt]
+# env: TAG. Run from nt_start.yaml / nt_start_kept.yaml. Ids only, so it runs in any language.
+---
+- runFlow: ../../subflows/to_home.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-add
+    timeout: 10000
+- runFlow: ../../subflows/add_first_spend.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-reminder-later
+    timeout: 10000
+- assertVisible:
+    id: home-reminder-yes
+- scrollUntilVisible:
+    element:
+      id: home-reminder-later
+    direction: UP
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: nt-offer-${TAG}

@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - a fresh start, notifications unset (so a permission ask would show, and Me can turn the reminder on); the offer (en)"
+tags: [nt]
+# env: TAG. clearState drops a per-app language: the device's own (en-US) is used.
+---
+- runFlow: ../../subflows/fresh_launch_notif_unset.yaml
+- runFlow:
+    file: nt_offer.yaml
+    env: { TAG: "${TAG}" }

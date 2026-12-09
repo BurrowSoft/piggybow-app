@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "NT (PR 283) - after a size change, the offer's x back in view (for group-nt's es dump)"
+tags: [nt]
+---
+- scrollUntilVisible:
+    element:
+      id: home-reminder-later
+    direction: UP
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
