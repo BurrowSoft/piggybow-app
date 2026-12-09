@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+name: "L31 - No thanks answers the reminder offer; the offer goes (shot l31-answered)"
+tags: [l31]
+# Run by group-l31.sh on Home with the offer showing, after its 360 dp dump.
+# No permission prompt: No thanks doesn't ask for notifications.
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-reminder-no }
+- tapOn:
+    id: home-reminder-no
+- extendedWaitUntil:
+    notVisible:
+      id: home-reminder-yes
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home-pig
+    direction: UP
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: l31-answered
