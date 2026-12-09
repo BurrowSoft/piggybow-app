@@ -93,6 +93,29 @@ void main() {
       expect(amountText(tester), '', reason: "the shortcut's Add has no amount");
     });
 
+    testWidgets('asked with the app in the background: nothing until it is back in front, then the sheet', (
+      tester,
+    ) async {
+      final app = german();
+      await app.pump(tester);
+      await tester.tapId('tab-me');
+      tester.expectScreen('me-screen');
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      app.launchActions.useVoice('12,50');
+      await tester.pumpAndSettle();
+      expect(find.byType(EntrySheet), findsNothing, reason: 'nothing opens in the background');
+      tester.expectScreen('me-screen');
+      for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(EntrySheet), findsOneWidget);
+      expect(sheetStart(tester), EntryType.spent);
+      expect(amountText(tester), '12,50');
+    });
+
     testWidgets('with the lock on: the lock screen first, then the sheet with the amount', (tester) async {
       tester.view.devicePixelRatio = 3;
       tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
@@ -134,13 +157,49 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel(settingsChannel);
 
-    void answer(String? action, String? amount) {
+    void answer(String? action, String? amount, {int? askedAt}) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == takeLaunchActionMethod) return action;
         if (call.method == takeLaunchAmountMethod) return amount;
+        if (call.method == takeLaunchAskedAtMethod) return askedAt;
         return null;
       });
     }
+
+    test("voice: an Add older than voiceAddFreshFor opens nothing, amount and all; up to it, as before", () async {
+      final asked = DateTime.utc(2026, 12, 9, 8);
+      for (final (waited, opens) in [
+        (Duration.zero, true),
+        (voiceAddFreshFor, true),
+        (voiceAddFreshFor + const Duration(milliseconds: 1), false),
+        (const Duration(hours: 5), false),
+      ]) {
+        answer(voiceAddSpendAction, '12,50', askedAt: asked.millisecondsSinceEpoch);
+        final actions = PlatformLaunchActions(phoneNow: () => asked.add(waited));
+        await actions.listen();
+        expect(actions.addSpendPending.value, isTrue, reason: '$waited');
+        expect(actions.takeAddSpend(), opens, reason: '$waited');
+        expect(actions.addSpendPending.value, isFalse, reason: '$waited: answered either way');
+        expect(actions.takeAddSpendAmount(), opens ? '12,50' : isNull, reason: '$waited');
+      }
+    });
+
+    test("no time from the phone (an older build), and every Add but Siri's: no age, as before", () async {
+      final muchLater = DateTime.utc(2030);
+      answer(voiceAddSpendAction, '12,50');
+      final older = PlatformLaunchActions(phoneNow: () => muchLater);
+      await older.listen();
+      expect(older.takeAddSpend(), isTrue);
+      for (final action in [addSpendAction, widgetAddSpendAction]) {
+        answer(action, null, askedAt: 0);
+        final other = PlatformLaunchActions(phoneNow: () => muchLater);
+        await other.listen();
+        expect(other.takeAddSpend(), isTrue, reason: action);
+      }
+      final reminder = PlatformLaunchActions(phoneNow: () => muchLater);
+      reminder.askAddSpend();
+      expect(reminder.takeAddSpend(), isTrue);
+    });
 
     tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
 
@@ -190,6 +249,21 @@ void main() {
       expect(delegate, contains('"$takeLaunchActionMethod"'));
       expect(delegate, contains('"$takeLaunchAmountMethod"'));
       expect(delegate, contains('"$launchActionMethod"'));
+    });
+
+    test("Siri's Add carries when it was asked, stamped before Flutter hears of it and taken once", () {
+      final swift = read(intent);
+      final delegate = read('ios/Runner/AppDelegate.swift');
+      expect(delegate, contains('"$takeLaunchAskedAtMethod"'));
+      expect(delegate, contains('result(LaunchAction.takeAskedAt())'));
+      final askBody = RegExp(r'static func ask\(_ action: String, amount: String\?\) \{[\s\S]*?\n  \}');
+      final ask = askBody.firstMatch(swift)![0]!;
+      const stamp = 'askedAt = Int64(Date().timeIntervalSince1970 * 1000)';
+      expect(ask, contains(stamp));
+      expect(ask.indexOf(stamp), lessThan(ask.indexOf('onAsk?()')));
+      final takeBody = RegExp(r'static func takeAskedAt\(\) -> Int64\? \{[\s\S]*?\n  \}');
+      final take = takeBody.firstMatch(swift)![0]!;
+      expect(take, contains('askedAt = nil'));
     });
 
     test('one parameter, the amount as said (text), and nothing else handed over; the phone unlocked first', () {
