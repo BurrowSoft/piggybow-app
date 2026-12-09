@@ -89,6 +89,7 @@ Future<void> expectGolden(
   required int width,
   required int textScale,
   bool keyboardFocus = false,
+  bool settle = true,
 }) async {
   final name = goldenName(
     screen: screen,
@@ -131,7 +132,13 @@ Future<void> expectGolden(
       ? FocusHighlightStrategy.alwaysTraditional
       : FocusHighlightStrategy.alwaysTouch;
   addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
-  await tester.pumpAndSettle();
+  // [settle] false: a screen with a spinner never settles; one frame, at
+  // the test's fake time, is the same frame every run.
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   final comparator = goldenFileComparator;
   if (comparator is! LocalFileComparator) {
     throw StateError(

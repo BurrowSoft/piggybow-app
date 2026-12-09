@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
+import 'package:piggybow/features/me/delete_dialogs.dart' show deletingShowsAfter;
 import 'package:piggybow/pig/pig_mood.dart' show HappyPick;
 
 import '../app_lock_test.dart' show FakeBiometrics;
@@ -209,7 +210,9 @@ void main() {
       // erased, so the dialog shows in the appearance chosen.
       await tester.runAsync(app.journal.close);
       await tester.tapId('me-delete');
-      await tester.tapId('me-delete-confirm');
+      // A plain tap: past a moment the wipe's spinner turns, so it never settles.
+      await tester.tap(byId('me-delete-confirm'));
+      await tester.pump();
       // Real time between frames, for any real file calls of the wipe.
       final title = find.text('Not everything was erased');
       for (var i = 0; i < 40 && title.evaluate().isEmpty; i++) {
@@ -228,6 +231,37 @@ void main() {
         state: 'delete-failed',
         stateId: 'M9',
       );
+    });
+
+    testWidgets('M11 "Deleting everything…" while it runs ($c)', (tester) async {
+      await open(tester, c);
+      await tester.tapId('me-delete');
+      // Tapped, not settled: the wipe waits on the journal's real files,
+      // so it's still running at the frame the golden takes.
+      await tester.tap(byId('me-delete-confirm'));
+      await tester.pump();
+      await tester.pump(deletingShowsAfter + const Duration(milliseconds: 100));
+      expect(byId('me-delete-deleting'), findsOneWidget);
+      // The spinner a little way round, not its first frame (a dot).
+      await tester.pump(const Duration(milliseconds: 400));
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'me',
+        state: 'deleting',
+        stateId: 'M11',
+        settle: false,
+      );
+      // Then the wipe ends, with real time for its files (here a step fails:
+      // no path_provider, so "Not everything was erased"); either way the
+      // spinner is gone.
+      for (var i = 0; i < 40 && byId('me-delete-deleting').evaluate().isNotEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(byId('me-delete-deleting'), findsNothing);
     });
 
     testWidgets('M10 the App lock row after a restore ($c)', (tester) async {
