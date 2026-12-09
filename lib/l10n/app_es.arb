@@ -131,6 +131,8 @@
   "addGoesTo": "Va para {goalName}",
   "addNoGoal": "Aún no hay meta. Aun así, cuenta como ahorro.",
   "addSubmit": "Agregar",
+  "addWaitInstead": "Mejor esperar un día",
+  "addWaitInsteadDone": "En tu lista de espera. Pregunta mañana.",
   "addedSnack": "Agregado",
   "addedSnackLead": "Agregado.",
   "addedRoundUp": "¿Redondear y ahorrar {amount} para {goalName}?",

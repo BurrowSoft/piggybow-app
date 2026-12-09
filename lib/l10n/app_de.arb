@@ -134,6 +134,8 @@
   "addGoesTo": "Für {goalName}",
   "addNoGoal": "Noch kein Ziel. Es zählt trotzdem als gespart.",
   "addSubmit": "Hinzufügen",
+  "addWaitInstead": "Lieber einen Tag warten",
+  "addWaitInsteadDone": "Auf deiner Warteliste. Fragt morgen.",
   "addedSnack": "Hinzugefügt",
   "addedSnackLead": "Hinzugefügt.",
   "addedRoundUp": "Aufrunden und {amount} für {goalName} sparen?",

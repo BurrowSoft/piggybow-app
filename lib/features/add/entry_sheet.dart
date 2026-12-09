@@ -38,6 +38,7 @@ import '../../router.dart';
 import '../../session/session_scope.dart';
 import '../../summary/noted_days.dart';
 import '../../theme/theme.dart';
+import '../../wants/want.dart';
 import '../currency/currency_picker.dart';
 import '../plus/plus_screen.dart';
 import '../repeat/repeat_choice.dart';
@@ -134,6 +135,16 @@ Future<bool> showEntrySheet(
     );
     return true;
   }
+  if (result is _WaitedInstead) {
+    sayWaitedInstead(
+      services,
+      result.want,
+      messenger: messenger,
+      l10n: l10n,
+      focusAfter: ActionSnackFocus(back: back),
+    );
+    return true;
+  }
   if (result is _Added && editing == null) {
     // Nothing when the want went or was answered meanwhile (wantAdded).
     if (wantId != null) {
@@ -177,6 +188,52 @@ class _Added {
   const _Added(this.entry);
 
   final Entry entry;
+}
+
+/// What the Add sheet answers after "Wait a day instead": the want it put
+/// on the wait list, nothing in the journal.
+class _WaitedInstead {
+  const _WaitedInstead(this.want);
+
+  final Want want;
+}
+
+/// "On your wait list. Asks tomorrow.", with Undo, which takes the want
+/// off the list again (and nothing else: the sheet stays closed).
+void sayWaitedInstead(
+  AppServices services,
+  Want want, {
+  required ScaffoldMessengerState? messenger,
+  required AppLocalizations l10n,
+  ActionSnackFocus focusAfter = const ActionSnackFocus(),
+}) {
+  final shown = messenger;
+  if (shown == null || !shown.mounted) return;
+  unawaited(
+    showActionSnack(
+      shown,
+      key: ValueKey('want-waited-${want.id}'),
+      lines: [l10n.addWaitInsteadDone],
+      action: l10n.undo,
+      actionId: 'add-wait-undo',
+      onAction: () => services.journal.removeWant(want.id),
+      focusAfter: focusAfter,
+    ),
+  );
+}
+
+/// The wait list's name for a spend sent there from the Add sheet: its
+/// note, else its category's name. Line breaks become spaces and runs of
+/// spaces one; over [Want.nameMax] characters (as the person sees them) it
+/// keeps one fewer and ends with "…". Null when there is no name.
+String? waitNameFor(String note, String? category) {
+  String clean(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  var name = clean(note);
+  if (name.isEmpty) name = clean(category ?? '');
+  if (name.isEmpty) return null;
+  final chars = name.characters;
+  if (chars.length <= Want.nameMax) return name;
+  return '${chars.take(Want.nameMax - 1).toString().trimRight()}…';
 }
 
 /// Entry sheets up now: a reminder tapped while one is opens no other.
@@ -336,6 +393,65 @@ class _EntrySheetState extends State<EntrySheet> {
   bool _lockedOut = false;
 
   bool get _editing => widget.editing != null;
+
+  /// "Wait a day instead" is offered: a new spend, not one answering a
+  /// want ("Yes, add it"), and not a repeat (a repeat isn't a want).
+  bool get _waitOffered =>
+      !_editing &&
+      widget.wantId == null &&
+      _type == EntryType.spent &&
+      _repeat == RepeatChoice.none;
+
+  /// The want's name: the note, else the picked category's name.
+  String? _waitName(AppLocalizations l10n) {
+    final id = _category?.id ?? _custom;
+    final byId = {for (final c in _customs) c.id: c};
+    return waitNameFor(
+      _note.text,
+      id == null ? null : categoryName(l10n, id, byId),
+    );
+  }
+
+  /// "Wait a day instead" can be used: a name, an amount that's empty or
+  /// one Add takes, and an amount above 0 or a note.
+  bool _waitReady(AppLocalizations l10n) {
+    if (_busy || _currency == null || _home == null) return false;
+    if (_waitName(l10n) == null) return false;
+    final typed = _amount.text.trim().isNotEmpty;
+    if (typed && _parsed?.problem != null) return false;
+    return typed || _note.text.trim().isNotEmpty;
+  }
+
+  /// On the wait list for a day instead: the want is added (its amount only
+  /// in the home currency, never converted), nothing goes in the journal,
+  /// and the sheet closes; "On your wait list" shows with Undo.
+  Future<void> _waitInstead() async {
+    final l10n = AppLocalizations.of(context);
+    final home = _home;
+    final name = _waitName(l10n);
+    if (!_waitReady(l10n) || home == null || name == null) return;
+    final typed = _amount.text.trim().isNotEmpty;
+    final minor = typed && _currency == home ? _parsed?.minor : null;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final services = context.services;
+    final Want want;
+    try {
+      want = await services.journal.addWant(
+        name: name,
+        amountMinor: minor,
+        currency: home,
+        waitDays: 1,
+        today: services.localDay.todayWire,
+      );
+    } on Object catch (error, stack) {
+      _storeFailed(error, stack);
+      return;
+    }
+    if (mounted) Navigator.of(context).pop(_WaitedInstead(want));
+  }
 
   String get _locale => context.readSession.device.localeName;
 
@@ -1687,16 +1803,34 @@ class _EntrySheetState extends State<EntrySheet> {
                           ),
                         ],
                       )
-                    : SizedBox(
-                        width: double.infinity,
-                        child: TestId(
-                          'add-submit',
-                          button: true,
-                          child: FilledButton(
-                            onPressed: _busy ? null : _submit,
-                            child: ButtonLabel(l10n.addSubmit),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TestId(
+                            'add-submit',
+                            button: true,
+                            child: FilledButton(
+                              onPressed: _busy ? null : _submit,
+                              child: ButtonLabel(l10n.addSubmit),
+                            ),
                           ),
-                        ),
+                          // A quieter way out for a new spend: on the wait
+                          // list instead. Off (heard as unavailable, no tap)
+                          // until there's a name and an amount or a note.
+                          if (_waitOffered) ...[
+                            const SizedBox(height: 4),
+                            TestId(
+                              'add-wait-instead',
+                              button: true,
+                              child: TextButton(
+                                onPressed:
+                                    _waitReady(l10n) ? _waitInstead : null,
+                                child: ButtonLabel(l10n.addWaitInstead),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
               ),
             ),
