@@ -18,6 +18,8 @@
 #         doesn't come back
 #   WD-6  a 45-character note with an emoji at 38: the name is 39 characters
 #         plus "…", the emoji whole (counted as characters, not code units)
+#   WD-8  the snack by touch, timed: closes by itself in about 8 s (or the phone's
+#         longer "Time to take action"); the phone's accessibility state logged
 #   WD-7  hidden: on Saved; with Repeat on; on an entry's edit sheet; and
 #         opened from Home's "Yes, add it" (the next day) - each with an
 #         amount set, and each looked for down the whole form (absent.yaml)
@@ -30,7 +32,7 @@ cleanup(){ RC=$?
   A shell settings put global auto_time 1 >/dev/null 2>&1
   A shell settings put global auto_time_zone 1 >/dev/null 2>&1
   echo "$(stamp) END: $PASSES pass, $FAILS fail"
-  rows_exit_want 7   # WD-1..WD-7
+  rows_exit_want 8   # WD-1..WD-8
 }
 trap cleanup EXIT
 install_verify || exit $?
@@ -77,7 +79,7 @@ PY
 jr(){ journal_all "$1" >/dev/null || echo "$(stamp) journal $1: not read"; }
 
 if ! MF_NAME=wd-home mf flows/pb1/150s_home.yaml; then
-  for r in WD-1 WD-3 WD-2 WD-4 WD-5 WD-6 WD-7; do row $r FAIL "flow 150s (a fresh start to Home)"; done; exit 1; fi
+  for r in WD-1 WD-3 WD-2 WD-4 WD-5 WD-6 WD-8 WD-7; do row $r FAIL "flow 150s (a fresh start to Home)"; done; exit 1; fi
 jr wd0
 
 # WD-1, then WD-3 on the same sheet
@@ -140,6 +142,44 @@ if MF_NAME=wd6-open mf flows/pb1/wd_open.yaml && MF_NAME=wd6-a mf flows/pb1/wd_a
   case "$R" in OK*) row WD-6 PASS "a 45-character note (an emoji at 38): the name is 39 characters and '…', the emoji whole: $R";; *) row WD-6 FAIL "want the name '$CUT': $R";; esac
 else row WD-6 FAIL "flows wd_open/wd_amount/wd_cat/wd_note/wd_tap (the step is in their logs)"; fi
 
+# WD-8: the snack's own close by touch, timed, with the "Added" snack (Add's Undo, the
+# same showActionSnack) as the control in the same run. The phone's side, read verbatim:
+# a screen reader (touch exploration, a service) keeps both by design, and so does a longer
+# "Time to take action" (accessibility_interactive_ui_timeout_ms: the longer of 8 s and that).
+a11y(){ echo "accessibility_interactive_ui_timeout_ms=$(A shell settings get secure accessibility_interactive_ui_timeout_ms | tr -d '\r') touch_exploration_enabled=$(A shell settings get secure touch_exploration_enabled | tr -d '\r') enabled_accessibility_services=$(A shell settings get secure enabled_accessibility_services | tr -d '\r') (accessibility_enabled=$(A shell settings get secure accessibility_enabled | tr -d '\r'))"; }
+AX=$(a11y); echo "$(stamp) WD-8 phone before: $AX"
+TO=$(echo "$AX" | sed -n 's/^accessibility_interactive_ui_timeout_ms=\([0-9]*\) .*/\1/p'); WANT=8
+[ -n "$TO" ] && [ "$TO" -gt 8000 ] 2>/dev/null && WANT=$(( (TO + 999) / 1000 ))
+# time_snack <tag> <ERE in the dump>: seconds from now until no node matches (empty: still up at 30 s)
+time_snack(){
+  local t0 n=0 x="$OUT/$1.xml"; t0=$(date +%s)
+  while [ $(( $(date +%s) - t0 )) -lt 30 ]; do n=$((n + 1)); rm -f "$x"
+    A shell uiautomator dump /sdcard/wd8.xml >/dev/null 2>&1; A pull /sdcard/wd8.xml "$x" >/dev/null 2>&1; A shell rm -f /sdcard/wd8.xml
+    grep -qE "$2" "$x" 2>/dev/null || { echo "$(( $(date +%s) - t0 ))"; return; }; done; echo ""; }
+WS=""; AS=""; WOK=""; AOK=""
+# the wait snack: wd_tap ends once it's seen (the tap, a touch, a second or two before)
+if MF_NAME=wd8-open mf flows/pb1/wd_open.yaml && MF_NAME=wd8-a mf flows/pb1/wd_amount.yaml -e AMOUNT=8 \
+   && MF_NAME=wd8-c mf flows/pb1/wd_cat.yaml -e CAT=food \
+   && MF_NAME=wd8-n mf flows/pb1/wd_note.yaml -e NOTE=Timed -e "EXPECT=.*Timed.*" && MF_NAME=wd8-tap mf flows/pb1/wd_tap.yaml -e TAG=timed; then
+  WOK=1; WS=$(time_snack wd8-wait "On your wait list")
+fi
+# the control: a plain Add (the "Added" snack with Undo); wd_submit ends once the sheet is gone
+if MF_NAME=wd8-ctl-open mf flows/pb1/wd_open.yaml && MF_NAME=wd8-ctl-a mf flows/pb1/wd_amount.yaml -e AMOUNT=6 \
+   && MF_NAME=wd8-ctl-c mf flows/pb1/wd_cat.yaml -e CAT=food && MF_NAME=wd8-ctl-add mf flows/pb1/wd_submit.yaml; then
+  AOK=1; AS=$(time_snack wd8-added '"Added(\.[^"]*)?"')
+fi
+AX2=$(a11y); echo "$(stamp) WD-8 wait snack: ${WS:-still up at 30}s; Added snack: ${AS:-still up at 30}s; phone after: $AX2"
+up(){ [ -z "$1" ] || [ "$1" -gt $((WANT + 5)) ]; }
+A11Y_ON=""; case "$AX" in *"touch_exploration_enabled=1"*) A11Y_ON=1;; esac
+case "$AX" in *"enabled_accessibility_services=null "*|*"enabled_accessibility_services= "*) ;; *) A11Y_ON=1;; esac
+[ "$WANT" -gt 8 ] && A11Y_ON=1
+EV="wait snack ${WS:-still up at 30} s, Added snack ${AS:-still up at 30} s (want about ${WANT} s by touch; each from the flow's end, the tap a second or two before); phone: $AX"
+if [ -z "$WOK" ] || [ -z "$AOK" ]; then row WD-8 FAIL "flows wd8-* or wd8-ctl-* (the step is in their logs); $EV"
+elif ! up "$WS" && ! up "$AS"; then row WD-8 PASS "both close by themselves by touch: $EV"
+elif up "$WS" && ! up "$AS"; then row WD-8 FAIL "only the wait snack stays (the Added control closes): a finding on this head; $EV"
+elif [ -n "$A11Y_ON" ]; then row WD-8 FAIL "both stay, and the phone's accessibility side explains it (harness, not the app); $EV"
+else row WD-8 FAIL "both stay with the phone's accessibility settings off: app-wide, not this PR's (the 8 s close by touch); $EV"; fi
+
 # WD-7: hidden
 H=""; E=""
 if MF_NAME=wd7s-open mf flows/pb1/wd_open.yaml && MF_NAME=wd7s-seg mf flows/pb1/wd_saved.yaml && MF_NAME=wd7s-a mf flows/pb1/wd_amount.yaml -e AMOUNT=5 \
@@ -174,7 +214,7 @@ else
 A shell settings put global auto_time 0; A shell settings put global auto_time_zone 0
 A shell date "${NEXT:0:4}1200${NEXT:4:4}.00" >/dev/null; A shell am force-stop "$P"; sleep 20
 echo "$(stamp) device now: local $(A shell date '+%Y-%m-%d %H:%M %Z' | tr -d '\r') (UTC $(A shell date -u '+%Y-%m-%d %H:%M' | tr -d '\r')); due_on wanted: ${NEXT:4:4}-${NEXT:0:2}-${NEXT:2:2}"
-WANTS="(Food & drinks|Concert tickets|Paris|xxx)"
+WANTS="(Food & drinks|Concert tickets|Paris|xxx|Timed)"
 if MF_NAME=wd7y-relaunch mf flows/pb1/137a_relaunch.yaml && MF_NAME=wd7y-card mf flows/pb1/165h_home_card.yaml -e "NAME=$WANTS" \
    && MF_NAME=wd7y-yes mf flows/pb1/wd_yes.yaml -e "AMOUNT=" && MF_NAME=wd7y mf flows/pb1/wd_hidden.yaml -e TAG=yes -e ANCHOR=add-submit; then H="$H Yes, add it (the next day);"; else E="$E Yes, add it (flows wd7y-*);"; fi
 fi
