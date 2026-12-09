@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+name: "L72 WD - on the Add sheet (Spent), the amount 20 in EUR at 1.10 (home USD)"
+tags: [l72]   # only via group-l72.sh, after wd_open
+---
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "20", EXPECT: ".*20.*" }
+- tapOn:
+    id: add-currency
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: currency-EUR }
+- tapOn:
+    id: currency-EUR
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-rate, TEXT: "1.10", EXPECT: ".*1\\.10?.*" }
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: add-currency
+    text: "(?s).*EUR.*"

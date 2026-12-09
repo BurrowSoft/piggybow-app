@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+name: "L72 WD - Wait a day instead, then Undo on its snack: the snack goes, the sheet doesn't come back (shot wd-undone)"
+tags: [l72]   # only via group-l72.sh
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-wait-instead }
+- tapOn:
+    id: add-wait-instead
+- extendedWaitUntil:
+    visible:
+      id: add-wait-undo
+    timeout: 5000
+- tapOn:
+    id: add-wait-undo
+- extendedWaitUntil:
+    notVisible: "(?s).*On your wait list.*"
+    timeout: 5000
+- assertNotVisible:
+    id: add-submit
+- assertVisible:
+    id: "home-add|tl-add"
+- takeScreenshot: wd-undone

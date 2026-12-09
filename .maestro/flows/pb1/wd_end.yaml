@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "L72 WD - the Add sheet scrolled to its last row, Wait a day instead (shot wd-TAG; the script reads its node)"
+tags: [l72]   # only via group-l72.sh; env TAG
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-wait-instead }
+- assertVisible:
+    id: add-wait-instead
+    text: "(?s).*Wait a day instead.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: wd-${TAG}

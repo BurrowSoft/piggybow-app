@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "L72 WD - Timeline, the entry NAME opened: its edit sheet"
+tags: [l72]   # only via group-l72.sh; env NAME (a regex for the row)
+---
+- tapOn:
+    id: tab-timeline
+- extendedWaitUntil:
+    visible:
+      id: "tl-row-.*"
+      text: "(?s).*${NAME}.*"
+    timeout: 10000
+- tapOn:
+    id: "tl-row-.*"
+    text: "(?s).*${NAME}.*"
+- extendedWaitUntil:
+    visible:
+      id: add-submit
+    timeout: 10000

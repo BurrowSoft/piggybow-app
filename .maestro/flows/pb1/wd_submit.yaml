@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "L72 WD - the Add sheet saved with Add (an ordinary entry, for the edit case)"
+tags: [l72]   # only via group-l72.sh
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-submit }
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: "home-add|tl-add"
+    timeout: 10000

@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+name: "L72 WD - Home's Still want it? card for NAME: Yes, add it opens the Add sheet with the want's amount AMOUNT"
+tags: [l72]   # only via group-l72.sh, the next day (165h first); env NAME, AMOUNT
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: home-want-yes }
+- tapOn:
+    id: home-want-yes
+- extendedWaitUntil:
+    visible:
+      id: add-amount
+      text: "(?s).*${AMOUNT}.*"
+    timeout: 10000

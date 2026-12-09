@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+name: "L72 WD - the Add sheet switched to Saved"
+tags: [l72]   # only via group-l72.sh, after wd_open
+---
+- tapOn:
+    id: add-seg-saved
+- waitForAnimationToEnd:
+    timeout: 2000

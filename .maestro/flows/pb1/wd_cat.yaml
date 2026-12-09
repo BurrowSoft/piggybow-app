@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: "L72 WD - the Add sheet's category CAT picked"
+tags: [l72]   # only via group-l72.sh; env CAT
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "add-cat-${CAT}" }
+- tapOn:
+    id: add-cat-${CAT}
+- waitForAnimationToEnd:
+    timeout: 2000

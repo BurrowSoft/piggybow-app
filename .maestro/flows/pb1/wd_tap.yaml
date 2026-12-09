@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "L72 WD - Wait a day instead tapped: the sheet closes, the snack 'On your wait list. I'll ask you tomorrow.' with Undo (shot wd-snack-TAG)"
+tags: [l72]   # only via group-l72.sh; env TAG
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-wait-instead }
+- tapOn:
+    id: add-wait-instead
+- extendedWaitUntil:
+    visible: "(?s).*On your wait list\\. I'll ask you tomorrow\\..*"
+    timeout: 5000
+- assertVisible:
+    id: add-wait-undo
+- assertNotVisible:
+    id: add-submit
+- takeScreenshot: wd-snack-${TAG}

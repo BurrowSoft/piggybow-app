@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+name: "L72 WD - on the Add sheet, Repeat set to every week (the row reads 'Every week on …')"
+tags: [l72]   # only via group-l72.sh, with an amount and a category already set (as 88a)
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-repeat }
+- assertVisible:
+    id: add-repeat
+    text: "(?s).*Doesn't repeat.*"
+- tapOn:
+    id: add-repeat
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: repeat-choice-weekly
+    timeout: 5000
+- tapOn:
+    id: repeat-choice-weekly
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: add-repeat
+      text: "(?s).*Every week on .*"
+    timeout: 5000

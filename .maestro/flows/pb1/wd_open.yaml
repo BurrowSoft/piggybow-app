@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "L72 WD - from Home, the Add sheet on Spent"
+tags: [l72]   # only via group-l72.sh
+---
+- tapOn:
+    id: home-add
+- extendedWaitUntil:
+    visible:
+      id: add-amount
+    timeout: 10000
+- tapOn:
+    id: add-seg-spent

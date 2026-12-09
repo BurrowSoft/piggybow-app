@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+name: "L72 WD - Me, Wait list: a row for NAME that asks tomorrow; Timeline has no row for it (shots wd-list-TAG, wd-tl-TAG)"
+tags: [l72]   # only via group-l72.sh; env NAME (a regex), TAG
+---
+- extendedWaitUntil:
+    notVisible: "(?s).*On your wait list.*"
+    timeout: 15000
+- tapOn:
+    id: tab-me
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: me-wants }
+- tapOn:
+    id: me-wants
+- extendedWaitUntil:
+    visible:
+      id: wants-screen
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "want-row-.*" }
+- assertVisible:
+    id: "want-row-.*"
+    text: "(?s).*${NAME}.*Asks tomorrow.*"
+- takeScreenshot: wd-list-${TAG}
+- back
+- tapOn:
+    id: tab-timeline
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible:
+    id: "tl-row-.*"
+    text: "(?s).*${NAME}.*"
+- takeScreenshot: wd-tl-${TAG}
+- tapOn:
+    id: tab-home
