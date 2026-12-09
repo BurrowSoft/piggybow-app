@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+name: "#276 RF-2 - back to the home currency (USD): the Repeat row live again, without the home-currency line (the script reads its node, then rf_tap_live)"
+tags: [pr276]   # only via group-repeatoff.sh
+---
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-currency }
+- tapOn:
+    id: add-currency
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: currency-USD }
+- tapOn:
+    id: currency-USD
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-repeat }
+- assertVisible:
+    id: add-repeat
+    text: "(?s).*Doesn't repeat.*"
+- assertNotVisible: "(?s).*Repeats work in your home currency for now\\..*"
+- takeScreenshot: rf-home-again

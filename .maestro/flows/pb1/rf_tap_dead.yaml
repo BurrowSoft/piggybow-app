@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "#276 RF - a tap on the off Repeat row opens no choices"
+tags: [pr276]   # only via group-repeatoff.sh
+---
+- tapOn:
+    id: add-repeat
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible:
+    id: repeat-choice-monthly
+- assertVisible:
+    id: add-repeat
+    text: "(?s).*Repeats work in your home currency for now\\..*"

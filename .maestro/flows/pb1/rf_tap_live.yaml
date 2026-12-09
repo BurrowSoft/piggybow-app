@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+name: "#276 RF-2 - a tap on the live Repeat row opens the choices"
+tags: [pr276]   # only via group-repeatoff.sh
+---
+- tapOn:
+    id: add-repeat
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: repeat-choice-monthly
+    timeout: 5000
+- takeScreenshot: rf-choices

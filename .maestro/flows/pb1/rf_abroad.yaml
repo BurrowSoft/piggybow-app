@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+name: "#276 RF - the Add sheet, a $20 spend in EUR at 1.10 (home USD): the Repeat row off with the home-currency line (the script reads its node)"
+tags: [pr276]   # only via group-repeatoff.sh
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- tapOn:
+    id: home-add
+- tapOn:
+    id: add-seg-spent
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-amount, TEXT: "20", EXPECT: ".*20.*" }
+- tapOn:
+    id: add-currency
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: currency-EUR }
+- tapOn:
+    id: currency-EUR
+- runFlow:
+    file: ../../subflows/paste_into.yaml
+    env: { ID: add-rate, TEXT: "1.10", EXPECT: ".*1\\.10?.*" }
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-cat-food }
+- tapOn:
+    id: add-cat-food
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: add-repeat }
+- assertVisible:
+    id: add-repeat
+    text: "(?s).*Repeats work in your home currency for now\\..*"
+- takeScreenshot: rf-abroad
