@@ -140,6 +140,13 @@ void main() {
       await openHome(tester, c);
       expect(byId('home-reminder-yes'), findsOneWidget);
       expectOfferAtRest(tester, c, 'LG1b');
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'home',
+        state: 'de-offer-rest',
+        stateId: 'LG1b',
+      );
     });
   }
 
