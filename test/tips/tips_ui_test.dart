@@ -87,7 +87,7 @@ void main() {
       expect(
         find.descendant(
           of: byId('me-pig-tips'),
-          matching: find.text("Off. Home shows your pig's built-in tips."),
+          matching: find.text("Off: no summary is sent. Home shows your pig's built-in tips."),
         ),
         findsOneWidget,
       );
@@ -118,7 +118,7 @@ void main() {
       expect(
         find.descendant(
           of: byId('me-pig-tips'),
-          matching: find.text("On: one idea a day from your pig's AI"),
+          matching: find.text('On: one AI idea a day, from a short summary in numbers. Never your notes or amounts.'),
         ),
         findsOneWidget,
       );
@@ -184,7 +184,7 @@ void main() {
       expect(
         find.descendant(
           of: row,
-          matching: find.text('Pausiert, solange die App nicht auf Englisch ist.'),
+          matching: find.text('Pausiert, solange die App nicht auf Englisch ist. Es wird keine Zusammenfassung gesendet.'),
         ),
         findsOneWidget,
       );

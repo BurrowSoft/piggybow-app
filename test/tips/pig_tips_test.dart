@@ -214,6 +214,47 @@ void main() {
     expect(http.paths, isEmpty);
   });
 
+  // Me's Off and Paused lines say "No summary is sent" (mePigTipsOff,
+  // mePigTipsPaused). A week summary is built only in _ask
+  // (lib/tips/pig_tips.dart:334, requestFor), called only from _tipFor
+  // (:324) past its gate `!offered || !_on.value` (:316); Home asks only
+  // when offered and on (home_screen.dart:496-498); nothing else prefetches.
+  // What may still go off or paused is never a summary: a turned-off id's
+  // delete, and reports made earlier.
+  group("Me's Off and Paused lines: no summary is built or sent", () {
+    var built = 0;
+    Future<TipRequest> counting(String todayWire) async {
+      built++;
+      return week;
+    }
+
+    setUp(() => built = 0);
+
+    test('off: never on, and on then off the same day', () async {
+      expect(await tips(requestFor: counting).tipFor('2026-12-02'), staticToday);
+      final t = tips(requestFor: counting);
+      http.answer(signupPath, authAnswer());
+      await t.turnOn(aiVersion: 'ai-1', age18Version: 'age-1');
+      http.answer(forgetPath, const TipsResponse(204));
+      await t.turnOff();
+      expect(await t.tipFor('2026-12-02'), staticToday);
+      expect(built, 0, reason: 'no week summary built');
+      expect(http.paths, isNot(contains(tipPath)));
+    });
+
+    test('paused: on, with the app in a language tips are not offered in', () async {
+      final t = tips(requestFor: counting);
+      http.answer(signupPath, authAnswer());
+      await t.turnOn(aiVersion: 'ai-1', age18Version: 'age-1');
+      language = 'de';
+      expect(t.on.value, isTrue);
+      expect(t.offered, isFalse);
+      expect(await t.tipFor('2026-12-02'), staticToday);
+      expect(built, 0, reason: 'no week summary built');
+      expect(http.paths, isNot(contains(tipPath)));
+    });
+  });
+
   test('on: the week goes with the publishable key, the token and the region; its tip is kept for the day', () async {
     final t = await turnedOn();
     http.answer(tipPath, tipAnswer());
