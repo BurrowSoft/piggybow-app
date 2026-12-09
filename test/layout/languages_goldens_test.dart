@@ -19,6 +19,7 @@ import 'package:piggybow/pig/pig_mood.dart' show HappyPick;
 
 import '../helpers.dart';
 import '../helpers/fonts.dart';
+import 'home_offer.dart';
 import 'layout_matrix.dart';
 import 'stress.dart';
 
@@ -126,6 +127,20 @@ void main() {
     await app.pump(tester);
     await settle(tester, byId('home-pig-line'));
     expectGerman(tester, byId('home-screen'));
+  }
+
+  // The reminder offer first, at rest, in German too: at 360 dp, text ×1,
+  // the pig and its line still whole under it.
+  for (final c in layoutCases.where(
+    (c) => c.width == 360 && c.textScale == 1,
+  )) {
+    testWidgets('LG1b Home in German at rest: the offer first ($c)', (
+      tester,
+    ) async {
+      await openHome(tester, c);
+      expect(byId('home-reminder-yes'), findsOneWidget);
+      expectOfferAtRest(tester, c, 'LG1b');
+    });
   }
 
   for (final c in layoutCases.where((c) => c.takesGolden)) {

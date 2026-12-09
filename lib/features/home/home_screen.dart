@@ -54,8 +54,9 @@ import '../wants/wants_screen.dart';
 /// turns, and the hour the week card starts offering "Nothing today".
 const _turnHours = [...Clock.turnHours, nothingTodayFrom];
 
-/// Home (plan §3.2): the pig and its line, the reminder offer after the first
-/// entry, the goal card, this week, today's idea, and Add.
+/// Home (plan §3.2): the reminder offer after the first entry (until it's
+/// answered), the pig and its line, the goal card, this week, today's idea,
+/// and Add.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -548,6 +549,15 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                 primary: true,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
+                  // First, above the pig, while it's unanswered: lower down,
+                  // with large text on a small phone, the + sat over it at
+                  // rest. Once answered it's gone, and the pig is first again.
+                  if (data.entries.isNotEmpty &&
+                      !data.offerAnswered &&
+                      context.session.accountState?.reminderOn != true) ...[
+                    const _ReminderOffer(),
+                    const SizedBox(height: 16),
+                  ],
                   _Pig(shown: _shown(data, moment: _moment)),
                   // Right under the pig's bubble: the pig hands it over.
                   if (data.letter case final letter?) ...[
@@ -567,12 +577,6 @@ class _HomeScreenState extends State<HomeScreen> with ScrollsToTopOnTabTap {
                       added: data.addedByRepeats,
                       customs: data.customs,
                     ),
-                  ],
-                  if (data.entries.isNotEmpty &&
-                      !data.offerAnswered &&
-                      context.session.accountState?.reminderOn != true) ...[
-                    const SizedBox(height: 16),
-                    const _ReminderOffer(),
                   ],
                   const SizedBox(height: 16),
                   if (data.actives.isEmpty)
