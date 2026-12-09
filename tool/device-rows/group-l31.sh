@@ -4,8 +4,8 @@
 # cover the card's text or buttons, or only the card's empty padding? A
 # measurement on master; kind=debug.
 #   L31-1  320 dp, x2, a fresh start, the first spend; the Added snack gone by itself; the dump has home-add and the offer
-#   L31-2  INFO: home-add's bounds against each of the card's nodes (title, body, yes, no) and the card's edge
-#          (its content plus the 16 dp padding), overlaps in dp. Recorded, not counted: the verdict is UX's.
+#   L31-2  INFO: home-add's box against the offer's text column, yes, no and the card (from the code's layout),
+#          overlaps in dp. Recorded, not counted: the verdict is UX's.
 . "$(dirname "$0")/lib.sh"
 guard_emulator
 cleanup(){
@@ -37,7 +37,7 @@ A shell rm -f /sdcard/l31-ui.xml
 snap l31-offer-rest-dump
 [ -s "$X" ] || { row L31-1 FAIL "no accessibility dump"; exit 1; }
 
-node(){ tr '>' '\n' < "$X" | grep -F -- "$1" | head -1; }
+node(){ tr -d '\r\n' < "$X" | tr '>' '\n' | grep -F -- "$1" | head -1; }  # one node per line, even if a label holds a raw line break
 bnd(){ printf '%s' "$1" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p'; }
 dp(){ echo $(( ($1 * 320 + W / 2) / W )); }
 
@@ -53,33 +53,65 @@ if [ -z "$BF" ] || [ -z "$BT" ]; then
 fi
 row L31-1 PASS "320 dp (${W} px, density $D), x2, en: Home at rest with the offer; home-add [$BF] px (shot l31-offer-rest, dump l31-ui.xml)"
 
+# The card, from the code (home_screen.dart _ReminderOffer at 9b72efa7): Card (Material 3's
+# 4 dp margin, no cardTheme) > Padding 16 > Column [title, body, SizedBox 12, ButtonPair(no, yes)].
+# A Text makes no node of its own: title and body may be one node, the Card's container,
+# whose box is the card plus its margin. Either way the card's box and the text column come
+# from that layout, not from a union of nodes.
+px(){ echo $(( ($1 * W + 160) / 320 )); }
+M4=$(px 4); P16=$(px 16); G12=$(px 12)
+min(){ local m=$1; shift; for v; do [ "$v" -lt "$m" ] && m=$v; done; echo $m; }
+max(){ local m=$1; shift; for v; do [ "$v" -gt "$m" ] && m=$v; done; echo $m; }
+set -- $BT; TL=$1; TT=$2; TR=$3; TB=$4
+BTOPS=""; BBOTS=""; BLS=""; BRS=""
+for b in "$BY" "$BN"; do
+  [ -n "$b" ] || continue; set -- $b
+  BLS="$BLS $1"; BTOPS="$BTOPS $2"; BRS="$BRS $3"; BBOTS="$BBOTS $4"
+done
+if [ "$NT" = "$NB" ]; then
+  CASE="title+body are one node (the card's container) [$BT]: card = it inset 4 dp; text column = card inset 16 dp, down to the buttons' top less 12 dp"
+  CL=$(( TL + M4 )); CT=$(( TT + M4 )); CR=$(( TR - M4 )); CB=$(( TB - M4 ))
+  XL=$(( CL + P16 )); XT=$(( CT + P16 )); XR=$(( CR - P16 ))
+  if [ -n "$BTOPS" ]; then XB=$(( $(min $BTOPS) - G12 )); else XB=$(( CB - P16 )); CASE="$CASE (no button in the dump: text column to the card's bottom less 16 dp)"; fi
+else
+  set -- $BB
+  CASE="title [$BT] and body [${BB:-none}] are separate nodes: text column = their union; card = the text column's top and the buttons' sides and bottom, out by 16 dp"
+  XL=$(min $TL ${1:-$TL}); XT=$(min $TT ${2:-$TT}); XR=$(max $TR ${3:-$TR}); XB=$(max $TB ${4:-$TB})
+  CT=$(( XT - P16 ))
+  if [ -n "$BTOPS" ]; then
+    CL=$(( $(min $BLS) - P16 )); CR=$(( $(max $BRS) + P16 )); CB=$(( $(max $BBOTS) + P16 ))
+  else
+    CL=$(( XL - P16 )); CR=$(( XR + P16 )); CB=$(( XB + P16 )); CASE="$CASE (no button in the dump: card = the text column out by 16 dp)"
+  fi
+fi
+echo "$(stamp) L31 case: $CASE"
+
 # overlap <name> <l t r b>: the part of home-add's box it shares, in dp
-REPORT=""
+REPORT=""; HIT=""
 overlap(){
   local n=$1; shift
   [ $# -eq 4 ] || { REPORT="$REPORT; $n: not in the dump (off screen)"; return; }
   set -- $BF "$@"
-  local x=$(( ($3 < $7 ? $3 : $7) - ($1 > $5 ? $1 : $5) ))
-  local y=$(( ($4 < $8 ? $4 : $8) - ($2 > $6 ? $2 : $6) ))
+  local x=$(( $(min $3 $7) - $(max $1 $5) ))
+  local y=$(( $(min $4 $8) - $(max $2 $6) ))
   if [ "$x" -gt 0 ] && [ "$y" -gt 0 ]; then
-    REPORT="$REPORT; $n [$5,$6][$7,$8]: OVERLAP $(dp $x) x $(dp $y) dp"
+    REPORT="$REPORT; $n [$5,$6][$7,$8]: OVERLAP $(dp $x) x $(dp $y) dp"; HIT="$HIT $n"
   else
-    REPORT="$REPORT; $n [$5,$6][$7,$8]: clear (gap x $(dp $x), y $(dp $y) dp)"
+    local g
+    if [ "$x" -gt 0 ]; then g="$(dp $(( -y ))) dp apart vertically"
+    elif [ "$y" -gt 0 ]; then g="$(dp $(( -x ))) dp apart sideways"
+    else g="$(dp $(( -x ))) dp sideways and $(dp $(( -y ))) dp vertically apart"; fi
+    REPORT="$REPORT; $n [$5,$6][$7,$8]: clear, $g"
   fi
 }
-overlap title $BT
-overlap body $BB
+overlap text $XL $XT $XR $XB
 overlap yes $BY
 overlap no $BN
-# the card's edge: its content's union, plus the 16 dp padding
-P16=$(( 16 * W / 320 ))
-set -- $BT $BB $BY $BN
-L=$1; T=$2; R=$3; Bo=$4
-while [ $# -ge 4 ]; do
-  [ "$1" -lt "$L" ] && L=$1; [ "$2" -lt "$T" ] && T=$2
-  [ "$3" -gt "$R" ] && R=$3; [ "$4" -gt "$Bo" ] && Bo=$4
-  shift 4
-done
-overlap card $(( L - P16 )) $(( T - P16 )) $(( R + P16 )) $(( Bo + P16 ))
+overlap card $CL $CT $CR $CB
+case "$HIT" in
+  *text*|*yes*|*no*) SUM="the + covers the card's content:$HIT" ;;
+  *card*) SUM="the + covers the card's padding only" ;;
+  *) SUM="the + is clear of the card" ;;
+esac
 set -- $BF
-row L31-2 INFO "home-add [$BF] px, $(dp $(( $4 - $2 ))) dp tall${REPORT} (1 dp = $(( W / 320 )).$(( (W * 10 / 320) % 10 )) px; the card's edge is its content plus 16 dp)"
+row L31-2 INFO "$SUM (text = the text column, an upper bound: the dump shows no glyph extents). home-add [$BF] px, $(dp $(( $4 - $2 ))) dp tall${REPORT}. $CASE (1 dp = $(( W / 320 )).$(( (W * 10 / 320) % 10 )) px)"
