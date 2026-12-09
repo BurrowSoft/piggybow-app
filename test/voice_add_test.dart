@@ -158,6 +158,58 @@ void main() {
     });
   });
 
+  group("Siri: an Add asked over 10 minutes ago, in the app's shell", () {
+    const channel = MethodChannel(settingsChannel);
+    final asked = DateTime.utc(2026, 12, 9, 8);
+
+    tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+
+    // The real launch actions with the phone's clock 10 minutes and 1 ms on
+    // from when Siri was asked: the shell takes the Add and answers nothing.
+    // With the lock on, the lock screen still comes back first for such an
+    // Add (onFromWidget runs before the age is read): accepted, as it errs
+    // on the safe side.
+    TestApp staleApp() => TestApp(
+      currency: 'EUR',
+      realLaunchActions: PlatformLaunchActions(
+        phoneNow: () => asked.add(const Duration(minutes: 10, milliseconds: 1)),
+      ),
+    );
+
+    Future<void> askStale(WidgetTester tester, TestApp app) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == takeLaunchActionMethod) return voiceAddSpendAction;
+        if (call.method == takeLaunchAmountMethod) return '12,50';
+        if (call.method == takeLaunchAskedAtMethod) return asked.millisecondsSinceEpoch;
+        return null;
+      });
+      await tester.runAsync(app.services.launchActions.listen);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('on Home: Home stays, with no sheet and no message', (tester) async {
+      final app = staleApp();
+      await app.pump(tester);
+      tester.expectScreen('home-screen');
+      await askStale(tester, app);
+      expect(app.services.launchActions.addSpendPending.value, isFalse, reason: 'taken and answered');
+      expect(find.byType(EntrySheet), findsNothing);
+      tester.expectScreen('home-screen');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('with the Add sheet open: the same sheet stays, as it was', (tester) async {
+      final app = staleApp();
+      await app.pump(tester);
+      await tester.tapId('home-add');
+      await tester.enterId('add-amount', '7');
+      await askStale(tester, app);
+      expect(find.byType(EntrySheet), findsOneWidget, reason: 'no second sheet');
+      expect(amountText(tester), '7', reason: 'not the 12,50 said');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+
   group("the platform side: Siri's action reaches Flutter", () {
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel(settingsChannel);
