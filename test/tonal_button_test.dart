@@ -29,15 +29,18 @@ void main() {
           ),
         );
         final colors = Theme.of(tester.element(find.text('Tonal'))).colorScheme;
-        Material fill(Type type) =>
-            tester.widget<Material>(find.descendant(of: find.byType(type), matching: find.byType(Material)).first);
+        // Each button found by its own label: a TonalButton is a
+        // FilledButton inside too, so finding by type alone would mix them.
+        Material fill(String label) => tester.widget<Material>(
+              find.ancestor(of: find.text(label), matching: find.byType(Material)).first,
+            );
         Color? ink(String text) => tester.widget<RichText>(
               find.descendant(of: find.text(text), matching: find.byType(RichText)),
             ).text.style?.color;
         // The theme does give a plain filled button the accent.
-        expect(fill(FilledButton).color, colors.primary);
-        expect(fill(TonalButton).color, colors.secondaryContainer);
-        expect(fill(TonalButton).color, isNot(colors.primary));
+        expect(fill('Main').color, colors.primary);
+        expect(fill('Tonal').color, colors.secondaryContainer);
+        expect(fill('Tonal').color, isNot(colors.primary));
         expect(ink('Tonal'), colors.onSecondaryContainer);
       });
     }
