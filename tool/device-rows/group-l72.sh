@@ -150,12 +150,20 @@ a11y(){ echo "accessibility_interactive_ui_timeout_ms=$(A shell settings get sec
 AX=$(a11y); echo "$(stamp) WD-8 phone before: $AX"
 TO=$(echo "$AX" | sed -n 's/^accessibility_interactive_ui_timeout_ms=\([0-9]*\) .*/\1/p'); WANT=8
 [ -n "$TO" ] && [ "$TO" -gt 8000 ] 2>/dev/null && WANT=$(( (TO + 999) / 1000 ))
-# time_snack <tag> <ERE in the dump>: seconds from now until no node matches (empty: still up at 30 s)
+# time_snack <tag> <ERE in the dump>: "<s|UP|UNSEEN> dumps=N failed=F". Only a real dump
+# (non-empty, a <hierarchy>) counts; a failed one is skipped and counted. The snack must be
+# seen first (UNSEEN: the first real dump had no match, so nothing was timed); then <s> is
+# the seconds from now to the first real dump without it, UP if it's still there at 30 s.
+# Kept: $OUT/<tag>-seen.xml (a dump with it), $OUT/<tag>.xml (the last dump).
 time_snack(){
-  local t0 n=0 x="$OUT/$1.xml"; t0=$(date +%s)
+  local t0 n=0 f=0 seen="" x="$OUT/$1.xml"; t0=$(date +%s)
   while [ $(( $(date +%s) - t0 )) -lt 30 ]; do n=$((n + 1)); rm -f "$x"
     A shell uiautomator dump /sdcard/wd8.xml >/dev/null 2>&1; A pull /sdcard/wd8.xml "$x" >/dev/null 2>&1; A shell rm -f /sdcard/wd8.xml
-    grep -qE "$2" "$x" 2>/dev/null || { echo "$(( $(date +%s) - t0 ))"; return; }; done; echo ""; }
+    if ! { [ -s "$x" ] && grep -q '<hierarchy' "$x"; }; then f=$((f + 1)); sleep 1; continue; fi
+    if grep -qE "$2" "$x"; then seen=1; cp "$x" "$OUT/$1-seen.xml"; continue; fi
+    [ -n "$seen" ] || { echo "UNSEEN dumps=$n failed=$f"; return; }
+    echo "$(( $(date +%s) - t0 )) dumps=$n failed=$f"; return
+  done; echo "$([ -n "$seen" ] && echo UP || echo UNSEEN) dumps=$n failed=$f"; }
 WS=""; AS=""; WOK=""; AOK=""
 # the wait snack: wd_tap ends once it's seen (the tap, a touch, a second or two before)
 if MF_NAME=wd8-open mf flows/pb1/wd_open.yaml && MF_NAME=wd8-a mf flows/pb1/wd_amount.yaml -e AMOUNT=8 \
@@ -166,17 +174,22 @@ fi
 # the control: a plain Add (the "Added" snack with Undo); wd_submit ends once the sheet is gone
 if MF_NAME=wd8-ctl-open mf flows/pb1/wd_open.yaml && MF_NAME=wd8-ctl-a mf flows/pb1/wd_amount.yaml -e AMOUNT=6 \
    && MF_NAME=wd8-ctl-c mf flows/pb1/wd_cat.yaml -e CAT=food && MF_NAME=wd8-ctl-add mf flows/pb1/wd_submit.yaml; then
-  AOK=1; AS=$(time_snack wd8-added '"Added(\.[^"]*)?"')
+  # the snack's text or label is "Added" or starts "Added." / "Added" and a new line,
+  # never "Added again…" (Home's line); a dump with it is kept as wd8-added-seen.xml
+  AOK=1; AS=$(time_snack wd8-added '="Added([".]|&#)')
 fi
-AX2=$(a11y); echo "$(stamp) WD-8 wait snack: ${WS:-still up at 30}s; Added snack: ${AS:-still up at 30}s; phone after: $AX2"
-up(){ [ -z "$1" ] || [ "$1" -gt $((WANT + 5)) ]; }
+AX2=$(a11y); echo "$(stamp) WD-8 wait snack: ${WS:-not timed}; Added snack: ${AS:-not timed}; phone after: $AX2"
+W=${WS%% *}; AD=${AS%% *}
+up(){ [ "$1" = UP ] || { [ "$1" -eq "$1" ] 2>/dev/null && [ "$1" -gt $((WANT + 5)) ]; }; }
 A11Y_ON=""; case "$AX" in *"touch_exploration_enabled=1"*) A11Y_ON=1;; esac
 case "$AX" in *"enabled_accessibility_services=null "*|*"enabled_accessibility_services= "*) ;; *) A11Y_ON=1;; esac
 [ "$WANT" -gt 8 ] && A11Y_ON=1
-EV="wait snack ${WS:-still up at 30} s, Added snack ${AS:-still up at 30} s (want about ${WANT} s by touch; each from the flow's end, the tap a second or two before); phone: $AX"
+EV="wait snack: ${WS:-not timed}; Added snack: ${AS:-not timed} (seconds to gone, UP = still up at 30 s; want about ${WANT} s by touch; each from the flow's end, the tap a second or two before); phone: $AX"
 if [ -z "$WOK" ] || [ -z "$AOK" ]; then row WD-8 FAIL "flows wd8-* or wd8-ctl-* (the step is in their logs); $EV"
-elif ! up "$WS" && ! up "$AS"; then row WD-8 PASS "both close by themselves by touch: $EV"
-elif up "$WS" && ! up "$AS"; then row WD-8 FAIL "only the wait snack stays (the Added control closes): a finding on this head; $EV"
+elif [ "$W" = UNSEEN ] || [ "$AD" = UNSEEN ]; then row WD-8 FAIL "harness: a snack not seen in the first real dump, so not timed (dumps kept as wd8-wait.xml / wd8-added.xml); $EV"
+elif ! up "$W" && ! up "$AD"; then row WD-8 PASS "both close by themselves by touch: $EV"
+elif up "$W" && ! up "$AD"; then row WD-8 FAIL "only the wait snack stays (the Added control closes): a finding on this head; $EV"
+elif ! up "$W" && up "$AD"; then row WD-8 FAIL "only the Added control stays (the wait snack closes): not this PR's, the control to look at; $EV"
 elif [ -n "$A11Y_ON" ]; then row WD-8 FAIL "both stay, and the phone's accessibility side explains it (harness, not the app); $EV"
 else row WD-8 FAIL "both stay with the phone's accessibility settings off: app-wide, not this PR's (the 8 s close by touch); $EV"; fi
 
