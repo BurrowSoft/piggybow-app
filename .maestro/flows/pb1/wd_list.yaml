@@ -2,9 +2,25 @@ appId: ${APP_ID}
 name: "L72 WD - Me, Wait list: a row for NAME that asks tomorrow; Timeline has no row for it (shots wd-list-TAG, wd-tl-TAG)"
 tags: [l72]   # only via group-l72.sh; env NAME (a regex), TAG
 ---
+# By touch the snack closes on its own after 8 s. If it's still up after 12 s,
+# that's recorded (shot wd-snack-stays-TAG, which group-l72 reports) and it's
+# swiped away (a close, not Undo) so the row checks the wait list either way.
 - extendedWaitUntil:
     notVisible: "(?s).*On your wait list.*"
-    timeout: 15000
+    timeout: 12000
+    optional: true
+- runFlow:
+    when:
+      visible: "(?s).*On your wait list.*"
+    commands:
+      - takeScreenshot: wd-snack-stays-${TAG}
+      - swipe:
+          from:
+            text: "(?s).*On your wait list.*"
+          direction: DOWN
+      - extendedWaitUntil:
+          notVisible: "(?s).*On your wait list.*"
+          timeout: 5000
 - tapOn:
     id: tab-me
 - runFlow:

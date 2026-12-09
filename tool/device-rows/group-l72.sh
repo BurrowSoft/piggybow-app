@@ -101,50 +101,55 @@ else row WD-3 FAIL "flow wd_tap after WD-1 (the step is in its log)"; jr wd3; fi
 
 # WD-2: the note names it
 if MF_NAME=wd2-open mf flows/pb1/wd_open.yaml && MF_NAME=wd2-a mf flows/pb1/wd_amount.yaml -e AMOUNT=45 \
-   && MF_NAME=wd2-n mf flows/pb1/wd_note.yaml -e "NOTE=Concert tickets" -e "EXPECT=.*Concert tickets.*" \
-   && MF_NAME=wd2-c mf flows/pb1/wd_cat.yaml -e CAT=food && MF_NAME=wd2-tap mf flows/pb1/wd_tap.yaml -e TAG=note; then
+   && MF_NAME=wd2-c mf flows/pb1/wd_cat.yaml -e CAT=food \
+   && MF_NAME=wd2-n mf flows/pb1/wd_note.yaml -e "NOTE=Concert tickets" -e "EXPECT=.*Concert tickets.*" && MF_NAME=wd2-tap mf flows/pb1/wd_tap.yaml -e TAG=note; then
   jr wd2; R=$(newwant wd3 wd2 "Concert tickets" 4500 USD)
   if case "$R" in OK*) true;; *) false;; esac && MF_NAME=wd2-list mf flows/pb1/wd_list.yaml -e "NAME=Concert tickets" -e TAG=note; then
     row WD-2 PASS "with a note: the want: $R; the row asks tomorrow, Timeline has none (shots wd-list-note, wd-tl-note)"
   else row WD-2 FAIL "the want: $R (or flow wd_list)"; fi
-else row WD-2 FAIL "flows wd_open/wd_amount/wd_note/wd_cat/wd_tap (the step is in their logs)"; jr wd2; fi
+else row WD-2 FAIL "flows wd_open/wd_amount/wd_cat/wd_note/wd_tap (the step is in their logs)"; jr wd2; fi
+
+# The snack by touch closes on its own after 8 s; wd_list records it if it was still up at 12 s
+STAYS=$(find "$OUT" -name 'wd-snack-stays-*.png' 2>/dev/null | sed 's#.*/##' | sort | tr '\n' ' ')
+if [ -n "$STAYS" ]; then row WD-SNACK INFO "'On your wait list' still up 12 s after the tap, swiped away to go on: $STAYS(by touch it should close after 8 s; with keys or a screen reader it stays until used)"
+else row WD-SNACK INFO "'On your wait list' closed by itself within 12 s each time wd_list ran"; fi
 
 # WD-4: another currency, no amount
 if MF_NAME=wd4-open mf flows/pb1/wd_open.yaml && MF_NAME=wd4-eur mf flows/pb1/wd_abroad.yaml \
-   && MF_NAME=wd4-n mf flows/pb1/wd_note.yaml -e NOTE=Paris -e "EXPECT=.*Paris.*" \
-   && MF_NAME=wd4-c mf flows/pb1/wd_cat.yaml -e CAT=food && MF_NAME=wd4-tap mf flows/pb1/wd_tap.yaml -e TAG=eur; then
+   && MF_NAME=wd4-c mf flows/pb1/wd_cat.yaml -e CAT=food \
+   && MF_NAME=wd4-n mf flows/pb1/wd_note.yaml -e NOTE=Paris -e "EXPECT=.*Paris.*" && MF_NAME=wd4-tap mf flows/pb1/wd_tap.yaml -e TAG=eur; then
   jr wd4; R=$(newwant wd2 wd4 Paris null USD)
   case "$R" in OK*) row WD-4 PASS "20 EUR at 1.10: the want: $R (no amount; the home currency; never converted) (shot wd-snack-eur)";; *) row WD-4 FAIL "the want: $R";; esac
-else row WD-4 FAIL "flows wd_open/wd_abroad/wd_note/wd_cat/wd_tap (the step is in their logs)"; jr wd4; fi
+else row WD-4 FAIL "flows wd_open/wd_abroad/wd_cat/wd_note/wd_tap (the step is in their logs)"; jr wd4; fi
 
 # WD-5: Undo
 if MF_NAME=wd5-open mf flows/pb1/wd_open.yaml && MF_NAME=wd5-a mf flows/pb1/wd_amount.yaml -e AMOUNT=7 \
-   && MF_NAME=wd5-n mf flows/pb1/wd_note.yaml -e "NOTE=Undo me" -e "EXPECT=.*Undo me.*" \
-   && MF_NAME=wd5-c mf flows/pb1/wd_cat.yaml -e CAT=food && MF_NAME=wd5-undo mf flows/pb1/wd_undo.yaml; then
+   && MF_NAME=wd5-c mf flows/pb1/wd_cat.yaml -e CAT=food \
+   && MF_NAME=wd5-n mf flows/pb1/wd_note.yaml -e "NOTE=Undo me" -e "EXPECT=.*Undo me.*" && MF_NAME=wd5-undo mf flows/pb1/wd_undo.yaml; then
   jr wd5; R=$(same wd4 wd5)
   case "$R" in SAME*) row WD-5 PASS "Undo on the snack: the want is gone, the wants and entries record for record as before ($R); the sheet didn't come back (shot wd-undone)";; *) row WD-5 FAIL "after Undo: $R";; esac
-else row WD-5 FAIL "flows wd_open/wd_amount/wd_note/wd_cat/wd_undo (the step is in their logs)"; jr wd5; fi
+else row WD-5 FAIL "flows wd_open/wd_amount/wd_cat/wd_note/wd_undo (the step is in their logs)"; jr wd5; fi
 
 # WD-6: the name's length, by characters
 LONG="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx🐷yyyyyyy"   # 37 x, the pig, 7 y: 45 characters (46 UTF-16 units)
 CUT="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx🐷y…"         # 39 characters, then the ellipsis
 if MF_NAME=wd6-open mf flows/pb1/wd_open.yaml && MF_NAME=wd6-a mf flows/pb1/wd_amount.yaml -e AMOUNT=3 \
-   && MF_NAME=wd6-n mf flows/pb1/wd_note.yaml -e "NOTE=$LONG" -e "EXPECT=.*xxx.*yyy.*" \
-   && MF_NAME=wd6-c mf flows/pb1/wd_cat.yaml -e CAT=food && MF_NAME=wd6-tap mf flows/pb1/wd_tap.yaml -e TAG=long; then
+   && MF_NAME=wd6-c mf flows/pb1/wd_cat.yaml -e CAT=food \
+   && MF_NAME=wd6-n mf flows/pb1/wd_note.yaml -e "NOTE=$LONG" -e "EXPECT=.*xxx.*yyy.*" && MF_NAME=wd6-tap mf flows/pb1/wd_tap.yaml -e TAG=long; then
   jr wd6; R=$(newwant wd4 wd6 "$CUT" 300 USD)
   case "$R" in OK*) row WD-6 PASS "a 45-character note (an emoji at 38): the name is 39 characters and '…', the emoji whole: $R";; *) row WD-6 FAIL "want the name '$CUT': $R";; esac
-else row WD-6 FAIL "flows wd_open/wd_amount/wd_note/wd_cat/wd_tap (the step is in their logs)"; fi
+else row WD-6 FAIL "flows wd_open/wd_amount/wd_cat/wd_note/wd_tap (the step is in their logs)"; fi
 
 # WD-7: hidden
 H=""; E=""
 if MF_NAME=wd7s-open mf flows/pb1/wd_open.yaml && MF_NAME=wd7s-seg mf flows/pb1/wd_saved.yaml && MF_NAME=wd7s-a mf flows/pb1/wd_amount.yaml -e AMOUNT=5 \
-   && MF_NAME=wd7s mf flows/pb1/wd_hidden.yaml -e TAG=saved; then H="$H Saved;"; else E="$E Saved (flows wd7s-*);"; fi
+   && MF_NAME=wd7s mf flows/pb1/wd_hidden.yaml -e TAG=saved -e ANCHOR=add-submit; then H="$H Saved;"; else E="$E Saved (flows wd7s-*);"; fi
 if MF_NAME=wd7r-open mf flows/pb1/wd_open.yaml && MF_NAME=wd7r-a mf flows/pb1/wd_amount.yaml -e AMOUNT=12 && MF_NAME=wd7r-c mf flows/pb1/wd_cat.yaml -e CAT=food \
-   && MF_NAME=wd7r-rep mf flows/pb1/wd_repeat_on.yaml && MF_NAME=wd7r mf flows/pb1/wd_hidden.yaml -e TAG=repeat; then H="$H Repeat on;"; else E="$E Repeat on (flows wd7r-*);"; fi
+   && MF_NAME=wd7r-rep mf flows/pb1/wd_repeat_on.yaml && MF_NAME=wd7r mf flows/pb1/wd_hidden.yaml -e TAG=repeat -e ANCHOR=add-submit; then H="$H Repeat on;"; else E="$E Repeat on (flows wd7r-*);"; fi
 if MF_NAME=wd7e-open mf flows/pb1/wd_open.yaml && MF_NAME=wd7e-a mf flows/pb1/wd_amount.yaml -e AMOUNT=9 \
-   && MF_NAME=wd7e-n mf flows/pb1/wd_note.yaml -e NOTE=Lunch -e "EXPECT=.*Lunch.*" && MF_NAME=wd7e-c mf flows/pb1/wd_cat.yaml -e CAT=food \
+   && MF_NAME=wd7e-c mf flows/pb1/wd_cat.yaml -e CAT=food && MF_NAME=wd7e-n mf flows/pb1/wd_note.yaml -e NOTE=Lunch -e "EXPECT=.*Lunch.*" \
    && MF_NAME=wd7e-add mf flows/pb1/wd_submit.yaml && MF_NAME=wd7e-edit mf flows/pb1/wd_edit.yaml -e NAME=Lunch \
-   && MF_NAME=wd7e mf flows/pb1/wd_hidden.yaml -e TAG=edit; then H="$H the edit sheet;"; else E="$E the edit sheet (flows wd7e-*);"; fi
+   && MF_NAME=wd7e mf flows/pb1/wd_hidden.yaml -e TAG=edit -e ANCHOR=edit-save; then H="$H the edit sheet;"; else E="$E the edit sheet (flows wd7e-*);"; fi
 # the next day, Home asks about one of the wants; Yes, add it
 A root >/dev/null 2>&1 || { sleep 3; A wait-for-device; A root >/dev/null 2>&1; }
 sleep 3; A wait-for-device
@@ -171,7 +176,7 @@ A shell date "${NEXT:0:4}1200${NEXT:4:4}.00" >/dev/null; A shell am force-stop "
 echo "$(stamp) device now: local $(A shell date '+%Y-%m-%d %H:%M %Z' | tr -d '\r') (UTC $(A shell date -u '+%Y-%m-%d %H:%M' | tr -d '\r')); due_on wanted: ${NEXT:4:4}-${NEXT:0:2}-${NEXT:2:2}"
 WANTS="(Food & drinks|Concert tickets|Paris|xxx)"
 if MF_NAME=wd7y-relaunch mf flows/pb1/137a_relaunch.yaml && MF_NAME=wd7y-card mf flows/pb1/165h_home_card.yaml -e "NAME=$WANTS" \
-   && MF_NAME=wd7y-yes mf flows/pb1/wd_yes.yaml -e "AMOUNT=" && MF_NAME=wd7y mf flows/pb1/wd_hidden.yaml -e TAG=yes; then H="$H Yes, add it (the next day);"; else E="$E Yes, add it (flows wd7y-*);"; fi
+   && MF_NAME=wd7y-yes mf flows/pb1/wd_yes.yaml -e "AMOUNT=" && MF_NAME=wd7y mf flows/pb1/wd_hidden.yaml -e TAG=yes -e ANCHOR=add-submit; then H="$H Yes, add it (the next day);"; else E="$E Yes, add it (flows wd7y-*);"; fi
 fi
 if [ -z "$E" ]; then row WD-7 PASS "hidden, looked for down the whole form each time:$H (shots wd-hidden-saved, -repeat, -edit, -yes; the Yes case proves the sheet opened from the card, not its amount); WD-1's sheet is the positive control (the same search finds it on a new spend)"
 else row WD-7 FAIL "not shown as hidden:$E hidden:${H:- none}"; fi

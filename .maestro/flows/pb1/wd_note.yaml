@@ -1,10 +1,7 @@
 appId: ${APP_ID}
-name: "L72 WD - the Add sheet's note: NOTE, then the keyboard closed"
+name: "L72 WD - the Add sheet's note: NOTE (the keyboard left up: a hide with none up acts as Back and closes the sheet; the next reveal scrolls past it, as add_noted_spend)"
 tags: [l72]   # only via group-l72.sh; env NOTE, EXPECT (a regex for the field)
 ---
 - runFlow:
     file: ../../subflows/paste_into.yaml
     env: { ID: add-note, TEXT: "${NOTE}", EXPECT: "${EXPECT}" }
-- hideKeyboard
-- waitForAnimationToEnd:
-    timeout: 3000

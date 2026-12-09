@@ -1,14 +1,14 @@
 appId: ${APP_ID}
 name: "L72 WD - on this Add sheet, no Wait a day instead anywhere down the form (shot wd-hidden-TAG)"
-tags: [l72]   # only via group-l72.sh; env TAG. The sheet's pinned Add is the anchor
+tags: [l72]   # only via group-l72.sh; env TAG, ANCHOR (the sheet's pinned button: add-submit on Add, edit-save on an edit)
 ---
 - runFlow:
     file: ../../subflows/absent.yaml
-    env: { ID: add-wait-instead, ANCHOR: add-submit }
+    env: { ID: add-wait-instead, ANCHOR: "${ANCHOR}" }
 - takeScreenshot: wd-hidden-${TAG}
 - tapOn:
     id: add-back
 - extendedWaitUntil:
     notVisible:
-      id: add-submit
+      id: ${ANCHOR}
     timeout: 5000

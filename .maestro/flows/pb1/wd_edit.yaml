@@ -14,5 +14,5 @@ tags: [l72]   # only via group-l72.sh; env NAME (a regex for the row)
     text: "(?s).*${NAME}.*"
 - extendedWaitUntil:
     visible:
-      id: add-submit
+      id: edit-save            # the edit sheet's button (Save changes); add-submit is Add's
     timeout: 10000
