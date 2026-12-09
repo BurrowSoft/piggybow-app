@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_lock.dart';
+import 'package:piggybow/features/me/delete_dialogs.dart' show deletingShowsAfter;
 import 'package:piggybow/journal/entry.dart';
 
 import 'app_lock_test.dart' show FakeBiometrics;
@@ -240,7 +241,15 @@ void main() {
     final app = await openLocked(tester);
     await tester.tapId('lock-forgot');
     await tester.tapId('lock-forgot-erase');
-    await tester.tapId('lock-erase-confirm');
+    expect(byId('lock-erase-confirm'), findsOneWidget);
+    await tester.tap(byId('lock-erase-confirm'));
+    await tester.pump();
+    // The lock screen covers the wipe: no Deleting everything over it, even
+    // past the moment it would show in the app.
+    await tester.pump(deletingShowsAfter * 2);
+    expect(byId('lock-erase-deleting'), findsNothing);
+    expect(find.text('Deleting everything…'), findsNothing);
+    expect(lock.erasing, isTrue, reason: 'still erasing, under the lock screen');
     await waitFor(tester, byId('onb-welcome'));
     // Each step of the way, so a miss says where it stopped.
     expect(byId('onb-welcome'), findsOneWidget);

@@ -1,3 +1,5 @@
+import 'dart:async' show Timer, unawaited;
+
 import 'package:flutter/material.dart';
 
 import '../../core/button_label.dart';
@@ -103,6 +105,8 @@ class PlusKeepsRunning extends StatelessWidget {
 /// the prefs and the account). While a step failed, "Not everything was
 /// erased" offers Try again, which runs every step again. True once all of
 /// it is erased; false when the person stopped with a step still failing.
+/// Meanwhile [_Deleting] covers the app, unless the lock screen already
+/// does (the app lock erasing: Forgot PIN from the lock screen).
 Future<bool> wipeEverything(
   BuildContext context,
   AppServices services,
@@ -110,10 +114,133 @@ Future<bool> wipeEverything(
   required String idPrefix,
 }) async {
   while (true) {
-    if (await deleteEverything(services, session)) return true;
+    // Forgot PIN from the lock screen: the lock screen covers the app already.
+    final lockUp = services.appLock?.erasing ?? false;
+    final erased = !lockUp
+        ? await _whileDeleting(
+            context,
+            idPrefix,
+            () => deleteEverything(services, session),
+          )
+        : await deleteEverything(services, session);
+    if (erased) return true;
     if (!context.mounted) return false;
     final again = await _notEverythingErased(context, idPrefix);
     if (!again || !context.mounted) return false;
+  }
+}
+
+/// How long the wipe runs before [_Deleting] shows: a quick one shows nothing.
+const deletingShowsAfter = Duration(milliseconds: 300);
+
+/// Runs [run] (the wipe) with [_Deleting] over the app: the page can't be
+/// used meanwhile (Back and taps do nothing). It's gone before "Not
+/// everything was erased", and before onboarding takes over (the router
+/// moves on at its next frame, after this).
+Future<T> _whileDeleting<T>(
+  BuildContext context,
+  String idPrefix,
+  Future<T> Function() run,
+) async {
+  final route = PageRouteBuilder<void>(
+    opaque: false,
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (_, _, _) => PopScope(
+      canPop: false,
+      child: _Deleting(idPrefix: idPrefix),
+    ),
+  );
+  unawaited(Navigator.of(context, rootNavigator: true).push(route));
+  try {
+    return await run();
+  } finally {
+    if (route.isActive) route.navigator?.removeRoute(route);
+  }
+}
+
+/// "Deleting everything…" under a spinner, on a scrim, once the wipe has run
+/// [deletingShowsAfter]; until then nothing shows. A screen reader says it
+/// once, when it appears.
+class _Deleting extends StatefulWidget {
+  const _Deleting({required this.idPrefix});
+
+  final String idPrefix;
+
+  @override
+  State<_Deleting> createState() => _DeletingState();
+}
+
+class _DeletingState extends State<_Deleting> {
+  Timer? _show;
+  var _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _show = Timer(deletingShowsAfter, () => setState(() => _shown = true));
+  }
+
+  @override
+  void dispose() {
+    _show?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = AppLocalizations.of(context).deleteAllWorking;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ModalBarrier(
+          dismissible: false,
+          // The dialogs' own barrier (showDialog's): busy, like a dialog.
+          color: _shown
+              ? DialogTheme.of(context).barrierColor ?? Colors.black54
+              : Colors.transparent,
+        ),
+        if (_shown)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: TestId(
+                '${widget.idPrefix}-deleting',
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  label: text,
+                  child: ExcludeSemantics(
+                    child: Material(
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(28),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 320),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const CircularProgressIndicator(),
+                              const SizedBox(height: 16),
+                              Text(
+                                text,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 

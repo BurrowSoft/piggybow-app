@@ -69,7 +69,7 @@ void main() {
 
   test('a standard macOS runner, with a time limit', () {
     // Larger runners are billed even for a public repository.
-    expect(valuesOf(wf, 'runs-on'), ['macos-26']);
+    expect(valuesOf(wf, 'runs-on'), ['xcode-27']);
     // The job's, then the Swift test step's, inside it.
     final timeout = valuesOf(wf, 'timeout-minutes').map(int.parse).toList();
     expect(timeout, hasLength(2));

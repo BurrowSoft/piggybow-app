@@ -3516,6 +3516,24 @@
       "height": 2340
     },
     {
+      "file": "me_deleting_dark_320x2.png",
+      "state": "M11",
+      "test": "M11 \"Deleting everything…\" while it runs (320 dp, text ×2, dark)",
+      "sha256": "366c2c6c26dd70fd4eee66e99c72f519f91e6e5241f8191bdd8991a956b4cc83",
+      "bytes": 138058,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "me_deleting_light_320x2.png",
+      "state": "M11",
+      "test": "M11 \"Deleting everything…\" while it runs (320 dp, text ×2, light)",
+      "sha256": "0bafe946c232bc095a371ced7ce76ea5880f7780fd5e9a221d55fdf141d76a39",
+      "bytes": 139819,
+      "width": 960,
+      "height": 2340
+    },
+    {
       "file": "me_language-row_dark_320x2.png",
       "state": "ML1",
       "test": "ML1 Me, the Language row under Appearance (320 dp, text ×2, dark)",
@@ -4160,6 +4178,42 @@
       "test": "CP5 in en: a damaged PIN, \"Forgot PIN?\" under the pad (320 dp, text ×2, light)",
       "sha256": "8d8d6a40e1c03a2ffca287b2529eebe6576a90d9c724f6f640b6ad48f0e944d6",
       "bytes": 159694,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_deleting-de_light_320x2.png",
+      "state": "CP6",
+      "test": "CP6 in de: erasing, \"Deleting everything…\" (320 dp, text ×2, light)",
+      "sha256": "cb1c637b83168a937e4e9c6474cd72c9a5cceae2e1c5af7fa6fb05ac67336a42",
+      "bytes": 147556,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_deleting-fr_light_320x2.png",
+      "state": "CP6",
+      "test": "CP6 in fr: erasing, \"Deleting everything…\" (320 dp, text ×2, light)",
+      "sha256": "135ffbc3cab0bcf93048efc1052b0e0aa72ccc76fae4da03aee437828d559e1b",
+      "bytes": 152427,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_deleting_dark_320x2.png",
+      "state": "CP6",
+      "test": "CP6 in en: erasing, \"Deleting everything…\" (320 dp, text ×2, dark)",
+      "sha256": "d8cfc8e69bb6691d02b17f798799646f9ad5952a3a3ba618ad28c507fe27597e",
+      "bytes": 141841,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "pin-change_deleting_light_320x2.png",
+      "state": "CP6",
+      "test": "CP6 in en: erasing, \"Deleting everything…\" (320 dp, text ×2, light)",
+      "sha256": "3ee6024aa91105bdfac7a0d5244702711d07034602dea6beeabed8078f054d21",
+      "bytes": 143712,
       "width": 960,
       "height": 2340
     },

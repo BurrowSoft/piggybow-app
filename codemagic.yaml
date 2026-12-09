@@ -40,7 +40,7 @@ workflows:
       app_store_connect: piggybow_asc
     environment:
       flutter: 3.47.5 # keep in step with .github/actions/flutter/action.yml
-      xcode: "26.6" # quoted: YAML would read 26.10 as 26.1
+      xcode: "27.2" # quoted: YAML would read 26.10 as 26.1
       cocoapods: default
       ios_signing:
         distribution_type: app_store
@@ -85,7 +85,7 @@ workflows:
       app_store_connect: piggybow_asc
     environment:
       flutter: 3.47.5 # keep in step with .github/actions/flutter/action.yml
-      xcode: "26.6" # quoted: YAML would read 26.10 as 26.1
+      xcode: "27.2" # quoted: YAML would read 26.10 as 26.1
       cocoapods: default
       ios_signing:
         distribution_type: app_store
@@ -128,7 +128,7 @@ workflows:
     max_build_duration: 60
     environment:
       flutter: 3.47.5 # keep in step with .github/actions/flutter/action.yml
-      xcode: "26.6" # quoted: YAML would read 26.10 as 26.1
+      xcode: "27.2" # quoted: YAML would read 26.10 as 26.1
       cocoapods: default
     scripts:
       - name: Packages

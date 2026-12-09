@@ -54,11 +54,11 @@ jobs:
       group: ios-compile-${{ github.ref }}-${{ inputs.sha }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     # A standard runner (larger ones are billed even for public repos).
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       # codemagic.yaml's Xcode; a runner image without it fails here.
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       # The input reaches the shell only as env, and is checked here.
       - name: Inputs

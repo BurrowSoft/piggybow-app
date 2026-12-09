@@ -28,7 +28,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      # codemagic.yaml's Xcode; a runner image without it fails here.
+      # Xcode 26.6, not codemagic.yaml's: kept so the shots don't change.
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       # The 6.9" iPhone in this Xcode: 440 x 956 points at 3x.
       SIM_DEVICE: iPhone 17 Pro Max
