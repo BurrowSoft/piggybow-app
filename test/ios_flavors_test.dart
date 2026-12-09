@@ -358,7 +358,7 @@ void main() {
   test('codemagic.yaml: manual only, no review submission, right ids', () {
     expect(codemagic, isNot(contains('triggering:')));
     // Pinned, never 'latest'.
-    expect('xcode: "26.6"'.allMatches(codemagic).length, 3);
+    expect('xcode: "27.2"'.allMatches(codemagic).length, 3);
     expect(codemagic, isNot(contains('xcode: latest')));
     expect(codemagic, isNot(contains(RegExp(r'submit_to_\w+: true'))));
     expect(
