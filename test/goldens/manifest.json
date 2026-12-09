@@ -1,7 +1,7 @@
 {
-  "source_sha": "63e3ce3f19469eeb1d488311ffe660c145a8edc0",
-  "ref": "63e3ce3f19469eeb1d488311ffe660c145a8edc0",
-  "run_id": "48238475530",
+  "source_sha": "ce05834772342b3200bec38ac7eda742ef56493f",
+  "ref": "ce05834772342b3200bec38ac7eda742ef56493f",
+  "run_id": "48240718003",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -3501,8 +3501,8 @@
       "file": "me_deleting_dark_320x2.png",
       "state": "M11",
       "test": "M11 \"Deleting everything…\" while it runs (320 dp, text ×2, dark)",
-      "sha256": "d3bccd0ea5412d0b738ba9990ca2b301f465af2da7acf851a7e99f6b7521e2b2",
-      "bytes": 146025,
+      "sha256": "366c2c6c26dd70fd4eee66e99c72f519f91e6e5241f8191bdd8991a956b4cc83",
+      "bytes": 138058,
       "width": 960,
       "height": 2340
     },
@@ -3510,8 +3510,8 @@
       "file": "me_deleting_light_320x2.png",
       "state": "M11",
       "test": "M11 \"Deleting everything…\" while it runs (320 dp, text ×2, light)",
-      "sha256": "5bfb3d2c43c8b687bcdcacd9068e882b0bdf88a473ded88af502d8a1c72353fe",
-      "bytes": 146493,
+      "sha256": "0bafe946c232bc095a371ced7ce76ea5880f7780fd5e9a221d55fdf141d76a39",
+      "bytes": 139819,
       "width": 960,
       "height": 2340
     },
@@ -4167,8 +4167,8 @@
       "file": "pin-change_deleting-de_light_320x2.png",
       "state": "CP6",
       "test": "CP6 in de: erasing, \"Deleting everything…\" (320 dp, text ×2, light)",
-      "sha256": "92984911e462bee40649a62a237955e13809ad6479f00ce76a55cd7d4cd98641",
-      "bytes": 155343,
+      "sha256": "cb1c637b83168a937e4e9c6474cd72c9a5cceae2e1c5af7fa6fb05ac67336a42",
+      "bytes": 147556,
       "width": 960,
       "height": 2340
     },
@@ -4176,8 +4176,8 @@
       "file": "pin-change_deleting-fr_light_320x2.png",
       "state": "CP6",
       "test": "CP6 in fr: erasing, \"Deleting everything…\" (320 dp, text ×2, light)",
-      "sha256": "94883c225b0de535c06e27b335165fb89345b032c0137a5980eff0880fe88780",
-      "bytes": 159359,
+      "sha256": "135ffbc3cab0bcf93048efc1052b0e0aa72ccc76fae4da03aee437828d559e1b",
+      "bytes": 152427,
       "width": 960,
       "height": 2340
     },
@@ -4185,8 +4185,8 @@
       "file": "pin-change_deleting_dark_320x2.png",
       "state": "CP6",
       "test": "CP6 in en: erasing, \"Deleting everything…\" (320 dp, text ×2, dark)",
-      "sha256": "e1c13cab9127e248df7f89ef1306ab06a5a42eb8a74262e985a4282bede32496",
-      "bytes": 150806,
+      "sha256": "d8cfc8e69bb6691d02b17f798799646f9ad5952a3a3ba618ad28c507fe27597e",
+      "bytes": 141841,
       "width": 960,
       "height": 2340
     },
@@ -4194,8 +4194,8 @@
       "file": "pin-change_deleting_light_320x2.png",
       "state": "CP6",
       "test": "CP6 in en: erasing, \"Deleting everything…\" (320 dp, text ×2, light)",
-      "sha256": "2aaad5b75eaa4656d02c86c27986148904ba6222f6278c2f0cdd0d0b8eef3295",
-      "bytes": 150822,
+      "sha256": "3ee6024aa91105bdfac7a0d5244702711d07034602dea6beeabed8078f054d21",
+      "bytes": 143712,
       "width": 960,
       "height": 2340
     },
