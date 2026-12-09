@@ -357,7 +357,7 @@ void main() {
       // Back, and a tap on Me below: nothing.
       await tester.binding.handlePopRoute();
       await tester.pump(const Duration(milliseconds: 100));
-      await tester.tapAt(tester.getCenter(byId('me-delete')), warnIfMissed: false);
+      await tester.tapAt(tester.getCenter(byId('me-delete')));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Delete everything?'), findsNothing);
       expect(byId('me-delete-deleting'), findsOneWidget);
