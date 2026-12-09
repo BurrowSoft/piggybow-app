@@ -320,6 +320,8 @@
   "backupPasswordAgain": "Repite la contraseña",
   "backupShowPassword": "Mostrar contraseña",
   "backupHidePassword": "Ocultar contraseña",
+  "backupShowPasswordAgain": "Mostrar la contraseña repetida",
+  "backupHidePasswordAgain": "Ocultar la contraseña repetida",
   "backupHint": "Cuanto más larga, más segura: unas cuantas palabras funcionan bien.",
   "backupOlderVersion": "Esta copia de seguridad la hizo una versión anterior de Piggybow. Actualiza Piggybow en el teléfono que la hizo, crea ahí una copia nueva y luego restaura la nueva.",
   "backupPhotosIncluded": "Se incluyen las fotos de recibos, primero las más recientes, hasta un límite de tamaño.",

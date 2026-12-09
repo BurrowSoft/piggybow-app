@@ -9,6 +9,7 @@ import 'helpers/fake_backup.dart';
 /// F-QA-5: Back up's same-password-again field has its own eye, and each eye
 /// shows only its own field. TalkBack: the again eye is a node of its own, as
 /// the first field's is (backup_ui_test), never folded into its field.
+/// Its words are its own ("Show password again"), for a list of buttons.
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
 
@@ -25,7 +26,7 @@ void main() {
       find.semantics.byPredicate((n) => n.identifier == id);
 
   testWidgets('the again field\'s eye is its own TalkBack node: "Show '
-      'password", then "Hide password"', (tester) async {
+      'password again", then "Hide password again"', (tester) async {
     final semantics = tester.ensureSemantics();
     final app = TestApp();
     await app.pump(tester, location: MeRoutes.backup);
@@ -49,7 +50,7 @@ void main() {
     expect(
       tester.getSemantics(eye),
       isSemantics(
-        tooltip: l10n.backupShowPassword,
+        tooltip: l10n.backupShowPasswordAgain,
         isButton: true,
         isFocusable: true,
         hasTapAction: true,
@@ -57,7 +58,7 @@ void main() {
     );
     expect(
       tester.getSemantics(field).label,
-      isNot(contains(l10n.backupShowPassword)),
+      isNot(contains(l10n.backupShowPasswordAgain)),
     );
     // What TalkBack's double tap does.
     tester.semantics.tap(eyeNode('backup-again-show'));
@@ -65,12 +66,15 @@ void main() {
     expect(
       tester.getSemantics(eye),
       isSemantics(
-        tooltip: l10n.backupHidePassword,
+        tooltip: l10n.backupHidePasswordAgain,
         isButton: true,
         isFocusable: true,
         hasTapAction: true,
       ),
     );
+    // Its words, as a screen reader's list of buttons shows them.
+    expect(l10n.backupShowPasswordAgain, 'Show password again');
+    expect(l10n.backupHidePasswordAgain, 'Hide password again');
     semantics.dispose();
   });
 

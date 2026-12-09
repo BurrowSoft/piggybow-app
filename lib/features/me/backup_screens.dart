@@ -116,11 +116,17 @@ class _ShowToggle extends StatelessWidget {
     required this.id,
     required this.shown,
     required this.onChanged,
+    this.again = false,
   });
 
   final String id;
   final bool shown;
   final ValueChanged<bool> onChanged;
+
+  /// The same-password-again field's eye: its own words, so the two eyes
+  /// differ in a screen reader's list of buttons, where no field is beside
+  /// them.
+  final bool again;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +135,12 @@ class _ShowToggle extends StatelessWidget {
       id,
       button: true,
       child: IconButton(
-        tooltip: shown ? l10n.backupHidePassword : l10n.backupShowPassword,
+        tooltip: switch ((shown, again)) {
+          (false, false) => l10n.backupShowPassword,
+          (true, false) => l10n.backupHidePassword,
+          (false, true) => l10n.backupShowPasswordAgain,
+          (true, true) => l10n.backupHidePasswordAgain,
+        },
         icon: Icon(shown ? Icons.visibility_off : Icons.visibility),
         onPressed: () => onChanged(!shown),
       ),
@@ -311,6 +322,7 @@ class _BackupScreenState extends State<BackupScreen> {
               onSubmitted: (_) => _busy ? null : _backUp(),
               toggle: _ShowToggle(
                 id: 'backup-again-show',
+                again: true,
                 shown: _shownAgain,
                 onChanged: (shown) => setState(() => _shownAgain = shown),
               ),

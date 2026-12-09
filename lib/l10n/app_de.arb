@@ -323,6 +323,8 @@
   "backupPasswordAgain": "Dasselbe Passwort noch einmal",
   "backupShowPassword": "Passwort anzeigen",
   "backupHidePassword": "Passwort verbergen",
+  "backupShowPasswordAgain": "Wiederholtes Passwort anzeigen",
+  "backupHidePasswordAgain": "Wiederholtes Passwort verbergen",
   "backupHint": "Länger ist sicherer: Ein paar Wörter funktionieren gut.",
   "backupOlderVersion": "Diese Sicherung wurde von einer älteren Piggybow-Version erstellt. Aktualisiere Piggybow auf dem Handy, das sie erstellt hat, mach dort eine neue Sicherung und stelle dann die neue wieder her.",
   "backupPhotosIncluded": "Belegfotos sind enthalten, die neuesten zuerst, bis zu einer Größengrenze.",

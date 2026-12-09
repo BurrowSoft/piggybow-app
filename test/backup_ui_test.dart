@@ -161,8 +161,7 @@ void main() {
       isSemantics(tooltip: l10n.backupShowPassword, isButton: true, isFocusable: true, hasTapAction: true),
     );
     expect(tester.getSemantics(field).label, isNot(contains(l10n.backupShowPassword)));
-    // What TalkBack's double tap does. By the eye's id: the again field's
-    // eye says "Show password" too.
+    // What TalkBack's double tap does, by the eye's id.
     tester.semantics.tap(find.semantics.byPredicate((n) => n.identifier == 'backup-show'));
     await tester.pump();
     expect(
