@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: "L31 - from Home a first spend, the Added snack gone by itself; the reminder offer at rest, nothing scrolled (shot l31-offer-rest)"
+tags: [l31]
+# Run by group-l31.sh after flow 150s (a fresh start to Home), with the
+# screen already at 320 dp and text x2. No scroll, no swipe after the add.
+---
+- runFlow: ../../subflows/add_first_spend.yaml
+- extendedWaitUntil:
+    notVisible: "(?s)Added"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: l31-offer-rest
