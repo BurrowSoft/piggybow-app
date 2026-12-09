@@ -193,7 +193,10 @@ void main() {
       await tester.pumpAndSettle();
       await Scrollable.ensureVisible(tester.element(byId('add-repeat')), alignment: 0.5);
       await tester.pumpAndSettle();
-      expect(byId('add-cat-custom-1'), findsOneWidget);
+      expect(
+        find.descendant(of: byId('add-repeat'), matching: find.text('Every month on day 2')),
+        findsOneWidget,
+      );
       await expectLayoutGolden(
         tester,
         c,
