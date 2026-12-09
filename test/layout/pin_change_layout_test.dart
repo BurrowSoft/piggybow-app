@@ -6,6 +6,7 @@ import 'package:flutter/material.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
+import 'package:piggybow/features/me/delete_dialogs.dart' show deletingShowsAfter;
 import 'package:piggybow/l10n/gen/app_localizations.dart';
 
 import '../app_lock_test.dart' show FakeBiometrics;
@@ -222,6 +223,60 @@ void main() {
         state: lang == 'en' ? 'damaged' : 'damaged-$lang',
         stateId: 'CP5',
       );
+    });
+  }
+
+  // Erase from Change PIN (a damaged PIN): "Deleting everything…" over the
+  // app while the wipe runs. English light and dark, German and French
+  // light, at 320 dp ×2.
+  for (final (lang, c) in [
+    ('en', tight),
+    ('en', const LayoutCase(320, 2, Brightness.dark)),
+    ('de', tight),
+    ('fr', tight),
+  ]) {
+    final l10n = lookupAppLocalizations(Locale(lang));
+
+    testWidgets('CP6 in $lang: erasing, "Deleting everything…" ($c)', (tester) async {
+      final lock = await open(tester, c, chosen: lang == 'en' ? null : lang);
+      await tester.tapId('me-lock-change');
+      (lock.store as MemorySecretStore).values['app_lock.pin_hash'] =
+          'v9:not-a-pin';
+      for (final digit in '2468'.split('')) {
+        await tester.tap(byId('pin-key-$digit'));
+        await tester.pump();
+      }
+      await tester.pinOk(4);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      await tester.tapId('pin-forgot');
+      await tester.tapId('lock-forgot-erase');
+      // Tapped, not settled: the wipe waits on the journal's real files.
+      await tester.tap(byId('lock-erase-confirm'));
+      await tester.pump();
+      await tester.pump(deletingShowsAfter + const Duration(milliseconds: 100));
+      expect(byId('lock-erase-deleting'), findsOneWidget);
+      expect(find.text(l10n.deleteAllWorking), findsOneWidget);
+      final card = tester.getRect(byId('lock-erase-deleting'));
+      expect(card.left, greaterThanOrEqualTo(0), reason: 'fits the width');
+      expect(card.right, lessThanOrEqualTo(c.width), reason: 'fits the width');
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'pin-change',
+        state: lang == 'en' ? 'deleting' : 'deleting-$lang',
+        stateId: 'CP6',
+        settle: false,
+      );
+      for (var i = 0; i < 40 && byId('onb-welcome').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(byId('onb-welcome'), findsOneWidget);
     });
   }
 }

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/app_lock.dart';
+import 'package:piggybow/features/me/delete_dialogs.dart' show deletingShowsAfter;
 import 'package:piggybow/pig/pig_mood.dart' show HappyPick;
 
 import '../app_lock_test.dart' show FakeBiometrics;
@@ -228,6 +229,33 @@ void main() {
         state: 'delete-failed',
         stateId: 'M9',
       );
+    });
+
+    testWidgets('M11 "Deleting everything…" while it runs ($c)', (tester) async {
+      await open(tester, c);
+      await tester.tapId('me-delete');
+      // Tapped, not settled: the wipe waits on the journal's real files,
+      // so it's still running at the frame the golden takes.
+      await tester.tap(byId('me-delete-confirm'));
+      await tester.pump();
+      await tester.pump(deletingShowsAfter + const Duration(milliseconds: 100));
+      expect(byId('me-delete-deleting'), findsOneWidget);
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'me',
+        state: 'deleting',
+        stateId: 'M11',
+        settle: false,
+      );
+      // Then the wipe ends, with real time for its files.
+      for (var i = 0; i < 40 && byId('onb-welcome').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(byId('onb-welcome'), findsOneWidget);
     });
 
     testWidgets('M10 the App lock row after a restore ($c)', (tester) async {
