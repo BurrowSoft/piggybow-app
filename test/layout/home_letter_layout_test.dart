@@ -91,6 +91,12 @@ void main() {
         // At text ×2 the letter's middle falls between those two shots: the
         // card alone, whole (its part below the screen's edge included).
         await settleForGolden(tester, homeList(), end: false);
+        // Under the reminder offer and the pig: built only once scrolled to.
+        await tester.scrollUntilVisible(
+          byId('home-letter'),
+          120,
+          scrollable: homeList(),
+        );
         await tester.ensureVisible(byId('home-letter'));
         await tester.pumpAndSettle();
         await expectGolden(
