@@ -1,7 +1,7 @@
 {
-  "source_sha": "c5094cb04fb0cafc1e6dce1a6666d14bb83269c9",
-  "ref": "c5094cb04fb0cafc1e6dce1a6666d14bb83269c9",
-  "run_id": "48302418246",
+  "source_sha": "99cc554821dcce8241dd8f4c4bbb741fc59d3394",
+  "ref": "99cc554821dcce8241dd8f4c4bbb741fc59d3394",
+  "run_id": "48313902845",
   "run_attempt": "1",
   "flutter": "3.47.5",
   "goldens": [
@@ -153,8 +153,8 @@
       "file": "add-sheet_receipt-photo-row-de_dark_320x2.png",
       "state": "RC1",
       "test": "RC1 the Add sheet's receipt photo row in German (320 dp, text ×2, dark)",
-      "sha256": "6a9602fc6360ae0394010d31eedee2392cf8ffcc8a4dfdcaaa345f2fe24e7824",
-      "bytes": 147028,
+      "sha256": "b89ed70a7158532841a8808cf6953f7e75be83465bfbba9426bee5af1fb6b987",
+      "bytes": 146090,
       "width": 960,
       "height": 2340
     },
@@ -162,8 +162,8 @@
       "file": "add-sheet_receipt-photo-row-de_light_320x2.png",
       "state": "RC1",
       "test": "RC1 the Add sheet's receipt photo row in German (320 dp, text ×2, light)",
-      "sha256": "b259dabf58daed4c683e7afc9a58fb0b833db3d7c01a6619e5b761dc1b88527c",
-      "bytes": 148075,
+      "sha256": "c36591d08d453a8c691426cee61a6504ab10cbcd1cc687394a11d159c855196a",
+      "bytes": 147025,
       "width": 960,
       "height": 2340
     },
@@ -171,8 +171,8 @@
       "file": "add-sheet_receipt-photo-row_dark_320x2.png",
       "state": "RC1",
       "test": "RC1 the Add sheet's receipt photo row (320 dp, text ×2, dark)",
-      "sha256": "6131ec5445edfcc3b7d437206692ee294ded731f992e87d71063b14668f432b9",
-      "bytes": 145020,
+      "sha256": "cc7f8840f8b3a89cacb97047268c703542bf14c1fe13ac64124c4f8c1a90ba49",
+      "bytes": 147574,
       "width": 960,
       "height": 2340
     },
@@ -180,8 +180,8 @@
       "file": "add-sheet_receipt-photo-row_light_320x2.png",
       "state": "RC1",
       "test": "RC1 the Add sheet's receipt photo row (320 dp, text ×2, light)",
-      "sha256": "703dfa121a0ba95d985e3ab152ecb50b9b01ea16c58c1e494dcb525e4c2b12eb",
-      "bytes": 145775,
+      "sha256": "5ae6b864fc78a47322a10566426528cafafb3c9cf8d6a0bb4f553a52e66a6b34",
+      "bytes": 148478,
       "width": 960,
       "height": 2340
     },
@@ -207,8 +207,8 @@
       "file": "add-sheet_repeat-choices_dark_320x2.png",
       "state": "RP2",
       "test": "RP2 the Repeat choices on a month end (320 dp, text ×2, dark)",
-      "sha256": "8c316c9eefaceebbcbe7d6eaa64a38004203c100fb8370fbb319916b488d17e4",
-      "bytes": 148222,
+      "sha256": "40a236f3b1bb6e01e1946f4a2a6b70c08b092d9c1042f2e71f4bd12ae5798602",
+      "bytes": 147992,
       "width": 960,
       "height": 2340
     },
@@ -216,8 +216,8 @@
       "file": "add-sheet_repeat-choices_light_320x2.png",
       "state": "RP2",
       "test": "RP2 the Repeat choices on a month end (320 dp, text ×2, light)",
-      "sha256": "da37c14790c8988d7a07dd2b8c46f15c66fae08835f0f3b810abff38be2a602f",
-      "bytes": 151163,
+      "sha256": "11a1d23ad95b4d0176b03cb8068714ea4368839860ca778d8a5c9f991e6be6f2",
+      "bytes": 150972,
       "width": 960,
       "height": 2340
     },
@@ -333,8 +333,8 @@
       "file": "add-sheet_spent-full-end_dark_320x2.png",
       "state": "A2",
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, dark)",
-      "sha256": "0672ab85a45822a2c8729ca62b8473c72fdbf3a2af188616c4896edbcc9bb95d",
-      "bytes": 145227,
+      "sha256": "5335ab3801dd4198ad5279496b5d78f8c2b1736b49e8f4f90d307458f02e0123",
+      "bytes": 144989,
       "width": 960,
       "height": 2340
     },
@@ -342,8 +342,8 @@
       "file": "add-sheet_spent-full-end_light_320x2.png",
       "state": "A2",
       "test": "A2 a full spend: the largest amount, the longest category, 80 characters (320 dp, text ×2, light)",
-      "sha256": "49ea9d00215be2e6243b4e47e7634a51de2fd917241b89b6515668d4963b51e1",
-      "bytes": 145679,
+      "sha256": "88d1a0affa6af650492f046c3bb198cfa6993cb2a14430eeaf71865f8c12e08c",
+      "bytes": 145459,
       "width": 960,
       "height": 2340
     },
@@ -387,8 +387,8 @@
       "file": "add-sheet_travel-end_dark_320x2.png",
       "state": "MC1",
       "test": "MC1 a spend in euros: its rate and the amount at home (320 dp, text ×2, dark)",
-      "sha256": "d97f1dab4523af715ed331cc3e50c38d9233067062f407204c890a7aefbdbbca",
-      "bytes": 153242,
+      "sha256": "2cf636f1c8ded174a57cf1767922d79babd941f17ce2446a03d93c1396a996c1",
+      "bytes": 156953,
       "width": 960,
       "height": 2340
     },
@@ -396,8 +396,8 @@
       "file": "add-sheet_travel-end_light_320x2.png",
       "state": "MC1",
       "test": "MC1 a spend in euros: its rate and the amount at home (320 dp, text ×2, light)",
-      "sha256": "4a42bc3370f07238741682bfc8c5b3899c2bcffab522d8366332a485d9ff5a30",
-      "bytes": 154518,
+      "sha256": "aa69cb8ab55b77e7495ecc325352226732f8cf76e154a7ac7e4add55d9b58528",
+      "bytes": 158174,
       "width": 960,
       "height": 2340
     },
@@ -434,6 +434,42 @@
       "test": "MC1 a spend in euros: its rate and the amount at home (320 dp, text ×2, light)",
       "sha256": "6977b16e19197298650012aa88073d7d02c0a20be5c05596c9beef33d8aaab5e",
       "bytes": 139602,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_wait-instead-de_dark_320x2.png",
+      "state": "WI2",
+      "test": "WI2 the Add sheet: Wait a day instead at the end of the form, in German (320 dp, text ×2, dark)",
+      "sha256": "4832616a9fda6740c1c8b454528055adc726f9e3aaa35545db2748fa49773f24",
+      "bytes": 138918,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_wait-instead-de_light_320x2.png",
+      "state": "WI2",
+      "test": "WI2 the Add sheet: Wait a day instead at the end of the form, in German (320 dp, text ×2, light)",
+      "sha256": "7533b981fabe61a39677a0fed0fd3913de9acf9523f800b9dbbfa70e7b843177",
+      "bytes": 139699,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_wait-instead_dark_320x2.png",
+      "state": "WI1",
+      "test": "WI1 the Add sheet: Wait a day instead at the end of the form, in English (320 dp, text ×2, dark)",
+      "sha256": "b4bb7939ae7e79990eb714a98c876a5a71f9955f86d22bb5f96d2bc7118b8b15",
+      "bytes": 145340,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "add-sheet_wait-instead_light_320x2.png",
+      "state": "WI1",
+      "test": "WI1 the Add sheet: Wait a day instead at the end of the form, in English (320 dp, text ×2, light)",
+      "sha256": "e09f3cf97b36c89d158ed9e101cec661393a41ab377ce9ae5d614f5daa780a86",
+      "bytes": 145944,
       "width": 960,
       "height": 2340
     },
@@ -2756,6 +2792,42 @@
       "test": "PG1 Home: two goals and New goal (320 dp, text ×2, light)",
       "sha256": "073a5afd051c76ef6a589e6e812111c359049d62c2ea98e8560822a8fdd99b51",
       "bytes": 177307,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_wait-snack-de_dark_320x2.png",
+      "state": "WI4",
+      "test": "WI4 Home after Wait a day instead: the message with Undo, in German (320 dp, text ×2, dark)",
+      "sha256": "656ec1f4767ea310a67a77cf3f3897d9ad75c2bcbdc7c2a0b675b4e913ac146e",
+      "bytes": 164442,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_wait-snack-de_light_320x2.png",
+      "state": "WI4",
+      "test": "WI4 Home after Wait a day instead: the message with Undo, in German (320 dp, text ×2, light)",
+      "sha256": "17c9dc94b4b366b632bc4f63fdf5b6acf4398a4d0488e534d280d3a4fbdb296b",
+      "bytes": 163354,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_wait-snack_dark_320x2.png",
+      "state": "WI3",
+      "test": "WI3 Home after Wait a day instead: the message with Undo, in English (320 dp, text ×2, dark)",
+      "sha256": "86608102f848c522f0e824e804e8c45322d66fe2f20415a1d1bddf9bfd9958ff",
+      "bytes": 166384,
+      "width": 960,
+      "height": 2340
+    },
+    {
+      "file": "home_wait-snack_light_320x2.png",
+      "state": "WI3",
+      "test": "WI3 Home after Wait a day instead: the message with Undo, in English (320 dp, text ×2, light)",
+      "sha256": "8022827cf33ad9cfeeefc783cd47fcbc2f3f666774beed4db2f0a7e989fd27da",
+      "bytes": 165924,
       "width": 960,
       "height": 2340
     },
