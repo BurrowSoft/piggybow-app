@@ -29,15 +29,16 @@ void main() {
     );
   });
 
-  Future<void> openLocked(WidgetTester tester) async {
+  Future<void> openLocked(WidgetTester tester, {bool v2 = true}) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360 * 3, 1600 * 3);
     addTearDown(tester.view.reset);
     // OK itself is the subject here: a PIN from before F-PIN-AUTOSUBMIT
-    // (v2), which the pad checks on OK only.
+    // (v2), which the pad checks on OK only. [v2] false: today's PIN, its
+    // length known.
     await tester.runAsync(() async {
       await lock.setPin('2468');
-      await useV2Pin(lock, '2468');
+      if (v2) await useV2Pin(lock, '2468');
     });
     lock.lockNow();
     final app = TestApp(appLock: lock);
@@ -220,5 +221,24 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('the lock screen with a PIN of known length: the dots say '
+      '"n of 4 digits", and its last digit opens the app', (tester) async {
+    await openLocked(tester, v2: false);
+    expect(node('pin-dots'), findsOne);
+    expect(data('pin-dots').label, '0 of 4 digits');
+    tester.semantics.tap(node('pin-key-7'));
+    await tester.pump();
+    expect(data('pin-dots').label, '1 of 4 digits');
+    tester.semantics.tap(node('pin-key-delete'));
+    await tester.pump();
+    expect(data('pin-dots').label, '0 of 4 digits');
+    await digitsBySemantics(tester, '246');
+    expect(data('pin-dots').label, '3 of 4 digits');
+    await digitsBySemantics(tester, '8');
+    await settle(tester);
+    expect(lock.locked, isFalse, reason: 'the 4th digit checks it');
+    tester.expectScreen('home-screen');
   });
 }
