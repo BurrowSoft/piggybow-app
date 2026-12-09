@@ -201,6 +201,10 @@ class _BackupScreenState extends State<BackupScreen> {
   final _password = TextEditingController();
   final _again = TextEditingController();
   bool _shown = false;
+
+  /// The same-password-again field has its own eye (F-QA-5): each eye shows
+  /// only its own field.
+  bool _shownAgain = false;
   bool _busy = false;
   String? _error;
 
@@ -303,8 +307,13 @@ class _BackupScreenState extends State<BackupScreen> {
               newPassword: true,
               label: l10n.backupPasswordAgain,
               controller: _again,
-              shown: _shown,
+              shown: _shownAgain,
               onSubmitted: (_) => _busy ? null : _backUp(),
+              toggle: _ShowToggle(
+                id: 'backup-again-show',
+                shown: _shownAgain,
+                onChanged: (shown) => setState(() => _shownAgain = shown),
+              ),
             ),
             const SizedBox(height: 12),
             Text(
