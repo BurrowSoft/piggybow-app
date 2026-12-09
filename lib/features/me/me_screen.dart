@@ -493,7 +493,7 @@ class _MeScreenState extends State<MeScreen> with ScrollsToTopOnTabTap {
                       currencySymbolOf(currency, locale),
                     ),
                     onTap: () async {
-                      await changeCurrency(context);
+                      await changeCurrency(context, backTo: l10n.tabMe);
                       await _load();
                     },
                   ),

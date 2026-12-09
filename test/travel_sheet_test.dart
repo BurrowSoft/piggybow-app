@@ -108,6 +108,15 @@ void main() {
   Future<void> pickCurrency(WidgetTester tester, String code) async {
     await tapIn(tester, 'add-currency');
     tester.expectScreen('currency-screen');
+    // From the sheet, the plain back (F-BACK-MULTI).
+    expect(byId('currency-back'), findsNothing);
+    expect(
+      find.descendant(
+        of: byId('currency-screen'),
+        matching: find.byType(BackButton),
+      ),
+      findsOneWidget,
+    );
     await tester.tapId('currency-$code');
     expect(byId('currency-screen'), findsNothing);
   }

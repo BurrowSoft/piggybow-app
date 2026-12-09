@@ -10,16 +10,21 @@ import '../../journal/category.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../plus/plus_screen.dart';
+import '../shell/piggybow_back.dart';
 
 /// A category of your own (Plus, decision 79), new or edited: its name (up
 /// to [categoryNameMax] characters, and not a name you already have, the
 /// built-ins' included, in any case) and one of [CategoryIcon]'s icons.
 /// Save goes back with its id (the Add sheet then picks it).
 class CategoryEditScreen extends StatefulWidget {
-  const CategoryEditScreen({super.key, this.categoryId});
+  const CategoryEditScreen({super.key, this.categoryId, this.backTo});
 
   /// The category to edit; null for a new one.
   final String? categoryId;
+
+  /// Where back goes, by name, when the caller says (Categories): "Back to
+  /// Categories". Null (the Add sheet): the default back (F-BACK-MULTI).
+  final String? backTo;
 
   @override
   State<CategoryEditScreen> createState() => _CategoryEditScreenState();
@@ -143,6 +148,9 @@ class _CategoryEditScreenState extends State<CategoryEditScreen> {
       'category-edit-screen',
       child: Scaffold(
         appBar: AppBar(
+          leading: widget.backTo == null
+              ? null
+              : PiggybowBack(id: 'category-edit-back', to: widget.backTo!),
           title: AppBarTitle(
             _editing ? l10n.categoryEditTitle : l10n.categoryNewTitle,
           ),

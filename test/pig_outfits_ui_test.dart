@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybow/core/app_config.dart';
 import 'package:piggybow/core/clock.dart';
+import 'package:piggybow/features/pig/pig_view.dart';
 import 'package:piggybow/features/plus/fake_plus_store.dart';
 import 'package:piggybow/features/plus/plus_entitlement.dart';
 import 'package:piggybow/features/plus/plus_store.dart';
@@ -117,6 +119,110 @@ void main() {
     await tester.tapId('tab-home');
     await settle(tester, byId('home-week'));
     expect(layer(PigOutfit.scarf), findsOneWidget, reason: "Home's pig");
+  });
+
+  testWidgets('the sheet ends with one quiet line: more outfits come with '
+      'updates; below every tile, and not a button (F-OUTFIT-MORE)', (
+    tester,
+  ) async {
+    await open(tester);
+    await openSheet(tester);
+    expect(en.outfitMore, 'More outfits arrive with app updates.');
+    // Our own pig after it, decorative: the line reads as the sentence,
+    // whole (not split where the last word joins the pig).
+    expect(
+      find.descendant(of: byId('outfit-more'), matching: find.byType(PigView)),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(en.outfitMore), findsOneWidget);
+    expect(find.bySemanticsLabel('updates.'), findsNothing);
+    final line = tester.getRect(byId('outfit-more'));
+    for (final id in [
+      'none',
+      'scarf',
+      'beanie',
+      'bow',
+      'sunglasses',
+      'party_hat',
+    ]) {
+      final tile = tester.getRect(byId('outfit-$id'));
+      expect(line.top, greaterThanOrEqualTo(tile.bottom), reason: id);
+    }
+    expect(
+      tester.getSemantics(byId('outfit-more')),
+      isNot(isSemantics(isButton: true)),
+    );
+    // Tapping it does nothing: the sheet stays, the pig wears what it did.
+    await tester.tapId('outfit-more');
+    await tester.pumpAndSettle();
+    expect(byId('outfit-sheet'), findsOneWidget);
+  });
+
+  testWidgets('every width 320–480 dp at text ×1, ×1.5 and ×2: the pig '
+      'stays after the last word, on its line, never alone', (tester) async {
+    // A sweep, not one size: the test font's glyphs aren't the app's, so
+    // where the line breaks differs; across these widths a pig that could
+    // part from its word does, whatever the glyphs.
+    await open(tester);
+    await openSheet(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var wrapped = 0;
+    for (final scale in [1.0, 1.5, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      for (var width = 320; width <= 480; width += 4) {
+        // After open(), which sets a 360 dp phone.
+        tester.view.devicePixelRatio = 3;
+        tester.view.physicalSize = Size(width * 3.0, 1600 * 3.0);
+        await tester.pumpAndSettle();
+        final at = '$width dp, text ×$scale';
+        final para = tester.renderObject<RenderParagraph>(
+          find
+              .descendant(
+                of: byId('outfit-more'),
+                matching: find.byType(RichText),
+              )
+              .first,
+        );
+        final first = MatrixUtils.transformRect(
+          para.getTransformTo(null),
+          para
+              .getBoxesForSelection(
+                const TextSelection(baseOffset: 0, extentOffset: 1),
+              )
+              .single
+              .toRect(),
+        );
+        final word = tester.getRect(
+          find.descendant(
+            of: byId('outfit-more'),
+            matching: find.text('updates.'),
+          ),
+        );
+        final pig = tester.getRect(
+          find.descendant(
+            of: byId('outfit-more'),
+            matching: find.byType(PigView),
+          ),
+        );
+        if (word.top > first.bottom) wrapped++;
+        expect(
+          pig.center.dy,
+          inInclusiveRange(word.top, word.bottom),
+          reason: "$at: on the last word's line",
+        );
+        expect(
+          pig.left,
+          greaterThanOrEqualTo(word.right),
+          reason: '$at: after the last word',
+        );
+        expect(
+          tester.getRect(byId('outfit-more')).right,
+          greaterThanOrEqualTo(pig.right),
+          reason: '$at: inside the line',
+        );
+      }
+    }
+    expect(wrapped, greaterThan(0), reason: 'the sweep has wrapped lines');
   });
 
   testWidgets('without Plus on, an outfit opens the paywall; None stays',
