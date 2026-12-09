@@ -100,7 +100,74 @@ class _OutfitSheet extends StatelessWidget {
                   );
                 },
               ),
+              const SizedBox(height: 16),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: TestId('outfit-more', child: _MoreLine()),
+              ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The sheet's last line, quiet (F-OUTFIT-MORE): more outfits come with
+/// updates, and the calm pig after it, about the text's height. The pig is
+/// our own drawing (no emoji: the same on every phone, and in the goldens),
+/// decorative. The last word and the pig are one unbreakable piece (a
+/// no-break space doesn't hold an inline widget to its word), so a wrapped
+/// line never leaves the pig alone. Read as the sentence alone. Words stay
+/// whole, as in [WholeWordsText].
+class _MoreLine extends StatelessWidget {
+  const _MoreLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final text = l10n.outfitMore;
+    final cut = text.lastIndexOf(' ') + 1;
+    // Unscaled: the text scaler scales a WidgetSpan's child with the text.
+    final pig = (style?.fontSize ?? 12) * 1.3;
+    return Semantics(
+      label: text,
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (context, box) => Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: text.substring(0, cut)),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: Row(
+                  key: const ValueKey('outfit-more-end'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      text.substring(cut),
+                      style: style,
+                      textScaler: TextScaler.noScaling,
+                    ),
+                    SizedBox(width: pig / 4),
+                    PigView(mood: PigMood.calm, size: pig, plain: true),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          style: style,
+          textAlign: TextAlign.center,
+          textScaler: wholeWordsScaler(
+            context,
+            texts: [text],
+            style: style,
+            available: box.maxWidth,
           ),
         ),
       ),
