@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../core/adaptive_choice.dart';
 import '../../core/focus_ring.dart';
+import '../../core/segment_label.dart';
 import '../../core/semantics_id.dart';
 import '../../theme/theme.dart';
 
 /// A row of equal segments in one pill (the approved review: Timeline's
 /// All days / Moments, Insights' ranges). The selected one takes the accent
 /// (colour-roles §3); each segment is a ≥ 48 dp button exposing selected.
+/// Its labels share one size, and below 0.75 of it the row shows as chips
+/// at full size instead (decision 121, AdaptiveChoice).
 class PiggybowSegmented<T> extends StatelessWidget {
   const PiggybowSegmented({
     super.key,
@@ -20,12 +24,27 @@ class PiggybowSegmented<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
 
+  /// The pill's padding around its segments, and a segment's around its
+  /// label, a side each.
+  static const _pillInset = 4.0;
+  static const _labelInset = 8.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AdaptiveChoice<T>(
+    choices: segments,
+    selected: selected,
+    onSelected: onSelected,
+    style: Theme.of(context).textTheme.labelLarge,
+    labelRoom: (context, width) =>
+        (width - 2 * _pillInset) / segments.length - 2 * _labelInset,
+    pill: _pill,
+  );
+
+  Widget _pill(BuildContext context) {
     final palette = context.palette;
     final text = Theme.of(context).textTheme.labelLarge;
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(_pillInset),
       decoration: BoxDecoration(
         color: palette.pillBackground,
         borderRadius: BorderRadius.circular(28),
@@ -60,21 +79,19 @@ class PiggybowSegmented<T> extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 48),
                       child: Center(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _labelInset,
+                          ),
                           // One line that shrinks to fit at large text, never
-                          // broken mid-word ("Calend / ar", 03 M15).
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              softWrap: false,
-                              style: text?.copyWith(
-                                color: value == selected
-                                    ? palette.onAccent
-                                    : palette.text,
-                              ),
+                          // broken mid-word ("Calend / ar", 03 M15), every
+                          // segment's at one size.
+                          child: SegmentLabel(
+                            label,
+                            all: [for (final (_, l, _) in segments) l],
+                            style: text?.copyWith(
+                              color: value == selected
+                                  ? palette.onAccent
+                                  : palette.text,
                             ),
                           ),
                         ),
