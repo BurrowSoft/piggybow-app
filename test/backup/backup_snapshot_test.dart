@@ -980,9 +980,10 @@ void main() {
   });
 
   group('schema 9: a repeat in a category of your own (L38)', () {
-    /// [fill]'s journal, its rent repeating in Bubble tea instead.
-    Future<JournalSnapshot> ownRepeat() async {
-      await fill(store);
+    /// [fill]'s journal (filled here unless [filled]), its rent repeating
+    /// in Bubble tea instead.
+    Future<JournalSnapshot> ownRepeat({bool filled = false}) async {
+      if (!filled) await fill(store);
       final rent = (await store.repeats()).single;
       await store.updateRepeat(rent.copyWith(customCategory: 'c:bubble'));
       return store.snapshot();
@@ -994,7 +995,7 @@ void main() {
       final plainFile = BackupSnapshot(journal: await store.snapshot(), prefs: prefs);
       expect(plainFile.toJson()['schema'], 8);
       expect(jsonEncode(plainFile.toJson()), startsWith('{"schema":8,"journal":{'));
-      final own = BackupSnapshot(journal: await ownRepeat(), prefs: prefs);
+      final own = BackupSnapshot(journal: await ownRepeat(filled: true), prefs: prefs);
       expect(own.toJson()['schema'], 9);
       expect(
         (own.toJson()['journal']! as Map<String, Object?>)['repeats'],
