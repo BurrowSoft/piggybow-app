@@ -3,9 +3,11 @@
 # For each id, the row sum-cat-<id>: every text and content-desc inside its
 # bounds, joined " | ", then its share after the "·":
 #   a whole number      "· 34%" / "· 34 %" (de, a no-break space)
-#   lt1                 the spoken "less than 1%" / "weniger als 1 %"
+#   lt1                 the spoken "less than 1%" / "weniger als 1 %", and no
+#                       "<1%" or "· 0%" text with it
 #   vis<1               a "<1%" text in the tree (the screen's, which should
-#                       stay out of it: ExcludeSemantics)
+#                       stay out of it: ExcludeSemantics), whatever else
+#   lt1+0%              the spoken label and a "· 0%" text both
 #   ?                   none of these
 # One line per id, in screen order (top first): "<id> <y1> <share> <texts>".
 # NOID for an id not in the dump; NODUMP (exit 2) when the file holds no node.
@@ -46,8 +48,13 @@ for my $id (@ids) {
   }
   my $all = join(' | ', @texts);
   my $share = '?';
-  if ($all =~ /(?:less than|weniger als)\s*1\s*%/i) { $share = 'lt1'; }
-  elsif ($all =~ /<\s*1\s*%/) { $share = 'vis<1'; }
+  # Each tested on its own: a leaked "<1%" wins over the spoken label, and a
+  # spoken label next to a "· 0%" is its own (failing) value, never lt1.
+  my $spoken = $all =~ /(?:less than|weniger als)\s*1\s*%/i;
+  my $zero = $all =~ /·\s*0\s*%/;
+  if ($all =~ /<\s*1\s*%/) { $share = 'vis<1'; }
+  elsif ($spoken && $zero) { $share = 'lt1+0%'; }
+  elsif ($spoken) { $share = 'lt1'; }
   elsif ($all =~ /·\s*(\d+)\s*%/) { $share = $1; }
   push @out, [$y1, "$id $y1 $share $all"];
 }
