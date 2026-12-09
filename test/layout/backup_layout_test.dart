@@ -123,6 +123,8 @@ void main() {
       await open(tester, c, MeRoutes.backup);
       await tester.enterId('backup-password', 'short');
       await tester.enterId('backup-again', 'short');
+      // Both eyes in view, the again field's shown (F-QA-5).
+      await tester.tapId('backup-again-show');
       await tester.tapId('backup-go');
       tester.expectScreen('backup-screen');
       expect(byId('backup-error'), findsOneWidget);

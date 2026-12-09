@@ -69,12 +69,14 @@ void main() {
   // it shows), so there a "one" case needs an =0 case beside it.
   test("a count of 0 never reads as one, in Portuguese and French", () {
     for (final lang in ['pt', 'fr']) {
-      final line = messages(lang)['sumWorthLine']!;
-      expect(
-        '=0{'.allMatches(line).length,
-        greaterThanOrEqualTo('one{'.allMatches(line).length),
-        reason: lang,
-      );
+      for (final key in ['sumWorthLine', 'pinDotsCount', 'pinDotsOf']) {
+        final line = messages(lang)[key]!;
+        expect(
+          '=0{'.allMatches(line).length,
+          greaterThanOrEqualTo('one{'.allMatches(line).length),
+          reason: '$lang $key',
+        );
+      }
     }
   });
 

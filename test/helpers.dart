@@ -531,17 +531,23 @@ Future<void> useV2Pin(AppLock lock, String pin) async {
   await lock.load();
 }
 
-/// How many digits the PIN pad's dots hold: their label, the count (never
-/// the digits). Read from the widget, so it works with semantics off too;
-/// the pad on top when two are up (a step switching, a route below).
-String pinDotsHeld(WidgetTester tester) => tester
-    .widget<Semantics>(
-      find.descendant(
-        of: byId('pin-dots').last,
-        matching: find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label != null,
-        ),
-      ),
-    )
-    .properties
-    .label!;
+/// How many digits the PIN pad's dots hold: the count their label starts
+/// with ("2 of 4 digits", "2 chiffres sur 4": never the digits). Read from
+/// the widget, so it works with semantics off too; the pad on top when two
+/// are up (a step switching, a route below). The device flows' pin.yaml
+/// reads the same leading count.
+String pinDotsHeld(WidgetTester tester) => RegExp(r'^\d+')
+    .firstMatch(
+      tester
+          .widget<Semantics>(
+            find.descendant(
+              of: byId('pin-dots').last,
+              matching: find.byWidgetPredicate(
+                (w) => w is Semantics && w.properties.label != null,
+              ),
+            ),
+          )
+          .properties
+          .label!,
+    )!
+    .group(0)!;
