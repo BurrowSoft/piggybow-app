@@ -162,11 +162,16 @@ PY
 [ -n "$ADDED" ] || ADDED=$(A shell date +%Y-%m-%d | tr -d '\r')   # no want read: the phone's local date
 NEXT=$(date -u -d "$ADDED +1 day" +%m%d%Y 2>/dev/null)
 echo "$(stamp) before: device local $(A shell date '+%Y-%m-%d %H:%M %Z' | tr -d '\r'); the wants' added_on $ADDED"
+if ! [[ "$NEXT" =~ ^[0-9]{8}$ ]]; then
+  echo "$(stamp) no next day computed (added_on '$ADDED', NEXT '$NEXT'): the clock is left alone"
+  E="$E Yes, add it (no next day computed from added_on '$ADDED');"
+else
 A shell settings put global auto_time 0; A shell settings put global auto_time_zone 0
 A shell date "${NEXT:0:4}1200${NEXT:4:4}.00" >/dev/null; A shell am force-stop "$P"; sleep 20
 echo "$(stamp) device now: local $(A shell date '+%Y-%m-%d %H:%M %Z' | tr -d '\r') (UTC $(A shell date -u '+%Y-%m-%d %H:%M' | tr -d '\r')); due_on wanted: ${NEXT:4:4}-${NEXT:0:2}-${NEXT:2:2}"
 WANTS="(Food & drinks|Concert tickets|Paris|xxx)"
 if MF_NAME=wd7y-relaunch mf flows/pb1/137a_relaunch.yaml && MF_NAME=wd7y-card mf flows/pb1/165h_home_card.yaml -e "NAME=$WANTS" \
    && MF_NAME=wd7y-yes mf flows/pb1/wd_yes.yaml -e "AMOUNT=" && MF_NAME=wd7y mf flows/pb1/wd_hidden.yaml -e TAG=yes; then H="$H Yes, add it (the next day);"; else E="$E Yes, add it (flows wd7y-*);"; fi
+fi
 if [ -z "$E" ]; then row WD-7 PASS "hidden, looked for down the whole form each time:$H (shots wd-hidden-saved, -repeat, -edit, -yes; the Yes case proves the sheet opened from the card, not its amount); WD-1's sheet is the positive control (the same search finds it on a new spend)"
 else row WD-7 FAIL "not shown as hidden:$E hidden:${H:- none}"; fi
