@@ -362,6 +362,7 @@
   "deleteAllFailedTitle": "Tout n'a pas été effacé",
   "deleteAllFailedBody": "Certaines données de Piggybow sont encore sur ce téléphone. Réessaie. Si le problème persiste, désinstaller Piggybow efface toutes ses données de ce téléphone.",
   "deleteAllRetry": "Réessayer",
+  "deleteAllWorking": "Suppression de tout…",
   "meSecAppearance": "Apparence",
   "mePigName": "Nom",
   "mePigNameNone": "Donne un nom à ton petit cochon",

@@ -356,6 +356,7 @@
   "deleteAllFailedTitle": "Nicht alles wurde gelöscht",
   "deleteAllFailedBody": "Ein Teil der Daten von Piggybow ist noch auf diesem Telefon. Versuche es noch einmal. Passiert das weiterhin, löscht das Deinstallieren von Piggybow alle diese Daten von diesem Telefon.",
   "deleteAllRetry": "Erneut versuchen",
+  "deleteAllWorking": "Alles wird gelöscht…",
   "meSecAppearance": "Darstellung",
   "mePigName": "Name",
   "@mePigName": {

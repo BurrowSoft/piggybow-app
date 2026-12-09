@@ -353,6 +353,7 @@
   "deleteAllFailedTitle": "Nem tudo foi apagado",
   "deleteAllFailedBody": "Alguns dados do Piggybow ainda estão neste celular. Tente de novo. Se continuar acontecendo, desinstalar o Piggybow apaga todos eles deste celular.",
   "deleteAllRetry": "Tentar de novo",
+  "deleteAllWorking": "Excluindo tudo…",
   "meSecAppearance": "Aparência",
   "mePigName": "Nome",
   "mePigNameNone": "Dê um nome ao seu porquinho",
