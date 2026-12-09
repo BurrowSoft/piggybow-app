@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: "#262 SP data C (S1-like, as the new goldens) - a fresh install: home 100, food 12.50, transport 3.20"
+tags: [pr262]   # only via group-sumpct.sh
+# 115.70: 86.43%, 10.80%, 2.77%. Head: 86, 11, 3 (summary_screen_test's S1);
+# master floors: 86, 10, 2.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "100", CAT: home }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "12.50", CAT: food }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "3.20", CAT: transport }

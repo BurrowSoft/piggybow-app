@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: "#262 SP data B - a fresh install, two big spends and three under 1%: food 50.50, groceries 48, transport, shopping, other 0.50 each (of 100.00)"
+tags: [pr262]   # only via group-sumpct.sh
+# Shares: 50.5%, 48%, 0.5% x 3. Largest remainder: the target is round(98.5)
+# = 99, the floors give 98, so food (remainder .5) gets the point: 51, 48,
+# and "<1%" three times. Master floors: 50, 48, 0, 0, 0.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "50.50", CAT: food }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "48", CAT: groceries }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "0.50", CAT: transport }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "0.50", CAT: shopping }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "0.50", CAT: other }

@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: "#262 SP data A - a fresh install, three equal spends today: food, groceries, transport, 10 each"
+tags: [pr262]   # only via group-sumpct.sh
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "10", CAT: food }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "10", CAT: groceries }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "10", CAT: transport }

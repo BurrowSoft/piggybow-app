@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+name: "#262 SP data D - a fresh install, two equal spends and one different: food 10, groceries 10, transport 9.95"
+tags: [pr262]   # only via group-sumpct.sh
+# 29.95: 33.39%, 33.39%, 33.22%. The floors give 99, one point to hand out:
+# by remainder alone it would go to food only (equal remainders by display
+# order), splitting the equal pair 34/33. The rule now keeps equal amounts
+# at equal percents.
+---
+- runFlow: ../../subflows/fresh_launch.yaml
+- runFlow: ../../subflows/to_home.yaml
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "10", CAT: food }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "10", CAT: groceries }
+- runFlow:
+    file: ../../subflows/add_spend.yaml
+    env: { AMOUNT: "9.95", CAT: transport }

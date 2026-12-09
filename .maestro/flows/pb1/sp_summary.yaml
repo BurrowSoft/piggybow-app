@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: "#262 SP - relaunch in the app's current locale, Summary (this week), By category in view down to LAST; a shot"
+tags: [pr262]   # only via group-sumpct.sh
+# env LAST (the last row's category id), SHOT. The script dumps after it.
+---
+- runFlow: ../../subflows/launch_keep_locale.yaml
+- tapOn:
+    id: tab-summary
+- extendedWaitUntil:
+    visible:
+      id: sum-by-category
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/reveal.yaml
+    env: { ID: "sum-cat-${LAST}" }
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: sp-${SHOT}
