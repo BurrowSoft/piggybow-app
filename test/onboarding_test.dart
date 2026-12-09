@@ -166,6 +166,15 @@ void main() {
     await tester.tapId('onb-currency-change');
     await tester.pumpAndSettle();
     tester.expectScreen('currency-screen');
+    // Onboarding keeps the plain back (F-BACK-MULTI).
+    expect(byId('currency-back'), findsNothing);
+    expect(
+      find.descendant(
+        of: byId('currency-screen'),
+        matching: find.byType(BackButton),
+      ),
+      findsOneWidget,
+    );
     final first = find
         .descendant(of: byId('currency-screen'), matching: find.byType(ListTile))
         .first;

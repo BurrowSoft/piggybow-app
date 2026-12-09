@@ -59,4 +59,16 @@ void main() {
       expect(l.meAppLockHintTouchId, contains('Touch ID'), reason: code);
     }
   });
+
+  test('the App lock line, in every language, has no slash: a line that '
+      'wraps never starts with "/" (F-DE-SLASH)', () {
+    for (final lang in ['en', 'de', 'es', 'fr', 'pt']) {
+      final l10n = lookupAppLocalizations(Locale(lang));
+      for (final kind in [BiometricKind.other, BiometricKind.faceId, BiometricKind.touchId, null]) {
+        for (final p in [android, iPhone]) {
+          expect(lockHintLabel(l10n, kind, p), isNot(contains('/')), reason: '$lang $kind $p');
+        }
+      }
+    }
+  });
 }

@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/app_lock.dart';
+import '../../core/button_label.dart';
 import '../../core/fit_text.dart';
 import '../../core/focus_ring.dart';
 import '../../core/semantics_id.dart';
 import '../../core/services.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../l10n/platform_text.dart';
+import '../../session/session_scope.dart';
 import '../lock/lock_screen.dart';
 import '../shell/piggybow_back.dart';
 
@@ -202,9 +204,10 @@ class PinSetupPage extends StatelessWidget {
 }
 
 /// Me → App lock → Change PIN: the current PIN, then the new one twice, then
-/// back to Me with "PIN changed.". No Forgot PIN here: the lock screen has
-/// it. Wrong current PINs count toward the lock screen's own wait, both
-/// ways ([AppLock.checkPin]), so this is no way around it.
+/// back to Me with "PIN changed.". Forgot PIN only for a damaged stored PIN
+/// ([CurrentPinStep]): its screen-lock pass skips to the new PIN. Wrong
+/// current PINs count toward the lock screen's own wait, both ways
+/// ([AppLock.checkPin]), so this is no way around it.
 class PinChangePage extends StatefulWidget {
   const PinChangePage({super.key, required this.lock});
 
@@ -263,6 +266,12 @@ class _PinChangePageState extends State<PinChangePage> {
 /// it off next). Its wrong tries count with the lock screen's ([AppLock.checkPin])
 /// and share its wait, which it counts down; "couldn't check" is never a
 /// wrong try. [onRight] runs once the PIN is right.
+///
+/// A stored PIN this app can't read ([AppLock.pinDamaged]) would leave it at
+/// "couldn't check" for good, so then, and only then, it shows the lock
+/// screen's "Forgot PIN?" (F-PIN-CORRUPT-INAPP): the same dialog, and
+/// [onRight] once the phone's own screen lock passes; or erase and start
+/// over.
 class CurrentPinStep extends StatefulWidget {
   const CurrentPinStep({
     super.key,
@@ -320,7 +329,9 @@ class _CurrentPinStepState extends State<CurrentPinStep> {
     setState(() {
       // As on the lock screen: not a wrong attempt when it couldn't be
       // checked; the countdown instead of "Wrong PIN" once it waits.
-      _error = lock.couldNotCheck
+      _error = lock.pinDamaged
+          ? l10n.lockPinUnreadable
+          : lock.couldNotCheck
           ? l10n.lockReadRetry
           : lock.waitRemaining == null
           ? l10n.lockWrongPin
@@ -329,17 +340,47 @@ class _CurrentPinStepState extends State<CurrentPinStep> {
     _startTick();
   }
 
+  /// Forgot PIN, as on the lock screen; the screen lock's pass counts as
+  /// the right PIN here.
+  Future<void> _forgot() => forgotPin(
+    context,
+    widget.lock,
+    context.readSession,
+    inApp: true,
+    screenLock: (reason) async {
+      final ok = await widget.lock.checkScreenLock(reason);
+      if (ok && mounted) widget.onRight();
+      return ok;
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wait = widget.lock.waitRemaining;
-    return PinPad(
+    final pad = PinPad(
       title: l10n.lockChangeCurrent,
       enabled: wait == null,
       error: wait != null ? l10n.lockWait(waitSeconds(wait)) : _error,
       onDone: _current,
       length: widget.lock.pinLength,
       extra: widget.extra,
+    );
+    if (!widget.lock.pinDamaged) return pad;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        pad,
+        const SizedBox(height: 16),
+        TestId(
+          'pin-forgot',
+          button: true,
+          child: TextButton(
+            onPressed: _forgot,
+            child: ButtonLabel(l10n.lockForgot),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -349,8 +390,8 @@ class _CurrentPinStepState extends State<CurrentPinStep> {
 /// again from the button). Then the lock is cleared, and back on the App
 /// lock page "App lock is off.". Back, or a failed check, changes nothing.
 /// Wrong PINs count with the lock screen's and share its wait
-/// ([CurrentPinStep]). No Forgot PIN: the app is open, and Delete
-/// everything still clears the lock.
+/// ([CurrentPinStep]). Forgot PIN only for a damaged stored PIN: its
+/// screen-lock pass turns the lock off, as the right PIN does.
 class LockOffPage extends StatefulWidget {
   const LockOffPage({super.key, required this.lock});
 

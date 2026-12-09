@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../money/currency.dart';
 import '../../session/session_scope.dart';
 import '../../settings_rules/settings_rules.dart';
+import '../shell/piggybow_back.dart';
 
 /// [code]'s symbol as the app's amounts show it ("฿" for THB in English).
 String currencySymbolOf(String code, String locale) =>
@@ -17,7 +18,10 @@ String currencySymbolOf(String code, String locale) =>
 /// Changes the journal's currency through the picker (plan §3.9). While
 /// anything is stored in it (an entry or a goal) it can't change, and
 /// "Currency is set" says why (decision 21).
-Future<void> changeCurrency(BuildContext context) async {
+///
+/// [backTo] names the screen back goes to ("Back to Me"); null, the
+/// default back (onboarding) (F-BACK-MULTI).
+Future<void> changeCurrency(BuildContext context, {String? backTo}) async {
   final store = context.services.journal;
   final changeable = currencyChangeable(
     entryCount: (await store.entries()).length,
@@ -48,7 +52,9 @@ Future<void> changeCurrency(BuildContext context) async {
     return;
   }
   final picked = await Navigator.of(context).push<String>(
-    MaterialPageRoute(builder: (_) => CurrencyPickerScreen(current: current)),
+    MaterialPageRoute(
+      builder: (_) => CurrencyPickerScreen(current: current, backTo: backTo),
+    ),
   );
   if (picked != null && picked != current) await store.setCurrency(picked);
 }
@@ -56,9 +62,13 @@ Future<void> changeCurrency(BuildContext context) async {
 /// Every supported currency, the phone's own first, then by name: "Thai baht
 /// (฿)". A tap picks one; the current one is ticked.
 class CurrencyPickerScreen extends StatelessWidget {
-  const CurrencyPickerScreen({super.key, required this.current});
+  const CurrencyPickerScreen({super.key, required this.current, this.backTo});
 
   final String current;
+
+  /// Where back goes, by name (Me): "Back to Me". Null (onboarding, the Add
+  /// sheet): the default back (F-BACK-MULTI).
+  final String? backTo;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +79,16 @@ class CurrencyPickerScreen extends StatelessWidget {
     return TestId.container(
       'currency-screen',
       child: Scaffold(
-        appBar: AppBar(title: AppBarTitle(l10n.currencyTitle)),
+        appBar: AppBar(
+          leading: backTo == null
+              ? null
+              : PiggybowBack(
+                  id: 'currency-back',
+                  to: backTo!,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+          title: AppBarTitle(l10n.currencyTitle),
+        ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),

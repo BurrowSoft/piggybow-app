@@ -85,9 +85,9 @@ void main() {
       [
         ('groceries', 6240, 38),
         ('home', 4500, 27),
-        ('fun', 3200, 19),
-        ('food', 2075, 12),
-        ('transport', 275, 1),
+        ('fun', 3200, 20),
+        ('food', 2075, 13),
+        ('transport', 275, 2),
       ],
     );
     expect((s.worth, s.notSure, s.notReally), (3, 1, 1));

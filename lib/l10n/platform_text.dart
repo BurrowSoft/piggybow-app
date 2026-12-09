@@ -43,6 +43,23 @@ String lockHintLabel(
 String lockForgotBodyDevice(AppLocalizations l10n, TargetPlatform platform) =>
     _iPhone(platform) ? l10n.lockForgotBodyDeviceIos : l10n.lockForgotBodyDevice;
 
+/// The same, inside the open app (Change PIN, Turn off app lock): it
+/// confirms it's the person, and the page goes on from there.
+String lockForgotBodyDeviceInApp(
+  AppLocalizations l10n,
+  TargetPlatform platform,
+) => _iPhone(platform)
+    ? l10n.lockForgotBodyDeviceInAppIos
+    : l10n.lockForgotBodyDeviceInApp;
+
+/// Erase as the only way, inside the open app: "to fix this", not "back in".
+String lockForgotBodyEraseOnlyInApp(
+  AppLocalizations l10n,
+  TargetPlatform platform,
+) => _iPhone(platform)
+    ? l10n.lockForgotBodyEraseOnlyInAppIos
+    : l10n.lockForgotBodyEraseOnlyInApp;
+
 String lockForgotUseDevice(AppLocalizations l10n, TargetPlatform platform) =>
     _iPhone(platform) ? l10n.lockForgotUseDeviceIos : l10n.lockForgotUseDevice;
 
@@ -85,3 +102,8 @@ String? privacyWidgetLine(
 }) => _iPhone(platform)
     ? (iphoneWidget ? l10n.mePrivacyWidgetIos : null)
     : l10n.mePrivacyWidget;
+
+/// The receipt photo's second way in: a gallery on Android, the photo
+/// library on an iPhone (its Photos app's own word).
+String entryPhotoChooseLabel(AppLocalizations l10n, TargetPlatform platform) =>
+    _iPhone(platform) ? l10n.entryPhotoChooseIos : l10n.entryPhotoChoose;
