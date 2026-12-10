@@ -155,6 +155,35 @@ void main() {
     expect(await store.currency(), isNull);
   });
 
+  test('"Not today" on the reminder offer: the day and the count; the third answers it', () async {
+    expect(await store.reminderOfferLaterOn(), isNull);
+    expect(await store.reminderOfferLaterCount(), 0);
+    expect(JournalStore.reminderOfferLaterMax, 3);
+
+    await store.putReminderOfferAway('2026-11-28');
+    expect(await store.reminderOfferLaterOn(), '2026-11-28');
+    expect(await store.reminderOfferLaterCount(), 1);
+    expect(await store.reminderOfferAnswered(), isFalse, reason: 'away for the day, not answered');
+
+    await store.putReminderOfferAway('2026-11-29');
+    expect(await store.reminderOfferLaterOn(), '2026-11-29');
+    expect(await store.reminderOfferLaterCount(), 2);
+    expect(await store.reminderOfferAnswered(), isFalse);
+
+    await store.putReminderOfferAway('2026-11-30');
+    expect(await store.reminderOfferLaterCount(), 3);
+    expect(await store.reminderOfferAnswered(), isTrue, reason: 'the third counts as No thanks');
+  });
+
+  test('Delete everything clears "Not today" with the offer itself', () async {
+    await store.putReminderOfferAway('2026-11-28');
+    await store.answerReminderOffer();
+    await store.wipe();
+    expect(await store.reminderOfferLaterOn(), isNull);
+    expect(await store.reminderOfferLaterCount(), 0);
+    expect(await store.reminderOfferAnswered(), isFalse);
+  });
+
   test('a record this build cannot read is skipped, never half-read', () {
     final good = Entry(
       id: 'x',
