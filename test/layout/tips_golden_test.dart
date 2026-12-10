@@ -1,6 +1,6 @@
 // Goldens: pig tips on screen (A3, decision 90), at 320 dp ×2, light and
 // dark, for PB UX & PM's look: the consent sheet, Home with a written tip,
-// the Report sheet, and Me with tips on.
+// the Report sheet, and Me with tips on, off and paused.
 @Tags(['golden'])
 library;
 
@@ -104,6 +104,21 @@ void main() {
         screen: 'me',
         state: 'pig-tips-on',
         stateId: 'TP4',
+      );
+    });
+
+    // Off in English: the line says no summary goes, and Home keeps the
+    // built-in tips.
+    testWidgets('TP6 Me with pig tips off ($c)', (tester) async {
+      await open(tester, c, tips: FakePigTips(), location: '/me');
+      await centre(tester, 'me-pig-tips');
+      await expectSoundLayout(tester, reason: 'TP6');
+      await expectLayoutGolden(
+        tester,
+        c,
+        screen: 'me',
+        state: 'pig-tips-off',
+        stateId: 'TP6',
       );
     });
 
